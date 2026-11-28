@@ -3,9 +3,9 @@ title: Auto a stav jeho baterie
 description: Řekněte Gleanvoltu o svém autě a nechte plugin číst stav baterie od Volkswagenu, Škody, z portálu VW Group nebo odjinud.
 ---
 
-import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Steps } from '@astrojs/starlight/components';
 
-Na stránce **Auto** řeknete Gleanvoltu dvě věci:
+V **Nastavení → Auto** řeknete Gleanvoltu dvě věci:
 
 - **Údaje o autě**: velikost baterie, kolika fázemi nabíjí a jaké proudy přijímá. Díky nim je nabíjení
   správné, takže je vyplňte, ať máte jakékoli auto.
@@ -14,7 +14,7 @@ Na stránce **Auto** řeknete Gleanvoltu dvě věci:
 
 ## Auto
 
-Na stránce **Auto** (nebo v kroku průvodce **Auto**) vyplňte:
+V části **Auto** (nebo v kroku průvodce **Auto**) vyplňte:
 
 | Pole | Co zadat |
 |---|---|
@@ -22,10 +22,12 @@ Na stránce **Auto** (nebo v kroku průvodce **Auto**) vyplňte:
 | **Fáze** | Kolika fázemi nabíjí **auto**. Mnoho menších aut nabíjí jednou fází i z třífázové nabíječky |
 | **Minimální proud (A)** | Nejnižší proud, který auto přijme. Obvykle 6, některá auta potřebují 8 |
 | **Maximální proud (A)** | Limit palubní nabíječky auta, často 16 nebo 32 |
-| **Využitelná baterie (kWh)** | **Využitelná** kapacita baterie, ke které se vztahují procenta auta. Je o něco menší než údaj z prospektu: ID.4 Pro má 77 využitelných z 82 |
+| **Využitelná baterie (kWh)** | **Využitelná** kapacita baterie, ke které se vztahují procenta auta. Je o něco menší než údaj z prospektu, například 77 z 82 kWh |
 | **Účinnost nabíjení** | Nechte 0,9, pokud nevíte lépe |
 
-Klikněte na **Uložit**.
+Klikněte na **Uložit**. Údaje o autě se načítají při startu Gleanvoltu, takže potom restartujte.
+
+![Údaje o autě v Nastavení → Auto.](../../../../assets/screenshots/car-external.png)
 
 :::caution[Fáze zadejte správně]
 Pokud auto nabíjí jednou fází, ale Gleanvolt si myslí, že třemi, jsou všechny výkony třikrát vyšší.
@@ -35,11 +37,9 @@ příručky k autu.
 
 ## Stav baterie
 
-V **Odkud se čtou údaje auta** zvolte **Plugin auta** a spusťte plugin pro své auto. Gleanvolt sám žádné auto
-nečte.
-
-<Tabs syncKey="car">
-<TabItem label="Plugin">
+Gleanvolt sám žádné auto nečte, čte ho plugin auta. **Plugin auta, který přijmete v Nastavení → Pluginy,
+je zdrojem stavu baterie auta.** Nic dalšího nevybíráte. Část **Úroveň baterie** v **Nastavení → Auto**
+ukazuje, jak se pluginu daří.
 
 Plugin je malý program vedle Gleanvoltu, který čte auto. Pluginy pro auta od Gleanvoltu jsou
 v [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars):
@@ -55,31 +55,27 @@ Pluginem může být i jakýkoli jiný program: vývojáři najdou postup v
 
 <Steps>
 
-1. Na stránce **Auto** zvolte u **Odkud se čtou údaje auta** možnost **Plugin auta**. Stiskněte
-   **Uložit** a pak **Restartovat**.
-
-   ![Stránka Auto se zvolenou možností Plugin auta a pod tím údaje o autě.](../../../../assets/screenshots/car-external.png)
-
-2. Spusťte plugin. Na Raspberry Pi nainstalovaném skriptem deploy ho přidejte do `GLEANVOLT_PLUGINS`
+1. Spusťte plugin. Na Raspberry Pi nainstalovaném skriptem deploy ho přidejte do `GLEANVOLT_PLUGINS`
    v `.env`, například `GLEANVOLT_PLUGINS=openweather,solax,volkswagen`, a nasaďte znovu. Jinak postupujte
-   podle jeho vlastních pokynů v gleanvolt-cars. Plugin požádá o připojení: přijměte ho v **Nastavení →
-   Pluginy**. Viz [Pluginy](../plugins/).
+   podle jeho vlastních pokynů v gleanvolt-cars.
 
-3. Zpátky na stránce **Auto** část **Plugin** říká, kdy se plugin připojil a kdy přišel jeho poslední
+2. Plugin požádá o připojení: přijměte ho v **Nastavení → Pluginy**. Viz [Pluginy](../plugins/). Gleanvolt
+   si ho pamatuje, takže je od té chvíle zdrojem údajů auta, bez restartu.
+
+3. V **Nastavení → Auto** část **Úroveň baterie** říká, kdy se plugin připojil a kdy přišel jeho poslední
    údaj. Jmenuje ho i karta auta na **Přehledu**.
 
-   ![Část Plugin na stránce Auto: hub, ke kterému se program připojuje, a připojený program Vehicle sample.](../../../../assets/screenshots/car-external-provider.png)
+   ![Část Stav baterie: připojený plugin a kdy přišel jeho poslední údaj.](../../../../assets/screenshots/car-external-provider.png)
 
-4. Vlastní stránka pluginu se objeví v části **Plugin**, přímo v Gleanvoltu. Tam zadejte účet auta: heslo,
-   nebo klíč API Škody, a přihlaste se. Stránka pochází od pluginu, ne od Gleanvoltu, a otevře ji jen ten,
-   kdo je přihlášený do Gleanvoltu. Pokud zůstane prázdná, stiskněte **Otevřít na nové kartě**.
+4. Vlastní stránka pluginu se objeví v části **Úroveň baterie**, přímo v Gleanvoltu. Tam zadejte účet auta:
+   heslo, nebo klíč API Škody, a přihlaste se. Stránka pochází od pluginu, ne od Gleanvoltu, a otevře ji jen
+   ten, kdo je přihlášený do Gleanvoltu. Pokud zůstane prázdná, stiskněte **Otevřít na nové kartě**.
 
-   ![Vlastní stránka pluginu auta na stránce Auto: poslední údaje a přihlášení.](../../../../assets/screenshots/car-external-page.png)
+   ![Vlastní stránka pluginu auta v Nastavení → Auto: jeho stav a přihlášení.](../../../../assets/screenshots/car-external-page.png)
 
 </Steps>
 
-- **Plugin posílá údaje, když se auto změní.** Gleanvolt se ho pravidelně neptá. **Zeptat se auta**
-  se ho zeptá jednou a plugin má na odpověď minutu.
+- **Plugin posílá údaje, když se auto změní.** Gleanvolt se ho pravidelně neptá.
 - **Když se plugin odpojí**, poslední údaj zůstává a stárne, jako u každého zdroje. Gleanvolt sám
   nepřepne na jiný zdroj.
 - **Když pluginu vyprší přihlášení k účtu auta**, nahlásí to: pruh na každé stránce vás požádá o zásah
@@ -89,36 +85,14 @@ Pluginem může být i jakýkoli jiný program: vývojáři najdou postup v
 Pluginy MyŠkoda a Data Act zatím nikdo nevyzkoušel se skutečným autem. Pokud takové auto máte, podívejte
 se na issues „Looking for testers“ v repozitáři Gleanvoltu.
 
-</TabItem>
-<TabItem label="Ostatní auta">
-
-Zvolte **Nic — cíle v kWh**. Nabíjení funguje úplně stejně; jen ho zadáváte v kWh místo v procentech. Pokud vaše auto umí číst nějaký program, viz **Plugin**.
-
-</TabItem>
-</Tabs>
+**Bez pluginu** nabíjení funguje úplně stejně: **Úroveň baterie** napíše „Žádný plugin auta není připojen“, a nabíjení zadáváte v kWh místo v procentech. Pro návrat k tomu stiskněte **Zapomenout** u řádku
+**Auto** v **Nastavení → Pluginy** a plugin zastavte. Platí to hned.
 
 ## Po aktualizaci z vestavěného zdroje
 
 Dřívější verze Gleanvoltu četly Volkswagen, Škodu a portál koncernu VW samy. Tyto vestavěné zdroje už nejsou.
-Pokud jste některý používali, první start po aktualizaci za vás zvolí **Plugin auta** a stránka **Auto** jmenuje
-plugin, který máte spustit, dokud se nepřipojí:
-
-![Stránka Auto po aktualizaci: zvolený Plugin auta a upozornění, které jmenuje plugin Volkswagen.](../../../../assets/screenshots/car-retired.png)
-
-<Steps>
-
-1. Spusťte ten plugin. Na Raspberry Pi nainstalovaném nasazovacím skriptem ho další nasazení spustí samo,
-   dokud je vaše staré nastavení v `.env`, a oznámí to. Aby zůstal, přidejte ho do `GLEANVOLT_PLUGINS`.
-
-2. Přijměte ho v **Nastavení → Pluginy**.
-
-3. Na jeho stránce, v části **Plugin** na stránce **Auto**, zadejte heslo, nebo vložte nový klíč API
-   z aplikace MySkoda. Gleanvolt ty, které měl uložené, smazal, a nikdy žádný nepředává. VIN a uživatelské
-   jméno z `.env` už vyplněné jsou.
-
-</Steps>
-
-Dokud se plugin nepřipojí, auto se nečte a nabití zadáváte v kWh.
+Pokud jste některý používali, **Úroveň baterie** jmenuje plugin, který ho nahrazuje. Spusťte ho a přijměte
+jako výše, pak na jeho stránce zadejte účet auta. Dokud se nepřipojí, auto se nečte a nabití zadáváte v kWh.
 
 ## Kde je uložený účet auta
 

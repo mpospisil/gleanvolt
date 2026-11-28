@@ -4,6 +4,31 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-11-28 — The car is a Settings tab, and a remembered car plugin is its feed
+
+**Found.** The Car page had grown into a history of the feeds: a *What reads this car* choice, Ask the car, Running
+and Feed sections, and a reading shown beside the plugin's own page. After #477 and #486 the choice was only
+*A car plugin* or *Nothing*, which a plugin accepted under Settings → Plugins already says. The charger works that way:
+the plugin Gleanvolt remembers is the charger.
+
+**Decided.**
+- **The car is Settings → Car** (`/settings/car`, second tab, after Installation) and leaves the top menu. `/car` and
+  `/vehicle-portal` redirect to it.
+- **A car plugin accepted under Settings → Plugins is remembered and is the car's feed**, as for the charger.
+  **Forget** on the Plugins tab switches back to kWh targets, without a restart. The tab keeps two sections: *The
+  car* and *Battery level*, which shows one status line and the plugin's own page, or says no plugin is connected.
+- **`Vehicle:External:Enabled` is ignored.** Ask the car, the Running and Feed sections, and the reading and Read now
+  button on the plugin's page are gone; the plugin's page keeps its status, the Gleanvolt section and its own
+  sign-in.
+- **Home Assistant follows at restart:** the `car_feed` entity is published only while a car plugin is remembered.
+
+**Consequences accepted.**
+- An installation that had chosen *Nothing* while a car plugin was paired now gets that plugin as its feed.
+- An old `Vehicle:External:Enabled` value, in either direction, has no effect.
+- The Home Assistant entity appears or disappears only at the next restart, not when a plugin is accepted or forgotten.
+
+---
+
 ## 2026-11-28 — The car's own MQTT topic is removed; the Car page offers a car plugin or nothing (#486)
 
 **Found.** After #477 the Car page offered three choices, and the third, *A feed I publish myself*, was the car's

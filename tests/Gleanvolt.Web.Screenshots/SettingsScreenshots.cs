@@ -256,26 +256,6 @@ public sealed class SettingsScreenshots : ScreenshotTest
         Capture(RenderPage<Health>("/settings/system"), "settings-system", selector: Main);
     }
 
-    /// <summary>
-    /// An installation that used the built-in volkswagen.de feed, after the upgrade that removed it (#477): moved to
-    /// A plugin, and told which plugin to run.
-    /// </summary>
-    [Fact]
-    public void The_car_page_after_a_built_in_feed_was_retired()
-    {
-        ExternalCar();
-        Services.AddSingleton<IRetiredCarFeed>(new FakeRetiredCarFeed(CarFeedPlugin.Volkswagen));
-
-        // The car this installation's built-in feed read: the form shows its own fields.
-        _car.Running[EvSettingKeys.Id] = "id4";
-        _car.Running[EvSettingKeys.Name] = "The ID.4";
-        _car.Running[EvSettingKeys.Make] = "Volkswagen";
-        _car.Running[EvSettingKeys.Model] = "ID.4 Pro";
-        _car.Running[EvSettingKeys.BatteryCapacityKWh] = "77";
-
-        Capture(RenderPage<CarSettings>("/settings/car"), "car-retired", selector: "#car-editor");
-    }
-
     /// <summary>The car read by an external provider (#408): the feed chosen, and its session on the Car page.</summary>
     [Fact]
     public void The_car_page_with_an_external_provider()
@@ -290,7 +270,7 @@ public sealed class SettingsScreenshots : ScreenshotTest
     {
         ExternalCar();
 
-        Capture(RenderPage<CarSettings>("/settings/car"), "car-external-provider", selector: "#external-vehicle");
+        Capture(RenderPage<CarSettings>("/settings/car"), "car-external-provider", selector: "#car-feed");
     }
 
     /// <summary>
@@ -304,7 +284,8 @@ public sealed class SettingsScreenshots : ScreenshotTest
         _providers.Set(new ExternalProviderStatus(
             "vehicle", "Car", "/providers/vehicle", HasToken: true, ExternalProviderState.Connected,
             ProviderId: "volkswagen", ProviderName: "Volkswagen", ProviderVersion: "1.0.0",
-            Since: Now.AddHours(-2), LastDataAt: Now.AddMinutes(-2), PageUrl: new Uri("http://192.168.2.7:8095/")));
+            Since: Now.AddHours(-2), LastDataAt: Now.AddMinutes(-2), PageUrl: new Uri("http://192.168.2.7:8095/"),
+            RememberedProviderId: "volkswagen"));
 
         Capture(RenderPage<CarSettings>("/settings/car"), "car-external-page", selector: "#external-vehicle-page",
             frames: new Dictionary<string, string> { ["/external/vehicle/page"] = ProviderPageScreenshot.CarPlugin(Now) });
@@ -323,7 +304,7 @@ public sealed class SettingsScreenshots : ScreenshotTest
         _providers.Set(new ExternalProviderStatus(
             "vehicle", "Car", "/providers/vehicle", HasToken: true, ExternalProviderState.Connected,
             ProviderId: "vehicle-sample", ProviderName: "Vehicle sample", ProviderVersion: "1.0.0",
-            Since: Now.AddHours(-2), LastDataAt: Now.AddMinutes(-3)));
+            Since: Now.AddHours(-2), LastDataAt: Now.AddMinutes(-3), RememberedProviderId: "vehicle-sample"));
 
         var car = new EvInfo("model3", "The Model 3", "Tesla", "Model 3 RWD", 57_500, 0.9, 3, 6, 16);
         Services.AddSingleton(car);
