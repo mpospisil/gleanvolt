@@ -30,9 +30,6 @@
   <data name="NavForecast" xml:space="preserve">
     <value>Předpověď</value>
   </data>
-  <data name="NavCar" xml:space="preserve">
-    <value>Auto</value>
-  </data>
   <data name="NavSettings" xml:space="preserve">
     <value>Nastavení</value>
   </data>
@@ -546,6 +543,9 @@
   </data>
   <data name="SettingsForecastPrices" xml:space="preserve">
     <value>Předpověď a ceny</value>
+  </data>
+  <data name="SettingsCar" xml:space="preserve">
+    <value>Auto</value>
   </data>
   <data name="SettingsIntegrations" xml:space="preserve">
     <value>Integrace</value>

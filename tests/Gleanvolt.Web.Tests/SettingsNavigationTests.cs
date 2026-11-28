@@ -1,4 +1,5 @@
 using Bunit;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Components;
 using Gleanvolt.Web.Components;
 using Gleanvolt.Web.Components.Pages;
@@ -48,6 +49,7 @@ public class SettingsNavigationTests : PageTest
 
     [Theory]
     [InlineData(SettingsTab.Installation, "/settings")]
+    [InlineData(SettingsTab.Car, "/settings/car")]
     [InlineData(SettingsTab.ExternalProviders, "/settings/providers")]
     [InlineData(SettingsTab.ForecastPrices, "/settings/forecast-prices")]
     [InlineData(SettingsTab.Integrations, "/settings/integrations")]
@@ -68,7 +70,31 @@ public class SettingsNavigationTests : PageTest
         var tabs = Render<SettingsTabs>(parameters => parameters.Add(p => p.Current, SettingsTab.System));
 
         Assert.Equal(
-            ["/settings", "/settings/providers", "/settings/forecast-prices", "/settings/integrations", "/settings/system"],
+            ["/settings", "/settings/car", "/settings/providers", "/settings/forecast-prices", "/settings/integrations", "/settings/system"],
             tabs.FindAll("a.tab").Select(tab => tab.GetAttribute("href")));
+    }
+
+    [Fact]
+    public void OldCarAddressesRedirectToTheTab()
+    {
+        Render<CarRedirect>();
+        Assert.EndsWith("/settings/car", Services.GetRequiredService<NavigationManager>().Uri);
+
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/elsewhere");
+        Render<VehiclePortalRedirect>();
+        Assert.EndsWith("/settings/car", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
+    public void TheTopMenuHasNoCarLink()
+    {
+        Services.AddSingleton(Sites.Home);
+        Services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new Gleanvolt.Web.WebOptions()));
+        Services.AddSingleton(new Gleanvolt.Web.Auth.WebPasswordState(null));
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        AddAuthorization();
+        var layout = Render<Gleanvolt.Web.Components.Layout.MainLayout>(p => p.Add(l => l.Body, (RenderFragment)(_ => { })));
+
+        Assert.DoesNotContain("href=\"/car\"", layout.Markup);
     }
 }

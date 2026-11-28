@@ -1,0 +1,20 @@
+@page "/settings/car"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@*
+    The car, a tab of Settings (2026-11-28). It was a page of its own at /car, with the form, an Ask the car
+    button and the figures the process resolved; the form is what stays, because the car is set up in the
+    same order as the rest of the installation: after the site and its devices, before the plugins. Since
+    #477 Gleanvolt reads no manufacturer itself, a car plugin does, so there is nothing here to ask.
+
+    /car and /vehicle-portal survive as redirects (CarRedirect.razor, VehiclePortalRedirect.razor).
+*@
+
+<SiteTitle Page="@SharedText.SettingsCar" />
+
+<h1>@SettingsText.SettingsTitle</h1>
+
+<SettingsTabs Current="SettingsTab.Car" />
+
+<CarEditorForm />

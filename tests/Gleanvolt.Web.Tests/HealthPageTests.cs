@@ -112,7 +112,7 @@ public class HealthPageTests : PageTest
         Assert.Contains("Car feed", page.Markup);
         Assert.Contains("Needs you", page.Markup);
         Assert.Contains("consent screen", page.Markup);
-        Assert.Contains("/car", page.Markup);
+        Assert.Contains("/settings/car", page.Markup);
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public class HealthPageTests : PageTest
 
         Assert.Contains("Car feed", page.Markup);
         Assert.Contains("reported at 09:45", page.Markup);
-        Assert.DoesNotContain("/car", page.Markup);
+        Assert.Empty(page.FindAll(".facts a[href=\"/settings/car\"]"));
     }
 
     [Fact]

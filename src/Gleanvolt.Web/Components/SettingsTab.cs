@@ -4,6 +4,7 @@ namespace Gleanvolt.Web.Components;
 public enum SettingsTab
 {
     Installation,
+    Car,
     ExternalProviders,
     ForecastPrices,
     Integrations,

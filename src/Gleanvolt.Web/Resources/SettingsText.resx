@@ -129,12 +129,6 @@
   <data name="SettingsPageTitle" xml:space="preserve">
     <value>Settings</value>
   </data>
-  <data name="CarLink_0" xml:space="preserve">
-    <value>Car</value>
-  </data>
-  <data name="CarLink" xml:space="preserve">
-    <value>The car's settings and charging limits are on the {0} page.</value>
-  </data>
   <!-- MQTT -->
   <data name="MqttTip1_0" xml:space="preserve">
     <value>control</value>
@@ -998,7 +992,7 @@
     <comment>{0} what the provider said, in English.</comment>
   </data>
   <data name="ExternalState_OffVehicle" xml:space="preserve">
-    <value>Off. Choose A car plugin on the Car page, save and restart to turn it on.</value>
+    <value>Always on. Once you accept a car plugin here, it is the car's feed.</value>
   </data>
   <data name="ExternalPage" xml:space="preserve">
     <value>Page</value>

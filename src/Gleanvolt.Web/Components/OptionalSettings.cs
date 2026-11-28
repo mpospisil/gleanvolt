@@ -29,7 +29,7 @@ internal static class OptionalSettings
     {
         // On Settings and the Car page, where they live (#442): the wizard sets up only Gleanvolt itself.
         OptionalSetting.Solcast => "/settings/forecast-prices#solcast-editor",
-        OptionalSetting.Ev => "/car#car-editor",
+        OptionalSetting.Ev => "/settings/car#car-editor",
         OptionalSetting.Tariff => "/settings/forecast-prices#tariff-editor",
         OptionalSetting.Mqtt => "/settings/integrations#mqtt-editor",
         OptionalSetting.Weather => "/settings/forecast-prices#weather-editor",

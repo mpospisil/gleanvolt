@@ -1,0 +1,14 @@
+@page "/car"
+@inject NavigationManager Navigation
+
+@*
+    /car, which is now the Car tab of Settings at /settings/car (2026-11-28).
+
+    The route survives because the manual, the plugins' pages and a bookmark all pointed at it. A redirect
+    is cheaper than chasing every one of them. No [Authorize] and no render mode, as for VehiclePortalRedirect:
+    the tab's own [Authorize] decides whether anybody gets to see anything.
+*@
+
+@code {
+    protected override void OnInitialized() => Navigation.NavigateTo("/settings/car", replace: true);
+}

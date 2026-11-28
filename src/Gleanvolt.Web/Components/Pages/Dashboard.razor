@@ -419,7 +419,7 @@ else
     {
         <p class="error" id="vehicle-feed-blocked">
             <strong>@SharedText.SignInRequired</strong> — @(_service?.OwnerAction is { } action ? Localized.Say(_service.OwnerActionPhrase, action) : Localized.Say(blocked.Phrase, blocked.Message, Time.LocalTimeZone))
-            <a href="/car">@SharedText.SignInOnCarPage</a>
+            <a href="/settings/car">@SharedText.SignInOnCarPage</a>
         </p>
     }
     else if (_vehicle is null && _feed is not null)

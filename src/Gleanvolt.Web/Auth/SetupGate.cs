@@ -117,6 +117,7 @@ public static class SetupGate
         || path.StartsWithSegments("/pv-system")
         || path.StartsWithSegments("/health")
         || path.StartsWithSegments("/car")
+        || path.StartsWithSegments("/settings/car")
         || path.StartsWithSegments(Components.Pages.Wizard.Path)
         || path.StartsWithSegments("/_blazor");
 }

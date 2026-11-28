@@ -225,7 +225,7 @@ public class WizardTests : PageTest
         var links = Step("finish").FindAll(".optional-checklist a").Select(link => link.GetAttribute("href")).ToList();
 
         Assert.Equal(
-            ["/settings/forecast-prices#solcast-editor", "/car#car-editor", "/settings/forecast-prices#tariff-editor", "/settings/integrations#mqtt-editor", "/settings/forecast-prices#weather-editor"],
+            ["/settings/forecast-prices#solcast-editor", "/settings/car#car-editor", "/settings/forecast-prices#tariff-editor", "/settings/integrations#mqtt-editor", "/settings/forecast-prices#weather-editor"],
             links);
     }
 

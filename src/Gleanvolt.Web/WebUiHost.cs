@@ -69,8 +69,8 @@ public static class WebUiHost
         services.TryAddSingleton<ITariffSchedule, NoTariffSchedule>();
         services.TryAddSingleton<IExternalProviders, NoExternalProviders>();
 
-        // The one feed (#212). Gleanvolt.Hosting registers it; a host that has
-        // not gets whatever update service is registered, or none.
+        // The one feed (#212): the remembered car plugin, if there is one. Gleanvolt.Hosting registers it;
+        // a host that has not gets whatever update service is registered, or none.
         services.TryAddSingleton(provider => new ConfiguredVehicleFeed(provider.GetService<IVehicleUpdateService>()));
 
         // The Settings panel of each tariff strategy that has settings (#265). A new strategy registers

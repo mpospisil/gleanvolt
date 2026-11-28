@@ -1853,10 +1853,6 @@ button.link:hover {
     margin: 0 0 var(--space-3);
 }
 
-.car-link {
-    margin-top: var(--space-6);
-}
-
 /* The Car form's saved-not-applied list: amber rather than the alert's red, because nothing is wrong. */
 .alert.pending {
     border-color: var(--amber);

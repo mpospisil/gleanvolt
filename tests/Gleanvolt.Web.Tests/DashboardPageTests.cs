@@ -894,7 +894,7 @@ public class DashboardPageTests : PageTest
         var blocked = page.Find("#vehicle-feed-blocked");
         Assert.Contains("Sign-in required", blocked.TextContent);
         Assert.Contains("sign in again on the Car page", blocked.TextContent);
-        Assert.Equal("/car", blocked.QuerySelector("a")!.GetAttribute("href"));
+        Assert.Equal("/settings/car", blocked.QuerySelector("a")!.GetAttribute("href"));
     }
 
     [Fact]
@@ -908,7 +908,7 @@ public class DashboardPageTests : PageTest
 
         var blocked = page.Find("#vehicle-feed-blocked");
         Assert.Contains("check the password", blocked.TextContent);
-        Assert.Equal("/car", blocked.QuerySelector("a")!.GetAttribute("href"));
+        Assert.Equal("/settings/car", blocked.QuerySelector("a")!.GetAttribute("href"));
     }
 
     [Fact]

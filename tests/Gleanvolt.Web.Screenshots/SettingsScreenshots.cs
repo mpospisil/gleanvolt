@@ -273,7 +273,7 @@ public sealed class SettingsScreenshots : ScreenshotTest
         _car.Running[EvSettingKeys.Model] = "ID.4 Pro";
         _car.Running[EvSettingKeys.BatteryCapacityKWh] = "77";
 
-        Capture(RenderPage<Car>("/car"), "car-retired", selector: "#car-editor");
+        Capture(RenderPage<CarSettings>("/settings/car"), "car-retired", selector: "#car-editor");
     }
 
     /// <summary>The car read by an external provider (#408): the feed chosen, and its session on the Car page.</summary>
@@ -282,7 +282,7 @@ public sealed class SettingsScreenshots : ScreenshotTest
     {
         ExternalCar();
 
-        Capture(RenderPage<Car>("/car"), "car-external", selector: "#car-editor");
+        Capture(RenderPage<CarSettings>("/settings/car"), "car-external", selector: "#car-editor");
     }
 
     [Fact]
@@ -290,7 +290,7 @@ public sealed class SettingsScreenshots : ScreenshotTest
     {
         ExternalCar();
 
-        Capture(RenderPage<Car>("/car"), "car-external-provider", selector: "#external-vehicle");
+        Capture(RenderPage<CarSettings>("/settings/car"), "car-external-provider", selector: "#external-vehicle");
     }
 
     /// <summary>
@@ -306,7 +306,7 @@ public sealed class SettingsScreenshots : ScreenshotTest
             ProviderId: "volkswagen", ProviderName: "Volkswagen", ProviderVersion: "1.0.0",
             Since: Now.AddHours(-2), LastDataAt: Now.AddMinutes(-2), PageUrl: new Uri("http://192.168.2.7:8095/")));
 
-        Capture(RenderPage<Car>("/car"), "car-external-page", selector: "#external-vehicle-page",
+        Capture(RenderPage<CarSettings>("/settings/car"), "car-external-page", selector: "#external-vehicle-page",
             frames: new Dictionary<string, string> { ["/external/vehicle/page"] = ProviderPageScreenshot.CarPlugin(Now) });
     }
 
