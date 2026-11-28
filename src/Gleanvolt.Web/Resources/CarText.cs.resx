@@ -21,8 +21,8 @@
   <data name="ChangesTakeEffect_Other" xml:space="preserve">
     <value>{0} změn se projeví po restartu.</value>
   </data>
-  <data name="Edit" xml:space="preserve">
-    <value>Úpravy</value>
+  <data name="TheCar" xml:space="preserve">
+    <value>Auto</value>
   </data>
   <data name="SavedNotApplied" xml:space="preserve">
     <value>Uloženo, zatím neplatí</value>
