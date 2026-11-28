@@ -151,7 +151,7 @@
     <value>Sign-in required</value>
   </data>
   <data name="SignInOnCarPage" xml:space="preserve">
-    <value>Sign in on the car page</value>
+    <value>Sign in on Settings → Car</value>
   </data>
   <!-- Restart -->
   <data name="RestartLabel" xml:space="preserve">

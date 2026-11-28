@@ -136,7 +136,7 @@
     <value>Je potřeba se přihlásit</value>
   </data>
   <data name="SignInOnCarPage" xml:space="preserve">
-    <value>Přihlaste se na stránce Auto</value>
+    <value>Přihlaste se v Nastavení → Auto</value>
   </data>
   <data name="RestartLabel" xml:space="preserve">
     <value>Restartovat službu</value>

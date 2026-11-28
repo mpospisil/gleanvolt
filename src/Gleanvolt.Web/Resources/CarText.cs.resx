@@ -328,12 +328,36 @@
     <value>Heslo zadejte na stránce pluginu: nikdy se nepřenáší.</value>
   </data>
   <data name="FeedDeprecatedApiKey" xml:space="preserve">
-    <value>Klíč API z aplikace MySkoda vložte na stránce pluginu: nikdy se nepřenáší.</value>
+    <value>Nový klíč API vložte na stránce pluginu: nikdy se nepřenáší.</value>
   </data>
   <data name="SavedRestart" xml:space="preserve">
     <value>Uloženo. Změny se projeví po restartu správce nabíjení.</value>
   </data>
   <data name="FeedRetired" xml:space="preserve">
     <value>Gleanvolt už auto sám nečte a tato instalace používala jeho vestavěný zdroj. Spusťte plugin {0}, přijměte ho v Nastavení → Pluginy a nechte výše zvolené „{1}“. Dokud se nepřipojí, auto se nečte.</value>
+  </data>
+  <data name="FeedSectionHeading" xml:space="preserve">
+    <value>Úroveň baterie</value>
+  </data>
+  <data name="FeedSectionTip" xml:space="preserve">
+    <value>Úroveň baterie auta čte plugin auta. Přijměte ho v Nastavení → Pluginy; na jeho vlastní stránce níže se přihlásíte k účtu auta.</value>
+  </data>
+  <data name="FeedStatusReading" xml:space="preserve">
+    <value>{0}: připojeno, poslední údaj {1} ({2})</value>
+  </data>
+  <data name="FeedStatusNoReading" xml:space="preserve">
+    <value>{0}: připojeno, zatím bez údaje</value>
+  </data>
+  <data name="FeedStatusOffline" xml:space="preserve">
+    <value>{0}: odpojeno od {1}. Poslední údaj zůstává.</value>
+  </data>
+  <data name="FeedStatusNeedsOwner" xml:space="preserve">
+    <value>{0} potřebuje vás: {1}</value>
+  </data>
+  <data name="FeedSectionNone" xml:space="preserve">
+    <value>Žádný plugin auta není připojen: cíle nabíjení jsou v kWh.</value>
+  </data>
+  <data name="FeedNoneHow" xml:space="preserve">
+    <value>Jak ho přidat</value>
   </data>
 </root>

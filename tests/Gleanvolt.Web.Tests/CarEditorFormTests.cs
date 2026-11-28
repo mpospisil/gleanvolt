@@ -75,33 +75,11 @@ public class CarEditorFormTests : BunitContext
     }
 
     [Fact]
-    public void An_installation_moved_off_a_built_in_is_told_which_plugin_to_run()
+    public void The_retired_notice_is_not_on_the_form() // it moved to CarFeedSection
     {
-        // #477: the start moved it to "A plugin"; the notice names the plugin until one connects.
         _retired.Moved(CarFeedPlugin.VwGroup);
-        var form = Form(VehicleFeed.External);
 
-        var notice = form.Find("#car-feed-retired").TextContent;
-        Assert.Contains("VW Group Data Act plugin", notice);
-        Assert.Contains("A car plugin", notice);
-        Assert.Contains("password", notice);
-
-        // A car plugin connects while the page is open.
-        _retired.Connect();
-        form.WaitForAssertion(() => Assert.Empty(form.FindAll("#car-feed-retired")));
-    }
-
-    [Fact]
-    public void No_built_in_moved_means_no_notice() => Assert.Empty(Form(VehicleFeed.External).FindAll("#car-feed-retired"));
-
-    [Fact]
-    public void The_Skoda_notice_asks_for_the_API_key_not_a_password()
-    {
-        _retired.Moved(CarFeedPlugin.Skoda);
-        var notice = Form(VehicleFeed.External).Find("#car-feed-retired").TextContent;
-
-        Assert.Contains("API key", notice);
-        Assert.DoesNotContain("password", notice);
+        Assert.Empty(Form(VehicleFeed.External).FindAll("#car-feed-retired"));
     }
 
     [Fact]

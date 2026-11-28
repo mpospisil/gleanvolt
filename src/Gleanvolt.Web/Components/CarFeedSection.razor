@@ -1,0 +1,92 @@
+@implements IDisposable
+@inject IExternalProviders Providers
+@inject IVehicleTelemetry Telemetry
+@inject IRetiredCarFeed Retired
+@inject TimeProvider Time
+
+@*
+    The car's battery level, on Settings → Car (2026-11-28): a remembered car plugin is the feed, so this says
+    which plugin, what it last read, and shows its own page, where the car's account is signed in to.
+    Without one, charge targets are in kWh. Built like ChargerProviderForm.
+
+    The notice for an installation that used a built-in feed (#477) is here too, as it names the plugin to run.
+*@
+
+@{
+    var status = Providers.Find("vehicle");
+}
+
+<section class="controls pv-editor car-feed" id="car-feed">
+    <div class="section-head tip-head">
+        <h2>@CarText.FeedSectionHeading</h2>
+        <InfoTip Topic="@CarText.FeedSectionHeading" Group="settings-info" Wide="true">
+            <p>@CarText.FeedSectionTip</p>
+        </InfoTip>
+    </div>
+
+    @if (Retired.Notice is { } replacement)
+    {
+        <div class="warning" id="car-feed-retired" role="status">
+            <p>
+                @Localized.Format(CarText.FeedRetired, replacement.Name, CarText.FeedExternal)
+                <ManualLink Page="setting-up/car">@CarText.FeedDeprecatedHow</ManualLink>
+            </p>
+            <p>@(replacement.Secret == CarFeedSecret.ApiKey ? CarText.FeedDeprecatedApiKey : CarText.FeedDeprecatedPassword)</p>
+        </div>
+    }
+
+    @if (status?.RememberedProviderId is null)
+    {
+        <p class="muted" id="car-feed-none">
+            @CarText.FeedSectionNone
+            <ManualLink Page="setting-up/car">@CarText.FeedNoneHow</ManualLink>
+        </p>
+    }
+    else
+    {
+        <p class="@(status.NeedsOwner ? "error" : null)" id="car-feed-status">@Say(status)</p>
+        <ExternalProviderPage Kind="vehicle" Intro="@SettingsText.ExternalPageSettingsIntro" />
+    }
+</section>
+
+@code {
+    // The viewer's culture, for the renders a session change asks for (#290).
+    private readonly ViewerCulture _viewer = new();
+
+    protected override void OnInitialized()
+    {
+        Providers.Changed += Refresh;
+        Retired.Changed += Refresh;
+    }
+
+    public void Dispose()
+    {
+        Providers.Changed -= Refresh;
+        Retired.Changed -= Refresh;
+    }
+
+    private void Refresh() => _ = InvokeAsync(_viewer.Wrap(StateHasChanged));
+
+    private string Say(ExternalProviderStatus status)
+    {
+        var name = status.ProviderName ?? status.ProviderId ?? status.Name;
+
+        if (status.NeedsOwner)
+        {
+            var said = status.StatusSaid is { } s ? Localized.Say(s.Phrase, s.English, Time.LocalTimeZone) : string.Empty;
+            return Localized.Format(CarText.FeedStatusNeedsOwner, name, said);
+        }
+
+        switch (status.State)
+        {
+            case ExternalProviderState.Connected:
+                return Telemetry.GetCurrentState()?.SocPercent is { } soc && status.LastDataAt is { } at
+                    ? Localized.Format(CarText.FeedStatusReading, name, ExternalProviderStateText.When(at, Time.LocalTimeZone), Units.Percent(soc))
+                    : Localized.Format(CarText.FeedStatusNoReading, name);
+            case ExternalProviderState.Disconnected:
+                return Localized.Format(CarText.FeedStatusOffline, name, ExternalProviderStateText.When(status.Since, Time.LocalTimeZone));
+            default:
+                return ExternalProviderStateText.Describe(status, Time.LocalTimeZone);
+        }
+    }
+}

@@ -336,12 +336,36 @@
     <value>Enter the password on the plugin's page: it never carries over.</value>
   </data>
   <data name="FeedDeprecatedApiKey" xml:space="preserve">
-    <value>Paste the API key from the MySkoda app on the plugin's page: it never carries over.</value>
+    <value>Paste a new API key on the plugin's page: it never carries over.</value>
   </data>
   <data name="SavedRestart" xml:space="preserve">
     <value>Saved. Restart the controller to apply it.</value>
   </data>
   <data name="FeedRetired" xml:space="preserve">
     <value>Gleanvolt no longer reads the car itself, and this installation used its built-in feed. Run the {0} plugin, accept it on Settings → Plugins, and keep “{1}” chosen above. Until it connects, the car isn’t read.</value>
+  </data>
+  <data name="FeedSectionHeading" xml:space="preserve">
+    <value>Battery level</value>
+  </data>
+  <data name="FeedSectionTip" xml:space="preserve">
+    <value>A car plugin reads the car&#8217;s battery level. Accept it under Settings → Plugins; its own page below is where you sign in to the car&#8217;s account.</value>
+  </data>
+  <data name="FeedStatusReading" xml:space="preserve">
+    <value>{0}: connected, last reading {1} ({2})</value>
+  </data>
+  <data name="FeedStatusNoReading" xml:space="preserve">
+    <value>{0}: connected, no reading yet</value>
+  </data>
+  <data name="FeedStatusOffline" xml:space="preserve">
+    <value>{0}: offline since {1}. The last reading is kept.</value>
+  </data>
+  <data name="FeedStatusNeedsOwner" xml:space="preserve">
+    <value>{0} needs you: {1}</value>
+  </data>
+  <data name="FeedSectionNone" xml:space="preserve">
+    <value>No car plugin connected: charge targets are in kWh.</value>
+  </data>
+  <data name="FeedNoneHow" xml:space="preserve">
+    <value>How to add one</value>
   </data>
 </root>

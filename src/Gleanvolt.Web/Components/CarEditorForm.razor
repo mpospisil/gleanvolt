@@ -1,8 +1,6 @@
 @inject IEvEditor Editor
 @inject IOptions<WebOptions> Web
 @inject Gleanvolt.Web.Auth.WebPasswordState WebPassword
-@inject IRetiredCarFeed Retired
-@implements IDisposable
 
 @*
     The car, editable (issue #214). Everything below this form on /car is what the process is running
@@ -75,21 +73,6 @@
     </div>
 
     <p class="table-note muted" id="car-feed-note">@FeedNote(_feed)</p>
-
-    @*
-        #477: the built-in manufacturer feeds are gone, and this installation used one. Until a car plugin connects,
-        the page names the plugin to run and what to enter on its page; the startup moved the choice to a plugin.
-    *@
-    @if (Retired.Notice is { } replacement)
-    {
-        <div class="warning" id="car-feed-retired" role="status">
-            <p>
-                @Localized.Format(CarText.FeedRetired, replacement.Name, CarText.FeedExternal)
-                <ManualLink Page="setting-up/car">@CarText.FeedDeprecatedHow</ManualLink>
-            </p>
-            <p>@(replacement.Secret == CarFeedSecret.ApiKey ? CarText.FeedDeprecatedApiKey : CarText.FeedDeprecatedPassword)</p>
-        </div>
-    }
 
     <h3>@CarText.TheCar</h3>
 
@@ -187,16 +170,7 @@
 
     private bool HasChanges => _feed != _settings.Feed || Edits().Count > 0;
 
-    protected override void OnInitialized()
-    {
-        Retired.Changed += OnRetiredChanged;
-        Reload();
-    }
-
-    public void Dispose() => Retired.Changed -= OnRetiredChanged;
-
-    // A car plugin connected while the page is open: the notice goes.
-    private void OnRetiredChanged() => _ = InvokeAsync(StateHasChanged);
+    protected override void OnInitialized() => Reload();
 
     private void Reload()
     {
