@@ -10,14 +10,14 @@ Two things are configured separately:
   state. Optional. It shapes what you *ask* for — a target can be a battery percentage — and never
   how a charge is delivered.
 
-**Set both on the [Car page](WEB_UI.md#car) of the web UI** (or in the setup wizard's **Car** step):
-choose what reads the car and it shows the fields that feed needs. That is the recommended way. The
+**Set both on [Settings → Car](WEB_UI.md#settings--car)** of the web UI (or in the setup wizard's **Car** step):
+fill in the car, and accept its plugin under Settings → Plugins. That is the recommended way. The
 configuration keys below are what that page writes, given for reference and as an optional
 alternative.
 
 ## The car (the `Ev` section)
 
-On the **Car** page: the name, make and model, phases, the two currents, the usable battery and the
+On **Settings → Car**: the name, make and model, phases, the two currents, the usable battery and the
 charge efficiency. In configuration:
 
 ```jsonc
@@ -48,7 +48,7 @@ Optionally, outside the web UI:
 | **`dotnet run` / your IDE** | `src/Gleanvolt.Worker/appsettings.Development.json`, which the deployed container never reads. |
 | **Anywhere** | An environment variable, such as `Ev__Vehicles__0__BatteryCapacityKWh=77`. |
 
-The **Car** page writes to the overrides file, which wins over all of these.
+**Settings → Car** writes to the overrides file, which wins over all of these.
 
 **`BatteryCapacityKWh`** is the **usable** capacity — what the car's own SOC is a percentage of, not
 the gross figure on the brochure (an ID.4 Pro is 77 usable of 82 gross). Without it, a target can't be
@@ -82,8 +82,10 @@ installation's maximum could never charge, so it is **refused at startup**, nami
 
 ## Where the car's state of charge comes from
 
-**A car plugin, or nothing.** Gleanvolt reads no car itself: a car plugin does. On the **Car** page, *What reads
-this car* is **A car plugin** or **Nothing — targets in kWh**.
+**A car plugin, or nothing.** Gleanvolt reads no car itself: a car plugin does. The car plugin accepted under
+**Settings → Plugins** is remembered and is the feed, like the charger (`ExternalProviders:vehicle:RememberedId` in
+the overrides file). With none remembered, targets are in kWh. **Forget** on the Plugins tab switches back to kWh,
+without a restart.
 
 | Choice | For | Freshness | Section |
 |---|---|---|---|
@@ -91,7 +93,7 @@ this car* is **A car plugin** or **Nothing — targets in kWh**.
 | **Nothing** | any car | — | targets in kWh only |
 
 **The car's own MQTT topic is gone (#486).** `Vehicle:Enabled` (`VEHICLE_ENABLED`), the broker settings and
-`Ev:Vehicles:0:Telemetry:Topic` are no longer read. A topic saved on the Car page is removed from the overrides
+`Ev:Vehicles:0:Telemetry:Topic` are no longer read. A topic saved in the overrides file is removed from the overrides
 file at the next start, and `VEHICLE_ENABLED=true` gets a warning at every start. A car Home Assistant can see is
 read by a car plugin instead.
 
@@ -112,17 +114,17 @@ For any car a program outside Gleanvolt can read: a Tesla over Bluetooth, anothe
 an OBD dongle. The program is an [external provider](PROVIDERS.md#the-vehicle-kind): it connects to
 Gleanvolt's web port at `/providers/vehicle` and publishes what the car says.
 
-1. On the **Car** page choose *A car plugin*, save and restart.
-2. Start the provider: it asks to be paired, and you accept it on **Settings → Plugins**. (Or give it
-   Gleanvolt's address and the token from that tab.)
+1. Start the provider: it asks to be paired, and you accept it on **Settings → Plugins**. (Or give it
+   Gleanvolt's address and the token from that tab.) Gleanvolt remembers it, and it is the feed from then on, with
+   no restart.
 
-The Car page then shows the provider's session, when it last published and anything Gleanvolt
+**Settings → Car** then shows the provider's session, when it last published and anything Gleanvolt
 refused. The provider learns the car (id, name, make, model, pack size) from Gleanvolt; the pack stays
 in the `Ev` section.
 
 **Its own page.** A provider that needs you (to sign in, enter an emailed code, pair a device) can
-serve a page of its own. The Car page shows it in a frame under *Plugin*, with *Open in a
-new tab* beside it, and only to someone signed in to Gleanvolt: the frame goes through Gleanvolt, which
+serve a page of its own. **Settings → Car** shows it in a frame under *Battery level*, with *Open in a
+new tab* beside it, with the plugin's status and no reading of its own, and only to someone signed in to Gleanvolt: the frame goes through Gleanvolt, which
 adds a short-lived ticket the provider checks. How a provider does it is in
 [PROVIDERS.md](PROVIDERS.md#the-providers-own-page).
 
@@ -141,8 +143,8 @@ or a key is only ever entered on the plugin's page.
 
 **The built-in feeds are gone (#477).** volkswagen.de, MyŠkoda and the Data Act portal were read by Gleanvolt
 itself until then. An installation that had one switched on (`Vehicle:Website:Enabled`, `Vehicle:Skoda:Enabled`,
-`Vehicle:DataAct:Enabled` or `VW_ENABLED`) is moved at its first start: `Vehicle:External:Enabled` is written to
-the overrides file with `Vehicle:RetiredFeed` naming the plugin, so this happens once, and the Car page names the
+`Vehicle:DataAct:Enabled` or `VW_ENABLED`) is moved at its first start: `Vehicle:RetiredFeed` is written to
+the overrides file naming the plugin, so this happens once, and Settings → Car names the
 plugin until a car plugin connects (`Vehicle:RetiredFeedNotice`). One warning a start names any flag still on;
 the flags are ignored, not refused. The built-ins' secrets (`vehicle-account-password`, `vw-website-session`,
 `skoda-api-key`) are deleted from the secret store at every start, whatever feed is chosen, and never handed to a
@@ -150,10 +152,10 @@ plugin. A setup document with a key of those sections is refused, naming the plu
 
 | Key | Default | |
 |---|---|---|
-| `Enabled` | off | **Chooses the feed.** Written by the Car page |
+| `Enabled` | — | **Ignored.** The remembered plugin is the feed |
 
 **It pushes.** Nothing polls the provider: it publishes whenever the car has something new, and
-Gleanvolt asks it only when you press *Ask the car* or a plan wants a fresh reading. A provider that
+Gleanvolt asks it only when a plan wants a fresh reading. A provider that
 doesn't answer within a minute leaves the feed *Degraded* until its next reading, and the last
 reading stays. `OnDemandOnly` changes nothing for it.
 
@@ -169,8 +171,7 @@ feed.
 "Vehicle": { "OnDemandOnly": true }
 ```
 
-Off by default. On, **nothing polls**: the car is read only when you press *Ask the car* or prepare a
-plan. Since #477 no feed is polled (a car plugin pushes), so it changes nothing today;
+Off by default. On, **nothing polls**: the car is read only when a plan is prepared. Since #477 no feed is polled (a car plugin pushes), so it changes nothing today;
 a plugin that reads a slow source, such as the Data Act portal, decides its own cadence.
 
 ## Old keys

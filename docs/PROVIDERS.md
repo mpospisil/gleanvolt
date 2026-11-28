@@ -11,7 +11,7 @@ There are five **kinds** of provider:
 | --- | --- | --- | --- |
 | `tariff` | The tariff table | `/providers/tariff` | Choosing **External** under **Settings → Tariff** and saving |
 | `solar-forecast` | Solcast | `/providers/solar-forecast` | Choosing **External** under **Settings → Solar forecast** and saving |
-| `vehicle` | The car's built-in feeds (volkswagen.de, MyŠkoda, Data Act), removed in #477 | `/providers/vehicle` | Choosing **A car plugin** on the **Car** page, saving and restarting |
+| `vehicle` | The car's built-in feeds (volkswagen.de, MyŠkoda, Data Act), removed in #477 | `/providers/vehicle` | Accepting it under **Settings → Plugins**: it is remembered and is the car's feed |
 | `weather` | The built-in OpenWeatherMap, removed in #425 | `/providers/weather` | Choosing **External** under **Settings → Weather** and saving |
 | `charger` | The charger drivers built into Gleanvolt, removed in 1.4 (#445) | `/providers/charger` | Always on |
 
@@ -370,8 +370,8 @@ would be the viewer's own machine, and another name than Gleanvolt's makes the p
 frame (below). The status and the API still show the `pageUrl` as sent. A loopback `pageUrl` from a
 provider on another machine is left alone: it means that machine's browser.
 
-**Where the owner sees it.** For a car provider, the Car page shows the page in a frame under
-*External provider*, with an **Open in a new tab** link beside it. **Settings → Plugins**
+**Where the owner sees it.** For a car provider, **Settings → Car** shows the page in a frame under
+*Battery level*, with an **Open in a new tab** link beside it. **Settings → Plugins**
 links to the page of each kind's provider that has one. Both show only while the provider is
 connected.
 
@@ -603,11 +603,10 @@ across a restart of Gleanvolt: the provider's publish after its hello replaces i
 Hub: `/providers/vehicle`. A program outside Gleanvolt reads the car and publishes what it says, so any
 car can be read without new code in Gleanvolt: a Tesla over BLE, a Hyundai or Kia cloud, an OBD
 dongle, a provider's own scraper. It took the place of the built-in feeds, which #477 removed: an
-installation that used one is moved to it at its first start. The owner's MQTT topic may still run next
-to it.
+installation that used one is moved to it at its first start.
 
-Turned on by `Vehicle:External:Enabled`, which the Car page writes. Like every feed choice, it takes a
-restart.
+The plugin accepted under **Settings → Plugins** is remembered (`ExternalProviders:vehicle:RememberedId`) and is the
+feed, with no restart. `Vehicle:External:Enabled` is ignored.
 
 **`Hello(hello)` → `VehicleWelcome`.** On top of the common fields, the welcome carries the car as
 Gleanvolt knows it, as `car`. A provider that serves one of several cars on an account picks the right
@@ -667,7 +666,7 @@ The reading must meet these rules:
 **Push, not poll.** Publish whenever the car has something new: plugging in, a charge starting or
 ending, a step in SOC. Gleanvolt doesn't ask on a clock.
 
-**`RefreshRequested(request)`**, from Gleanvolt, comes only when somebody presses *Ask the car* or a
+**`RefreshRequested(request)`**, from Gleanvolt, comes only when a
 plan wants a fresh reading. Answer with `Publish`, with `inReplyTo` set to `request.id`, within 60
 seconds. Gleanvolt waits that long, on its own side, and then shows the feed as *didn't answer* and
 keeps the last reading.
@@ -695,7 +694,7 @@ back to the car's own charge state with an older Gleanvolt. In the .NET SDK,
 **Read-only.** The kind carries no commands to the car: no start or stop, no target SOC, no wake-up.
 
 **What Gleanvolt does with it.** The reading goes where every feed's goes: the Overview's vehicle card
-("via" the provider's name), *Ask the car*, **Settings → System**, the Home Assistant vehicle entities and
+("via" the provider's name), **Settings → System**, the Home Assistant vehicle entities and
 **Car feed**, `GET /api/v1/vehicle`, and the conversion of a percentage target. `vehicleSource` in
 `GET /api/v1/status` says `external` and the provider's name. The reading stays advisory: nothing that
 writes to the charger or the inverter reads it, and `Vehicle:MaxAge` and the stale refusal for
