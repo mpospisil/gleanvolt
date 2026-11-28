@@ -7,7 +7,7 @@ using Gleanvolt.Hosting.Configuration;
 namespace Gleanvolt.Hosting.Vehicles;
 
 /// <summary>
-/// Runs each registered <see cref="IVehicleUpdateService"/> on the delay that service asks for, and
+/// Runs the car's feed, <see cref="ConfiguredVehicleFeed"/>, on the delay that feed asks for, and
 /// writes what comes back into <see cref="VehicleStateHolder"/> (issue #140).
 ///
 /// <para><b>The host owns the cross-cutting parts and nothing else</b> — cancellation, the structured
@@ -16,9 +16,9 @@ namespace Gleanvolt.Hosting.Vehicles;
 /// portal is a quarter-hour batch and a car that has to be woken to answer is a different problem, and
 /// no figure here could be right for both.</para>
 ///
-/// <para><b>One loop per service, not one loop over services.</b> Two feeds on two cadences would
-/// otherwise be paced by whichever was slower, and a manufacturer's cloud timing out would hold up
-/// every other car behind it.</para>
+/// <para><b>No feed is a feed that may come.</b> With no car plugin remembered there is nothing to run,
+/// and the worker looks again on <see cref="OwnerCheckInterval"/>, a property read: a plugin the owner
+/// accepts after the start is the feed from then on, without a restart.</para>
 ///
 /// <para><b>A blocked service is stopped, not slowed.</b> When a service reports
 /// <see cref="VehicleSourceState.NeedsOwner"/> — a refused password, a consent screen, an OTP — asking
@@ -55,11 +55,12 @@ public sealed class VehicleUpdateWorker : BackgroundService
     /// <summary>
     /// How often a stopped feed's <see cref="IVehicleUpdateService.Health"/> is looked at again (#193).
     /// A property read, never a fetch: it notices an owner who pasted a new key within a minute, and
-    /// costs nothing on the network for a feed that never unblocks itself.
+    /// costs nothing on the network for a feed that never unblocks itself. Also how often an
+    /// installation with no feed looks whether a car plugin has been remembered since.
     /// </summary>
     public static readonly TimeSpan OwnerCheckInterval = TimeSpan.FromMinutes(1);
 
-    private readonly IReadOnlyList<IVehicleUpdateService> _services;
+    private readonly ConfiguredVehicleFeed _feed;
     private readonly VehicleStateHolder _holder;
     private readonly ILogger<VehicleUpdateWorker> _logger;
     private readonly TimeProvider _time;
@@ -67,13 +68,13 @@ public sealed class VehicleUpdateWorker : BackgroundService
 
     /// <param name="vehicleOptions">The <c>Vehicle</c> section, read for <c>OnDemandOnly</c>.</param>
     public VehicleUpdateWorker(
-        IEnumerable<IVehicleUpdateService> services,
+        ConfiguredVehicleFeed feed,
         VehicleStateHolder holder,
         ILogger<VehicleUpdateWorker> logger,
         IOptions<VehicleOptions>? vehicleOptions = null,
         TimeProvider? time = null)
     {
-        _services = services.ToList();
+        _feed = feed;
         _holder = holder;
         _logger = logger;
         _onDemandOnly = vehicleOptions?.Value.OnDemandOnly ?? false;
@@ -82,35 +83,26 @@ public sealed class VehicleUpdateWorker : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // A feed that pushes (#408) has nothing for a clock to ask: its provider publishes whenever the
-        // car has something new, and Ask the car or a plan is what sends it a request. Said once, so
-        // the log of an installation whose car arrives that way does not read as a feed that never runs.
-        foreach (var pushed in _services.Where(service => service.IsPushed))
-        {
-            _logger.LogInformation(
-                "The {Feed} feed for {Vehicle} pushes its readings; nothing polls it, and it is asked only "
-                + "when the web UI or a plan wants a fresh reading.",
-                pushed.DisplayName, pushed.VehicleId);
-        }
-
-        var polled = _services.Where(service => !service.IsPushed).ToList();
-
-        if (polled.Count == 0 && _services.Count > 0)
+        if (await FeedAsync(stoppingToken).ConfigureAwait(false) is not { } service)
         {
             return;
         }
 
-        if (_services.Count == 0)
+        if (service.IsPushed)
         {
-            // The ordinary case, and deliberately not a warning: a car with no manufacturer feed
-            // configured is a supported installation, not a misconfigured one.
-            _logger.LogInformation("No vehicle update service is configured.");
+            // A feed that pushes (#408) has nothing for a clock to ask: its provider publishes whenever the
+            // car has something new, and Ask the car or a plan is what sends it a request. Said once, so
+            // the log of an installation whose car arrives that way does not read as a feed that never runs.
+            _logger.LogInformation(
+                "The {Feed} feed for {Vehicle} pushes its readings; nothing polls it, and it is asked only "
+                + "when the web UI or a plan wants a fresh reading.",
+                service.DisplayName, service.VehicleId);
             return;
         }
 
         if (_onDemandOnly)
         {
-            // The services stay registered and IVehicleStateRefresh still drives them; what stops is
+            // The service stays registered and IVehicleStateRefresh still drives it; what stops is
             // the clock. Logged at Information because a silent feed is otherwise indistinguishable
             // from a broken one.
             _logger.LogInformation(
@@ -119,7 +111,38 @@ public sealed class VehicleUpdateWorker : BackgroundService
             return;
         }
 
-        await Task.WhenAll(polled.Select(service => RunAsync(service, stoppingToken))).ConfigureAwait(false);
+        await RunAsync(service, stoppingToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The car's feed, once there is one; null when the host stops first.</summary>
+    private async Task<IVehicleUpdateService?> FeedAsync(CancellationToken stoppingToken)
+    {
+        var said = false;
+
+        while (true)
+        {
+            if (_feed.Service is { } service)
+            {
+                return service;
+            }
+
+            if (!said)
+            {
+                // The ordinary case, and deliberately not a warning: a car with no car plugin is a
+                // supported installation, not a misconfigured one.
+                _logger.LogInformation("No car plugin is remembered; the car is not read until one says hello.");
+                said = true;
+            }
+
+            try
+            {
+                await Task.Delay(OwnerCheckInterval, _time, stoppingToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return null;
+            }
+        }
     }
 
     private async Task RunAsync(IVehicleUpdateService service, CancellationToken stoppingToken)

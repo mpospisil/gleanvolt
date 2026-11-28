@@ -13,8 +13,9 @@ namespace Gleanvolt.Hosting.Vehicles.External;
 /// <see cref="VehicleReadingValidator"/> it is written to <see cref="VehicleStateHolder"/>, where every
 /// page, the planner and Home Assistant read it. Nothing here waits for the provider.
 ///
-/// <para>On while <see cref="ExternalVehicleFeed"/> is this installation's feed: the feed choice on
-/// <c>/car</c> is the switch, and like every feed choice it takes a restart.</para>
+/// <para>Always on, and the first car plugin to say hello is remembered until the owner forgets it, as the
+/// charger's is: the remembered plugin is the car's feed (<see cref="ConfiguredVehicleFeed"/>), so with none
+/// remembered the installation is charge only.</para>
 /// </summary>
 public sealed class VehicleHub(
     ExternalProviderRegistry registry,
@@ -33,7 +34,11 @@ public sealed class VehicleHub(
         VehicleContract.Major,
         VehicleContract.Minor,
         VehicleContract.HubPath,
-        services => services.GetRequiredService<ConfiguredVehicleFeed>().Service is ExternalVehicleFeed);
+        _ => true)
+    {
+        // One car, one feed: a second car plugin, a sample started by mistake, must not take the car over.
+        RemembersProvider = true,
+    };
 
     /// <summary>The car as a provider is told it.</summary>
     public static VehicleInfo Info(EvInfo car, TimeZoneInfo zone) => new(
@@ -50,7 +55,14 @@ public sealed class VehicleHub(
     {
         RequireAttached();
 
-        var feed = configured.Service as ExternalVehicleFeed;
+        // Attached means remembered, since the hello remembers before it is answered; only between the owner's
+        // Forget and the session closing is this plugin no longer the feed, and a reading it sends then would be held
+        // for a car nothing reads.
+        if (configured.Service is not ExternalVehicleFeed feed)
+        {
+            return Task.FromResult(PublishResult.Refused(["Gleanvolt forgot this car plugin; its session is closing."]));
+        }
+
         var name = Sessions.Status.ProviderName ?? Sessions.Status.ProviderId ?? ExternalVehicleFeed.Id;
         var state = reading is null ? new VehicleState(default, SourceId: name) : ToState(reading, name);
 
@@ -59,7 +71,7 @@ public sealed class VehicleHub(
         if (problems.Count > 0)
         {
             Sessions.DataRefused(reading?.InReplyTo, problems, problems.Phrases);
-            feed?.Refused(reading?.InReplyTo);
+            feed.Refused(reading?.InReplyTo);
             return Task.FromResult(PublishResult.Refused([.. problems]));
         }
 
@@ -67,7 +79,7 @@ public sealed class VehicleHub(
         // older one is turned away, and the validator has already refused that against this holder.
         holder.Set(state);
         Sessions.DataAccepted(reading!.InReplyTo);
-        feed?.Accepted(reading.InReplyTo, state);
+        feed.Accepted(reading.InReplyTo, state);
         return Task.FromResult(PublishResult.Ok);
     }
 

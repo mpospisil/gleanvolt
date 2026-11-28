@@ -147,8 +147,8 @@ public sealed class ExternalVehicleFeed : IVehicleUpdateService
     /// </summary>
     public async Task<VehicleState?> FetchAsync(CancellationToken cancellationToken)
     {
-        // Resolved here rather than injected: the registry is built from the kinds, and this kind's
-        // switch reads the feed this is.
+        // Resolved here rather than injected, so that building the feed, which every surface quoting
+        // the car's health does, never builds the registry and its kinds.
         var sessions = _services.GetRequiredService<ExternalProviderRegistry>().For(VehicleContract.Kind);
 
         if (sessions?.BeginRequest(Timeout) is not { } request)

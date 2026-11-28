@@ -5,7 +5,7 @@ namespace Gleanvolt.Core.Models;
 /// <summary>
 /// The one feed this installation reads its car from, or none (issue #212).
 ///
-/// <para><b>One car, one feed.</b> The feed is the car plugin's (<c>Vehicle:External</c>), or nothing. It is active
+/// <para><b>One car, one feed.</b> The feed is the remembered car plugin's, or nothing. It is active
 /// while a car plugin is remembered: the composition root passes a condition that is evaluated on every read, so
 /// choosing or forgetting a plugin in Settings takes effect without a restart. Every surface that quotes the feed's
 /// health (the dashboard, the feed band, Health, Home Assistant) is quoting the feed that produced the reading

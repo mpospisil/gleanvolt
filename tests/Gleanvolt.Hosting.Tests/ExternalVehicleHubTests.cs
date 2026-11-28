@@ -1,8 +1,10 @@
+using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -12,6 +14,7 @@ using Gleanvolt.Core.Enums;
 using Gleanvolt.Core.Interfaces;
 using Gleanvolt.Core.Models;
 using Gleanvolt.Devices;
+using Gleanvolt.Hosting.Chargers;
 using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Hosting.HomeAssistant;
 using Gleanvolt.Hosting.Vehicles;
@@ -261,16 +264,78 @@ public sealed class ExternalVehicleHubTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task WithAnotherFeedChosenAHelloIsRefusedAsDisabled()
+    public async Task TheFirstCarPluginIsRememberedAndBecomesTheFeed()
     {
-        await StartAsync(external: false);
+        await StartAsync();
         await using var connection = await ConnectAsync();
 
-        var welcome = await connection.InvokeAsync<VehicleWelcome>("Hello", Hello());
+        Assert.True((await connection.InvokeAsync<VehicleWelcome>("Hello", Hello())).Accepted);
+
+        Assert.Equal("raw-client", _app!.Services.GetRequiredService<IRememberedProviders>().Find(VehicleContract.Kind));
+        Assert.IsType<ExternalVehicleFeed>(Feed.Service);
+
+        // The first reading after the hello is the feed's, not lost to a feed that was not there yet.
+        Assert.True((await connection.InvokeAsync<PublishResult>("Publish", Reading(soc: 61))).Accepted);
+        Assert.Equal(61, Holder.GetCurrentState()!.SocPercent);
+        Assert.Equal(VehicleSourceState.Ok, Feed.Health!.State);
+    }
+
+    [Fact]
+    public async Task AReadingFromAForgottenPluginIsNotHeld()
+    {
+        // The moment between Forget and the session closing: the plugin is no longer the feed, and its reading would
+        // outlive it on every page.
+        await StartAsync();
+        await using var connection = await ConnectAsync();
+        await connection.InvokeAsync<VehicleWelcome>("Hello", Hello());
+        _app!.Services.GetRequiredService<IRememberedProviders>().Forget(VehicleContract.Kind);
+
+        var result = await connection.InvokeAsync<PublishResult>("Publish", Reading(soc: 61));
+
+        Assert.False(result.Accepted);
+        Assert.Null(Holder.GetCurrentState());
+    }
+
+    [Fact]
+    public async Task ASecondCarPluginIsRefusedWhileOneIsRemembered()
+    {
+        await StartAsync((RememberedProviders.KeyFor(VehicleContract.Kind), "a"));
+        await using var connection = await ConnectAsync();
+
+        var welcome = await connection.InvokeAsync<VehicleWelcome>("Hello", Hello() with { ProviderId = "b" });
 
         Assert.False(welcome.Accepted);
-        Assert.Equal(RefusalCodes.Disabled, welcome.ReasonCode);
-        Assert.Equal(ExternalProviderState.Off, Status.State);
+        Assert.Equal(RefusalCodes.AnotherProvider, welcome.ReasonCode);
+        Assert.Equal("a", Status.RememberedProviderId);
+    }
+
+    [Fact]
+    public async Task ASecondCarPluginIsBlockedWhileOneIsRemembered()
+    {
+        await StartAsync((RememberedProviders.KeyFor(VehicleContract.Kind), "a"));
+
+        var knock = new PairingKnock(VehicleContract.HubPath, "b", "Plugin b", "1.0", null, PairingSecret.Hash("b-secret"));
+        var response = await _app!.GetTestClient().PostAsJsonAsync(PairingPaths.Knock, knock);
+        response.EnsureSuccessStatusCode();
+
+        var request = Assert.Single(_app!.Services.GetRequiredService<IExternalProviders>().Pairing);
+        Assert.Equal(PairingBlock.AnotherProvider, request.Block);
+    }
+
+    [Fact]
+    public async Task ForgettingTheCarPluginClearsTheReading()
+    {
+        await StartAsync();
+        await using var connection = await ConnectAsync();
+        await connection.InvokeAsync<VehicleWelcome>("Hello", Hello());
+        Assert.True((await connection.InvokeAsync<PublishResult>("Publish", Reading(soc: 58))).Accepted);
+        Assert.NotNull(Holder.GetCurrentState());
+
+        await _app!.Services.GetRequiredService<IExternalProviders>().ForgetAsync(VehicleContract.Kind);
+
+        Assert.Null(Holder.GetCurrentState());
+        Assert.Null(Feed.Service);
+        Assert.Null(Status.RememberedProviderId);
     }
 
     [Fact]
@@ -351,8 +416,9 @@ public sealed class ExternalVehicleHubTests : IAsyncDisposable
     public async Task ThePollingWorkerLeavesAPushedFeedAlone()
     {
         await StartAsync();
-        var feed = (ExternalVehicleFeed)Feed.Service!;
-        var worker = new VehicleUpdateWorker([feed], Holder, NullLogger<VehicleUpdateWorker>.Instance, time: _time);
+        await using var connection = await ConnectAsync();
+        await connection.InvokeAsync<VehicleWelcome>("Hello", Hello());
+        var worker = new VehicleUpdateWorker(Feed, Holder, NullLogger<VehicleUpdateWorker>.Instance, time: _time);
 
         await worker.StartAsync(CancellationToken.None);
         await (worker.ExecuteTask ?? Task.CompletedTask).WaitAsync(TimeSpan.FromSeconds(5));
@@ -363,34 +429,27 @@ public sealed class ExternalVehicleHubTests : IAsyncDisposable
         Assert.Null(Holder.GetCurrentState());
     }
 
-    private async Task StartAsync(bool external = true)
+    private async Task StartAsync(params (string Key, string? Value)[] settings)
     {
         _time.SetLocalTimeZone(Prague);
 
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
+        builder.Configuration.AddInMemoryCollection(settings.Select(setting => new KeyValuePair<string, string?>(setting.Key, setting.Value)));
         builder.Services.AddSingleton<TimeProvider>(_time);
         builder.Services.AddSingleton<ISecretStore>(new RecordingSecretStore());
         builder.Services.AddSingleton(new ProviderHostInfo("1.3.0-test"));
         builder.Services.AddSingleton(Car);
         builder.Services.AddSingleton(new VehicleStateHolder());
         builder.Services.AddSingleton<IVehicleTelemetry>(provider => provider.GetRequiredService<VehicleStateHolder>());
+        builder.Services.AddSingleton<IRememberedProviders>(new RememberedProviders(builder.Configuration));
 
-        if (external)
-        {
-            builder.Services.AddSingleton(provider => new ExternalVehicleFeed(
-                provider, provider.GetRequiredService<VehicleStateHolder>(), Car.Id, _time, NullLogger<ExternalVehicleFeed>.Instance));
-            builder.Services.AddSingleton(provider => new ConfiguredVehicleFeed(provider.GetRequiredService<ExternalVehicleFeed>()));
-        }
-        else
-        {
-            builder.Services.AddSingleton(ConfiguredVehicleFeed.None);
-        }
+        // The car's feed as the composition root registers it.
+        GleanvoltHostingExtensions.AddCarPluginFeed(builder.Services);
 
         builder.Services.AddSingleton<IVehicleStateRefresh>(provider => new VehicleStateRefresh(
             provider.GetRequiredService<ConfiguredVehicleFeed>(), provider.GetRequiredService<VehicleStateHolder>()));
-        builder.Services.AddExternalProvider<VehicleHub>(VehicleHub.Kind);
         builder.Services.AddSingleton(_status);
         builder.Services.AddSingleton<ChargingSessionNotifier>();
         builder.Services.AddHostedService(provider => provider.GetRequiredService<ChargingSessionNotifier>());
@@ -399,6 +458,7 @@ public sealed class ExternalVehicleHubTests : IAsyncDisposable
         _app.UseAuthentication();
         _app.UseAuthorization();
         _app.MapExternalProviders();
+        _app.MapProviderPairing();
         await _app.StartAsync();
 
         _token = await _app.Services.GetRequiredService<ExternalProviderRegistry>().CreateTokenAsync();

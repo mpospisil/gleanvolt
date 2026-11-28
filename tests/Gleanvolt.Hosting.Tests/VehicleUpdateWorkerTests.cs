@@ -9,8 +9,8 @@ using Gleanvolt.Hosting.Vehicles;
 namespace Gleanvolt.Hosting.Tests;
 
 /// <summary>
-/// The host half of issue #140: run each registered service on the delay <b>it</b> asks for, write
-/// what comes back into the holder, and stop asking one that is blocked on its owner.
+/// The host half of issue #140: run the car's feed on the delay <b>it</b> asks for, write what comes
+/// back into the holder, and stop asking one that is blocked on its owner.
 ///
 /// <para>The clock is a fake whose timers fire at once, so a fifteen-minute cadence is asserted by
 /// what the worker <i>asked</i> for rather than waited for.</para>
@@ -153,8 +153,9 @@ public class VehicleUpdateWorkerTests
     private static VehicleUpdateWorker Worker(
         VehicleStateHolder holder, TimeProvider time,
         ILogger<VehicleUpdateWorker>? logger = null,
-        params IVehicleUpdateService[] services) =>
-        new(services,
+        IVehicleUpdateService? services = null,
+        Func<bool>? isActive = null) =>
+        new(new ConfiguredVehicleFeed(services, isActive),
             holder,
             logger ?? NullLogger<VehicleUpdateWorker>.Instance,
             Options.Create(new VehicleOptions()),
@@ -330,35 +331,44 @@ public class VehicleUpdateWorkerTests
     }
 
     [Fact]
-    public async Task With_no_service_configured_it_stops_at_once_and_writes_nothing()
+    public async Task With_no_feed_it_asks_nothing_and_looks_again_on_the_owner_interval()
     {
-        // The guarantee (#140): a car with no update service configured behaves exactly as it did
-        // before any of this existed. The worker is registered regardless, and this is what it does.
+        // The guarantee (#140): a car with no feed behaves exactly as it did before any of this existed. The worker
+        // is registered regardless, and with no car plugin remembered it only looks, now and then, whether one is.
         var holder = new VehicleStateHolder();
-        var worker = Worker(holder, new ImmediateTimeProvider());
+        var logger = new CapturingLogger();
+        var time = new ImmediateTimeProvider { MaxFirings = 3 };
+        var worker = Worker(holder, time, logger);
 
         await worker.StartAsync(CancellationToken.None);
-        await worker.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(10));
+        await UntilAsync(() => time.Delays.Count >= 4);
         await worker.StopAsync(CancellationToken.None);
 
+        Assert.All(time.Delays, delay => Assert.Equal(VehicleUpdateWorker.OwnerCheckInterval, delay));
         Assert.Null(holder.GetCurrentState());
+        Assert.Single(logger.Information, line => line.Contains("No car plugin", StringComparison.Ordinal));
+        Assert.Empty(logger.Warnings);
     }
 
     [Fact]
-    public async Task Two_services_are_paced_independently()
+    public async Task A_feed_that_becomes_the_feed_later_is_run_without_a_restart()
     {
-        // One manufacturer's cloud timing out must not hold up another car behind it.
+        // The owner accepts a car plugin after the start: it says hello, is remembered, and is the feed from then on.
         var holder = new VehicleStateHolder();
-        var slow = new StubService(_ => null) { NextDelay = TimeSpan.FromHours(6) };
-        var quick = new StubService(_ => Reading(62)) { AskedEnough = 2 };
-
-        var worker = Worker(holder, new ImmediateTimeProvider(), services: [slow, quick]);
+        var service = new StubService(_ => Reading(66));
+        var active = false;
+        var time = new ImmediateTimeProvider();
+        var worker = Worker(holder, time, services: service, isActive: () => Volatile.Read(ref active));
 
         await worker.StartAsync(CancellationToken.None);
-        await quick.Asked.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await UntilAsync(() => time.Delays.Contains(VehicleUpdateWorker.OwnerCheckInterval));
+        Assert.Equal(0, service.Fetches);
+
+        Volatile.Write(ref active, true);
+
+        await service.Asked.Task.WaitAsync(TimeSpan.FromSeconds(10));
         await worker.StopAsync(CancellationToken.None);
 
-        Assert.Equal(62, holder.GetCurrentState()?.SocPercent);
-        Assert.True(quick.Fetches >= 2);
+        Assert.Equal(66, holder.GetCurrentState()?.SocPercent);
     }
 }

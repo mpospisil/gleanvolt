@@ -40,7 +40,7 @@ public sealed class HaDiscovery
     /// not published at all rather than published as a control that would do nothing.
     /// </param>
     /// <param name="vehicleFeedConfigured">
-    /// Whether a manufacturer vehicle update service is configured (issue #140). With none there is no
+    /// Whether the car has a feed (issue #140): a car plugin remembered at the start. With none there is no
     /// feed whose health could be reported, so <b>Car feed</b> is not published at all rather than
     /// published as an entity that would say nothing — the same rule the battery-hold switch follows.
     /// </param>

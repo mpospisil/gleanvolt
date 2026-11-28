@@ -17,6 +17,7 @@ using Gleanvolt.Hosting.SolarGrid;
 using Gleanvolt.Hosting.Targeting;
 using Gleanvolt.Hosting.Tariff;
 using Gleanvolt.Hosting.Tariff.External;
+using Gleanvolt.Providers.Contracts.Vehicle;
 using Gleanvolt.Providers.Server;
 using Gleanvolt.Hosting.Vehicles;
 using Gleanvolt.Hosting.Vehicles.External;
@@ -792,7 +793,8 @@ public static class GleanvoltHostingExtensions
             provider.GetRequiredService<IOptions<HomeAssistantOptions>>().Value,
             provider.GetRequiredService<PvSystemInfo>(),
             provider.GetRequiredService<IOptions<BatteryHoldOptions>>().Value.Enabled,
-            provider.GetServices<IVehicleUpdateService>().Any(),
+            // Whether a car plugin is remembered, read once: Home Assistant's car_feed entity follows at the next start.
+            provider.GetRequiredService<ConfiguredVehicleFeed>().Service is not null,
             provider.GetRequiredService<ITariffEditor>().Currency));
 
         services.AddHostedService<HomeAssistantMqttWorker>();
@@ -803,50 +805,29 @@ public static class GleanvoltHostingExtensions
         services.AddSingleton(_ => new VehicleStateHolder());
         services.AddSingleton<IVehicleTelemetry>(provider => provider.GetRequiredService<VehicleStateHolder>());
 
-        // The built-in car feeds are gone (#477): a car plugin reads the car, through Vehicle:External. An installation
-        // that used one is moved to it at this start (RetiredCarFeed), so this start already runs the plugin's feed.
+        // The built-in car feeds are gone (#477): a car plugin reads the car. An installation that used one is told at
+        // this start which plugin to run (RetiredCarFeed), and the plugin is its feed once it says hello.
         services.AddSingleton<RetiredCarFeed>();
         services.AddSingleton<IRetiredCarFeed>(provider => provider.GetRequiredService<RetiredCarFeed>());
         services.AddHostedService<RetiredCarFeedWatcher>();
 
-        var external = configuration.GetValue<bool>(EvSettingKeys.ExternalEnabled) || RetiredCarFeed.Moving(configuration) is not null;
-
-        // The provider pushes over its hub on the web port; the feed is what Ask the car and a plan ask,
-        // and the hub is on only while this is the installation's feed. The kind is registered either
-        // way, so Settings lists it (off) beside the tariff and the forecast.
-        if (external)
-        {
-            services.AddSingleton(provider => new ExternalVehicleFeed(
-                provider,
-                provider.GetRequiredService<VehicleStateHolder>(),
-                provider.GetRequiredService<EvInfo>().Id,
-                provider.GetRequiredService<TimeProvider>(),
-                provider.GetRequiredService<ILogger<ExternalVehicleFeed>>()));
-            services.AddSingleton<IVehicleUpdateService>(provider => provider.GetRequiredService<ExternalVehicleFeed>());
-        }
-
-        services.AddExternalProvider<VehicleHub>(VehicleHub.Kind);
+        AddCarPluginFeed(services);
 
         // Whether a charging session is open, for the car provider's cadence (#414). Registered either
         // way, since the hub's welcome reads it; it sends nothing with no provider attached.
         services.AddSingleton<ChargingSessionNotifier>();
         services.AddHostedService(provider => provider.GetRequiredService<ChargingSessionNotifier>());
 
-        // Registered whether or not a service exists: with none it logs that fact once and stops, which
-        // is a supported installation rather than a misconfigured one.
         // Asking the car because somebody wants to know, as opposed to because a clock said so
         // (issue #168). Registered unconditionally: the page injects it and renders "nothing to ask"
         // itself, rather than the container deciding whether a control may exist.
-        // The one feed, resolved once (#212), so that every surface quoting its health -- the dashboard,
-        // the feed band, Health, Home Assistant -- quotes the feed behind the reading. At most one
-        // IVehicleUpdateService is ever registered above; this makes that a type rather than a habit.
-        services.AddSingleton(provider => new ConfiguredVehicleFeed(provider.GetService<IVehicleUpdateService>()));
-
         services.AddSingleton<IVehicleStateRefresh>(provider => new VehicleStateRefresh(
             provider.GetRequiredService<ConfiguredVehicleFeed>(),
             provider.GetRequiredService<VehicleStateHolder>(),
             provider.GetService<ILogger<VehicleStateRefresh>>()));
 
+        // Registered whether or not a car plugin is remembered: with none it says so once and looks again now and
+        // then, which is a supported installation rather than a misconfigured one.
         services.AddHostedService<VehicleUpdateWorker>();
 
         // The UI needs MaxAge to mark a reading stale and the pack's size to offer a target in state of
@@ -1317,6 +1298,38 @@ public static class GleanvoltHostingExtensions
 
             services.AddGleanvoltApi(api);
         }
+    }
+
+    /// <summary>
+    /// The car's feed: a car plugin, pushing over its hub on the web port. The kind is always on and remembers the
+    /// first plugin to say hello, and the remembered plugin is the feed, so the feed and its hub are registered
+    /// always, and <see cref="ConfiguredVehicleFeed"/> is the one place that says whether there is one.
+    /// </summary>
+    internal static void AddCarPluginFeed(IServiceCollection services)
+    {
+        services.AddSingleton(provider => new ExternalVehicleFeed(
+            provider,
+            provider.GetRequiredService<VehicleStateHolder>(),
+            provider.GetRequiredService<EvInfo>().Id,
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<ILogger<ExternalVehicleFeed>>()));
+        services.AddSingleton<IVehicleUpdateService>(provider => provider.GetRequiredService<ExternalVehicleFeed>());
+
+        services.AddExternalProvider<VehicleHub>(VehicleHub.Kind);
+
+        // The one feed (#212), so that every surface quoting its health -- the dashboard, the feed band, Health,
+        // Home Assistant -- quotes the feed behind the reading. Live: a plugin remembered or forgotten since the start
+        // is, or stops being, the feed at once. With none remembered every surface reads as charge only.
+        services.AddSingleton(provider =>
+        {
+            var remembered = provider.GetRequiredService<IRememberedProviders>();
+            return new ConfiguredVehicleFeed(
+                provider.GetRequiredService<ExternalVehicleFeed>(),
+                () => remembered.Find(VehicleContract.Kind) is not null);
+        });
+
+        // A forgotten plugin takes its reading with it.
+        services.AddHostedService<ForgottenCarPluginWatcher>();
     }
 
     // Read straight from configuration rather than through IOptions: every caller here runs before the

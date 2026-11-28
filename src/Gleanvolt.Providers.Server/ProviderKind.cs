@@ -21,7 +21,8 @@ public sealed record ProviderKind(
 {
     /// <summary>
     /// Whether the kind lets in only the first provider that said hello, until the owner forgets it (#440): the
-    /// charger, whose provider writes to a device. Kept by the host's <see cref="IRememberedProviders"/>.
+    /// charger, whose provider writes to a device, and the car, whose remembered provider is its feed. Kept by the
+    /// host's <see cref="IRememberedProviders"/>.
     /// </summary>
     public bool RemembersProvider { get; init; }
 }

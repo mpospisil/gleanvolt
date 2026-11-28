@@ -42,6 +42,21 @@ public sealed class RememberedProvidersTests : IDisposable
     }
 
     [Fact]
+    public void The_car_plugin_survives_a_restart_under_its_own_key()
+    {
+        var first = new RememberedProviders(Start());
+        first.Remember("vehicle", "volkswagen");
+
+        Assert.Equal("volkswagen", PvSystemOverrides.Read(OverridesPath)["ExternalProviders:vehicle:RememberedId"]);
+        Assert.Equal("volkswagen", new RememberedProviders(Start()).Find("vehicle"));
+        Assert.Null(new RememberedProviders(Start()).Find(ChargerContract.Kind));
+
+        first.Forget("vehicle");
+
+        Assert.Null(new RememberedProviders(Start()).Find("vehicle"));
+    }
+
+    [Fact]
     public void Without_an_overrides_file_it_remembers_in_memory()
     {
         var remembered = new RememberedProviders(new ConfigurationBuilder().Build());

@@ -2,7 +2,7 @@ namespace Gleanvolt.Hosting.Configuration;
 
 /// <summary>
 /// The car's readings, wherever they come from: bound from the <c>"Vehicle"</c> section. Since #486 nothing here
-/// connects anywhere; a car plugin is the only feed (<c>Vehicle:External</c>).
+/// connects anywhere; the car plugin Gleanvolt remembers is the only feed.
 /// </summary>
 public sealed class VehicleOptions
 {

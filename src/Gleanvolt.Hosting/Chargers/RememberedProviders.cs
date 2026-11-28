@@ -6,8 +6,9 @@ namespace Gleanvolt.Hosting.Chargers;
 
 /// <summary>
 /// The provider a kind remembers (#440), kept in the overrides file so it survives a restart: for the charger,
-/// <c>ExternalCharger:PluginId</c>. Read from the configuration once at the start, so it can also be set in the
-/// environment (<c>ExternalCharger__PluginId</c>) to pin a plugin; Forget then lasts until the next start.
+/// <c>ExternalCharger:PluginId</c>, and for any other kind, such as the car, <c>ExternalProviders:{kind}:RememberedId</c>.
+/// Read from the configuration once at the start, so it can also be set in the environment
+/// (<c>ExternalCharger__PluginId</c>) to pin a plugin; Forget then lasts until the next start.
 ///
 /// <para>Held in memory as well: a host without an overrides file, or a file that cannot be written, still
 /// remembers until it stops, and the write's failure is the caller's to log.</para>
@@ -30,13 +31,26 @@ public sealed class RememberedProviders : IRememberedProviders
         {
             _ids[ChargerContract.Kind] = id;
         }
+
+        // Every other kind's, each under its own key: the car's among them.
+        foreach (var kind in configuration.GetSection(OtherKindsSection).GetChildren())
+        {
+            if (kind[RememberedIdKey]?.Trim() is { Length: > 0 } other && !string.Equals(kind.Key, ChargerContract.Kind, StringComparison.OrdinalIgnoreCase))
+            {
+                _ids[kind.Key] = other;
+            }
+        }
     }
+
+    private const string OtherKindsSection = "ExternalProviders";
+
+    private const string RememberedIdKey = "RememberedId";
 
     /// <summary>The configuration key <paramref name="kind"/>'s provider is kept under.</summary>
     public static string KeyFor(string kind) =>
         string.Equals(kind, ChargerContract.Kind, StringComparison.OrdinalIgnoreCase)
             ? ChargerKey
-            : $"ExternalProviders:{kind}:RememberedId";
+            : $"{OtherKindsSection}:{kind}:{RememberedIdKey}";
 
     public string? Find(string kind)
     {

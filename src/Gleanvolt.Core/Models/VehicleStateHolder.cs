@@ -59,4 +59,10 @@ public sealed class VehicleStateHolder : IVehicleTelemetry
         Updated?.Invoke(state);
         return true;
     }
+
+    /// <summary>
+    /// Drops the reading held, back to the "no reading" a holder starts with: the car plugin that wrote it was
+    /// forgotten, and the car is not read until another is remembered. Nothing else blanks it.
+    /// </summary>
+    public void Clear() => _current = null;
 }

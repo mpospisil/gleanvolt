@@ -2,15 +2,16 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Gleanvolt.Core.Interfaces;
 using Gleanvolt.Core.Models;
+using Gleanvolt.Hosting.Chargers;
 using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Hosting.Vehicles;
 
 namespace Gleanvolt.Hosting.Tests;
 
 /// <summary>
-/// The move off the removed built-in car feeds (#477): an installation that used one gets <c>Vehicle:External</c> at
-/// its first start, with a notice naming the plugin until a car plugin connects; the built-ins' secrets are deleted at
-/// every start, whatever feed is chosen; and the old flags are ignored with a warning, not refused.
+/// The move off the removed built-in car feeds (#477): an installation that used one gets a notice at its first start
+/// naming the car plugin to run, until a car plugin connects; the built-ins' secrets are deleted at every start,
+/// whatever feed is chosen; and the old flags are ignored with a warning, not refused.
 /// </summary>
 public sealed class RetiredCarFeedTests : IDisposable
 {
@@ -45,8 +46,9 @@ public sealed class RetiredCarFeedTests : IDisposable
 
         Assert.Equal(plugin, retired.Notice?.Id);
 
+        // The notice and the move, and no feed switch: the plugin becomes the feed once it says hello and is remembered.
         var stored = PvSystemOverrides.Read(OverridesPath);
-        Assert.Equal("true", stored[EvSettingKeys.ExternalEnabled]);
+        Assert.Equal([RetiredCarFeed.MovedKey, RetiredCarFeed.NoticeKey], stored.Keys.Order().ToArray());
         Assert.Equal(plugin, stored[RetiredCarFeed.MovedKey]);
         Assert.Equal("true", stored[RetiredCarFeed.NoticeKey]);
 
@@ -79,24 +81,9 @@ public sealed class RetiredCarFeedTests : IDisposable
         Assert.Equal(1, changed);
         Assert.DoesNotContain(RetiredCarFeed.NoticeKey, PvSystemOverrides.Read(OverridesPath).Keys);
 
-        // And it stays gone, with the plugin still the feed.
+        // And it stays gone.
         Assert.Null(Retired(("Vehicle:Skoda:Enabled", "true")).Notice);
-        Assert.Equal("true", PvSystemOverrides.Read(OverridesPath)[EvSettingKeys.ExternalEnabled]);
-    }
-
-    [Fact]
-    public void AFeedChosenAfterTheMoveIsNotUndone()
-    {
-        Retired(("Vehicle:Website:Enabled", "true"));
-
-        // The owner picks charge only on the Car page; .env still says VW_WEBSITE_ENABLED=true.
-        var stored = PvSystemOverrides.Read(OverridesPath);
-        stored.Remove(EvSettingKeys.ExternalEnabled);
-        PvSystemOverrides.Write(OverridesPath, stored);
-
-        Retired(("Vehicle:Website:Enabled", "true"));
-
-        Assert.DoesNotContain(EvSettingKeys.ExternalEnabled, PvSystemOverrides.Read(OverridesPath).Keys);
+        Assert.Equal("skoda", PvSystemOverrides.Read(OverridesPath)[RetiredCarFeed.MovedKey]);
     }
 
     [Fact]
@@ -133,7 +120,7 @@ public sealed class RetiredCarFeedTests : IDisposable
 
         _secrets.Stored[SecretNames.ProviderToken] = "token";
 
-        Retired((EvSettingKeys.ExternalEnabled, "true"));
+        Retired((RememberedProviders.KeyFor("vehicle"), "volkswagen"));
 
         Assert.Equal(SecretNames.RetiredVehicleSecrets, _secrets.Deleted);
         Assert.Equal("token", _secrets.Read(SecretNames.ProviderToken));

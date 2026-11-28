@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Gleanvolt.Core.Interfaces;
 using Gleanvolt.Core.Models;
+using Gleanvolt.Hosting.Chargers;
 using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Hosting.Vehicles.External;
 
@@ -48,15 +50,20 @@ public sealed class EvEditorRegistrationTests : IDisposable
         return new EvEditor(configuration, EvEditor.Snapshot(configuration), 6, 16, NullLogger<EvEditor>.Instance);
     }
 
-    private static bool Registers<T>(IServiceCollection services) =>
-        services.Any(descriptor => descriptor.ImplementationInstance is T || descriptor.ServiceType == typeof(T));
+    // The car's feed as the start builds it: the plugin's, while a car plugin is remembered, else none.
+    private static IVehicleUpdateService? Feed(IServiceCollection services)
+    {
+        using var provider = services.BuildServiceProvider();
+        return provider.GetRequiredService<ConfiguredVehicleFeed>().Service;
+    }
 
     [Fact]
-    public void A_plugin_chosen_on_the_page_is_the_feed_the_next_start_builds()
+    public void A_remembered_plugin_is_the_feed_the_next_start_builds()
     {
-        Assert.True(Editor().SaveFeed(VehicleFeed.External, new Dictionary<string, string>()).Saved);
+        // What the car hub keeps when a car plugin first says hello, read back from the same file.
+        new RememberedProviders(Overrides()).Remember("vehicle", "volkswagen");
 
-        Assert.True(Registers<ExternalVehicleFeed>(Start()));
+        Assert.IsType<ExternalVehicleFeed>(Feed(Start()));
     }
 
     [Fact]
@@ -73,7 +80,7 @@ public sealed class EvEditorRegistrationTests : IDisposable
         var file = PvSystemOverrides.Read(Path.Combine(_root, "data", "pv-system.json"));
         Assert.Equal([EvSettingKeys.Make, EvSettingKeys.Model], file.Keys.Order(StringComparer.Ordinal).ToArray());
 
-        Assert.False(Registers<ExternalVehicleFeed>(Start()));
+        Assert.Null(Feed(Start()));
     }
 
     [Theory]
@@ -81,22 +88,19 @@ public sealed class EvEditorRegistrationTests : IDisposable
     [InlineData("Vehicle:Skoda:Enabled")]
     [InlineData("Vehicle:DataAct:Enabled")]
     [InlineData("VW_ENABLED")]
-    public void A_built_in_feed_left_enabled_starts_the_plugin_feed(string flag)
+    public void A_built_in_feed_left_enabled_waits_for_the_plugin(string flag)
     {
-        // #477: the first start after the upgrade already reads the car through the plugin, before the overrides
-        // file the move writes has been read back.
-        Assert.True(Registers<ExternalVehicleFeed>(Start(KeyValuePair.Create<string, string?>(flag, "true"))));
+        // #477: the page names the plugin to run, and the car has no feed until that plugin says hello and is
+        // remembered.
+        Assert.Null(Feed(Start(KeyValuePair.Create<string, string?>(flag, "true"))));
         Assert.Equal(VehicleFeed.External, Snapshot(KeyValuePair.Create<string, string?>(flag, "true")).Feed);
     }
 
-    [Fact]
-    public void A_built_in_feed_moved_before_leaves_the_owners_later_choice_alone()
+    private IConfiguration Overrides()
     {
-        // Moved once: an owner who then picks charge only is not moved back by a .env that still says so.
-        var path = Path.Combine(_root, "data", "pv-system.json");
-        PvSystemOverrides.Write(path, new Dictionary<string, string> { [Vehicles.RetiredCarFeed.MovedKey] = "volkswagen" });
-
-        Assert.False(Registers<ExternalVehicleFeed>(Start(KeyValuePair.Create<string, string?>("Vehicle:Website:Enabled", "true"))));
+        var configuration = new ConfigurationManager();
+        configuration.AddPvSystemOverrides(_root);
+        return configuration;
     }
 
     private EvRunningState Snapshot(KeyValuePair<string, string?> environment)
