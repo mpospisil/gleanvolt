@@ -721,16 +721,16 @@ the saved settings, and adds:
 
 - **`PluginCar`**, which the plugin extends with one method, `FetchAsync(car, cancellationToken)`: read the car from
   its maker and return a `VehicleReading`, or null when there is nothing new. Around it, however many reasons to
-  read arrive at once (Gleanvolt's refresh, a session opening, Read now), the maker is asked once, and never sooner
+  read arrive at once (Gleanvolt's refresh, a session opening, the owner's sign-in), the maker is asked once, and never sooner
   than `MinimumTimeBetweenReads` after the last time. A failure reports `unreachable` and the next read may heal it;
   override `OnFetchFailed` to do otherwise. While the owner is needed, `Block(words, code)` (`needs-sign-in`,
   `needs-code`, `not-set-up`) stops every request until the page calls `Resume()`.
 - **The clock** (`CarPoller`): a read at start, then every `PollInterval` (5 min) while Gleanvolt has a session open
   or the car says it is charging, every `IdlePollInterval` (15 min) otherwise, and at once when a session opens or
-  the owner presses Read now. Without Gleanvolt it still reads, so the page shows the car before the owner accepts
+  the owner's sign-in resumes it. Without Gleanvolt it still reads, so the plugin has a reading before the owner accepts
   the plugin. The three intervals are `<Section>:PollInterval`, `<Section>:IdlePollInterval` and
   `<Section>:MinimumTimeBetweenReads`.
-- **`CarFrame`**, the page: the status, Gleanvolt's car and whether it is charging, the last reading and Read now,
+- **`CarFrame`**, the page: the status, the Gleanvolt section (Gleanvolt's car and whether a session is open),
   then the plugin's own `ChildContent` and `Settings` (the account, the sign-in).
 - **`CarPluginHost.CreateBuilder<TCar>(args, plugin)`** and **`Build`**, as `PluginHost` is for chargers.
 
