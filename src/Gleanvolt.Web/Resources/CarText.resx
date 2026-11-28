@@ -13,141 +13,6 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <!-- Car page -->
-  <data name="CarPageTitle" xml:space="preserve">
-    <value>Car</value>
-  </data>
-  <data name="CarTitle" xml:space="preserve">
-    <value>Car</value>
-  </data>
-  <data name="CarIntro" xml:space="preserve">
-    <value>Everything below the form is what the controller is running with, read from the configuration at startup. The form changes what the next start reads: restart to apply it.</value>
-  </data>
-  <data name="AskTheCarHeading" xml:space="preserve">
-    <value>Ask the car</value>
-  </data>
-  <data name="AskingTheCar" xml:space="preserve">
-    <value>Asking the car…</value>
-  </data>
-  <data name="AskTheCar" xml:space="preserve">
-    <value>Ask the car</value>
-  </data>
-  <data name="NothingToAskChargeOnly" xml:space="preserve">
-    <value>Nothing to ask, because nothing reads this car — and nothing needs to. The charger, not the car, reports whether a cable is plugged in, so the dashboard shows that anyway. Without a feed, only the car's state of charge is missing, so targets are set in kWh.</value>
-  </data>
-  <data name="CarDidNotAnswer" xml:space="preserve">
-    <value>The car did not answer — {0}</value>
-  </data>
-  <data name="FreshFrom" xml:space="preserve">
-    <value>Fresh reading from {0}; the dashboard card now shows it too.</value>
-  </data>
-  <data name="AlreadyHeld" xml:space="preserve">
-    <value>The feed already had this reading; it is not new.</value>
-  </data>
-  <data name="Running" xml:space="preserve">
-    <value>Running</value>
-  </data>
-  <data name="NothingDescribed" xml:space="preserve">
-    <value>No car is described yet, so every charging limit comes from the installation and targets cannot be set as a state of charge. That is a supported setup — charging still works — and the form above changes it.</value>
-  </data>
-  <data name="Name" xml:space="preserve">
-    <value>Name</value>
-  </data>
-  <data name="Model" xml:space="preserve">
-    <value>Model</value>
-  </data>
-  <data name="UsableBattery" xml:space="preserve">
-    <value>Usable battery</value>
-  </data>
-  <data name="ChargeEfficiency" xml:space="preserve">
-    <value>Charge efficiency</value>
-  </data>
-  <data name="TheCarColumn" xml:space="preserve">
-    <value>The car</value>
-  </data>
-  <data name="TheInstallation" xml:space="preserve">
-    <value>The installation</value>
-  </data>
-  <data name="InEffect" xml:space="preserve">
-    <value>In effect</value>
-  </data>
-  <data name="MinimumCurrent" xml:space="preserve">
-    <value>Minimum current</value>
-  </data>
-  <data name="MaximumCurrent" xml:space="preserve">
-    <value>Maximum current</value>
-  </data>
-  <data name="Phases" xml:space="preserve">
-    <value>Phases</value>
-  </data>
-  <data name="NarrowerOfTwo_0" xml:space="preserve">
-    <value>lower</value>
-  </data>
-  <data name="NarrowerOfTwo" xml:space="preserve">
-    <value>The controller uses the narrower of the two ranges. A car can only {0} a limit — the installation's maximum is set by the supply and the wiring, not by preference — and anything the car does not state uses the installation's value.</value>
-  </data>
-  <data name="Feed" xml:space="preserve">
-    <value>Feed</value>
-  </data>
-  <data name="ReadingTheCar" xml:space="preserve">
-    <value>Reading the car</value>
-  </data>
-  <data name="For" xml:space="preserve">
-    <value>For</value>
-  </data>
-  <data name="State" xml:space="preserve">
-    <value>State</value>
-  </data>
-  <data name="NoManufacturerFeed" xml:space="preserve">
-    <value>No car plugin is reading the car. Charging is unaffected; what is missing is the car's own state of charge, so a target is asked for in kWh rather than as a percentage.</value>
-  </data>
-  <data name="CarBattery" xml:space="preserve">
-    <value>Car battery</value>
-  </data>
-  <data name="CarBatteryPressHint" xml:space="preserve">
-    <value>The car's own state of charge, as returned for this check. Not the home battery.</value>
-  </data>
-  <data name="CarRange" xml:space="preserve">
-    <value>Car range</value>
-  </data>
-  <data name="CarRangeHint" xml:space="preserve">
-    <value>The car's own estimate of its remaining range, based on its recent consumption. Nothing here plans with it; it helps you judge whether the charge you are about to request is enough.</value>
-  </data>
-  <data name="CarReadingAge" xml:space="preserve">
-    <value>Car reading age</value>
-  </data>
-  <data name="CarReadingAgeHint" xml:space="preserve">
-    <value>How long ago the car itself produced this reading — not when you pressed the button. A few hours is normal for a parked car.</value>
-  </data>
-  <data name="CarChargeState" xml:space="preserve">
-    <value>Car charge state</value>
-  </data>
-  <data name="CarChargeStateHint" xml:space="preserve">
-    <value>What the car reports it is doing: Idle, Charging, Complete, or Unknown when it does not report.</value>
-  </data>
-  <data name="CarPlugState" xml:space="preserve">
-    <value>Car plug state</value>
-  </data>
-  <data name="CarPlugStateHint" xml:space="preserve">
-    <value>Whether the car reports a cable in its socket. This is separate from the charger's status and updates much more slowly.</value>
-  </data>
-  <data name="TimeLeft" xml:space="preserve">
-    <value>Time left</value>
-  </data>
-  <data name="TimeLeftHint" xml:space="preserve">
-    <value>The car's own estimate of how much longer it needs to charge, not ours. A dash means the source did not provide it — which is useful to know.</value>
-  </data>
-  <data name="CaptureTimeNote_0" xml:space="preserve">
-    <value>car</value>
-  </data>
-  <data name="CaptureTimeNote" xml:space="preserve">
-    <value>The capture time is when the {0} took the reading, not now. A parked car that last reported hours ago is normal, not a fault — its state of charge does not change.</value>
-  </data>
-  <data name="TheCarFallback" xml:space="preserve">
-    <value>the car</value>
-  </data>
-  <data name="TheFeed" xml:space="preserve">
-    <value>the feed</value>
-  </data>
   <!-- Car form -->
   <data name="ChangesTakeEffect_One" xml:space="preserve">
     <value>{0} change takes effect on restart.</value>
@@ -164,26 +29,14 @@
   <data name="SavedNotApplied" xml:space="preserve">
     <value>Saved, not applied</value>
   </data>
-  <data name="FeedChange" xml:space="preserve">
-    <value>Feed: {0} → {1}</value>
-  </data>
   <data name="ApplyThem" xml:space="preserve">
     <value>Apply them</value>
   </data>
   <data name="CarReadOnly" xml:space="preserve">
-    <value>Read-only, because this UI has no login. These fields include a manufacturer account's password, and without a login anyone on the LAN could read the car or change which account it is read from. Configure {0} ({1}) to edit them here; until then, change them in {2} and restart.</value>
+    <value>Read-only, because this UI has no login: without one, anyone on the LAN could change the car. Configure {0} ({1}) to edit these fields here; until then, change them in {2} and restart.</value>
   </data>
   <data name="CarSaveNote" xml:space="preserve">
     <value>A save is checked the same way startup checks the configuration, and only values that differ are written to {0}. That file overrides {1} key by key, so each field shows where its value comes from. Nothing changes until the controller restarts.</value>
-  </data>
-  <data name="Manufacturer" xml:space="preserve">
-    <value>Battery level</value>
-  </data>
-  <data name="WhatReadsThisCar" xml:space="preserve">
-    <value>What reads this car</value>
-  </data>
-  <data name="TheCar" xml:space="preserve">
-    <value>The car</value>
   </data>
   <data name="CarFieldsNote" xml:space="preserve">
     <value>These fields make charging correct, and they do not depend on any feed. The installation allows {0}–{1} A; the controller uses the narrower of the two ranges, and a car can only lower a limit.</value>
@@ -248,15 +101,6 @@
   <data name="RevertTo" xml:space="preserve">
     <value>Revert to {0}</value>
   </data>
-  <data name="FeedNone" xml:space="preserve">
-    <value>Nothing — targets in kWh</value>
-  </data>
-  <data name="FreshNone" xml:space="preserve">
-    <value>no reading from the car</value>
-  </data>
-  <data name="NoteNone" xml:space="preserve">
-    <value>No feed. This is a supported setup, not an unfinished form: every EV with a Type 2 inlet charges without one. The only difference is that targets are set in kWh rather than as a state of charge, because nothing reports how much the battery already holds.</value>
-  </data>
   <data name="SourceSecretStore" xml:space="preserve">
     <value>secret store</value>
   </data>
@@ -299,22 +143,6 @@
     <value>3 — three-phase</value>
   </data>
   <!-- The portal's failure kinds, as the Ask the car result names them -->
-  <data name="FeedExternal" xml:space="preserve">
-    <value>A car plugin</value>
-  </data>
-  <data name="FreshExternal" xml:space="preserve">
-    <value>as often as the plugin publishes</value>
-  </data>
-  <data name="NoteExternal" xml:space="preserve">
-    <value>A plugin, a program outside Gleanvolt, reads the car and publishes what it says: any car, through its own app, cloud or dongle. Gleanvolt does not poll it; the plugin publishes whenever the car has something new. Start it and accept it on Settings → Plugins.</value>
-  </data>
-  <data name="ExternalAskIntro" xml:space="preserve">
-    <value>Asks {0} for {1} once, now. The plugin has a minute to answer, and its reading reaches the dashboard card. It also publishes on its own whenever the car has something new, so there is usually no need to ask.</value>
-    <comment>{0} the provider's name, {1} the car's name.</comment>
-  </data>
-  <data name="ExternalProvider" xml:space="preserve">
-    <value>Plugin</value>
-  </data>
   <data name="ExternalPageIntro" xml:space="preserve">
     <value>{0} has a page of its own, shown here: sign in to the car's account there, and enter a code if one is emailed. It comes from the plugin itself, not from Gleanvolt.</value>
     <comment>{0} the provider's name.</comment>
@@ -342,7 +170,7 @@
     <value>Saved. Restart the controller to apply it.</value>
   </data>
   <data name="FeedRetired" xml:space="preserve">
-    <value>Gleanvolt no longer reads the car itself, and this installation used its built-in feed. Run the {0} plugin, accept it on Settings → Plugins, and keep “{1}” chosen above. Until it connects, the car isn’t read.</value>
+    <value>This installation read the car through Gleanvolt’s built-in {0} feed, which is gone. Run the {0} plugin and accept it under Settings → Plugins; until it connects, the car isn’t read.</value>
   </data>
   <data name="FeedSectionHeading" xml:space="preserve">
     <value>Battery level</value>

@@ -241,43 +241,6 @@ public sealed class EvEditorTests : IDisposable
         Assert.Empty(File());
     }
 
-    // -- Switching feed.
-
-    [Fact]
-    public void Choosing_a_car_plugin_writes_its_switch()
-    {
-        var editor = Editor();
-
-        Assert.True(editor.SaveFeed(VehicleFeed.External, new Dictionary<string, string>()).Saved);
-
-        Assert.Equal([EvSettingKeys.ExternalEnabled], File().Keys.ToArray());
-        Assert.Equal(VehicleFeed.External, editor.Read().Feed);
-    }
-
-    [Fact]
-    public void Nothing_against_a_plugin_switched_on_in_the_environment_writes_false()
-    {
-        SetEnvironment(EvSettingKeys.ExternalEnabled, "true");
-        var editor = Editor();
-
-        Assert.True(editor.SaveFeed(VehicleFeed.ChargeOnly, new Dictionary<string, string>()).Saved);
-
-        Assert.Equal("false", File()[EvSettingKeys.ExternalEnabled]);
-        Assert.Equal(VehicleFeed.ChargeOnly, editor.Read().Feed);
-    }
-
-    [Fact]
-    public void Charge_only_is_a_configuration_that_saves()
-    {
-        WriteFile((EvSettingKeys.ExternalEnabled, "true"));
-        var editor = Editor();
-
-        Assert.True(editor.SaveFeed(VehicleFeed.ChargeOnly, new Dictionary<string, string>()).Saved);
-
-        Assert.Equal(VehicleFeed.ChargeOnly, editor.Read().Feed);
-        Assert.DoesNotContain(EvSettingKeys.ExternalEnabled, File().Keys);
-    }
-
     // -- The host without the file.
 
     [Fact]

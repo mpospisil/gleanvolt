@@ -28,7 +28,7 @@
     {
         <div class="warning" id="car-feed-retired" role="status">
             <p>
-                @Localized.Format(CarText.FeedRetired, replacement.Name, CarText.FeedExternal)
+                @Localized.Format(CarText.FeedRetired, replacement.Name)
                 <ManualLink Page="setting-up/car">@CarText.FeedDeprecatedHow</ManualLink>
             </p>
             <p>@(replacement.Secret == CarFeedSecret.ApiKey ? CarText.FeedDeprecatedApiKey : CarText.FeedDeprecatedPassword)</p>

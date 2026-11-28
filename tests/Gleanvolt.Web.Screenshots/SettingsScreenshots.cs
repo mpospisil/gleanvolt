@@ -314,8 +314,6 @@ public sealed class SettingsScreenshots : ScreenshotTest
 
     private void ExternalCar()
     {
-        _car.RunningFeed = VehicleFeed.External;
-        _car.Running[EvSettingKeys.ExternalEnabled] = "true";
         _car.Running[EvSettingKeys.Id] = "model3";
         _car.Running[EvSettingKeys.Name] = "The Model 3";
         _car.Running[EvSettingKeys.Make] = "Tesla";

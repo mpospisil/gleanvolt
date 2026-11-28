@@ -3,30 +3,38 @@
 @inject Gleanvolt.Web.Auth.WebPasswordState WebPassword
 
 @*
-    The car, editable (issue #214). Everything below this form on /car is what the process is running
-    with; this is what the next start will read — the same split, and the same overrides file, as
-    /pv-system's form (#204).
-
-    One <select> is the only control here that changes which fields exist: a plugin, the owner's own
-    topic, or charge only. Picking one disables the others in the same save. Since #477 Gleanvolt reads
-    no manufacturer itself: a car plugin does, with the account on its own page.
+    The car, editable (issue #214): what the next start will read, the same split and the same overrides
+    file as /pv-system's form (#204). It holds the car's own fields only: the program that reads the car is
+    the plugin the owner runs, in the section below (CarFeedSection).
 *@
 
 <section class="controls pv-editor car-editor" id="car-editor">
-    <h2>@CarText.Edit</h2>
+    <div class="section-head tip-head">
+        <h2>@CarText.Edit</h2>
+        <InfoTip Topic="@CarText.Edit" Group="settings-info" Wide="true">
+            @if (ReadOnly)
+            {
+                <p id="car-readonly">
+                    @Localized.Rich(CarText.CarReadOnly, @<code>Web__PasswordHash</code>, @<code>hash-password</code>, @<code>.env</code>)
+                </p>
+            }
+            else
+            {
+                <p>
+                    @Localized.Rich(CarText.CarSaveNote, @<code>@_settings.OverridesPath</code>, @<code>.env</code>)
+                </p>
+            }
+        </InfoTip>
+    </div>
 
-    @if (_pending.Count > 0 || _settings.FeedIsPending)
+    @if (_pending.Count > 0)
     {
         <div class="alert pending" id="car-pending">
             <p>
                 <strong>@CarText.SavedNotApplied</strong> —
-                @Localized.Format(Localized.Plural(PendingCount, CarText.ChangesTakeEffect_One, CarText.ChangesTakeEffect_Few, CarText.ChangesTakeEffect_Other), PendingCount)
+                @Localized.Format(Localized.Plural(_pending.Count, CarText.ChangesTakeEffect_One, CarText.ChangesTakeEffect_Few, CarText.ChangesTakeEffect_Other), _pending.Count)
             </p>
             <ul>
-                @if (_settings.FeedIsPending)
-                {
-                    <li>@Localized.Format(CarText.FeedChange, FeedName(_settings.RunningFeed), FeedName(_settings.Feed))</li>
-                }
                 @foreach (var setting in _pending)
                 {
                     <li>@Label(setting.Key): @Show(setting.Running) → @Show(setting.Saved)</li>
@@ -42,39 +50,6 @@
     {
         <p class="error" id="car-unavailable">@unavailable</p>
     }
-    else if (ReadOnly)
-    {
-        <p class="muted" id="car-readonly">
-            @Localized.Rich(CarText.CarReadOnly, @<code>Web__PasswordHash</code>, @<code>hash-password</code>, @<code>.env</code>)
-        </p>
-    }
-    else
-    {
-        <p class="muted">
-            @Localized.Rich(CarText.CarSaveNote, @<code>@_settings.OverridesPath</code>, @<code>.env</code>)
-        </p>
-    }
-
-    <h3>@CarText.Manufacturer</h3>
-
-    <div class="pv-fields">
-        <div class="pv-field">
-            <label for="car-feed">@CarText.WhatReadsThisCar</label>
-            <select id="car-feed" disabled="@(!Editable)"
-                    value="@_feed.ToString()"
-                    @onchange="e => Choose(e.Value?.ToString())">
-                @foreach (var feed in VehicleFeeds.All)
-                {
-                    <option value="@feed.ToString()">@FeedName(feed)</option>
-                }
-            </select>
-            <span class="source">@FeedFreshness(_feed)</span>
-        </div>
-    </div>
-
-    <p class="table-note muted" id="car-feed-note">@FeedNote(_feed)</p>
-
-    <h3>@CarText.TheCar</h3>
 
     <p class="muted">
         @Localized.Format(CarText.CarFieldsNote, _settings.ChargerMinAmps, _settings.ChargerMaxAmps)
@@ -137,7 +112,6 @@
         [EvSettingKeys.Phases] = CarText.FieldPhases,
         [EvSettingKeys.MinChargingCurrentAmps] = CarText.FieldMinCurrent,
         [EvSettingKeys.MaxChargingCurrentAmps] = CarText.FieldMaxCurrent,
-        [EvSettingKeys.ExternalEnabled] = CarText.FeedExternal,
     };
 
     private static Dictionary<string, string> Hints => new(StringComparer.OrdinalIgnoreCase)
@@ -151,14 +125,12 @@
 
     private EvSettings _settings = Empty;
     private Dictionary<string, string> _values = [];
-    private VehicleFeed _feed;
     private List<ConfiguredSetting> _pending = [];
     private IReadOnlyList<string> _problems = [];
     private string? _message;
     private bool _busy;
 
-    private static EvSettings Empty { get; } = new(
-        string.Empty, [], VehicleFeed.ChargeOnly, VehicleFeed.ChargeOnly, 0, 0);
+    private static EvSettings Empty { get; } = new(string.Empty, [], 0, 0);
 
     // The rule #204 set for the device addresses: an open UI shows the form without letting anyone use it.
     // The password in force, not the startup one, so a password set on /setup unlocks this at once.
@@ -166,9 +138,7 @@
 
     private bool Editable => !ReadOnly && _settings.Unavailable is null;
 
-    private int PendingCount => _pending.Count + (_settings.FeedIsPending ? 1 : 0);
-
-    private bool HasChanges => _feed != _settings.Feed || Edits().Count > 0;
+    private bool HasChanges => Edits().Count > 0;
 
     protected override void OnInitialized() => Reload();
 
@@ -178,23 +148,10 @@
         _values = _settings.Settings.ToDictionary(
             setting => setting.Key, setting => setting.Saved ?? string.Empty, StringComparer.OrdinalIgnoreCase);
 
-        _feed = _settings.Feed;
         _pending = [.. _settings.Pending];
     }
 
-    private void Choose(string? value)
-    {
-        _message = null;
-        _problems = [];
-
-        if (Enum.TryParse<VehicleFeed>(value, out var feed))
-        {
-            _feed = feed;
-        }
-    }
-
-    // What the form holds that the next start would not already read. Hidden feeds contribute nothing:
-    // (A feed choice owns no fields since #486: only the car's own fields are edits.)
+    // What the form holds that the next start would not already read.
     private Dictionary<string, string> Edits() =>
         _settings.Settings
             .Where(setting => _values.TryGetValue(setting.Key, out var value)
@@ -204,9 +161,8 @@
     private void Save()
     {
         var edits = Edits();
-        var switching = _feed != _settings.Feed;
 
-        if (!switching && edits.Count == 0)
+        if (edits.Count == 0)
         {
             return;
         }
@@ -217,7 +173,7 @@
 
         try
         {
-            var result = switching ? Editor.SaveFeed(_feed, edits) : Editor.Save(edits);
+            var result = Editor.Save(edits);
 
             if (!result.Saved)
             {
@@ -226,7 +182,7 @@
             }
 
             Reload();
-            _message = PendingCount > 0
+            _message = _pending.Count > 0
                 ? CarText.SavedRestart
                 : CarText.SavedRunning;
         }
@@ -304,26 +260,6 @@
     private static string Show(string? value) => string.IsNullOrWhiteSpace(value) ? Missing : value;
 
     private static string Id(string key) => "car-" + key.Replace(':', '-');
-
-    private static string FeedName(VehicleFeed feed) => feed switch
-    {
-        VehicleFeed.External => CarText.FeedExternal,
-        _ => CarText.FeedNone,
-    };
-
-    private static string FeedFreshness(VehicleFeed feed) => feed switch
-    {
-        VehicleFeed.External => CarText.FreshExternal,
-        _ => CarText.FreshNone,
-    };
-
-    private static string FeedNote(VehicleFeed feed) => feed switch
-    {
-        VehicleFeed.External =>
-            CarText.NoteExternal,
-        _ =>
-            CarText.NoteNone,
-    };
 
     private static string SourceName(ConfiguredSetting setting) => setting.Source switch
     {

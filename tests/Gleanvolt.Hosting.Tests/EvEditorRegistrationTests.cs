@@ -93,7 +93,6 @@ public sealed class EvEditorRegistrationTests : IDisposable
         // #477: the page names the plugin to run, and the car has no feed until that plugin says hello and is
         // remembered.
         Assert.Null(Feed(Start(KeyValuePair.Create<string, string?>(flag, "true"))));
-        Assert.Equal(VehicleFeed.External, Snapshot(KeyValuePair.Create<string, string?>(flag, "true")).Feed);
     }
 
     private IConfiguration Overrides()
@@ -101,13 +100,5 @@ public sealed class EvEditorRegistrationTests : IDisposable
         var configuration = new ConfigurationManager();
         configuration.AddPvSystemOverrides(_root);
         return configuration;
-    }
-
-    private EvRunningState Snapshot(KeyValuePair<string, string?> environment)
-    {
-        var configuration = new ConfigurationManager();
-        configuration.AddInMemoryCollection([environment]);
-        configuration.AddPvSystemOverrides(_root);
-        return EvEditor.Snapshot(configuration);
     }
 }
