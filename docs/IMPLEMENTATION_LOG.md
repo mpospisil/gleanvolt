@@ -4,6 +4,22 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-11-29 — Page guard: a ticket in capitals, and a path that starts with //
+
+**What.**
+- **Case.** The ticket is read case-insensitively but `WithoutTicket` dropped only an exact `gvticket`, so
+  `?GVTICKET=<valid>` was redirected to the same address with the ticket still in it, for ever. The keys are now compared
+  with `OrdinalIgnoreCase`.
+- **Location.** The clean address is the path plus the query; a request path of `//evil.example/` or `/\evil.example/`
+  made `Location: //evil.example/…`, which a browser follows to another host. Any run of leading `/` and `\` is now one `/`.
+  The tests send the path as an absolute URI on the test host: relative, `//evil.example/` would be read as a host.
+- **Known limit.** A browser that blocks the plugin's cookie while Gleanvolt's works ends in "too many redirects" on a
+  direct visit; added to `docs/PROVIDERS.md`.
+
+**Files.** `ProviderPageMiddleware.cs`, `docs/PROVIDERS.md`, `docs/IMPLEMENTATION_LOG.md`; test `ProviderPageTests.cs`.
+
+---
+
 ## 2026-11-29 — Feed plugins on the shared host; a plugin page opens when visited directly
 
 **Why.** Weather, solar forecast and tariff plugins each built their own host, and a plugin's page opened only through
