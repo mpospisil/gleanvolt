@@ -26,7 +26,7 @@ namespace Gleanvolt.Hosting.Tests;
 /// TestServer, and a fake weather source as the provider, connecting the way a plugin would. What the
 /// session recorder gets is what <see cref="IWeatherService"/> answers, so that is what is checked.
 /// </summary>
-public sealed class ExternalWeatherHubTests : IAsyncLifetime, IDisposable
+public sealed class ExternalWeatherHubTests : IAsyncLifetime
 {
     private static readonly TimeZoneInfo Prague = TimeZoneInfo.FindSystemTimeZoneById("Europe/Prague");
 
@@ -34,7 +34,6 @@ public sealed class ExternalWeatherHubTests : IAsyncLifetime, IDisposable
     private readonly FakeTimeProvider _time = new(DateTimeOffset.FromUnixTimeSeconds(FakeWeatherSource.ObservedAt).AddMinutes(10));
 
     private readonly FakeWeatherSource _source = new();
-    private readonly string _directory = Path.Combine(Path.GetTempPath(), "gleanvolt-weather-" + Guid.NewGuid().ToString("N"));
 
     private WebApplication? _app;
     private string _token = string.Empty;
@@ -87,14 +86,6 @@ public sealed class ExternalWeatherHubTests : IAsyncLifetime, IDisposable
         {
             await _app.StopAsync();
             await _app.DisposeAsync();
-        }
-    }
-
-    public void Dispose()
-    {
-        if (Directory.Exists(_directory))
-        {
-            Directory.Delete(_directory, recursive: true);
         }
     }
 

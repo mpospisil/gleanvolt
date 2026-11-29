@@ -39,7 +39,7 @@ device.
 
 ## Where things are today
 
-- **OpenWeather** ([plugins/Gleanvolt.Plugin.OpenWeather](../../../plugins/Gleanvolt.Plugin.OpenWeather)):
+- **OpenWeather** ([plugins/Gleanvolt.Plugin.OpenWeather](https://github.com/mpospisil/gleanvolt-feeds/tree/main/openweather)):
   - about 700 lines; references `Gleanvolt.Providers.Client` as a project
   - it sets itself up in about 100 lines of `Program.cs`, with frame-ancestors fixed at startup and its own
     culture cookie, the way the car plugins did before the shared host

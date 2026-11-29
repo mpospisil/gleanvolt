@@ -69,8 +69,8 @@ The SDK answers every request, says how each command ended, and runs one call to
 Its connection is `ChargerProviderConnection`.
 
 Two complete providers send fixed data:
-[`plugins/Gleanvolt.Plugin.TariffSample`](../plugins/Gleanvolt.Plugin.TariffSample) a tariff pattern, and
-[`plugins/Gleanvolt.Plugin.SolarForecastSample`](../plugins/Gleanvolt.Plugin.SolarForecastSample)
+[`plugins/Gleanvolt.Plugin.TariffSample`](https://github.com/mpospisil/gleanvolt-feeds/tree/main/tariff-sample) a tariff pattern, and
+[`plugins/Gleanvolt.Plugin.SolarForecastSample`](https://github.com/mpospisil/gleanvolt-feeds/tree/main/solar-sample)
 a sunny bell curve. Don't run either against a live installation: Gleanvolt acts on what they send.
 
 **A feed plugin (weather, solar forecast, tariff) in .NET** references **`Gleanvolt.Feeds.Hosting`** (MIT, on nuget.org
@@ -98,7 +98,7 @@ two commands), a page in the shared `PluginFrame` with the charger's address and
 (#459, #461), and a `Program.cs` that names it. Its README has a plugin in four
 files. `Gleanvolt.Providers.Testing` adds `PluginHarness` and a `FakeModbusServer` to test one without Gleanvolt.
 
-[`plugins/Gleanvolt.Plugin.OpenWeather`](../plugins/Gleanvolt.Plugin.OpenWeather) is another (#424):
+[`plugins/Gleanvolt.Plugin.OpenWeather`](https://github.com/mpospisil/gleanvolt-feeds/tree/main/openweather) is another (#424):
 OpenWeatherMap as a weather provider, with its own page for the key, which Gleanvolt shows under
 **Settings → Weather**. It began as a copy of the built-in integration, and its README lists what
 changed. It is the first [shipped plugin](#shipped-plugins) (#426), and since #425 the only way to get
@@ -468,7 +468,7 @@ Most plugins are built with the solution and run by hand. A **shipped** one is r
 
 | Plugin | Kind | Image | Compose profile | Port | Release zip |
 | --- | --- | --- | --- | --- | --- |
-| [OpenWeather](../plugins/Gleanvolt.Plugin.OpenWeather) | weather | `ghcr.io/mpospisil/gleanvolt-plugin-openweather` | `openweather` | 8096 | `gleanvolt-plugin-openweather-<version>-<rid>.zip` |
+| [OpenWeather](https://github.com/mpospisil/gleanvolt-feeds/tree/main/openweather) | weather | `ghcr.io/mpospisil/gleanvolt-plugin-openweather` | `openweather` | 8096 | `gleanvolt-plugin-openweather-<version>-<rid>.zip` |
 | [SolaX](https://github.com/mpospisil/gleanvolt-chargers/tree/main/solax) | charger | `ghcr.io/mpospisil/gleanvolt-plugin-solax` | `solax` | 8098 | on its own release |
 | [Huawei SCharger](https://github.com/mpospisil/gleanvolt-chargers/tree/main/huawei) | charger | `ghcr.io/mpospisil/gleanvolt-plugin-huawei` | `huawei` | 8099 | on its own release |
 | [go-e](https://github.com/mpospisil/gleanvolt-chargers/tree/main/goe) | charger | `ghcr.io/mpospisil/gleanvolt-plugin-goe` | `goe` | 8100 | on its own release |
