@@ -60,6 +60,7 @@ COPY src/Gleanvolt.Providers.Testing/Gleanvolt.Providers.Testing.csproj src/Glea
 COPY src/Gleanvolt.Chargers.Hosting/Gleanvolt.Chargers.Hosting.csproj src/Gleanvolt.Chargers.Hosting/
 COPY src/Gleanvolt.Plugins.Hosting/Gleanvolt.Plugins.Hosting.csproj src/Gleanvolt.Plugins.Hosting/
 COPY src/Gleanvolt.Cars.Hosting/Gleanvolt.Cars.Hosting.csproj src/Gleanvolt.Cars.Hosting/
+COPY src/Gleanvolt.Feeds.Hosting/Gleanvolt.Feeds.Hosting.csproj src/Gleanvolt.Feeds.Hosting/
 COPY src/Gleanvolt.Providers.Server/Gleanvolt.Providers.Server.csproj src/Gleanvolt.Providers.Server/
 RUN dotnet restore src/Gleanvolt.Worker/Gleanvolt.Worker.csproj -a "$TARGETARCH"
 

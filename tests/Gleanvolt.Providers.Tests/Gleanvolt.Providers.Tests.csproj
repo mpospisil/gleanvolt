@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="bunit" Version="2.9.0" />
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.11" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="9.10.0" />
@@ -28,6 +29,7 @@
     <ProjectReference Include="..\..\src\Gleanvolt.Providers.Server\Gleanvolt.Providers.Server.csproj" />
     <ProjectReference Include="..\..\src\Gleanvolt.Providers.Client\Gleanvolt.Providers.Client.csproj" />
     <ProjectReference Include="..\..\src\Gleanvolt.Providers.Testing\Gleanvolt.Providers.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Gleanvolt.Feeds.Hosting\Gleanvolt.Feeds.Hosting.csproj" />
     <!-- Only to encode the DNS answers Gleanvolt sends, for the SDK's own mDNS parser to read. -->
     <ProjectReference Include="..\..\src\Gleanvolt.Infrastructure\Gleanvolt.Infrastructure.csproj" />
   </ItemGroup>
