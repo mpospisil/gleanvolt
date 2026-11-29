@@ -31,6 +31,19 @@ public sealed class ProviderPageOptions
     /// </summary>
     public RequestDelegate? Unpaired { get; set; }
 
+    /// <summary>
+    /// The contract kind of the plugin, for example <c>weather</c>. A browser that opens the page directly, with
+    /// no ticket, is sent to Gleanvolt's <c>/external/&lt;kind&gt;/page</c> to get one. Null refuses it instead.
+    /// The <c>AddGleanvolt*Provider</c> of each kind sets it.
+    /// </summary>
+    public string? Kind { get; set; }
+
+    /// <summary>
+    /// Gleanvolt's address as the browser reaches it, for the redirect of a direct visit. Wins over the address
+    /// worked out from the endpoint Gleanvolt was found or paired at.
+    /// </summary>
+    public Uri? GleanvoltBrowserUrl { get; set; }
+
     /// <summary>The default for <see cref="IsPublic"/>.</summary>
     public static bool DefaultIsPublic(HttpContext context)
     {
@@ -110,7 +123,39 @@ internal sealed class ProviderPageMiddleware(
             return next(context);
         }
 
-        return Refuse(context);
+        return IsPageVisit(context.Request) && page.Value.Kind is { Length: > 0 } kind
+            ? Redirect(context, kind)
+            : Refuse(context);
+    }
+
+    // A browser navigating to the page, as opposed to a script or a form post.
+    private static bool IsPageVisit(HttpRequest request) =>
+        (HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method))
+        && !request.Query.ContainsKey(ProviderPage.TicketParameter)
+        && (request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(request.Headers["Sec-Fetch-Mode"], "navigate", StringComparison.OrdinalIgnoreCase));
+
+    // Gleanvolt sits behind its login and sends the browser back with a fresh ticket.
+    private Task Redirect(HttpContext context, string kind)
+    {
+        var endpoint = credentials.Endpoint;
+        string authority;
+        if (page.Value.GleanvoltBrowserUrl is { } configured)
+        {
+            authority = configured.GetLeftPart(UriPartial.Authority);
+        }
+        else if (endpoint.IsLoopback)
+        {
+            // The browser reached this plugin by a name that also reaches Gleanvolt on this machine.
+            authority = new UriBuilder(endpoint.Scheme, context.Request.Host.Host, endpoint.Port).Uri.GetLeftPart(UriPartial.Authority);
+        }
+        else
+        {
+            authority = endpoint.GetLeftPart(UriPartial.Authority);
+        }
+
+        context.Response.Redirect($"{authority}/external/{Uri.EscapeDataString(kind)}/page");
+        return Task.CompletedTask;
     }
 
     private static bool IsRoot(HttpRequest request) =>
@@ -121,7 +166,7 @@ internal sealed class ProviderPageMiddleware(
         logger.LogInformation("Refused {Path}: no valid ticket from Gleanvolt. Open the page from Gleanvolt.", context.Request.Path);
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         context.Response.ContentType = "text/plain; charset=utf-8";
-        return context.Response.WriteAsync("Open this page from Gleanvolt: the Car page, or Settings → Plugins.");
+        return context.Response.WriteAsync("Open this page from Gleanvolt.");
     }
 
     // The default waiting view. The pairing is optional: a host without it only learns that it is waiting.
