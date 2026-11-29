@@ -102,11 +102,16 @@ public static class PluginWebHost
 
         // Everything after it answers only a browser Gleanvolt sent, with a ticket: the page changes what the plugin does.
         var pairing = app.Services.GetRequiredService<ProviderPairing>();
-        app.UseGleanvoltProviderPage(options => options.Unpaired = context =>
+        var browserUrl = BrowserUrl(app.Configuration["Gleanvolt:BrowserUrl"]);
+        app.UseGleanvoltProviderPage(options =>
         {
-            context.Response.ContentType = "text/html; charset=utf-8";
-            context.Response.Headers.CacheControl = "no-store";
-            return context.Response.WriteAsync(WaitingPage.Html(plugin, pairing.Status, AddressesOrNone(NetworkAddresses.OwnAddresses), CultureInfo.CurrentUICulture));
+            options.GleanvoltBrowserUrl = browserUrl;
+            options.Unpaired = context =>
+            {
+                context.Response.ContentType = "text/html; charset=utf-8";
+                context.Response.Headers.CacheControl = "no-store";
+                return context.Response.WriteAsync(WaitingPage.Html(plugin, pairing.Status, AddressesOrNone(NetworkAddresses.OwnAddresses), CultureInfo.CurrentUICulture));
+            };
         });
 
         app.Use((context, next) =>
@@ -134,6 +139,12 @@ public static class PluginWebHost
 
         return app;
     }
+
+    // Where the owner's browser reaches Gleanvolt when the address the plugin dials is not it (#472). Empty is none.
+    internal static Uri? BrowserUrl(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null
+        : Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" ? uri
+        : throw new InvalidOperationException($"Gleanvolt:BrowserUrl must be an absolute http or https address, e.g. http://gleanvolt.local:8090; it is \"{value}\".");
 
     // The waiting view is all a plugin that waits to be paired shows: a machine whose interfaces cannot be listed (a
     // sandbox, a container without netlink) shows it without its addresses rather than answering 500.

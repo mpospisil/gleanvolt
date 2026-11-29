@@ -395,6 +395,17 @@ guards everything after it. A request with a valid ticket is let through and giv
 cookie, `gleanvolt-page-<providerId>`, good for 8 hours, so a reload works without Gleanvolt. A request
 with that cookie is let through. Anything else gets `403`. The page needs no login of its own.
 
+**A direct visit.** A paired provider answers a plain page visit with no ticket (a `GET` or `HEAD`
+that accepts HTML, e.g. a bookmark or the address typed in) with `302` to Gleanvolt's
+`/external/<kind>/page`, which, after the web login, comes back with a ticket. The login returns the
+browser to that page. The address it redirects to is the Gleanvolt the provider dials; for a Gleanvolt on
+the same machine, the host name the browser used for the plugin. When the browser reaches Gleanvolt by
+another name than the provider does (a container, a reverse proxy), set `Gleanvolt:BrowserUrl` on the
+provider, e.g. `http://gleanvolt.local:8090`: an absolute `http` or `https` address, empty for none, and
+anything else stops the plugin at start. **Loop rule:** only a request with no ticket is redirected. One that carries a ticket (even a bad one) gets `403` and
+never another redirect, so a wrong address can't make the browser bounce between Gleanvolt and the provider. An unpaired provider shows its waiting view instead, and a request that can't be a page visit
+(`POST`, a script or an image) still gets `403`.
+
 Some paths need no ticket, since nothing of the owner's is in them: files with an extension
 (stylesheets, scripts, images) fetched with `GET`, and Blazor's `/_framework`, `/_content` and
 `/_blazor`. The Blazor circuit is safe without one because an interactive component can only start from
