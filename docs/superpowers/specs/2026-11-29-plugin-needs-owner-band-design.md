@@ -23,7 +23,9 @@ Home Assistant notify or web push (decided with the owner).
 
 - `PluginNeedsOwnerAlert.razor` in the layout: one band per kind in `IExternalProviders.All` that is connected and
   `NeedsOwner`. It names the plugin and what it said (`StatusSaid`, in the viewer's language), with a button
-  "Open <plugin>" to its page (`PagePath`) when it has one (`HasPage`), else to the kind's Settings tab.
+  "Open <plugin>" to the kind's Settings section, where the plugin's own page is already framed
+  (`ExternalProviderPage`, #410). Not to `PagePath` directly: the frame keeps the owner in Gleanvolt, and
+  its tab carries the new-tab link for a page that refuses to be framed.
 - Live: follows `IExternalProviders.Changed`, as `PairingAlert` does.
 - Replaces `VehicleFeedAlert`: since #477 every car is a plugin.
 - Text through `SharedText.resx` and `SharedText.cs.resx`; the manual's en and cs pages and screenshots follow.
