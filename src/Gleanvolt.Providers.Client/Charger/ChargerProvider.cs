@@ -202,6 +202,7 @@ public static class ChargerProviderServiceCollectionExtensions
         where TSource : class, IChargerSource
     {
         services.Configure(configure);
+        services.Configure<ProviderPageOptions>(options => options.Kind ??= ChargerContract.Kind);
         services.TryAddSingleton<ProviderCredentials>();
         services.AddSingleton<IChargerSource, TSource>();
         services.AddSingleton<ChargerProviderConnection>();

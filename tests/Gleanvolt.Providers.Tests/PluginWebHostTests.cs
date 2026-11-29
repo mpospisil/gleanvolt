@@ -53,6 +53,54 @@ public sealed class PluginWebHostTests
     }
 
     [Fact]
+    public async Task TheHostPassesTheBrowserUrlToTheGuard()
+    {
+        await using var plugin = await CarApp.StartAsync("--Gleanvolt:Endpoint=http://192.0.2.5:8090", "--Gleanvolt:Token=gvp_paired", "--Gleanvolt:BrowserUrl=http://gleanvolt.local:8090");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/");
+        request.Headers.Add("Accept", "text/html");
+
+        var response = await plugin.Client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+        Assert.Equal("http://gleanvolt.local:8090/external/vehicle/page", response.Headers.Location?.OriginalString);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public async Task AnEmptyBrowserUrlMeansNone(string value)
+    {
+        await using var plugin = await CarApp.StartAsync("--Gleanvolt:Endpoint=http://192.0.2.5:8090", "--Gleanvolt:Token=gvp_paired", "--Gleanvolt:BrowserUrl=" + value);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/");
+        request.Headers.Add("Accept", "text/html");
+
+        var response = await plugin.Client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+        Assert.Equal("http://192.0.2.5:8090/external/vehicle/page", response.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task ABrowserUrlThatIsNotHttpStopsTheStart()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "gleanvolt-plugin-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => CarApp.StartAsync("--Gleanvolt:BrowserUrl=ftp://x", "--DataDirectory=" + directory));
+
+            Assert.Contains("Gleanvolt:BrowserUrl", error.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public void AMachineWhoseAddressesCannotBeListedShowsNone() =>
         Assert.Empty(PluginWebHost.AddressesOrNone(() => throw new System.Net.NetworkInformation.NetworkInformationException()));
 
@@ -118,12 +166,12 @@ public sealed class PluginWebHostTests
 
         public HttpClient Client { get; }
 
-        public static async Task<CarApp> StartAsync()
+        public static async Task<CarApp> StartAsync(params string[] extraArgs)
         {
             var directory = Path.Combine(Path.GetTempPath(), "gleanvolt-plugin-" + Guid.NewGuid().ToString("N"));
             var plugin = new PluginInfo(Id, "Test car", "Test", 8111) { PageAssembly = typeof(TestPluginPage).Assembly };
             var builder = PluginWebHost.CreateBuilder(
-                [$"--DataDirectory={directory}", "--applicationName=Gleanvolt.Plugins.Hosting", "--environment=Development"],
+                [$"--DataDirectory={directory}", "--applicationName=Gleanvolt.Plugins.Hosting", "--environment=Development", .. extraArgs],
                 plugin,
                 (services, configure) => services.AddGleanvoltVehicleProvider<NoCar>(configure));
             builder.WebHost.UseTestServer();

@@ -322,9 +322,17 @@ public sealed class CarsHostingTests
             return new CarApp(app, directory);
         }
 
-        public Task<string> PageAsync(string query = "") =>
-            Client.GetStringAsync("/car?" + ProviderPage.TicketParameter + "="
+        // As Gleanvolt's frame opens it: in a frame the ticket stays in the address, a top-level visit is first sent
+        // to the address without it.
+        public async Task<string> PageAsync(string query = "")
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/car?" + ProviderPage.TicketParameter + "="
                 + Uri.EscapeDataString(ProviderPage.CreateTicket("gvp_paired", Id, DateTimeOffset.UtcNow.AddMinutes(2))) + query);
+            request.Headers.Add("Sec-Fetch-Dest", "iframe");
+            var response = await Client.SendAsync(request);
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadAsStringAsync();
+        }
 
         public async ValueTask DisposeAsync()
         {

@@ -1,0 +1,9 @@
+<Project>
+  <!--
+    The shared plugin host's namespace for every plugin on this package: PluginInfo, PluginSettings, Words and the
+    other types in Gleanvolt.Plugins.Hosting stay in reach of a plugin's `using Gleanvolt.Feeds;`.
+  -->
+  <ItemGroup>
+    <Using Include="Gleanvolt.Plugins" />
+  </ItemGroup>
+</Project>

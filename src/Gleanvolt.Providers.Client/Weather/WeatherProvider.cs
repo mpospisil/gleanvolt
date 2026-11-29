@@ -121,6 +121,7 @@ public static class WeatherProviderServiceCollectionExtensions
         where TSource : class, IWeatherSource
     {
         services.Configure(configure);
+        services.Configure<ProviderPageOptions>(options => options.Kind ??= WeatherContract.Kind);
         services.TryAddSingleton<ProviderCredentials>();
         services.AddSingleton<IWeatherSource, TSource>();
         services.AddSingleton<WeatherProviderConnection>();

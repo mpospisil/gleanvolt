@@ -73,6 +73,12 @@ Two complete providers send fixed data:
 [`plugins/Gleanvolt.Plugin.SolarForecastSample`](../plugins/Gleanvolt.Plugin.SolarForecastSample)
 a sunny bell curve. Don't run either against a live installation: Gleanvolt acts on what they send.
 
+**A feed plugin (weather, solar forecast, tariff) in .NET** references **`Gleanvolt.Feeds.Hosting`** (MIT, on nuget.org
+with the SDK): the feed's layer on `Gleanvolt.Plugins.Hosting`, as `Gleanvolt.Cars.Hosting` is the car's. Start it with
+`FeedPluginHost.CreateWeatherBuilder<TFeed>`, `CreateSolarForecastBuilder<TFeed>` or `CreateTariffBuilder<TFeed>`; the
+plugin implements a `PluginFeed` (its source, status and last publish), and its page is a `FeedFrame` in the shared
+host, in the `Gleanvolt.Feeds` namespace.
+
 **The car plugins live in a repository of their own**, [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars)
 (#474), MIT, laid out as gleanvolt-chargers is: Volkswagen (volkswagen.de, with its own page for the account and the
 sign-in, #410), MyŠkoda and VW Group Data Act (#475), which replaced the feeds once built into Gleanvolt (#477), and a
@@ -395,6 +401,34 @@ guards everything after it. A request with a valid ticket is let through and giv
 cookie, `gleanvolt-page-<providerId>`, good for 8 hours, so a reload works without Gleanvolt. A request
 with that cookie is let through. Anything else gets `403`. The page needs no login of its own.
 
+**The ticket leaves the address.** On a top-level navigation (`Sec-Fetch-Dest: document`, or a browser
+that sends no `Sec-Fetch-Dest`), a `GET` or `HEAD` with a valid ticket gets the cookie and `302` to the
+same path and query without `gvticket`: `/?gvticket=…&theme=auto&culture=cs` becomes
+`/?theme=auto&culture=cs`. The address bar then holds nothing that runs out, so a reload or a bookmark
+made later opens the page with the cookie, or, once that has run out too, goes to Gleanvolt for a new
+ticket. `theme`, `culture` and the page's own parameters stay, in their order. Inside a frame (any other
+`Sec-Fetch-Dest`) the ticket stays in the address: a cross-site frame over `http` can't keep the `Lax`
+cookie, so that request needs the ticket.
+
+**A direct visit.** A paired provider answers a plain page visit with no ticket (a `GET` or `HEAD`
+that accepts HTML, e.g. a bookmark or the address typed in) with `302` to Gleanvolt's
+`/external/<kind>/page`, which, after the web login, comes back with a ticket. The login returns the
+browser to that page. The address it redirects to is the Gleanvolt the provider dials; for a Gleanvolt
+on the same machine, the host name the browser used for the plugin. When the browser reaches Gleanvolt
+by another name than the provider does (a container, a reverse proxy), set `Gleanvolt:BrowserUrl` on
+the provider, e.g. `http://gleanvolt.local:8090`: an absolute `http` or `https` address, empty for
+none, and anything else stops the plugin at start. Only its scheme, host and port are used; a path is
+ignored.
+
+**In Gleanvolt's frame** the page is opened with a ticket, so it isn't redirected. A reload in the frame
+after the cookie has run out has no ticket and is redirected like any visit: the frame goes to
+Gleanvolt's `/external/<kind>/page` and comes back with a new ticket.
+
+**Loop rule:** only a request with no ticket is redirected. One that carries a ticket (even a bad one)
+gets `403` and never another redirect, so a wrong address can't make the browser bounce between
+Gleanvolt and the provider. An unpaired provider shows its waiting view instead, and a request that
+can't be a page visit (`POST`, a script or an image) still gets `403`.
+
 Some paths need no ticket, since nothing of the owner's is in them: files with an extension
 (stylesheets, scripts, images) fetched with `GET`, and Blazor's `/_framework`, `/_content` and
 `/_blazor`. The Blazor circuit is safe without one because an interactive component can only start from
@@ -419,6 +453,10 @@ forms keeps the ticket in the form's address, since the cookie may not be sent i
   `http` page on another host works for as long as the ticket does, and a reload inside the frame may
   answer `403`. Opening the page again from Gleanvolt brings a new ticket. On the same host, the
   cookie works over `http`.
+- The direct-visit redirect is by **kind**, and Gleanvolt serves one provider's page per kind: the one
+  attached for it. A paired plugin that isn't that one (a second car plugin, refused because another
+  holds the kind) sends the browser to the other plugin's page. A paired plugin that is disconnected
+  sends it to Gleanvolt's bare `404`, since Gleanvolt shows a page only while its provider is connected.
 
 ## Shipped plugins
 

@@ -1,0 +1,94 @@
+@implements IDisposable
+@inject PluginInfo Plugin
+@inject PluginFeed Feed
+@inject FeedConnection Connection
+@inject Gleanvolt.Providers.Client.ProviderCredentials Credentials
+@inject TimeProvider Time
+
+@*
+    Every feed plugin's page, weather, solar forecast or tariff: the status, whether Gleanvolt is connected and when the
+    feed last sent to it, the plugin's own view of its data (ChildContent), and its own settings (Settings: the key, the
+    account). Opening the page asks the feed's service nothing.
+*@
+
+<PageTitle>@Plugin.Name</PageTitle>
+
+<h1>@Plugin.Name</h1>
+
+<p id="status" class="@StatusClass">@StatusText</p>
+
+<section>
+    <h2>@HostText.Gleanvolt</h2>
+
+    @if (!Connection.IsAttached)
+    {
+        <p class="muted" id="not-connected">@HostText.NotConnected</p>
+    }
+
+    @if (Feed.LastPublishedAt is { } at)
+    {
+        <dl>
+            <dt>@FeedText.LastPublished</dt>
+            <dd id="last-published">@Local(at)</dd>
+        </dl>
+    }
+
+    @if (TokenSource is { } source)
+    {
+        <p class="muted" id="token-source">@source</p>
+    }
+</section>
+
+@ChildContent
+
+@Settings
+
+@code {
+    /// <summary>The plugin's own view of its data, under the Gleanvolt section.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The plugin's own settings as sections of their own: the API key, the account.</summary>
+    [Parameter] public RenderFragment? Settings { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Feed.Changed += Refresh;
+        Connection.Changed += Refresh;
+    }
+
+    public void Dispose()
+    {
+        Feed.Changed -= Refresh;
+        Connection.Changed -= Refresh;
+    }
+
+    // The viewer's culture, for the renders an event from another thread asks for.
+    private readonly ViewerCulture _viewer = new();
+
+    private void Refresh() => _ = InvokeAsync(_viewer.Wrap(StateHasChanged));
+
+    private string StatusText => Feed.Status switch
+    {
+        null => FeedText.StatusWaiting.ToString(),
+        { Healthy: true } => FeedText.StatusHealthy.ToString(),
+        _ => Feed.StatusWords?.ToString() ?? Feed.Status.Message ?? string.Empty,
+    };
+
+    private string? StatusClass => Feed.Status switch
+    {
+        { Healthy: true } => "ok",
+        { NeedsOwner: true } => "error",
+        _ => null,
+    };
+
+    // Whether the owner set the token by hand or accepted the plugin in Gleanvolt, for when it stops connecting.
+    private Words? TokenSource => Credentials.Source switch
+    {
+        Gleanvolt.Providers.Client.CredentialSource.Configuration => HostText.TokenFromConfiguration,
+        Gleanvolt.Providers.Client.CredentialSource.Paired => HostText.TokenFromPairing,
+        _ => null,
+    };
+
+    private string Local(DateTimeOffset at) =>
+        TimeZoneInfo.ConvertTime(at, Time.LocalTimeZone).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+}

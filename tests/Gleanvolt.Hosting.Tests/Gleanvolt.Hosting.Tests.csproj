@@ -33,6 +33,8 @@
     <ProjectReference Include="..\..\plugins\Gleanvolt.Plugin.SolarForecastSample\Gleanvolt.Plugin.SolarForecastSample.csproj" />
     <!-- The OpenWeather plugin, end to end against the weather hub (#424). -->
     <ProjectReference Include="..\..\plugins\Gleanvolt.Plugin.OpenWeather\Gleanvolt.Plugin.OpenWeather.csproj" />
+    <!-- The feed layer, end to end against each kind's real hub. -->
+    <ProjectReference Include="..\..\src\Gleanvolt.Feeds.Hosting\Gleanvolt.Feeds.Hosting.csproj" />
   </ItemGroup>
 
 </Project>

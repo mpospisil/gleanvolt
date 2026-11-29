@@ -9,5 +9,6 @@ A plugin doesn't reference it directly: it references its kind's layer, which br
 
 - A charger plugin: [`Gleanvolt.Chargers.Hosting`](https://www.nuget.org/packages/Gleanvolt.Chargers.Hosting).
 - A car plugin: [`Gleanvolt.Cars.Hosting`](https://www.nuget.org/packages/Gleanvolt.Cars.Hosting).
+- A weather, solar-forecast or tariff plugin: [`Gleanvolt.Feeds.Hosting`](https://www.nuget.org/packages/Gleanvolt.Feeds.Hosting).
 
 MIT.

@@ -181,6 +181,7 @@ public static class VehicleProviderServiceCollectionExtensions
         where TSource : class, IVehicleSource
     {
         services.Configure(configure);
+        services.Configure<ProviderPageOptions>(options => options.Kind ??= VehicleContract.Kind);
         services.TryAddSingleton<ProviderCredentials>();
         services.AddSingleton<IVehicleSource, TSource>();
         services.AddSingleton<VehicleProviderConnection>();

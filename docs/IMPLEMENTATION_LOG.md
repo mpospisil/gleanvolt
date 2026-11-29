@@ -4,6 +4,48 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-11-29 — Feed plugins on the shared host; a plugin page opens when visited directly
+
+**Why.** Weather, solar forecast and tariff plugins each built their own host, and a plugin's page opened only through
+Gleanvolt: a bookmark got `403`. Cars and chargers already share `Gleanvolt.Plugins.Hosting`; feeds should too, ahead of
+the `gleanvolt-feeds` repository. Design: `docs/superpowers/specs/2026-11-29-gleanvolt-feeds-design.md`, plan:
+`docs/superpowers/plans/2026-11-29-gleanvolt-feeds.md`.
+
+**What.**
+- **The redirect.** `ProviderPageMiddleware` answers a `GET` or `HEAD` for HTML with no `gvticket`, from a paired
+  provider whose `ProviderPageOptions.Kind` is set, with `302` to `<gleanvolt>/external/<kind>/page`. A request with a
+  ticket, good or bad, is never redirected (`403` for a bad one). A loopback endpoint becomes the browser's host with
+  Gleanvolt's port; no `Host` gives `403`; the redirect is logged. Each `AddGleanvolt*Provider` sets `Kind`.
+  `GleanvoltBrowserUrl` reads the override (scheme, host and port; a path is ignored).
+- **The ticket leaves the address.** A valid ticket on a top-level `GET`/`HEAD` navigation (`Sec-Fetch-Dest: document`,
+  or no `Sec-Fetch-Dest`) sets the cookie and answers `302` to the same path and query without `gvticket` (`theme`,
+  `culture` and the rest kept, raw and in order). Otherwise the address bar kept a ticket that outlives the cookie, and
+  a later reload or bookmark got `403` for good. A frame (any other `Sec-Fetch-Dest`) keeps the ticket: a cross-site
+  frame over http can't keep the `Lax` cookie. The culture cookie still follows `?culture=`, which the clean address
+  keeps, on the follow-up request. In Gleanvolt's frame, a reload after the cookie ran out is redirected to Gleanvolt
+  and comes back with a new ticket.
+- **`Gleanvolt:BrowserUrl`.** `PluginWebHost` reads it (absolute `http`/`https`, empty for none, anything else stops the
+  plugin at start). A round-trip test (`ExternalProviderPageLoginTests`) shows Gleanvolt's login already returns to
+  `/external/<kind>/page`, so Gleanvolt needed no change.
+- **`Gleanvolt.Feeds.Hosting`** (MIT, namespace `Gleanvolt.Feeds`): `FeedPluginHost` with `CreateWeatherBuilder`,
+  `CreateSolarForecastBuilder` and `CreateTariffBuilder<TFeed>`, `PluginFeed` (status, last published), `FeedConnection`,
+  `FeedFrame` (the page's frame) and `FeedText`. Added to `release.yml` (pack, push, expected list), both Dockerfiles and
+  `RELEASING.md`.
+- **Known limits.** While Gleanvolt is down a page opens only on a valid 8-hour cookie. A host with two kinds keeps the
+  first one's kind. Car and charger pages are openable directly too. The redirect is by kind and Gleanvolt serves one
+  provider's page per kind: a paired plugin that isn't the attached one for its kind (a second car plugin, refused)
+  lands on the other plugin's page, and a paired but disconnected one on Gleanvolt's bare `404`. Documented, no guard.
+- **Hardware quirks.** None: no device or Modbus code is touched.
+
+**Files.** `ProviderPageMiddleware.cs`, the five `*Provider.cs` option setups, `PluginWebHost.cs`, `src/Gleanvolt.Plugins.Hosting/README.md`,
+`src/Gleanvolt.Feeds.Hosting/` (new), `Gleanvolt.slnx`, `Dockerfile`, `Dockerfile.windows`, `.github/workflows/release.yml`,
+`docs/RELEASING.md`, `docs/PROVIDERS.md`, `docs/DECISIONS.md`; tests `ProviderPageTests.cs`, `PluginWebHostTests.cs`,
+`ExternalProviderPageLoginTests.cs`, `FeedsHostingTests.cs`, `FeedFrameTests.cs`, `CarsHostingTests.cs`,
+`ChargersHostingTests.cs` (the page opened as in a frame), `LifecycleTests.cs` (an analyzer warning) and their project
+files.
+
+---
+
 ## 2026-11-29 — Car tab after Forecast & prices
 
 **What.** The Settings tabs now run Installation, Plugins, Forecast & prices, **Car**, Integrations, System: the car

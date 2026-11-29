@@ -97,6 +97,7 @@ public static class TariffProviderServiceCollectionExtensions
         where TSource : class, ITariffSource
     {
         services.Configure(configure);
+        services.Configure<ProviderPageOptions>(options => options.Kind ??= TariffContract.Kind);
         services.TryAddSingleton<ProviderCredentials>();
         services.AddSingleton<ITariffSource, TSource>();
         services.AddSingleton<TariffProviderConnection>();

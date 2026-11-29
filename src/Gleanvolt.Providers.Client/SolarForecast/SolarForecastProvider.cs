@@ -114,6 +114,7 @@ public static class SolarForecastProviderServiceCollectionExtensions
         where TSource : class, ISolarForecastSource
     {
         services.Configure(configure);
+        services.Configure<ProviderPageOptions>(options => options.Kind ??= SolarForecastContract.Kind);
         services.TryAddSingleton<ProviderCredentials>();
         services.AddSingleton<ISolarForecastSource, TSource>();
         services.AddSingleton<SolarForecastProviderConnection>();

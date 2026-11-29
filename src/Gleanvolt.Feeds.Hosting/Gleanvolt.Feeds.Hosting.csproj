@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!--
+    What every Gleanvolt feed plugin shares, whoever writes it and in whatever repository: a weather, solar-forecast or
+    tariff feed's base (its status, when it last sent), the host on the shared plugin host, and the page's frame. A
+    plugin keeps only the talk with its service and its own settings; the SDK asks the feed when Gleanvolt wants data.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AddRazorSupportForMvc>false</AddRazorSupportForMvc>
+    <RootNamespace>Gleanvolt.Feeds</RootNamespace>
+
+    <IsPackable>true</IsPackable>
+    <PackageId>Gleanvolt.Feeds.Hosting</PackageId>
+    <Description>Write a Gleanvolt weather, solar-forecast or tariff plugin in a few files: the host, the page Gleanvolt frames, the feed's base with its status, on the Gleanvolt provider SDK. The plugin reads its data from its service. MIT.</Description>
+    <PackageTags>gleanvolt;weather;forecast;tariff;plugin;provider</PackageTags>
+
+    <!-- MIT, like the contracts: see Gleanvolt.Providers.Contracts.csproj. -->
+    <GleanvoltMitPackage>true</GleanvoltMitPackage>
+    <PackageLicenseFile></PackageLicenseFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="LICENSE" Pack="true" PackagePath="\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <!-- The shared host's namespace for every plugin on this package, however it is referenced. A .targets: the Razor
+         SDK writes build/<PackageId>.props itself for a package with static web assets. -->
+    <None Include="build\Gleanvolt.Feeds.Hosting.targets" Pack="true" PackagePath="build\;buildTransitive\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Gleanvolt.Plugins.Hosting\Gleanvolt.Plugins.Hosting.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Gleanvolt.Plugins" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Gleanvolt.Providers.Testing" />
+    <InternalsVisibleTo Include="Gleanvolt.Providers.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <GlobalAnalyzerConfigFiles Include="..\CultureInvariant.globalconfig" />
+  </ItemGroup>
+
+</Project>
