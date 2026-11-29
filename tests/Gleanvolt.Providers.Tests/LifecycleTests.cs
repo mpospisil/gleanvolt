@@ -43,7 +43,7 @@ public sealed class LifecycleTests : IAsyncDisposable
         // Nothing is listening yet: the plugin keeps trying, quietly.
         await Task.Delay(TimeSpan.FromMilliseconds(400));
         Assert.False(plugin.IsAttached);
-        Assert.Equal(0, welcomes.Count);
+        Assert.Empty(welcomes);
 
         await StartGleanvoltAsync(Instance(0));
 

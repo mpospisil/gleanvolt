@@ -258,7 +258,7 @@ public sealed class ChargersHostingTests
         // An endpoint nothing listens on: the connection that starts with the token fails at once and keeps it.
         plugin.App.Services.GetRequiredService<ProviderCredentials>().Save(new Uri("http://127.0.0.1:9"), "gvp_paired");
 
-        var response = await plugin.Client.GetAsync("/?" + ProviderPage.TicketParameter + "=" + Ticket("gvp_paired"));
+        var response = await plugin.Client.SendAsync(InAFrame("/?" + ProviderPage.TicketParameter + "=" + Ticket("gvp_paired")));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains(SharedText.TokenFromPairing.En, await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
@@ -278,8 +278,16 @@ public sealed class ChargersHostingTests
 
         // The Blazor page, once paired.
         plugin.App.Services.GetRequiredService<ProviderCredentials>().Save(new Uri("http://127.0.0.1:9"), "gvp_paired");
-        var page = await plugin.Client.GetStringAsync("/?" + ProviderPage.TicketParameter + "=" + Ticket("gvp_paired"));
+        var page = await (await plugin.Client.SendAsync(InAFrame("/?" + ProviderPage.TicketParameter + "=" + Ticket("gvp_paired")))).Content.ReadAsStringAsync();
         Assert.Contains("_content/Gleanvolt.Plugins.Hosting/app.css", page, StringComparison.Ordinal);
+    }
+
+    // Inside Gleanvolt's frame the ticket stays in the address; a top-level visit is first sent to the address without it.
+    private static HttpRequestMessage InAFrame(string path)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("Sec-Fetch-Dest", "iframe");
+        return request;
     }
 
     private static string Ticket(string token) =>
@@ -287,7 +295,8 @@ public sealed class ChargersHostingTests
 
     private static async Task<string> PolicyAsync(PluginApp plugin, string path)
     {
-        var response = await plugin.Client.GetAsync(path);
+        using var request = InAFrame(path);
+        var response = await plugin.Client.SendAsync(request);
         return Assert.Single(response.Headers.GetValues("Content-Security-Policy"));
     }
 

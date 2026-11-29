@@ -341,7 +341,7 @@ public sealed class ProviderPageTests : IAsyncLifetime
         var ticket = ProviderPage.CreateTicket(Token, "plugin", Now.AddMinutes(2));
         var client = plugin.GetTestClient();
 
-        var opened = await client.GetAsync($"/?{ProviderPage.TicketParameter}={Uri.EscapeDataString(ticket)}");
+        var opened = await client.SendAsync(InAFrame($"/?{ProviderPage.TicketParameter}={Uri.EscapeDataString(ticket)}"));
 
         Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
         var cookie = Assert.Single(opened.Headers.GetValues("Set-Cookie"));
@@ -351,6 +351,82 @@ public sealed class ProviderPageTests : IAsyncLifetime
         using var reload = new HttpRequestMessage(HttpMethod.Get, "/");
         reload.Headers.Add("Cookie", cookie.Split(';')[0]);
         Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(reload)).StatusCode);
+    }
+
+    [Fact]
+    public async Task AValidTicketOnANavigationIsTakenOutOfTheAddress()
+    {
+        await using var plugin = await PluginAsync(endpoint: "http://192.168.2.7:8090", kind: WeatherContract.Kind);
+
+        var response = await plugin.GetTestClient().SendAsync(TicketNavigation());
+
+        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+        Assert.Equal("/?theme=auto&culture=cs", response.Headers.Location?.OriginalString);
+        Assert.StartsWith("gleanvolt-page-plugin=", Assert.Single(response.Headers.GetValues("Set-Cookie")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheCleanAddressWithTheCookieOpensThePage()
+    {
+        await using var plugin = await PluginAsync(endpoint: "http://192.168.2.7:8090", kind: WeatherContract.Kind);
+        var client = plugin.GetTestClient();
+        var sent = await client.SendAsync(TicketNavigation());
+        var cookie = Assert.Single(sent.Headers.GetValues("Set-Cookie")).Split(';')[0];
+
+        using var clean = new HttpRequestMessage(HttpMethod.Get, sent.Headers.Location!.OriginalString);
+        clean.Headers.Add("Accept", "text/html");
+        clean.Headers.Add("Sec-Fetch-Dest", "document");
+        clean.Headers.Add("Cookie", cookie);
+        var response = await client.SendAsync(clean);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("the page", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task TheCleanAddressWithoutACookieGoesBackToGleanvolt()
+    {
+        await using var plugin = await PluginAsync(endpoint: "http://192.168.2.7:8090", kind: WeatherContract.Kind);
+        var client = plugin.GetTestClient();
+        var sent = await client.SendAsync(TicketNavigation());
+
+        var response = await client.SendAsync(PageVisit(sent.Headers.Location!.OriginalString));
+
+        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+        Assert.Equal("http://192.168.2.7:8090/external/weather/page", response.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task InAFrameTheTicketStaysInTheAddress()
+    {
+        await using var plugin = await PluginAsync(endpoint: "http://192.168.2.7:8090", kind: WeatherContract.Kind);
+        var ticket = ProviderPage.CreateTicket(Token, "plugin", Now.AddMinutes(2));
+        using var request = InAFrame($"/?{ProviderPage.TicketParameter}={Uri.EscapeDataString(ticket)}&theme=auto&culture=cs");
+        request.Headers.Add("Accept", "text/html");
+
+        var response = await plugin.GetTestClient().SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("the page", await response.Content.ReadAsStringAsync());
+        Assert.StartsWith("gleanvolt-page-plugin=", Assert.Single(response.Headers.GetValues("Set-Cookie")), StringComparison.Ordinal);
+    }
+
+    // Gleanvolt's redirect as the address bar follows it: the ticket first, then the theme and the culture.
+    private static HttpRequestMessage TicketNavigation()
+    {
+        var ticket = ProviderPage.CreateTicket(Token, "plugin", Now.AddMinutes(2));
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/?{ProviderPage.TicketParameter}={Uri.EscapeDataString(ticket)}&theme=auto&culture=cs");
+        request.Headers.Add("Accept", "text/html");
+        request.Headers.Add("Sec-Fetch-Dest", "document");
+        return request;
+    }
+
+    // A request from inside Gleanvolt's frame, which keeps the ticket in its address.
+    private static HttpRequestMessage InAFrame(string path)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("Sec-Fetch-Dest", "iframe");
+        return request;
     }
 
     [Fact]
@@ -455,7 +531,7 @@ public sealed class ProviderPageTests : IAsyncLifetime
 
         plugin.Services.GetRequiredService<ProviderCredentials>().Save(new Uri("http://gleanvolt.test"), Token);
 
-        Assert.Equal("the page", await (await client.GetAsync(url)).Content.ReadAsStringAsync());
+        Assert.Equal("the page", await (await client.SendAsync(InAFrame(url))).Content.ReadAsStringAsync());
     }
 
     // A plugin's web host with the SDK's guard in front of an endpoint that answers every path.

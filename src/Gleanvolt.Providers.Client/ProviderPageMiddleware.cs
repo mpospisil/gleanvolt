@@ -40,7 +40,8 @@ public sealed class ProviderPageOptions
 
     /// <summary>
     /// Gleanvolt's address as the browser reaches it, for the redirect of a direct visit. Wins over the address
-    /// worked out from the endpoint Gleanvolt was found or paired at.
+    /// worked out from the endpoint Gleanvolt was found or paired at. Only its scheme, host and port are used; a path
+    /// is ignored.
     /// </summary>
     public Uri? GleanvoltBrowserUrl { get; set; }
 
@@ -59,7 +60,9 @@ public sealed class ProviderPageOptions
 /// <summary>
 /// Admits only a browser Gleanvolt sent (#410): a request with a valid ticket
 /// (<see cref="ProviderPage.TicketParameter"/>) is let through and given the provider's own cookie; a
-/// request with that cookie is let through; anything else is answered 403. The page needs no login of
+/// request with that cookie is let through; anything else is answered 403. On a top-level navigation the valid
+/// ticket is then taken out of the address with a redirect to the same URL without it, so a bookmark or a later
+/// reload holds no ticket that expires. The page needs no login of
 /// its own, and nobody on the network can press its buttons without the owner's Gleanvolt. Until the provider
 /// has a token (#459) there is nothing to sign with, so nobody is admitted and <c>GET /</c> shows only
 /// <see cref="ProviderPageOptions.Unpaired"/>.
@@ -115,7 +118,10 @@ internal sealed class ProviderPageMiddleware(
                 SameSite = context.Request.IsHttps ? SameSiteMode.None : SameSiteMode.Lax,
             });
 
-            return next(context);
+            // In the address bar the ticket would outlive the cookie: a reload or a bookmark made later carries an
+            // expired ticket and is refused for good. A top-level visit is sent to the same address without it, and
+            // the cookie opens that. A frame keeps it: a cross-site frame over http can't keep the Lax cookie.
+            return IsDocumentNavigation(context.Request) ? WithoutTicket(context) : next(context);
         }
 
         if (ProviderPage.Verify(CookiePurpose, context.Request.Cookies[cookieName], token, options.ProviderId, now))
@@ -134,6 +140,27 @@ internal sealed class ProviderPageMiddleware(
         && !request.Query.ContainsKey(ProviderPage.TicketParameter)
         && (request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase)
             || string.Equals(request.Headers["Sec-Fetch-Mode"], "navigate", StringComparison.OrdinalIgnoreCase));
+
+    // A top-level document: Sec-Fetch-Dest says document, or a browser too old to send it says nothing.
+    private static bool IsDocumentNavigation(HttpRequest request) =>
+        (HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method))
+        && (!request.Headers.TryGetValue("Sec-Fetch-Dest", out var dest)
+            || string.Equals(dest, "document", StringComparison.OrdinalIgnoreCase));
+
+    // The same path and query, every parameter but the ticket kept as it came and in its order (theme, culture, the
+    // page's own).
+    private static Task WithoutTicket(HttpContext context)
+    {
+        var request = context.Request;
+        var kept = (request.QueryString.Value ?? string.Empty).TrimStart('?')
+            .Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Where(pair => Uri.UnescapeDataString(pair.Split('=', 2)[0].Replace('+', ' ')) != ProviderPage.TicketParameter);
+        var query = string.Join('&', kept);
+
+        var path = request.PathBase.Add(request.Path).ToUriComponent() is { Length: > 0 } p ? p : "/";
+        context.Response.Redirect(query.Length > 0 ? path + "?" + query : path);
+        return Task.CompletedTask;
+    }
 
     // Gleanvolt sits behind its login and sends the browser back with a fresh ticket.
     private Task Redirect(HttpContext context, string kind)
