@@ -4,6 +4,37 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-11-29 — Feed plugins on the shared host; a plugin page opens when visited directly
+
+**Why.** Weather, solar forecast and tariff plugins each built their own host, and a plugin's page opened only through
+Gleanvolt: a bookmark got `403`. Cars and chargers already share `Gleanvolt.Plugins.Hosting`; feeds should too, ahead of
+the `gleanvolt-feeds` repository. Design: `docs/superpowers/specs/2026-11-29-gleanvolt-feeds-design.md`, plan:
+`docs/superpowers/plans/2026-11-29-gleanvolt-feeds.md`.
+
+**What.**
+- **The redirect.** `ProviderPageMiddleware` answers a `GET` or `HEAD` for HTML with no `gvticket`, from a paired
+  provider whose `ProviderPageOptions.Kind` is set, with `302` to `<gleanvolt>/external/<kind>/page`. A request with a
+  ticket, good or bad, is never redirected (`403` for a bad one). A loopback endpoint becomes the browser's host with
+  Gleanvolt's port; no `Host` gives `403`; the redirect is logged. Each `AddGleanvolt*Provider` sets `Kind`.
+  `GleanvoltBrowserUrl` reads the override.
+- **`Gleanvolt:BrowserUrl`.** `PluginWebHost` reads it (absolute `http`/`https`, empty for none, anything else stops the
+  plugin at start). A round-trip test (`ExternalProviderPageLoginTests`) shows Gleanvolt's login already returns to
+  `/external/<kind>/page`, so Gleanvolt needed no change.
+- **`Gleanvolt.Feeds.Hosting`** (MIT, namespace `Gleanvolt.Feeds`): `FeedPluginHost` with `CreateWeatherBuilder`,
+  `CreateSolarForecastBuilder` and `CreateTariffBuilder<TFeed>`, `PluginFeed` (status, last published), `FeedConnection`,
+  `FeedFrame` (the page's frame) and `FeedText`. Added to `release.yml` (pack, push, expected list), both Dockerfiles and
+  `RELEASING.md`.
+- **Known limits.** While Gleanvolt is down a page opens only on a valid 8-hour cookie. A host with two kinds keeps the
+  first one's kind. Car and charger pages are openable directly too.
+- **Hardware quirks.** None: no device or Modbus code is touched.
+
+**Files.** `ProviderPageMiddleware.cs`, the five `*Provider.cs` option setups, `PluginWebHost.cs`, `src/Gleanvolt.Plugins.Hosting/README.md`,
+`src/Gleanvolt.Feeds.Hosting/` (new), `Gleanvolt.slnx`, `Dockerfile`, `Dockerfile.windows`, `.github/workflows/release.yml`,
+`docs/RELEASING.md`, `docs/PROVIDERS.md`, `docs/DECISIONS.md`; tests `ProviderPageTests.cs`, `PluginWebHostTests.cs`,
+`ExternalProviderPageLoginTests.cs`, `FeedsHostingTests.cs`, `FeedFrameTests.cs` and their project files.
+
+---
+
 ## 2026-11-29 — Car tab after Forecast & prices
 
 **What.** The Settings tabs now run Installation, Plugins, Forecast & prices, **Car**, Integrations, System: the car

@@ -73,6 +73,12 @@ Two complete providers send fixed data:
 [`plugins/Gleanvolt.Plugin.SolarForecastSample`](../plugins/Gleanvolt.Plugin.SolarForecastSample)
 a sunny bell curve. Don't run either against a live installation: Gleanvolt acts on what they send.
 
+**A feed plugin (weather, solar forecast, tariff) in .NET** references **`Gleanvolt.Feeds.Hosting`** (MIT, on nuget.org
+with the SDK): the feed's layer on `Gleanvolt.Plugins.Hosting`, as `Gleanvolt.Cars.Hosting` is the car's. Start it with
+`FeedPluginHost.CreateWeatherBuilder<TFeed>`, `CreateSolarForecastBuilder<TFeed>` or `CreateTariffBuilder<TFeed>`; the
+plugin implements a `PluginFeed` (its source, status and last publish), and its page is a `FeedFrame` in the shared
+host, in the `Gleanvolt.Feeds` namespace.
+
 **The car plugins live in a repository of their own**, [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars)
 (#474), MIT, laid out as gleanvolt-chargers is: Volkswagen (volkswagen.de, with its own page for the account and the
 sign-in, #410), MyŠkoda and VW Group Data Act (#475), which replaced the feeds once built into Gleanvolt (#477), and a

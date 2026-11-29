@@ -4,6 +4,37 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-11-29 — Feed plugins are a thin layer like cars, and a direct visit to a plugin page is redirected
+
+**Found.** The weather, solar forecast and tariff plugins each set up their own web host, with their own page code, and
+there was no shared layer for them as there is for cars (`Gleanvolt.Cars.Hosting`) and chargers. A plugin's page could
+only be opened through Gleanvolt: a bookmark or the address typed in got `403`, and the owner had to go back to
+Settings and follow the link for a ticket.
+
+**Decided.**
+- **Feeds are a thin layer on the shared plugin host**, like cars: the new MIT package `Gleanvolt.Feeds.Hosting`
+  (namespace `Gleanvolt.Feeds`) has `FeedPluginHost` (one builder each for weather, solar forecast and tariff),
+  `PluginFeed`, `FeedConnection`, `FeedFrame` and `FeedText`. It is packed and released with the other SDK packages.
+- **A direct visit is redirected for a ticket.** A paired provider answers a `GET` or `HEAD` that accepts HTML, with no
+  ticket, with `302` to Gleanvolt's `/external/<kind>/page`; Gleanvolt's web login returns the browser there with a
+  ticket. The plugin has no password of its own.
+- **A bad ticket is refused, never redirected.** A request that carries a ticket gets `403`, so a wrong address can't
+  make the browser bounce between Gleanvolt and the plugin. An unpaired plugin shows its waiting view; a `POST`, script
+  or image request still gets `403`.
+- **The redirect address** is the Gleanvolt the plugin dials; a loopback endpoint becomes the host name the browser used
+  plus Gleanvolt's port. `Gleanvolt:BrowserUrl` overrides it when the browser reaches Gleanvolt by another name
+  (a container, a reverse proxy). A request with no `Host` is refused.
+- **The feed plugins will live in a repository of their own**, `gleanvolt-feeds`, coming next, as for cars and chargers.
+
+**Consequences accepted.**
+- While Gleanvolt is down, a plugin page opens only on a still-valid 8-hour cookie; otherwise the redirect goes to a
+  Gleanvolt that doesn't answer.
+- Car and charger plugin pages can now be opened directly too, since the redirect is in the shared middleware.
+- A host that serves two kinds keeps the first one's kind for the redirect.
+- No device code is touched, so there are no hardware findings in this change.
+
+---
+
 ## 2026-11-28 — The car is a Settings tab, and a remembered car plugin is its feed
 
 **Found.** The Car page had grown into a history of the feeds: a *What reads this car* choice, Ask the car, Running
