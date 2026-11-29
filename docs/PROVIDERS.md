@@ -69,8 +69,8 @@ The SDK answers every request, says how each command ended, and runs one call to
 Its connection is `ChargerProviderConnection`.
 
 Two complete providers send fixed data:
-[`plugins/Gleanvolt.Plugin.TariffSample`](https://github.com/mpospisil/gleanvolt-feeds/tree/main/tariff-sample) a tariff pattern, and
-[`plugins/Gleanvolt.Plugin.SolarForecastSample`](https://github.com/mpospisil/gleanvolt-feeds/tree/main/solar-sample)
+[`gleanvolt-feeds/tariff-sample`](https://github.com/mpospisil/gleanvolt-feeds/tree/main/tariff-sample) a tariff pattern, and
+[`gleanvolt-feeds/solar-sample`](https://github.com/mpospisil/gleanvolt-feeds/tree/main/solar-sample)
 a sunny bell curve. Don't run either against a live installation: Gleanvolt acts on what they send.
 
 **A feed plugin (weather, solar forecast, tariff) in .NET** references **`Gleanvolt.Feeds.Hosting`** (MIT, on nuget.org
@@ -98,7 +98,7 @@ two commands), a page in the shared `PluginFrame` with the charger's address and
 (#459, #461), and a `Program.cs` that names it. Its README has a plugin in four
 files. `Gleanvolt.Providers.Testing` adds `PluginHarness` and a `FakeModbusServer` to test one without Gleanvolt.
 
-[`plugins/Gleanvolt.Plugin.OpenWeather`](https://github.com/mpospisil/gleanvolt-feeds/tree/main/openweather) is another (#424):
+[`gleanvolt-feeds/openweather`](https://github.com/mpospisil/gleanvolt-feeds/tree/main/openweather) is another (#424):
 OpenWeatherMap as a weather provider, with its own page for the key, which Gleanvolt shows under
 **Settings → Weather**. It began as a copy of the built-in integration, and its README lists what
 changed. It is the first [shipped plugin](#shipped-plugins) (#426), and since #425 the only way to get
@@ -784,7 +784,7 @@ and the session, asks for readings, changes the car or the session, and refuses 
 Hub: `/providers/weather`. A program outside Gleanvolt reads the weather at the site and publishes it.
 It is the **current conditions**, not a forecast: Gleanvolt records them on a charging session when the
 session opens and when it closes, and nothing in charge control reads them. Gleanvolt has no weather source of its
-own (#425). The OpenWeather plugin (`plugins/Gleanvolt.Plugin.OpenWeather`) is the reference provider,
+own (#425). The OpenWeather plugin (`gleanvolt-feeds/openweather`) is the reference provider,
 and the one released with Gleanvolt: OpenWeatherMap, with its own page for the key.
 
 **`Hello(hello)` → `WeatherWelcome`.** On top of the common fields, the welcome carries where the site

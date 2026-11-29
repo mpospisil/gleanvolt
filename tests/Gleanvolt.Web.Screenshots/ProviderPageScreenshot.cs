@@ -1,4 +1,3 @@
-using System.Net;
 using Bunit;
 using System.Text.RegularExpressions;
 using Gleanvolt.Cars;
