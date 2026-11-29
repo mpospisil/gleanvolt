@@ -401,6 +401,15 @@ guards everything after it. A request with a valid ticket is let through and giv
 cookie, `gleanvolt-page-<providerId>`, good for 8 hours, so a reload works without Gleanvolt. A request
 with that cookie is let through. Anything else gets `403`. The page needs no login of its own.
 
+**The ticket leaves the address.** On a top-level navigation (`Sec-Fetch-Dest: document`, or a browser
+that sends no `Sec-Fetch-Dest`), a `GET` or `HEAD` with a valid ticket gets the cookie and `302` to the
+same path and query without `gvticket`: `/?gvticket=…&theme=auto&culture=cs` becomes
+`/?theme=auto&culture=cs`. The address bar then holds nothing that runs out, so a reload or a bookmark
+made later opens the page with the cookie, or, once that has run out too, goes to Gleanvolt for a new
+ticket. `theme`, `culture` and the page's own parameters stay, in their order. Inside a frame (any other
+`Sec-Fetch-Dest`) the ticket stays in the address: a cross-site frame over `http` can't keep the `Lax`
+cookie, so that request needs the ticket.
+
 **A direct visit.** A paired provider answers a plain page visit with no ticket (a `GET` or `HEAD`
 that accepts HTML, e.g. a bookmark or the address typed in) with `302` to Gleanvolt's
 `/external/<kind>/page`, which, after the web login, comes back with a ticket. The login returns the
@@ -408,7 +417,12 @@ browser to that page. The address it redirects to is the Gleanvolt the provider 
 on the same machine, the host name the browser used for the plugin. When the browser reaches Gleanvolt
 by another name than the provider does (a container, a reverse proxy), set `Gleanvolt:BrowserUrl` on
 the provider, e.g. `http://gleanvolt.local:8090`: an absolute `http` or `https` address, empty for
-none, and anything else stops the plugin at start.
+none, and anything else stops the plugin at start. Only its scheme, host and port are used; a path is
+ignored.
+
+**In Gleanvolt's frame** the page is opened with a ticket, so it isn't redirected. A reload in the frame
+after the cookie has run out has no ticket and is redirected like any visit: the frame goes to
+Gleanvolt's `/external/<kind>/page` and comes back with a new ticket.
 
 **Loop rule:** only a request with no ticket is redirected. One that carries a ticket (even a bad one)
 gets `403` and never another redirect, so a wrong address can't make the browser bounce between
@@ -439,6 +453,10 @@ forms keeps the ticket in the form's address, since the cookie may not be sent i
   `http` page on another host works for as long as the ticket does, and a reload inside the frame may
   answer `403`. Opening the page again from Gleanvolt brings a new ticket. On the same host, the
   cookie works over `http`.
+- The direct-visit redirect is by **kind**, and Gleanvolt serves one provider's page per kind: the one
+  attached for it. A paired plugin that isn't that one (a second car plugin, refused because another
+  holds the kind) sends the browser to the other plugin's page. A paired plugin that is disconnected
+  sends it to Gleanvolt's bare `404`, since Gleanvolt shows a page only while its provider is connected.
 
 ## Shipped plugins
 

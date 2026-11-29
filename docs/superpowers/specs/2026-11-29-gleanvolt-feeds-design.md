@@ -159,7 +159,15 @@ device.
 - **The kind.** The redirect goes to `/external/<kind>/page`, and each layer registers its kind.
 
 The redirect is only for a top-level `GET` of a page (`Accept: text/html`), never for static files, `_blazor`
-or a `POST`. Inside a frame the ticket is always present, so the frame never sees it.
+or a `POST`. Gleanvolt's frame opens the page with a ticket, so it isn't redirected then. A reload in the frame
+after the cookie has run out (8 hours) has no ticket and is redirected like any visit: the frame goes to
+Gleanvolt's `/external/<kind>/page` and comes back with a fresh ticket. A request with a ticket that doesn't
+verify is refused, never redirected, so there is no loop.
+
+A valid ticket on a top-level navigation (`Sec-Fetch-Dest: document`, or no `Sec-Fetch-Dest`) is taken out of
+the address: the guard sets the cookie and answers 302 to the same path and query without `gvticket`, so a
+reload or a bookmark made later holds no ticket that has run out. Inside a frame (any other `Sec-Fetch-Dest`)
+the ticket stays, since a cross-site frame over http can't keep the `Lax` cookie.
 
 **Gleanvolt side:** check that `/external/<kind>/page` behaves correctly when it is the redirect's target from
 a browser that isn't signed in yet. Its login has to send the browser back there afterwards; check whether it
