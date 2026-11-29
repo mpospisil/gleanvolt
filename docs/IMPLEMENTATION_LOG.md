@@ -4,6 +4,26 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-11-29 — Gleanvolt no longer builds the OpenWeather plugin
+
+**Why.** The OpenWeather plugin now ships from its own repository, gleanvolt-feeds, under the same image name,
+`ghcr.io/mpospisil/gleanvolt-plugin-openweather`. Had Gleanvolt kept publishing it, any merge to Gleanvolt's main would
+have overwritten `:latest` with the old in-tree plugin.
+
+**What.**
+- `publish-image.yml`: the `plugins` job is gone; the controller's jobs, `needs:` and summaries are unchanged.
+- `release.yml`: the plugin publish, zip and smoke-test steps are gone, as are the per-RID plugin zip check and the
+  "Shipped plugins" release-notes section (now a short pointer to gleanvolt-feeds). SHA256SUMS and the attestation
+  glob cover whatever is in `artifacts/`, so need no change. The MIT NuGet packages stay.
+- `publish-winget.yml`: the anchored installer regex stays; only its comment changed.
+- `plugins/`, tests, compose files and the manual are untouched; a later PR removes the in-tree plugin and moves the tag variable.
+- `.github/scripts/smoke-test-plugin.py` is now unused by any workflow.
+
+**Files.** `.github/workflows/publish-image.yml`, `release.yml`, `publish-winget.yml`, `deploy/README.md`,
+`docs/IMPLEMENTATION_LOG.md`.
+
+---
+
 ## 2026-11-29 — Page guard: a ticket in capitals, and a path that starts with //
 
 **What.**
