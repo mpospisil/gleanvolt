@@ -76,8 +76,9 @@ stránce. Do té doby se nabíjení zaznamenává bez počasí.
 
 Plugin OpenWeather vychází samostatně, z
 [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), jako kontejner i ke stažení.
-S vaším Gleanvoltem funguje nejnovější verze; jeho verzi dodržovat nemusíte. Spusťte ho podle své instalace, jak ukazuje návod níže. Token nepotřebuje: požádá
-o připojení a vy ho přijmete v **Nastavení → Pluginy**. V části **Počasí** vyberte **Plugin** a klikněte na
+Nejnovější verze funguje s vaším Gleanvoltem; verze pluginu nemusí odpovídat verzi Gleanvoltu. Spusťte ho
+podle své instalace, jak ukazuje návod níže. Token nepotřebuje: požádá o připojení a vy ho přijmete
+v **Nastavení → Pluginy**. V části **Počasí** vyberte **Plugin** a klikněte na
 **Uložit**; jakmile se plugin připojí, objeví se tam jeho stránka.
 
 <Tabs syncKey="install">
@@ -124,9 +125,14 @@ V aplikaci pro kontejnery na NAS upravte soubor projektu:
 
 </Steps>
 
-Stejně jako Gleanvolt se zastaví, když jeho okno zavřete. Jeho stránka se otevře jen v prohlížeči na
-tomto počítači. Pokud ji chcete otevírat i z telefonu, přidejte `--Urls=http://0.0.0.0:8096` a povolte
-plugin přes bránu firewall pro privátní sítě.
+Stejně jako Gleanvolt se zastaví, když jeho okno zavřete. Klíč a svůj token si ukládá do složky `data`
+ve složce, ze které ho spouštíte. Jeho stránka se otevře jen v prohlížeči na tomto počítači. Pokud ji chcete
+otevírat i z telefonu, přidejte `--Urls=http://0.0.0.0:8096` a povolte plugin přes bránu firewall pro
+privátní sítě.
+
+**Aktualizace:** zavřete jeho okno, stáhněte a rozbalte nový zip a zkopírujte složku `data` ze složky starého
+pluginu do nové. Pak ho spusťte z nové složky. Každá verze se rozbalí do vlastní složky, takže bez kopie se
+plugin spustí bez klíče a znovu požádá o připojení.
 
 </TabItem>
 <TabItem label="Linux">
@@ -140,7 +146,9 @@ spusťte:
 ./Gleanvolt.Plugin.OpenWeather --Urls=http://0.0.0.0:8096
 ```
 
-Běží, dokud ho nezastavíte, a po zapnutí počítače se sám nespustí.
+Běží, dokud ho nezastavíte, a po zapnutí počítače se sám nespustí. Klíč a svůj token si ukládá do složky
+`data` ve složce, ze které ho spouštíte: při aktualizaci rozbalte nový zip, zkopírujte tuto složku `data` do
+nové složky a spusťte ho odtud.
 
 </TabItem>
 </Tabs>

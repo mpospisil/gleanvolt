@@ -73,11 +73,17 @@ Pokud používáte [plugin OpenWeather](../../setting-up/weather/#spuštění-pl
 se zvlášť: vychází z [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), ne
 s Gleanvoltem, takže jeho verze nemusí odpovídat verzi Gleanvoltu. V Dockeru stáhněte a znovu vytvořte jeho
 kontejner; se souborem compose nebo nasazovacími skripty od Gleanvoltu se to stane spolu s Gleanvoltem
-a verzi pluginu určí `OPENWEATHER_PLUGIN_TAG` v `.env` (bez něj je to nejnovější). Ve Windows stáhněte jeho
-nejnovější zip a rozbalte ho přes ten starý. Klíč zůstane zachovaný.
+a verzi pluginu určí `OPENWEATHER_PLUGIN_TAG` v `.env` (bez něj je to nejnovější). V Dockeru klíč zůstane
+zachovaný. Ve Windows nebo Linuxu rozbalte nejnovější zip, zkopírujte složku `data` ze složky starého pluginu
+do nové a spusťte ho z nové složky: každá verze se rozbalí do vlastní složky a klíč i token jsou v `data`.
 
-Při přechodu z Gleanvoltu 1.3, kde plugin vycházel s Gleanvoltem, se nic nemění: stejný obraz, port
-i složka. Nastavený `IMAGE_TAG` už ale verzi pluginu neurčuje.
+Při přechodu z Gleanvoltu 1.3, kde plugin vycházel s Gleanvoltem: v Dockeru se nic nemění (stejný obraz, port
+i složka), nastavený `IMAGE_TAG` už ale verzi pluginu neurčuje.
+
+Na NAS: pokud jste soubor compose vložili před Gleanvoltem 1.4, změňte řádek s obrazem pluginu na
+`ghcr.io/mpospisil/gleanvolt-plugin-openweather:${OPENWEATHER_PLUGIN_TAG:-latest}`, nebo vložte nový soubor:
+starý bere verzi pluginu z `IMAGE_TAG` a verze Gleanvoltu, pro kterou plugin obraz nemá, shodí celou
+aktualizaci s chybou „not found“.
 
 ## Záloha
 

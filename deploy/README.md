@@ -612,7 +612,10 @@ back. `OPENWEATHER_BROWSER_URL` sets the Gleanvolt address it sends you to, when
 
 **Upgrading from 1.3** (the plugin moved to gleanvolt-feeds, version 1.4.0): nothing to change. Same image name,
 port, profile and `plugins/openweather`; the next deploy pulls it. A pinned `IMAGE_TAG` no longer pins it: set
-`OPENWEATHER_PLUGIN_TAG` for that.
+`OPENWEATHER_PLUGIN_TAG` for that. The deploy scripts copy the new compose file on every deploy; a compose file
+you keep yourself (a NAS's, pasted before 1.4) needs the plugin's image changed to
+`ghcr.io/mpospisil/gleanvolt-plugin-openweather:${OPENWEATHER_PLUGIN_TAG:-latest}`, or a pinned `IMAGE_TAG` the
+plugin has no image for fails the pull with "not found".
 
 Take a plugin off `GLEANVOLT_PLUGINS` and the next deploy removes its container. Its directory under
 `plugins/` stays, so putting it back brings it back as it was.

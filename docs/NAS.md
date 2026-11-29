@@ -61,6 +61,11 @@ The weather each charging session ran in can come from the OpenWeather plugin, r
 
 Its page is the NAS's port 8096 (`OPENWEATHER_PORT`): Settings shows it, and `http://<nas-address>:8096` opens it
 on its own, after Gleanvolt's login. Its version is `OPENWEATHER_PLUGIN_TAG` (unset is the newest), not `IMAGE_TAG`.
+If your compose file was pasted before 1.4, change the plugin's image to
+`ghcr.io/mpospisil/gleanvolt-plugin-openweather:${OPENWEATHER_PLUGIN_TAG:-latest}` (or paste the new file): the
+old line takes the plugin's version from `IMAGE_TAG`, and a Gleanvolt version the plugin has no image for makes
+the pull fail with "not found", so the controller doesn't update either.
+
 Its key is kept in `plugins/openweather/` beside
 `data/`, with the token it is given. A NAS UI that ignores profiles starts it with everything else; it then
 waits to be accepted, so delete its service from the file if you don't want it.
@@ -174,7 +179,8 @@ application's or stack's update or pull. In TrueNAS, use the app's **Update** or
 
 To stay on a release rather than following `main`, set `IMAGE_TAG` to a version (e.g. `1.1.0`, with
 no `v`). Changing it is also how you roll back. It pins the controller only: each plugin has its own
-(`OPENWEATHER_PLUGIN_TAG`, `SOLAX_PLUGIN_TAG` and so on).
+(`OPENWEATHER_PLUGIN_TAG`, `SOLAX_PLUGIN_TAG` and so on). A compose file pasted before 1.4 needs its
+OpenWeather image line changed first: see [The weather plugin](#the-weather-plugin).
 
 **Automatic updaters** such as Watchtower work, but think about when they run. Every update restarts
 the controller, and a restart returns charge control to **Off**

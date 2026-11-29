@@ -443,5 +443,3 @@ src/Gleanvolt.Worker/data/
 *.db-wal
 *.db-shm
 
-# The OpenWeather plugin's data directory from a local run: the OpenWeatherMap key (#424).
-plugins/Gleanvolt.Plugin.OpenWeather/data/
