@@ -51,7 +51,7 @@ configuration; the Overview and the charging modes use the data. Design:
 only, the first plugin is remembered and becomes the feed, a second is blocked, Forget clears the reading, the flag no
 longer decides); `ForgottenCarPluginWatcherTests`; `CarFeedSectionTests`; `CarSettingsPageTests`; settings navigation
 (tab order, redirects, no top-menu link); `CarEditorFormTests` (no feed choice, save note in a tip); `CarsHostingTests`
-(the frame draws no reading). Full Release suite: 3,591 passing.
+(the frame draws no reading). Full Release suite: 3,592 passing (with `HaCarFeedStateTests`).
 
 **Not in this change.** Telling the owner when a plugin needs them, such as a one-time sign-in code: #488.
 
