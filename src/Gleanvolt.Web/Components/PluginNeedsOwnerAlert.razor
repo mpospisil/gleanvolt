@@ -1,0 +1,59 @@
+@implements IDisposable
+@inject IExternalProviders Providers
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+
+@*
+    A plugin that says only its owner can fix something (#488), on every page: the Volkswagen plugin waiting for
+    the code Volkswagen just emailed, a charger plugin with no address yet. Nothing else tells the owner, and the
+    plugin stops asking until somebody comes, so the band names it, says what it said and links to the Settings
+    section that frames its own page (#410). For every kind alike; it replaces the car-only band of #140.
+
+    Only while the plugin is connected: a disconnected one's last word is stale, and its panel says it has gone.
+    Not on the kind's own tab, where its panel already says the same, beside the page the link would open.
+*@
+
+@foreach (var status in _needing.Where(status => !OnTabOf(status.Kind)))
+{
+    var name = status.ProviderName ?? status.Name;
+
+    <div id="needs-owner-@status.Kind" class="alert attention" role="alert">
+        <strong>@Localized.Format(SharedText.PluginNeedsOwner, name)</strong> —
+        @(status.StatusSaid is { } said ? Localized.Say(said.Phrase, said.English, Time.LocalTimeZone) : SharedText.PluginNeedsOwnerGeneric)
+        <a class="button-link" href="@ProviderSections.SettingsPath(status.Kind)">@Localized.Format(SharedText.PluginNeedsOwnerOpen, name)</a>
+    </div>
+}
+
+@code {
+    // The viewer's culture, for the renders the registry asks for (#290).
+    private readonly ViewerCulture _viewer = new();
+    private IReadOnlyList<ExternalProviderStatus> _needing = [];
+
+    protected override void OnInitialized()
+    {
+        _needing = Needing();
+        Providers.Changed += Refresh;
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    public void Dispose()
+    {
+        Providers.Changed -= Refresh;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+
+    private IReadOnlyList<ExternalProviderStatus> Needing() =>
+        Providers.All.Where(status => status is { State: ExternalProviderState.Connected, NeedsOwner: true }).ToList();
+
+    private bool OnTabOf(string kind) =>
+        string.Equals("/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/'),
+            ProviderSections.PathOnly(kind), StringComparison.OrdinalIgnoreCase);
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => Refresh();
+
+    private void Refresh() => _ = InvokeAsync(_viewer.Wrap(() =>
+    {
+        _needing = Needing();
+        StateHasChanged();
+    }));
+}

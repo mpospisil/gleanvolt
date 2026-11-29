@@ -79,7 +79,7 @@
                 @foreach (var status in kinds)
                 {
                     <tr id="external-providers-@status.Kind">
-                        <td><a href="@Section(status.Kind)">@KindName(status)</a></td>
+                        <td><a href="@ProviderSections.SettingsPath(status.Kind)">@KindName(status)</a></td>
                         <td><code>@status.HubPath</code></td>
                         <td class="@(status.State == ExternalProviderState.Connected ? null : "muted")">
                             @ExternalProviderStateText.Describe(status, Time.LocalTimeZone)
@@ -204,17 +204,5 @@
         "weather" => SettingsText.Weather,
         "charger" => SettingsText.Charger,
         _ => status.Name,
-    };
-
-    // Where the kind is turned on: a section of the Installation tab, or the car's tab (#408).
-    // Whole paths, since this section is a tab of its own.
-    private static string Section(string kind) => kind switch
-    {
-        "tariff" => "/settings/forecast-prices#tariff-editor",
-        "solar-forecast" => "/settings/forecast-prices#solcast-editor",
-        "vehicle" => "/settings/car#car-editor",
-        "weather" => "/settings/forecast-prices#weather-editor",
-        "charger" => "/settings#charger-editor",
-        _ => "/settings/providers",
     };
 }

@@ -4,6 +4,38 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-11-29 — A band for any plugin that needs its owner (#488)
+
+**Why.** A plugin reporting `NeedsOwner` (the Volkswagen plugin waiting for the code Volkswagen just emailed, a
+charger plugin with no address) was said on every page only for the car, as "Sign-in required" with a link to
+`/settings/car`. Any other plugin that needed its owner was said only on its own Settings panel, which nobody opens
+unprompted. Scope agreed with the owner: internal only, from the status plugins already send; no phone, email or Home
+Assistant notify, and no protocol change.
+
+**What.**
+- **`PluginNeedsOwnerAlert`** in the layout replaces `VehicleFeedAlert`. One band per kind in
+  `IExternalProviders.All` that is connected and `NeedsOwner`: "<plugin> needs you — <what it said>", and a button
+  "Open <plugin>" to the kind's Settings section, which already frames the plugin's page (#410). It follows
+  `IExternalProviders.Changed`, so an open browser learns of it. Hidden on that kind's own tab; a disconnected plugin
+  gets none, since its last word is stale. With no status text it says "Only you can fix what it reports."
+- **`ProviderSections`**: the kind → Settings section map moved out of `ExternalProvidersForm`, shared by both.
+- The car is not a special case any more: since #477 every car is a plugin, and `ProviderSessions` sets `NeedsOwner`
+  for every kind from the plugin's report (only while unhealthy), the same condition `ExternalVehicleFeed` used.
+- Strings in `SharedText.resx`/`.cs.resx`; the Czech follows the existing "{0} potřebuje váš zásah".
+- Manual: "When a plugin needs you" on the Plugins page (en, cs); the overview's band sentence points to it.
+
+**Not changed.** Gleanvolt refusing a charger plugin (limits, another remembered) stays on the Settings panel: that is
+Gleanvolt saying no, not a plugin asking. The dashboard card's own sign-in line, Health, the API, MQTT, Home Assistant
+and the plugin SDK are as they were.
+
+**Files.** `src/Gleanvolt.Web/Components/PluginNeedsOwnerAlert.razor` (new), `ProviderSections.cs` (new),
+`ExternalProvidersForm.razor`, `Layout/MainLayout.razor`, `VehicleFeedAlert.razor` (deleted),
+`Resources/SharedText.resx`, `SharedText.cs.resx`, `tests/Gleanvolt.Web.Tests/PluginNeedsOwnerAlertTests.cs` (new),
+`VehicleFeedAlertTests.cs` (deleted), `docs/manual/.../setting-up/plugins.mdx` and `using/overview.mdx` (en, cs),
+design and plan under `docs/superpowers/`.
+
+---
+
 ## 2026-11-29 — OpenWeather and the samples move to gleanvolt-feeds
 
 **Why.** The OpenWeather plugin is released from gleanvolt-feeds since `openweather-v1.4.0` (image
