@@ -198,7 +198,7 @@ reading is and asks for kilowatt-hours instead:
 > (`Vehicle:MaxAge`), so there is no honest way to say what that target is in kilowatt-hours. Read the
 > car again, or ask in kilowatt-hours instead.
 
-**Ask the car** on the [Car](WEB_UI.md#car) page fetches a fresh reading. Asking in kilowatt-hours never
+The car plugin publishes a fresh reading when the car changes. Asking in kilowatt-hours never
 depends on the car's reading, so a dead feed can't stop a charge.
 
 The conversion happens **once, when you start**, and is never redone: a SOC that jumps six points at

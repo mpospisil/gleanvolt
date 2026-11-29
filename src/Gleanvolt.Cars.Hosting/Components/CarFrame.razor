@@ -1,15 +1,14 @@
 @implements IDisposable
 @inject PluginInfo Plugin
 @inject PluginCar Car
-@inject CarPoller Poller
 @inject Gleanvolt.Providers.Client.Vehicle.VehicleProviderConnection Connection
 @inject Gleanvolt.Providers.Client.ProviderCredentials Credentials
-@inject TimeProvider Time
 
 @*
     Every car plugin's page (#473): the status, the car Gleanvolt is configured for and whether it is charging, the
-    car's last reading with a button to read now, the plugin's own view of the car (ChildContent), and its own settings
-    (Settings: the account, the sign-in). Opening the page asks the car's maker nothing.
+    plugin's own view of the car (ChildContent), and its own settings (Settings: the account, the sign-in). The car's
+    reading and the button to read now are Gleanvolt's, on Settings → Car, not drawn here. Opening the page asks the
+    car's maker nothing.
 *@
 
 <PageTitle>@Plugin.Name</PageTitle>
@@ -40,45 +39,12 @@
     }
 </section>
 
-<section>
-    <h2>@CarText.Car</h2>
-
-    @if (Car.LastReading is { } reading)
-    {
-        <dl id="reading">
-            <dt>@CarText.Soc</dt>
-            <dd id="reading-soc">@(reading.SocPercent is { } soc ? soc.ToString("0.#", CultureInfo.CurrentCulture) + " %" : HostText.NotSaid.ToString())</dd>
-            <dt>@CarText.ChargeState</dt>
-            <dd id="reading-charge">@ChargeText(reading.ChargeState)</dd>
-            <dt>@CarText.Cable</dt>
-            <dd id="reading-plug">@PlugText(reading.PlugState)</dd>
-            <dt>@CarText.Range</dt>
-            <dd id="reading-range">@(reading.RangeMetres is { } range ? (range / 1000).ToString("0", CultureInfo.CurrentCulture) + " km" : HostText.NotSaid.ToString())</dd>
-            <dt>@CarText.TimeToFull</dt>
-            <dd id="reading-remaining">@(reading.ChargeTimeRemaining is { } left ? Hours(left) : HostText.NotSaid.ToString())</dd>
-            <dt>@CarText.CapturedAt</dt>
-            <dd id="reading-captured">@Local(reading.CapturedAt)</dd>
-            @if (Car.LastReadAt is { } readAt)
-            {
-                <dt>@HostText.Read</dt>
-                <dd id="reading-read">@Local(readAt)</dd>
-            }
-        </dl>
-    }
-    else
-    {
-        <p class="muted" id="reading-none">@HostText.NoReadingYet</p>
-    }
-
-    <p><button type="button" id="read-now" disabled="@Car.IsBlocked" @onclick="Poller.Wake">@CarText.ReadNow</button></p>
-
-    @ChildContent
-</section>
+@ChildContent
 
 @Settings
 
 @code {
-    /// <summary>The plugin's own view of the car, under the reading.</summary>
+    /// <summary>The plugin's own view of the car, under the Gleanvolt section.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>The plugin's own settings as sections of their own: the account, the sign-in, the car's VIN.</summary>
@@ -144,29 +110,4 @@
             : model.Length > 0 ? model
             : car.Id;
     }
-
-    private static string ChargeText(CarChargeState? state) => state switch
-    {
-        CarChargeState.Idle => CarText.ChargeIdle.ToString(),
-        CarChargeState.Charging => CarText.ChargeCharging.ToString(),
-        CarChargeState.Complete => CarText.ChargeComplete.ToString(),
-        _ => HostText.NotSaid.ToString(),
-    };
-
-    private static string PlugText(CarPlugState? state) => state switch
-    {
-        CarPlugState.Connected => CarText.PlugConnected.ToString(),
-        CarPlugState.Disconnected => CarText.PlugDisconnected.ToString(),
-        _ => HostText.NotSaid.ToString(),
-    };
-
-    private static string Hours(TimeSpan time) =>
-        string.Create(CultureInfo.InvariantCulture, $"{(int)time.TotalHours}:{time.Minutes:00}");
-
-    private TimeZoneInfo Zone => Connection.Car?.TimeZone is { Length: > 0 } id && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var found)
-        ? found
-        : Time.LocalTimeZone;
-
-    private string Local(DateTimeOffset at) =>
-        TimeZoneInfo.ConvertTime(at, Zone).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 }

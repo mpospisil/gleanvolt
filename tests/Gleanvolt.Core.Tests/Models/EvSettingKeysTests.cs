@@ -3,10 +3,8 @@ using Gleanvolt.Core.Models;
 namespace Gleanvolt.Core.Tests.Models;
 
 /// <summary>
-/// The allowlist <c>/car</c> is bounded by (issue #214), and the feed table the page's one
-/// &lt;select&gt; is built from. What these guard is the boundary itself: a key that is not on the
-/// list cannot be written from a browser, and every choice the page offers knows which key switches
-/// it on and what it then needs.
+/// The allowlist the Car settings tab is bounded by (issue #214). What this guards is the boundary itself: a
+/// key that is not on the list cannot be written from a browser.
 /// </summary>
 public class EvSettingKeysTests
 {
@@ -43,10 +41,11 @@ public class EvSettingKeysTests
     }
 
     [Fact]
-    public void The_cars_own_fields_are_all_the_car_and_the_plugin_switch()
+    public void The_cars_own_fields_are_all_the_car()
     {
         Assert.All(EvSettingKeys.Car, key => Assert.StartsWith("Ev:Vehicles:0:", key, StringComparison.Ordinal));
-        Assert.Equal([.. EvSettingKeys.Car, EvSettingKeys.ExternalEnabled], EvSettingKeys.All);
+        Assert.Equal(EvSettingKeys.Car, EvSettingKeys.All);
+        Assert.False(EvSettingKeys.IsEditable("Vehicle:External:Enabled"));
 
         // #486: the car's own MQTT topic is gone.
         Assert.False(EvSettingKeys.IsEditable("Vehicle:Enabled"));
@@ -55,32 +54,5 @@ public class EvSettingKeysTests
 
     [Fact]
     public void The_environment_variable_is_the_one_an_operator_will_grep_for() =>
-        Assert.Equal("Vehicle__External__Enabled", EvSettingKeys.EnvironmentVariable(EvSettingKeys.ExternalEnabled));
-}
-
-/// <summary>The feed table (issue #214): a car plugin or nothing (#486), and which a configuration selects.</summary>
-public class VehicleFeedsTests
-{
-    [Fact]
-    public void The_choices_are_a_car_plugin_or_nothing() =>
-        Assert.Equal([VehicleFeed.External, VehicleFeed.ChargeOnly], VehicleFeeds.All);
-
-    [Fact]
-    public void Only_charge_only_switches_nothing_on()
-    {
-        Assert.Null(VehicleFeeds.EnabledKey(VehicleFeed.ChargeOnly));
-        Assert.Equal(EvSettingKeys.ExternalEnabled, VehicleFeeds.EnabledKey(VehicleFeed.External));
-    }
-
-    [Fact]
-    public void Nothing_enabled_is_charge_only() =>
-        Assert.Equal(VehicleFeed.ChargeOnly, VehicleFeeds.Selected(_ => false));
-
-    [Fact]
-    public void The_plugin_switch_selects_the_plugin() =>
-        Assert.Equal(VehicleFeed.External, VehicleFeeds.Selected(key => key == EvSettingKeys.ExternalEnabled));
-
-    [Fact]
-    public void The_old_mqtt_switch_selects_nothing() =>
-        Assert.Equal(VehicleFeed.ChargeOnly, VehicleFeeds.Selected(key => key == "Vehicle:Enabled"));
+        Assert.Equal("Ev__Vehicles__0__Phases", EvSettingKeys.EnvironmentVariable(EvSettingKeys.Phases));
 }

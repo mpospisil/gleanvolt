@@ -429,7 +429,7 @@ services:
 
   # The Volkswagen car plugin (#474): a Volkswagen ID. read live from volkswagen.de, with the owner's VW ID. From gleanvolt-cars,
   # released on its own tags, so its version is VOLKSWAGEN_PLUGIN_TAG, not IMAGE_TAG. At most one car plugin runs: the
-  # deploy scripts refuse two. It reads the car with "A car plugin" chosen on the Car page.
+  # deploy scripts refuse two. Accept it under Settings → Plugins and it is the car's feed.
   gleanvolt-plugin-volkswagen:
     image: ghcr.io/mpospisil/gleanvolt-plugin-volkswagen:${VOLKSWAGEN_PLUGIN_TAG:-latest}
     container_name: gleanvolt-plugin-volkswagen
@@ -459,7 +459,7 @@ services:
 
   # The MyŠkoda car plugin (#475): a Škoda read through the MyŠkoda Public API, with an API key from the MySkoda app. From gleanvolt-cars,
   # released on its own tags, so its version is SKODA_PLUGIN_TAG, not IMAGE_TAG. At most one car plugin runs: the
-  # deploy scripts refuse two. It reads the car with "A car plugin" chosen on the Car page.
+  # deploy scripts refuse two. Accept it under Settings → Plugins and it is the car's feed.
   gleanvolt-plugin-skoda:
     image: ghcr.io/mpospisil/gleanvolt-plugin-skoda:${SKODA_PLUGIN_TAG:-latest}
     container_name: gleanvolt-plugin-skoda
@@ -488,7 +488,7 @@ services:
 
   # The VW Group Data Act car plugin (#475): any VW Group brand read from the EU Data Act portal, with the brand account. From gleanvolt-cars,
   # released on its own tags, so its version is VWGROUP_PLUGIN_TAG, not IMAGE_TAG. At most one car plugin runs: the
-  # deploy scripts refuse two. It reads the car with "A car plugin" chosen on the Car page.
+  # deploy scripts refuse two. Accept it under Settings → Plugins and it is the car's feed.
   gleanvolt-plugin-vwgroup:
     image: ghcr.io/mpospisil/gleanvolt-plugin-vwgroup:${VWGROUP_PLUGIN_TAG:-latest}
     container_name: gleanvolt-plugin-vwgroup

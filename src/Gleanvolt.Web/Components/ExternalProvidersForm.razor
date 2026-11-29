@@ -206,13 +206,13 @@
         _ => status.Name,
     };
 
-    // Where the kind is turned on: a section of the Installation tab, or the car's own page (#408).
+    // Where the kind is turned on: a section of the Installation tab, or the car's tab (#408).
     // Whole paths, since this section is a tab of its own.
     private static string Section(string kind) => kind switch
     {
         "tariff" => "/settings/forecast-prices#tariff-editor",
         "solar-forecast" => "/settings/forecast-prices#solcast-editor",
-        "vehicle" => "/car#car-editor",
+        "vehicle" => "/settings/car#car-editor",
         "weather" => "/settings/forecast-prices#weather-editor",
         "charger" => "/settings#charger-editor",
         _ => "/settings/providers",

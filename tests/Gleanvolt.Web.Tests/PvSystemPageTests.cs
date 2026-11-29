@@ -321,13 +321,14 @@ public class PvSystemPageTests : BunitContext
     }
 
     [Fact]
-    public void Points_to_the_car_page_for_the_cars_settings_and_limits()
+    public void The_car_has_a_tab_of_its_own_rather_than_a_line_of_text()
     {
         // The running facts the page used to repeat -- the site, the devices, the car and its limits --
         // are in the form above or on the Car page (#255).
         var page = Render(car: Car());
 
-        Assert.Contains("/car", page.Find(".car-link a").GetAttribute("href"));
+        Assert.Empty(page.FindAll(".car-link"));
+        Assert.Contains("/settings/car", page.FindAll("a.tab").Select(tab => tab.GetAttribute("href")));
         Assert.Empty(page.FindAll("table.grid"));
     }
 

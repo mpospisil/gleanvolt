@@ -569,8 +569,8 @@ GLEANVOLT_PLUGINS=openweather,solax     # or huawei, goe, shelly; at most one ch
 The deploy runs it with `EV_CHARGER_HOST` as its address. Gleanvolt takes the first charger plugin that connects and
 remembers it; **Settings → Plugins** shows it.
 
-**The car plugin** (#476, #477). Gleanvolt reads no car itself: a car plugin reads the car's battery level, with
-**A car plugin** chosen on the **Car** page. Add one to the list:
+**The car plugin** (#476, #477). Gleanvolt reads no car itself: a car plugin reads the car's battery level, and the
+one accepted under **Settings → Plugins** is the car's feed. Add one to the list:
 
 ```bash
 GLEANVOLT_PLUGINS=openweather,solax,volkswagen     # or skoda, vwgroup; at most one car plugin
@@ -578,12 +578,12 @@ GLEANVOLT_PLUGINS=openweather,solax,volkswagen     # or skoda, vwgroup; at most 
 
 The deploy hands it the account's settings from `.env`, never a password: `VW_WEBSITE_USERNAME` and `VW_WEBSITE_VIN`
 to `volkswagen`, `SKODA_VIN` to `skoda`, and `VW_USERNAME`, `VW_BRAND`, `VW_CLIENT_ID` and `VW_VIN` to `vwgroup`.
-Enter the password, or the Škoda API key, on the plugin's page, which the **Car** page shows.
+Enter the password, or the Škoda API key, on the plugin's page, which **Settings → Car** shows.
 
 **Upgrading from a built-in car feed** (#477). volkswagen.de, MyŠkoda and the Data Act portal are no longer built in.
-An `.env` with `VW_WEBSITE_ENABLED`, `SKODA_ENABLED` or `VW_ENABLED` set to `true` (or a Car page that had one chosen)
+An `.env` with `VW_WEBSITE_ENABLED`, `SKODA_ENABLED` or `VW_ENABLED` set to `true` (or an overrides file that had one chosen)
 and no car plugin in `GLEANVOLT_PLUGINS` gets the plugin that replaced it, in that order, and the deploy says so. The
-controller chooses **A car plugin** for you at its first start, names the plugin on the **Car** page until it connects,
+controller names the plugin on **Settings → Car** until it connects,
 and deletes the password, session or key it kept: enter it again on the plugin's page. Once the plugin has its
 account, add it to `GLEANVOLT_PLUGINS` and remove the `*_ENABLED` flag; the controller warns at every start until
 then. `VW_WEBSITE_PASSWORD` and `VW_PASSWORD` are no longer read by anything: delete them.

@@ -279,7 +279,7 @@ public sealed class WebUiAuthenticationTests : IAsyncDisposable
 
         var links = System.Text.RegularExpressions.Regex.Matches(html, "<nav>(.*?)</nav>", System.Text.RegularExpressions.RegexOptions.Singleline)[0].Groups[1].Value;
         Assert.Equal(
-            ["Overview", "Charging plan", "Sessions", "Energy", "Forecast", "Car", "Settings", "Manual"],
+            ["Overview", "Charging plan", "Sessions", "Energy", "Forecast", "Settings", "Manual"],
             System.Text.RegularExpressions.Regex.Matches(links, ">([^<]+)</a>").Select(m => m.Groups[1].Value));
     }
 

@@ -35,19 +35,19 @@ Type 2 AC inlet.** No manufacturer account, no cloud and no internet connection 
 dead car feed changes nothing about how the charger is driven.
 
 What does differ from car to car is what it will accept. **Describe it on
-[`/car`](WEB_UI.md#car) in the web UI** — pick the manufacturer, fill in
-what that choice needs, and restart — or in the [`Ev` section](VEHICLE.md#the-car-the-ev-section)
+[Settings → Car](WEB_UI.md#settings--car) in the web UI** — fill in the car's
+details and restart — or in the [`Ev` section](VEHICLE.md#the-car-the-ev-section)
 (`EV_*` in `deploy/.env`) if you would rather edit a file. Either way the controller works to the
 narrower of the car and the installation:
 
-| On `/car` | In `.env` | Why it matters for your car |
+| On Settings → Car | In `.env` | Why it matters for your car |
 |---|---|---|
 | **Phases** | `EV_PHASES` | **The one that goes wrong quietly.** A single-phase car behind a three-phase charger that does not say so has every power figure overstated threefold. The page offers 1, 2 or 3 rather than free text. |
 | **Minimum current** | `EV_MIN_CHARGING_CURRENT_AMPS` | A car that refuses 6 A draws nothing at all when offered it, and a connected car drawing nothing reads as *finished*. |
 | **Maximum current** | `EV_MAX_CHARGING_CURRENT_AMPS` | The on-board charger's ceiling. An ID.4 takes 16 A per phase even from a 32 A wallbox. Never raises the installation's. |
 | **Usable pack (kWh)** | `VEHICLE_BATTERY_CAPACITY_KWH` | The **usable** pack, not the brochure's gross figure. Needed only to ask for a target as a percentage. |
 
-A value saved on `/car` goes to the overrides file and **wins over `.env`**, key by key. A save is
+A value saved on Settings → Car goes to the overrides file and **wins over `.env`**, key by key. A save is
 refused — naming the key — when it describes a car the charger could never serve, so *"the car's
 minimum 8 A is above the installation's maximum 6 A"* is caught at the form rather than at 2 a.m. on
 the next restart.
@@ -82,7 +82,7 @@ charger delivers it. Without a feed, every kWh target, every solar mode and ever
 unchanged.
 
 Gleanvolt reads no car itself: each route is a car plugin from
-[gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars), run beside it with **A car plugin** chosen on `/car`. Until
+[gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars), run beside it and accepted under **Settings → Plugins**. Until
 #477 the first three were built into Gleanvolt; the plugins carry over what those feeds learnt. There are three of
 ours, and a fourth for any other car: a provider of your own.
 
@@ -144,7 +144,7 @@ typed problem responses and rate-limit headers.
 | **Reads** | State of charge, range, charge state, charge time remaining, **plug state** (derived: `CONNECT_CABLE` means unplugged) |
 | **Freshness** | As fresh as Škoda's cloud: every 15 minutes idle, every 5 while charging. How often the car itself reports while charging is not yet known |
 | **Needs you** | An API key created in the MySkoda app, pasted once on the plugin's page. It expires; renewing is pasting a new one |
-| **Quota** | 20 requests an hour per VIN, shared with *Ask the car* |
+| **Quota** | 20 requests an hour per VIN |
 | **Tested** | **No.** Built from the published spec with spec-built fixtures; nobody has run it against a Škoda yet. Reports in [issue #193](https://github.com/mpospisil/gleanvolt/issues/193) are very welcome |
 | **Setup** | Run the [skoda plugin](https://github.com/mpospisil/gleanvolt-cars/tree/main/skoda); its page takes the VIN and the key |
 
@@ -193,7 +193,7 @@ some other way than Route C, if MyŠkoda's API doesn't suit.
 
 | | |
 |---|---|
-| **Choose it** | On the **Car** page: *An external provider*, save, restart |
+| **Choose it** | Accept it under **Settings → Plugins**; Gleanvolt remembers it |
 | **Connects with** | The token under **Settings → Plugins**, at `/providers/vehicle` |
 | **Freshness** | Whatever the provider publishes; Gleanvolt doesn't poll it |
 | **Gives** | Whatever the provider sends: SOC, range, time to full, charge state, plug state |

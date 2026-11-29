@@ -3,9 +3,9 @@ title: Your car and its battery level
 description: Tell Gleanvolt about your car, and let a plugin read the car's battery level from Volkswagen, Škoda, the VW Group portal or elsewhere.
 ---
 
-import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Steps } from '@astrojs/starlight/components';
 
-On the **Car** page you tell Gleanvolt two things:
+On **Settings → Car** you tell Gleanvolt two things:
 
 - **The car itself**: its battery size, how many phases it charges on, and the currents it accepts.
   These make charging correct, so fill them in whatever car you have.
@@ -15,7 +15,7 @@ On the **Car** page you tell Gleanvolt two things:
 
 ## The car
 
-On the **Car** page (or the wizard's **Car** step), fill in:
+Under **The car** (or in the wizard's **Car** step), fill in:
 
 | Field | What to enter |
 |---|---|
@@ -23,10 +23,12 @@ On the **Car** page (or the wizard's **Car** step), fill in:
 | **Phases** | How many phases **the car** charges on. Many smaller cars charge on 1 even from a 3-phase wallbox |
 | **Minimum current (A)** | The lowest current the car accepts. Usually 6. Some cars need 8 |
 | **Maximum current (A)** | The car's on-board charger limit, often 16 or 32 |
-| **Usable pack (kWh)** | The battery's **usable** size, which the car's percentage refers to. It is a little smaller than the size in the brochure: an ID.4 Pro has 77 usable of 82 |
+| **Usable pack (kWh)** | The battery's **usable** size, which the car's percentage refers to. It is a little smaller than the brochure figure, such as 77 of 82 kWh |
 | **Charge efficiency** | Leave it at 0.9 unless you know better |
 
-Press **Save**.
+Press **Save**. The car's details are read when Gleanvolt starts, so restart afterwards.
+
+![The car's details on Settings → Car.](../../../../assets/screenshots/car-external.png)
 
 :::caution[Get the phases right]
 If the car charges on one phase but Gleanvolt thinks it uses three, every power figure is three times
@@ -35,11 +37,9 @@ too high. Charging still works, but plans finish late and nothing looks wrong. C
 
 ## The battery level
 
-Under **What reads this car**, choose **A car plugin**, and run the plugin for your car. Gleanvolt doesn't
-read a car itself.
-
-<Tabs syncKey="car">
-<TabItem label="A plugin">
+Gleanvolt doesn't read a car itself. A car plugin does. The car plugin you accept under **Settings →
+Plugins** is the car's battery-level source, and there is nothing else to choose. **Battery level** on
+**Settings → Car** shows how the plugin is doing.
 
 A plugin is a small program beside Gleanvolt that reads the car. Gleanvolt's own car plugins are in
 [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars):
@@ -55,31 +55,27 @@ Any other program can be one too: developers can find how to write one in
 
 <Steps>
 
-1. On the **Car** page, choose **A car plugin** under **What reads this car**. Press **Save**,
-   then **Restart**.
-
-   ![The Car page with A car plugin chosen, then the car's own fields.](../../../../assets/screenshots/car-external.png)
-
-2. Start the plugin. On a Raspberry Pi installed with the deploy script, add it to `GLEANVOLT_PLUGINS` in
+1. Start the plugin. On a Raspberry Pi installed with the deploy script, add it to `GLEANVOLT_PLUGINS` in
    `.env`, such as `GLEANVOLT_PLUGINS=openweather,solax,volkswagen`, and deploy again. Otherwise, follow its
-   own notes in gleanvolt-cars. It asks to connect: accept it under **Settings → Plugins**. See
-   [Plugins](../plugins/).
+   own notes in gleanvolt-cars.
 
-3. Back on the **Car** page, **Plugin** says when the plugin connected and when its last reading arrived.
-   The Overview's car card names it too.
+2. It asks to connect: accept it under **Settings → Plugins**. See [Plugins](../plugins/). Gleanvolt
+   remembers it, so it is the car's feed from then on, with no restart.
 
-   ![The Car page's Plugin section: the hub the program connects to, and the Vehicle sample program connected.](../../../../assets/screenshots/car-external-provider.png)
+3. On **Settings → Car**, **Battery level** says when the plugin connected and when its last reading
+   arrived. The Overview's car card names it too.
 
-4. The plugin's own page appears under **Plugin**, inside Gleanvolt. Enter the car's account there: the
-   password, or Škoda's API key, and sign in. The page comes from the plugin, not from Gleanvolt, and only
-   someone signed in to Gleanvolt can open it. If it stays blank, press **Open in a new tab**.
+   ![The Battery level section: the plugin's status line.](../../../../assets/screenshots/car-external-provider.png)
 
-   ![A car plugin's own page inside the Car page: the last reading and the sign-in.](../../../../assets/screenshots/car-external-page.png)
+4. The plugin's own page appears under **Battery level**, inside Gleanvolt. Enter the car's account there:
+   the password, or Škoda's API key, and sign in. The page comes from the plugin, not from Gleanvolt, and
+   only someone signed in to Gleanvolt can open it. If it stays blank, press **Open in a new tab**.
+
+   ![A car plugin's own page inside Settings → Car: its status and the sign-in.](../../../../assets/screenshots/car-external-page.png)
 
 </Steps>
 
-- **The plugin sends readings when the car changes.** Gleanvolt doesn't ask it on a clock. **Ask the
-  car** asks it once, and it has a minute to answer.
+- **The plugin sends readings when the car changes.** Gleanvolt doesn't ask it on a clock.
 - **If the plugin disconnects**, the last reading stays and gets older, as with any feed. Gleanvolt
   doesn't switch to another feed by itself.
 - **If the plugin's login to the car's account expires**, it says so: a band across every page asks you
@@ -89,37 +85,16 @@ Any other program can be one too: developers can find how to write one in
 The MyŠkoda and Data Act plugins haven't been tried on a real car yet. If you have one, see the
 "Looking for testers" issues in Gleanvolt's repository.
 
-</TabItem>
-<TabItem label="Other cars">
-
-Choose **Nothing — targets in kWh**. Charging works exactly the same; you ask for a charge in kWh
-rather than in percent. If a program can read your car, see **A plugin**.
-
-</TabItem>
-</Tabs>
+**Without a plugin**, charging works exactly the same: **Battery level** says "No car plugin
+connected: charge targets are in kWh", and you ask for a charge in kWh rather than in percent. To go back to that, stop the plugin,
+then press **Forget** beside the **Car** row on **Settings → Plugins**. It applies at once.
 
 ## After upgrading from a built-in feed
 
-Earlier versions of Gleanvolt read Volkswagen, Škoda and the VW Group portal themselves. Those built-in feeds
-are gone. If you used one, the first start after the upgrade chooses **A car plugin** for you, and the **Car**
-page names the plugin to run until it connects:
-
-![The Car page after the upgrade: A car plugin chosen, and a notice naming the Volkswagen plugin.](../../../../assets/screenshots/car-retired.png)
-
-<Steps>
-
-1. Start that plugin. On a Raspberry Pi installed with the deploy script, deploying again starts it for you
-   while your old setting is still in `.env`, and says so. Add it to `GLEANVOLT_PLUGINS` to keep it.
-
-2. Accept it under **Settings → Plugins**.
-
-3. On its page, under **Plugin** on the **Car** page, enter the password, or paste a new API key from the
-   MySkoda app. Gleanvolt deleted the ones it kept, and never hands one over. The VIN and user name from
-   `.env` are filled in already.
-
-</Steps>
-
-Until the plugin connects, the car isn't read, and you ask for a charge in kWh.
+Earlier versions of Gleanvolt read Volkswagen, Škoda and the VW Group portal themselves. Those built-in
+feeds are gone. If you used one, **Battery level** names the plugin that replaces it. Start it and accept
+it as above, then enter the car's account on its page. Until it connects, the car isn't read, and you ask
+for a charge in kWh.
 
 ## Where the car's account is kept
 

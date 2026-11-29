@@ -878,15 +878,11 @@ internal sealed class FakeEvEditor : IEvEditor
 
     public Dictionary<string, string> Stored { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-    public VehicleFeed RunningFeed { get; set; } = VehicleFeed.ChargeOnly;
-
     public IReadOnlyList<string> Refuse { get; set; } = [];
 
     public string? Unavailable { get; set; }
 
     public List<IReadOnlyDictionary<string, string>> Saves { get; } = [];
-
-    public List<VehicleFeed> Switches { get; } = [];
 
     public List<string> Reverts { get; } = [];
 
@@ -901,21 +897,11 @@ internal sealed class FakeEvEditor : IEvEditor
                     : new ConfiguredSetting(key, running, running, SettingSource.Environment, EvSettingKeys.EnvironmentVariable(key), running);
             }),
         ],
-        VehicleFeeds.Selected(key => Stored.TryGetValue(key, out var flag)
-            ? bool.TryParse(flag, out var parsed) && parsed
-            : bool.TryParse(Running.GetValueOrDefault(key), out var was) && was),
-        RunningFeed,
         6,
         16,
         Unavailable);
 
-    public SettingsSaveResult Save(IReadOnlyDictionary<string, string> values) => Apply(null, values);
-
-    public SettingsSaveResult SaveFeed(VehicleFeed feed, IReadOnlyDictionary<string, string> values)
-    {
-        Switches.Add(feed);
-        return Apply(feed, values);
-    }
+    public SettingsSaveResult Save(IReadOnlyDictionary<string, string> values) => Apply(values);
 
     public SettingsSaveResult Revert(string key)
     {
@@ -924,24 +910,13 @@ internal sealed class FakeEvEditor : IEvEditor
         return SettingsSaveResult.Success;
     }
 
-    private SettingsSaveResult Apply(VehicleFeed? feed, IReadOnlyDictionary<string, string> values)
+    private SettingsSaveResult Apply(IReadOnlyDictionary<string, string> values)
     {
         Saves.Add(values);
 
         if (Refuse.Count > 0)
         {
             return SettingsSaveResult.Refused(Refuse);
-        }
-
-        if (feed is { } chosen)
-        {
-            foreach (var candidate in VehicleFeeds.All)
-            {
-                if (VehicleFeeds.EnabledKey(candidate) is { } key)
-                {
-                    Stored[key] = candidate == chosen ? "true" : "false";
-                }
-            }
         }
 
         foreach (var (key, value) in values)

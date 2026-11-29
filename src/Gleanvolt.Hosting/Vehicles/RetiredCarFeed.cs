@@ -6,14 +6,14 @@ namespace Gleanvolt.Hosting.Vehicles;
 
 /// <summary>
 /// The built-in car feeds are gone (#477): volkswagen.de, MyŠkoda and the VW Group Data Act portal are car plugins
-/// from gleanvolt-cars, read through <c>Vehicle:External</c>. <see cref="Weather.WeatherSourceSelection"/>'s arrangement for
-/// the built-in OpenWeather (#425), applied to the car.
+/// from gleanvolt-cars, and the car plugin Gleanvolt remembers is the car's feed. <see cref="Weather.WeatherSourceSelection"/>'s
+/// arrangement for the built-in OpenWeather (#425), applied to the car.
 ///
 /// <para><b>At the first start that finds a built-in enabled</b> (<c>Vehicle:Website:Enabled</c>,
-/// <c>Vehicle:Skoda:Enabled</c>, <c>Vehicle:DataAct:Enabled</c> or <c>VW_ENABLED</c>), <c>Vehicle:External:Enabled</c>
-/// is written to the overrides file, with <see cref="MovedKey"/> naming the plugin, so this happens once and a feed
-/// the owner picks afterwards is not undone by a <c>.env</c> that still says so. <see cref="NoticeKey"/> keeps the
-/// Car page naming the plugin to run, across restarts, until a car plugin connects. One warning in the log.</para>
+/// <c>Vehicle:Skoda:Enabled</c>, <c>Vehicle:DataAct:Enabled</c> or <c>VW_ENABLED</c>), <see cref="MovedKey"/> is written
+/// to the overrides file naming the plugin, so this happens once. Nothing turns a feed on: the plugin is the feed once
+/// it says hello and is remembered. <see cref="NoticeKey"/> keeps the Car page naming the plugin to run, across
+/// restarts, until a car plugin connects. One warning in the log.</para>
 ///
 /// <para><b>At every start</b> the built-ins' secrets are deleted from the secret store, whatever feed is chosen, and
 /// not handed over: the owner enters the password or key on the plugin's page. The old keys are ignored, not refused;
@@ -209,7 +209,6 @@ public sealed class RetiredCarFeed : IRetiredCarFeed
             {
                 Store(stored =>
                 {
-                    stored[EvSettingKeys.ExternalEnabled] = "true";
                     stored[MovedKey] = plugin.Id;
                     stored[NoticeKey] = "true";
                 });
@@ -223,7 +222,7 @@ public sealed class RetiredCarFeed : IRetiredCarFeed
 
         _logger.LogWarning(
             "The built-in car feeds are gone (#477), and this installation used one; the car is now read by a car plugin "
-            + "(Vehicle:External), {Saved}. Run the {Plugin} plugin from gleanvolt-cars ({Id} in GLEANVOLT_PLUGINS, or its "
+            + "(this move is {Saved}). Run the {Plugin} plugin from gleanvolt-cars ({Id} in GLEANVOLT_PLUGINS, or its "
             + "image or release zip), accept it under Settings -> Plugins, then enter the {Secret} on its page. Until then "
             + "the car is not read, and targets are in kWh.",
             saved, plugin.Name, plugin.Id, plugin.Secret == CarFeedSecret.ApiKey ? "API key" : "password");

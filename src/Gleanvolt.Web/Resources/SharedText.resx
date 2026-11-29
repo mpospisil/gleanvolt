@@ -31,9 +31,6 @@
   <data name="NavForecast" xml:space="preserve">
     <value>Forecast</value>
   </data>
-  <data name="NavCar" xml:space="preserve">
-    <value>Car</value>
-  </data>
   <data name="NavSettings" xml:space="preserve">
     <value>Settings</value>
   </data>
@@ -154,7 +151,7 @@
     <value>Sign-in required</value>
   </data>
   <data name="SignInOnCarPage" xml:space="preserve">
-    <value>Sign in on the car page</value>
+    <value>Sign in on Settings → Car</value>
   </data>
   <!-- Restart -->
   <data name="RestartLabel" xml:space="preserve">
@@ -592,6 +589,9 @@
   </data>
   <data name="SettingsForecastPrices" xml:space="preserve">
     <value>Forecast &amp; prices</value>
+  </data>
+  <data name="SettingsCar" xml:space="preserve">
+    <value>Car</value>
   </data>
   <data name="SettingsIntegrations" xml:space="preserve">
     <value>Integrations</value>

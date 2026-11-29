@@ -128,8 +128,8 @@ public enum ExternalProviderState
 /// <param name="StatusCode">The code with that report (#415), as sent: one Gleanvolt words, or one it doesn't know.</param>
 /// <param name="StatusMessages">The report's detail in more languages (#415), language tag to text, or null.</param>
 /// <param name="RememberedProviderId">
-/// For a kind that remembers its provider (the charger, #440): the id it remembers, which is the only one let in
-/// until the owner forgets it. Null for any other kind, and before the first provider said hello.
+/// For a kind that remembers its provider (the charger, #440, and the car): the id it remembers, which is the only
+/// one let in until the owner forgets it. Null for any other kind, and before the first provider said hello.
 /// </param>
 /// <param name="LastRefusal">The last hello this kind refused since the start, or null; cleared when one is accepted.</param>
 public sealed record ExternalProviderStatus(

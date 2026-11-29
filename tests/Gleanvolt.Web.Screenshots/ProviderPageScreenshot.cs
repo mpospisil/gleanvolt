@@ -71,14 +71,13 @@ internal static class ProviderPageScreenshot
                 "<p class=\"muted\" id=\"not-connected\">[^<]*</p>",
                 $"<dl id=\"car\"><dt>{CarText.GleanvoltCar.En}</dt><dd>Rosie (Volkswagen ID.4)</dd></dl><p id=\"session\" class=\"muted\">{CarText.SessionClosed.En}</p>");
 
-            // The frame is shorter than the page: scrolled, as the owner would, to the car's reading and the sign-in
-            // under it, which is what the manual's step is about.
+            // The frame is shorter than the page: scrolled, as the owner would, to the plugin's sign-in, which is what the manual's step is about.
             var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Gleanvolt.Plugins.Hosting", "wwwroot", "app.css"));
             return $"""
                 <!DOCTYPE html>
                 <html lang="en" data-theme="light">
                 <head><meta charset="utf-8" /><style>{css}</style></head>
-                <body onload="document.getElementById('reading').scrollIntoView()">{markup}</body>
+                <body onload="document.getElementById('signin-state').scrollIntoView()">{markup}</body>
                 </html>
                 """;
         }

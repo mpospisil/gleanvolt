@@ -120,9 +120,9 @@ public class ExternalProvidersFormTests : BunitContext
         var form = RenderForm();
 
         Assert.Contains("/providers/vehicle", form.Find("#external-providers-vehicle").TextContent);
-        Assert.Contains("on the Car page, save and restart", form.Find("#external-providers-vehicle").TextContent);
+        Assert.Contains("Always on", form.Find("#external-providers-vehicle").TextContent);
         Assert.Equal("Car", form.Find("#external-providers-vehicle a").TextContent);
-        Assert.Equal("/car#car-editor", form.Find("#external-providers-vehicle a").GetAttribute("href"));
+        Assert.Equal("/settings/car#car-editor", form.Find("#external-providers-vehicle a").GetAttribute("href"));
     }
 
     [Fact]

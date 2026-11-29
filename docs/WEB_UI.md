@@ -94,7 +94,7 @@ Gleanvolt sets up only itself (#442): **Inverter → Site → Finish**.
 3. **Finish.** What is still missing, each with a link to its step; the recommended settings not yet set;
    **Your charger**, which says the charger is a plugin set up on its own page, lists the plugins asking to
    connect, keeps the token by hand folded, and links to the manual; the optional settings not yet set (Solcast, the car,
-   the tariff, MQTT, the weather), each linking to Settings or the Car page; and **Start Gleanvolt**, which
+   the tariff, MQTT, the weather), each linking to Settings (the car to Settings → Car); and **Start Gleanvolt**, which
    restarts it out of setup mode and then opens the Overview.
 
 The charger isn't required: with none configured, the charger is whichever plugin connects to the charger
@@ -113,11 +113,11 @@ set it up.
 | **Sessions** (`/sessions`) | Every recorded charging session, each with its chart. |
 | **Energy** (`/energy`) | One recorded day at a time, drawn and printed. |
 | **Forecast** (`/forecast`) | Today's and tomorrow's solar forecast, drawn and printed. |
-| **Car** (`/car`) | The car, its account, and editing them. |
+| **Settings → Car** (`/settings/car`) | The car's details, and its plugin's status and page. Applies after a restart. |
 | **Settings → Installation** (`/settings`) | The PV system and its devices (expert fields under **Advanced**), and the charger. |
 | **Settings → Plugins** (`/settings/providers`) | The plugins' token, pairing requests and each kind's session. |
 | **Settings → Forecast & prices** (`/settings/forecast-prices`) | Solcast, the weather and the grid tariff. Applies on save. |
-| **Settings → Integrations** (`/settings/integrations`) | The API, then the Home Assistant (MQTT) link and the car's MQTT telemetry. Applies after a restart. |
+| **Settings → Integrations** (`/settings/integrations`) | The API, then the Home Assistant (MQTT) link. Applies after a restart. |
 | **Settings → System** (`/settings/system`) | The running build, time zone and last poll; **Restart**, **Stop service** and the password. |
 
 `/pv-system` still opens Installation, and `/health` and `/settings/health` open System. The header and the browser tab carry the
@@ -241,7 +241,7 @@ Solcast, the weather and the tariff. Each applies at once when saved.
 The **Weather** section is where the weather comes from (#424): **Not provided** or **External**. Like
 the solar forecast's source, a choice applies at once and is saved for the next start. With
 **External** it names the OpenWeather plugin as the ready-made provider and shows the provider's own
-page in a frame, as the Car page does for a car provider, with the provider's session. Since #425 there
+page in a frame, as Settings → Car does for a car plugin, with the provider's session. Since #425 there
 is no key here: the OpenWeatherMap key is entered on the plugin's page. After the upgrade that removed
 the built-in OpenWeather, an installation that used it has **External** chosen for it and a notice
 saying what to do, until a weather provider connects.
@@ -276,44 +276,31 @@ page was reached, the key names, and a ready `curl` command.
 **Passwords and keys are shown only when a login is enforced**, and then masked, behind *Reveal* and
 *Copy*. The broker account can press every button Home Assistant has.
 
-### Car
+### Settings → Car
 
-The car, on the same mechanism as **Settings → Installation**. Its sections are **Edit · Ask the car ·
-Running · Feed**, in the order the work is done: *save → restart → ask the car*. (`/vehicle-portal`
-redirects here.)
+The car (`/settings/car`, the second Settings tab), on the same mechanism as **Settings → Installation**. `/car` and
+`/vehicle-portal` redirect here. It has two sections.
 
-**One choice decides the feed: *What reads this car*.** Gleanvolt reads no car itself (#477): a car plugin does,
-or nothing does. The owner's own MQTT topic went in #486.
+**The car** holds id, name, make, model, phases, the two currents, the usable pack and the charge efficiency, because
+they make charging correct whatever the feed. What the installation allows is printed beside the currents. A save
+writes only what differs to the overrides file, is checked by the startup rules (for example *"the car's minimum 8 A is
+above the installation's maximum 6 A"* is refused at the form), and nothing is written when anything is refused.
+Read-only with authentication off. It applies after a restart.
 
-| Choice | Feed it configures | What you fill in | Freshness |
-|---|---|---|---|
-| **A car plugin** | [`Vehicle:External`](VEHICLE.md#a-car-plugin-vehicleexternal) | nothing here: the account is on the plugin's page | whenever the plugin publishes |
-| **Nothing — targets in kWh** | none | nothing | — |
+**Battery level** shows the feed, which is the car plugin accepted under **Settings → Plugins**. The remembered
+plugin is the feed, as the charger plugin is the charger (`ExternalProviders:vehicle:RememberedId` in the overrides
+file); stop the plugin, then press **Forget** on the Plugins tab, and targets are in kWh without a restart. `Vehicle:External:Enabled` is
+ignored.
 
-**Nothing is not an error.** Every car with a Type 2 inlet charges without a feed. The one thing
-it costs: targets are asked for in kWh instead of per cent.
+- With a plugin remembered: one status line (connected, last reading, or what needs the owner), and the plugin's own
+  page in a frame, with *Open in a new tab*. The page shows the plugin's status, the Gleanvolt section and its own
+  sign-in or settings, and no reading.
+- With none: *No car plugin connected: charge targets are in kWh*, with a link to the manual.
+- After an upgrade from a built-in feed (#477): a notice naming the plugin to run (Volkswagen, MyŠkoda or VW Group Data
+  Act) and what to enter on its page. It goes when a car plugin connects.
 
-**After the built-in feeds went (#477)**, an installation that used one finds *A car plugin* chosen and a notice
-naming the plugin to run (Volkswagen, MyŠkoda or VW Group Data Act) and what to enter on its page. It goes when a
-car plugin connects.
-
-**The car's own fields are always there** — id, name, make, model, phases, the two currents, the
-usable pack and the charge efficiency — because they make charging correct whatever the feed. What
-the installation allows is printed beside the currents.
-
-**Same overrides file, same rules as Installation.** A save writes only what differs, is checked by the
-startup rules (for example *"the car's minimum 8 A is above the installation's maximum 6 A"* is refused
-at the form), and nothing is written when anything is refused. Read-only with authentication off. The page
-holds no secret: a car plugin keeps the account on its own page.
-
-**Ask the car** asks the configured feed now, and the answer goes to the Overview too. Opening the page
-never triggers a read. With nothing reading the car there is no button. With *A car plugin*, the plugin's
-session and its own page are below it.
-
-The answer is one card — battery, range, reading age, charge state, plug state and time left, as on the
-Overview.
-
-**Running** shows the resolved car and its limits, and the feed this process actually started.
+**Nothing is not an error.** Every car with a Type 2 inlet charges without a feed. The one thing it costs: targets
+are asked for in kWh instead of per cent. The page holds no secret: a car plugin keeps the account on its own page.
 
 ### Settings → System: Restart, Stop service and the password
 

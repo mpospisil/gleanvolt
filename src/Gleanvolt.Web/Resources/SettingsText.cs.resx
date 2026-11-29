@@ -126,12 +126,6 @@
   <data name="SettingsPageTitle" xml:space="preserve">
     <value>Nastavení</value>
   </data>
-  <data name="CarLink_0" xml:space="preserve">
-    <value>Auto</value>
-  </data>
-  <data name="CarLink" xml:space="preserve">
-    <value>Nastavení auta a jeho limity nabíjení jsou na stránce {0}.</value>
-  </data>
   <data name="MqttTip1_0" xml:space="preserve">
     <value>řídicí</value>
   </data>
@@ -974,7 +968,7 @@
     <value>Plugin potřebuje váš zásah: {0}</value>
   </data>
   <data name="ExternalState_OffVehicle" xml:space="preserve">
-    <value>Vypnuto. Zapne se volbou Plugin auta na stránce Auto, uložením a restartem.</value>
+    <value>Vždy zapnuto. Přijatý plugin auta je zdrojem dat o autě.</value>
   </data>
   <data name="ExternalPage" xml:space="preserve">
     <value>Stránka</value>

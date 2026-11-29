@@ -251,24 +251,18 @@ public sealed class CarsHostingTests
     }
 
     [Fact]
-    public async Task TheCarPageShowsTheLastReading()
+    public async Task TheCarPageDrawsNoReadingOfItsOwn()
     {
         await using var app = await CarApp.StartAsync();
         var car = app.App.Services.GetRequiredService<PageCar>();
-        car.Reading = new VehicleReading(
-            DateTimeOffset.UtcNow.AddMinutes(-2), SocPercent: 61.5, RangeMetres: 312_000,
-            ChargeTimeRemaining: new TimeSpan(1, 20, 0), ChargeState: CarChargeState.Charging, PlugState: CarPlugState.Connected);
+        car.Reading = new VehicleReading(DateTimeOffset.UtcNow.AddMinutes(-2), SocPercent: 61.5, ChargeState: CarChargeState.Charging);
         await car.ReadAsync(null, default);
 
         var body = await app.PageAsync();
 
-        Assert.Contains("id=\"reading\"", body, StringComparison.Ordinal);
-        Assert.Contains("61.5 %", body, StringComparison.Ordinal);
-        Assert.Contains(">Charging<", body, StringComparison.Ordinal);
-        Assert.Contains("Plugged in", body, StringComparison.Ordinal);
-        Assert.Contains("312 km", body, StringComparison.Ordinal);
-        Assert.Contains("1:20", body, StringComparison.Ordinal);
-        Assert.Contains("id=\"read-now\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("id=\"reading\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("id=\"read-now\"", body, StringComparison.Ordinal);
+        Assert.Contains("id=\"status\"", body, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -282,9 +276,8 @@ public sealed class CarsHostingTests
         // Blazor writes letters outside ASCII as character references: compared as the browser reads them.
         var body = System.Net.WebUtility.HtmlDecode(await app.PageAsync("&" + ProviderPage.CultureParameter + "=cs"));
 
-        Assert.Contains("Stav nabití", body, StringComparison.Ordinal);
-        Assert.Contains("Připojen", body, StringComparison.Ordinal);
-        Assert.Contains("61,5 %", body, StringComparison.Ordinal);
+        Assert.Contains(CarText.StatusReading.Cs, body, StringComparison.Ordinal);
+        Assert.Contains(HostText.TokenFromPairing.Cs, body, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -293,17 +286,6 @@ public sealed class CarsHostingTests
         await using var app = await CarApp.StartAsync();
 
         Assert.Contains(HostText.TokenFromPairing.En, await app.PageAsync(), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task BeforeAnyReadingThePageSaysSo()
-    {
-        await using var app = await CarApp.StartAsync(readAtStart: false);
-
-        var body = await app.PageAsync();
-
-        Assert.Contains("id=\"reading-none\"", body, StringComparison.Ordinal);
-        Assert.Contains(CarText.StatusWaiting.En, body, StringComparison.Ordinal);
     }
 
     // A car plugin's whole app, as CarPluginHost builds it, on a test server, paired with a Gleanvolt nothing listens on.

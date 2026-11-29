@@ -23,8 +23,8 @@ say() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 # The plugins released with Gleanvolt (#426): each is the compose service gleanvolt-plugin-<name> under
 # the profile <name>, with its data in plugins/<name>. GLEANVOLT_PLUGINS in the Pi's .env picks which run. The
 # charger plugins (#444) come from gleanvolt-chargers; at most one runs, and since 1.4 (#445) it is the only way the
-# controller reaches the charger. The car plugins (#476) come from gleanvolt-cars; at most one runs, read with "A car plugin"
-# chosen on the Car page.
+# controller reaches the charger. The car plugins (#476) come from gleanvolt-cars; at most one runs, accepted under
+# Settings → Plugins, it is the car's feed.
 CHARGER_PLUGINS="solax huawei goe shelly"
 CAR_PLUGINS="volkswagen skoda vwgroup"
 KNOWN_PLUGINS="openweather $CHARGER_PLUGINS $CAR_PLUGINS"
@@ -258,8 +258,8 @@ EOF
         fi
     fi
 
-    # An .env or a Car page from before the built-in car feeds were removed (#477): run the plugin that replaced the
-    # one switched on, and say so. Read from .env, then from the overrides file the Car page writes (owned by the
+    # An .env or an overrides file from before the built-in car feeds were removed (#477): run the plugin that replaced the
+    # one switched on, and say so. Read from .env, then from the overrides file Settings → Car wrote (owned by the
     # image's user, so read through a throwaway container, as ensure_owned_dir does). Nothing is removed.
     if [ -z "$car_plugins" ]; then
         local car_replacing=""

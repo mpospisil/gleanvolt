@@ -9,10 +9,9 @@ using Gleanvolt.Web.Components;
 namespace Gleanvolt.Web.Tests;
 
 /// <summary>
-/// The form that configures the car from /car (issue #214). What it has to get right: one feed choice
-/// shows exactly that choice's fields, switching disables the feed it leaves in the same save, the car's
-/// own fields are editable whichever choice is made, what is saved but not yet running is said, and an
-/// installation moved off a removed built-in feed (#477) is told which plugin to run.
+/// The form that configures the car on the Car settings tab (issue #214). What it has to get right: the
+/// car's own fields are editable with no feed choice at all, what is saved but not yet running is said, and
+/// the retired-feed notice is not its business.
 /// </summary>
 public class CarEditorFormTests : BunitContext
 {
@@ -36,105 +35,37 @@ public class CarEditorFormTests : BunitContext
 
     private static string Field(string key) => "#car-" + key.Replace(':', '-');
 
-    private IRenderedComponent<CarEditorForm> Form(VehicleFeed? feed = null)
-    {
-        if (feed is { } chosen)
-        {
-            _editor.RunningFeed = chosen;
+    private IRenderedComponent<CarEditorForm> Form() => Render<CarEditorForm>();
 
-            if (VehicleFeeds.EnabledKey(chosen) is { } key)
-            {
-                _editor.Running[key] = "true";
-            }
-        }
-
-        return Render<CarEditorForm>();
-    }
-
-    // -- The feed choice.
+    // -- No feed choice (the feed is the plugin the owner runs; it has its own section).
 
     [Fact]
-    public void Charge_only_is_what_an_undescribed_installation_starts_on()
+    public void TheFormHasNoFeedChoice()
     {
         var form = Form();
 
-        Assert.Equal("ChargeOnly", form.Find("#car-feed").GetAttribute("value"));
-
-        // Not an error state, and it must not read like an unfinished form: every EV with a Type 2
-        // inlet charges without a feed.
-        Assert.Contains("supported setup", form.Find("#car-feed-note").TextContent);
+        Assert.Empty(form.FindAll("#car-feed"));
+        Assert.Empty(form.FindAll("#car-feed-note"));
     }
 
     [Fact]
-    public void The_choices_are_a_car_plugin_or_nothing()
+    public void The_retired_notice_is_not_on_the_form() // it moved to CarFeedSection
     {
-        var options = Form().Find("#car-feed").QuerySelectorAll("option").ToList();
-
-        Assert.Equal(["External", "ChargeOnly"], options.Select(option => option.GetAttribute("value")));
-        Assert.Equal(["A car plugin", "Nothing — targets in kWh"], options.Select(option => option.TextContent.Trim()));
-    }
-
-    [Fact]
-    public void An_installation_moved_off_a_built_in_is_told_which_plugin_to_run()
-    {
-        // #477: the start moved it to "A plugin"; the notice names the plugin until one connects.
         _retired.Moved(CarFeedPlugin.VwGroup);
-        var form = Form(VehicleFeed.External);
 
-        var notice = form.Find("#car-feed-retired").TextContent;
-        Assert.Contains("VW Group Data Act plugin", notice);
-        Assert.Contains("A car plugin", notice);
-        Assert.Contains("password", notice);
-
-        // A car plugin connects while the page is open.
-        _retired.Connect();
-        form.WaitForAssertion(() => Assert.Empty(form.FindAll("#car-feed-retired")));
+        Assert.Empty(Form().FindAll("#car-feed-retired"));
     }
 
     [Fact]
-    public void No_built_in_moved_means_no_notice() => Assert.Empty(Form(VehicleFeed.External).FindAll("#car-feed-retired"));
-
-    [Fact]
-    public void The_Skoda_notice_asks_for_the_API_key_not_a_password()
-    {
-        _retired.Moved(CarFeedPlugin.Skoda);
-        var notice = Form(VehicleFeed.External).Find("#car-feed-retired").TextContent;
-
-        Assert.Contains("API key", notice);
-        Assert.DoesNotContain("password", notice);
-    }
-
-    [Fact]
-    public void A_choice_has_no_fields_of_its_own()
-    {
-        // The account is on the plugin's page; the form holds the car's own fields and the choice.
-        var form = Form(VehicleFeed.External);
-
-        Assert.Equal(EvSettingKeys.Car.Count, form.FindAll(".pv-fields input, .pv-fields select").Count(control => control.Id != "car-feed"));
-    }
-
-    [Fact]
-    public void Choosing_a_car_plugin_is_saved_as_one_switch()
+    public void TheSaveNoteIsInATip()
     {
         var form = Form();
+        var tip = form.FindComponent<InfoTip>();
 
-        form.Find("#car-feed").Change("External");
-        Assert.Empty(_editor.Saves);
-        form.Find("#car-save").Click();
-
-        Assert.Equal([VehicleFeed.External], _editor.Switches);
-        Assert.Equal("true", _editor.Stored[EvSettingKeys.ExternalEnabled]);
-    }
-
-    [Fact]
-    public void Switching_alone_is_a_change_worth_saving()
-    {
-        var form = Form(VehicleFeed.External);
-
-        form.Find("#car-feed").Change("ChargeOnly");
-        form.Find("#car-save").Click();
-
-        Assert.Equal([VehicleFeed.ChargeOnly], _editor.Switches);
+        Assert.Contains("overrides", tip.Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(
+            form.FindAll("#car-editor > p"),
+            paragraph => paragraph.TextContent.Contains("overrides", StringComparison.OrdinalIgnoreCase));
     }
 
     // -- The car's own fields.
@@ -150,7 +81,6 @@ public class CarEditorFormTests : BunitContext
         form.Find("#car-save").Click();
 
         Assert.Equal("1", Assert.Single(_editor.Saves)[EvSettingKeys.Phases]);
-        Assert.Empty(_editor.Switches);
     }
 
     [Fact]
@@ -204,15 +134,12 @@ public class CarEditorFormTests : BunitContext
     [Fact]
     public void Lists_what_is_saved_but_not_running_with_the_restart_beside_it()
     {
-        _editor.RunningFeed = VehicleFeed.ChargeOnly;
-        _editor.Stored[EvSettingKeys.ExternalEnabled] = "true";
         _editor.Stored[EvSettingKeys.Phases] = "1";
 
         var form = Form();
         var pending = form.Find("#car-pending");
 
         Assert.Contains("Saved, not applied", pending.TextContent);
-        Assert.Contains("Nothing — targets in kWh → A car plugin", pending.TextContent);
         Assert.Contains("3 → 1", pending.TextContent);
 
         form.Find("#restart").Click();
@@ -280,13 +207,11 @@ public class CarEditorFormTests : BunitContext
         Assert.Empty(form.FindAll("#car-save"));
     }
 
-    [Theory]
-    [InlineData(VehicleFeed.External)]
-    [InlineData(VehicleFeed.ChargeOnly)]
-    public void Every_string_on_the_form_comes_from_a_resource(VehicleFeed feed)
+    [Fact]
+    public void Every_string_on_the_form_comes_from_a_resource()
     {
         _retired.Moved(CarFeedPlugin.Volkswagen);
-        var form = PseudoLocale.Render(() => Form(feed));
+        var form = PseudoLocale.Render(() => Form());
 
         PseudoLocale.AssertTranslated(form.Markup, "Volkswagen");
     }

@@ -12,141 +12,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="CarPageTitle" xml:space="preserve">
-    <value>Auto</value>
-  </data>
-  <data name="CarTitle" xml:space="preserve">
-    <value>Auto</value>
-  </data>
-  <data name="CarIntro" xml:space="preserve">
-    <value>Vše pod formulářem ukazuje, s čím správce nabíjení právě běží — hodnoty načtené z konfigurace při startu. Formulář mění to, co se načte při příštím startu. Změny se projeví po restartu.</value>
-  </data>
-  <data name="AskTheCarHeading" xml:space="preserve">
-    <value>Zeptat se auta</value>
-  </data>
-  <data name="AskingTheCar" xml:space="preserve">
-    <value>Ptám se auta…</value>
-  </data>
-  <data name="AskTheCar" xml:space="preserve">
-    <value>Zeptat se auta</value>
-  </data>
-  <data name="NothingToAskChargeOnly" xml:space="preserve">
-    <value>Není koho se zeptat, protože z tohoto auta se nic nečte — a není to potřeba. Zda je kabel zapojený, hlásí nabíječka, ne auto, takže přehled to ukáže i tak. Bez zdroje chybí jen stav nabití baterie auta, a proto se cíl zadává v kWh.</value>
-  </data>
-  <data name="CarDidNotAnswer" xml:space="preserve">
-    <value>Auto neodpovědělo — {0}</value>
-  </data>
-  <data name="FreshFrom" xml:space="preserve">
-    <value>Čerstvý údaj (zdroj: {0}). Karta na přehledu ho teď ukazuje také.</value>
-  </data>
-  <data name="AlreadyHeld" xml:space="preserve">
-    <value>Zdroj tento údaj už měl, není nový.</value>
-  </data>
-  <data name="Running" xml:space="preserve">
-    <value>Běží</value>
-  </data>
-  <data name="NothingDescribed" xml:space="preserve">
-    <value>Auto zatím není popsané, takže všechny limity nabíjení se berou z instalace a cíl nelze zadat jako stav nabití. Taková instalace je podporovaná — nabíjení funguje i tak. Změnit to můžete ve formuláři výše.</value>
-  </data>
-  <data name="Name" xml:space="preserve">
-    <value>Název</value>
-  </data>
-  <data name="Model" xml:space="preserve">
-    <value>Model</value>
-  </data>
-  <data name="UsableBattery" xml:space="preserve">
-    <value>Využitelná baterie</value>
-  </data>
-  <data name="ChargeEfficiency" xml:space="preserve">
-    <value>Účinnost nabíjení</value>
-  </data>
-  <data name="TheCarColumn" xml:space="preserve">
-    <value>Auto</value>
-  </data>
-  <data name="TheInstallation" xml:space="preserve">
-    <value>Instalace</value>
-  </data>
-  <data name="InEffect" xml:space="preserve">
-    <value>Platí</value>
-  </data>
-  <data name="MinimumCurrent" xml:space="preserve">
-    <value>Minimální proud</value>
-  </data>
-  <data name="MaximumCurrent" xml:space="preserve">
-    <value>Maximální proud</value>
-  </data>
-  <data name="Phases" xml:space="preserve">
-    <value>Fáze</value>
-  </data>
-  <data name="NarrowerOfTwo_0" xml:space="preserve">
-    <value>snížit</value>
-  </data>
-  <data name="NarrowerOfTwo" xml:space="preserve">
-    <value>Správce nabíjení použije užší z obou rozsahů. Auto může limit instalace jen {0}: maximum instalace určuje přípojka a elektroinstalace, ne volba uživatele. Co auto neuvádí, převezme se z instalace.</value>
-  </data>
-  <data name="Feed" xml:space="preserve">
-    <value>Zdroj dat</value>
-  </data>
-  <data name="ReadingTheCar" xml:space="preserve">
-    <value>Čtení auta</value>
-  </data>
-  <data name="For" xml:space="preserve">
-    <value>Pro</value>
-  </data>
-  <data name="State" xml:space="preserve">
-    <value>Stav</value>
-  </data>
-  <data name="NoManufacturerFeed" xml:space="preserve">
-    <value>Auto nečte žádný plugin. Nabíjení to neovlivní; chybí jen stav nabití auta, takže cíl se zadává v kWh, ne v procentech.</value>
-  </data>
-  <data name="CarBattery" xml:space="preserve">
-    <value>Baterie auta</value>
-  </data>
-  <data name="CarBatteryPressHint" xml:space="preserve">
-    <value>Stav nabití auta, jak ho zdroj vrátil na tento dotaz. Nejde o domácí baterii.</value>
-  </data>
-  <data name="CarRange" xml:space="preserve">
-    <value>Dojezd auta</value>
-  </data>
-  <data name="CarRangeHint" xml:space="preserve">
-    <value>Dojezd je odhad auta podle jeho nedávné spotřeby. Plánování s ním nepočítá; pomůže vám posoudit, zda nabití, o které chcete požádat, bude stačit.</value>
-  </data>
-  <data name="CarReadingAge" xml:space="preserve">
-    <value>Stáří údaje z auta</value>
-  </data>
-  <data name="CarReadingAgeHint" xml:space="preserve">
-    <value>Jak dávno údaj vytvořilo samo auto — ne kdy jste stiskli tlačítko. U zaparkovaného auta jsou běžné údaje staré několik hodin.</value>
-  </data>
-  <data name="CarChargeState" xml:space="preserve">
-    <value>Stav nabíjení auta</value>
-  </data>
-  <data name="CarChargeStateHint" xml:space="preserve">
-    <value>Co podle auta právě probíhá: Nenabíjí, Nabíjí, Dokončeno, nebo Neznámý, když auto nic nehlásí.</value>
-  </data>
-  <data name="CarPlugState" xml:space="preserve">
-    <value>Připojení podle auta</value>
-  </data>
-  <data name="CarPlugStateHint" xml:space="preserve">
-    <value>Zda auto hlásí zapojený kabel. Je to samostatný údaj nezávislý na nabíječce a aktualizuje se mnohem pomaleji.</value>
-  </data>
-  <data name="TimeLeft" xml:space="preserve">
-    <value>Zbývající čas</value>
-  </data>
-  <data name="TimeLeftHint" xml:space="preserve">
-    <value>Odhad auta, jak dlouho ještě bude nabíjet (ne náš výpočet). Pomlčka znamená, že ho zdroj neposlal — i to je užitečná informace.</value>
-  </data>
-  <data name="CaptureTimeNote_0" xml:space="preserve">
-    <value>auto</value>
-  </data>
-  <data name="CaptureTimeNote" xml:space="preserve">
-    <value>Čas zachycení je okamžik, kdy údaj pořídilo {0}, ne tato chvíle. Je normální, že zaparkované auto hlásilo naposledy před několika hodinami — jeho stav nabití se mezitím nemění.</value>
-  </data>
-  <data name="TheCarFallback" xml:space="preserve">
-    <value>auto</value>
-  </data>
-  <data name="TheFeed" xml:space="preserve">
-    <value>zdroj dat</value>
-  </data>
   <data name="ChangesTakeEffect_One" xml:space="preserve">
     <value>{0} změna se projeví po restartu.</value>
   </data>
@@ -156,32 +21,20 @@
   <data name="ChangesTakeEffect_Other" xml:space="preserve">
     <value>{0} změn se projeví po restartu.</value>
   </data>
-  <data name="Edit" xml:space="preserve">
-    <value>Úpravy</value>
+  <data name="TheCar" xml:space="preserve">
+    <value>Auto</value>
   </data>
   <data name="SavedNotApplied" xml:space="preserve">
     <value>Uloženo, zatím neplatí</value>
-  </data>
-  <data name="FeedChange" xml:space="preserve">
-    <value>Zdroj: {0} → {1}</value>
   </data>
   <data name="ApplyThem" xml:space="preserve">
     <value>Použít změny</value>
   </data>
   <data name="CarReadOnly" xml:space="preserve">
-    <value>Jen pro čtení, protože toto rozhraní nemá přihlášení. Pole obsahují i heslo k účtu výrobce a bez přihlášení by kdokoli v místní síti mohl číst údaje auta nebo změnit účet, ze kterého se čtou. Nastavte {0} ({1}) a pole půjde upravovat tady; do té doby je měňte v {2} a restartujte.</value>
+    <value>Jen pro čtení, protože toto rozhraní nemá přihlášení: bez něj by kdokoli v místní síti mohl auto změnit. Nastavte {0} ({1}) a pole půjde upravovat tady; do té doby je měňte v {2} a restartujte.</value>
   </data>
   <data name="CarSaveNote" xml:space="preserve">
     <value>Uložené hodnoty se kontrolují stejně jako konfigurace při startu a do {0} se zapíše jen to, co se liší. Tento soubor má přednost před {1} (klíč po klíči), takže u každého pole je vidět, odkud pochází jeho hodnota. Nic se nezmění, dokud se správce nabíjení nerestartuje.</value>
-  </data>
-  <data name="Manufacturer" xml:space="preserve">
-    <value>Stav baterie</value>
-  </data>
-  <data name="WhatReadsThisCar" xml:space="preserve">
-    <value>Odkud se čtou údaje auta</value>
-  </data>
-  <data name="TheCar" xml:space="preserve">
-    <value>Auto</value>
   </data>
   <data name="CarFieldsNote" xml:space="preserve">
     <value>Tato pole určují, jak se auto správně nabíjí, a nezávisí na žádném zdroji dat. Instalace dovoluje {0}–{1} A; správce nabíjení použije užší z obou rozsahů a auto může limit jen snížit.</value>
@@ -246,15 +99,6 @@
   <data name="RevertTo" xml:space="preserve">
     <value>Vrátit na {0}</value>
   </data>
-  <data name="FeedNone" xml:space="preserve">
-    <value>Nic — cíle v kWh</value>
-  </data>
-  <data name="FreshNone" xml:space="preserve">
-    <value>žádné údaje z auta</value>
-  </data>
-  <data name="NoteNone" xml:space="preserve">
-    <value>Bez zdroje dat — i to je podporovaná instalace, ne nedokončený formulář: každé elektroauto se zásuvkou Type 2 se nabije i bez něj. Jediný rozdíl je, že cíl se zadává v kWh, ne jako stav nabití, protože nic nehlásí, kolik energie už v baterii je.</value>
-  </data>
   <data name="SourceSecretStore" xml:space="preserve">
     <value>úložiště tajných údajů</value>
   </data>
@@ -294,21 +138,6 @@
   <data name="PhasesThree" xml:space="preserve">
     <value>3 — třífázově</value>
   </data>
-  <data name="FeedExternal" xml:space="preserve">
-    <value>Plugin auta</value>
-  </data>
-  <data name="FreshExternal" xml:space="preserve">
-    <value>tak často, jak plugin publikuje</value>
-  </data>
-  <data name="NoteExternal" xml:space="preserve">
-    <value>Plugin, program mimo Gleanvolt, čte auto a publikuje, co hlásí: jakékoli auto, přes jeho aplikaci, cloud nebo OBD adaptér. Gleanvolt se ho pravidelně neptá; plugin publikuje, kdykoli má auto něco nového. Spusťte ho a přijměte ho v Nastavení → Pluginy.</value>
-  </data>
-  <data name="ExternalAskIntro" xml:space="preserve">
-    <value>Zeptá se pluginu {0} na {1}, a to jednou a hned teď. Plugin má na odpověď minutu a jeho údaj se propíše i do karty na přehledu. Sám publikuje, kdykoli má auto něco nového, takže ptát se obvykle není třeba.</value>
-  </data>
-  <data name="ExternalProvider" xml:space="preserve">
-    <value>Plugin</value>
-  </data>
   <data name="ExternalPageIntro" xml:space="preserve">
     <value>{0} má vlastní stránku, zobrazenou tady: v ní se přihlásíte k účtu auta, a pokud přijde e-mailem kód, zadáte ho tam. Stránka pochází od samotného pluginu, ne od Gleanvoltu.</value>
   </data>
@@ -328,12 +157,36 @@
     <value>Heslo zadejte na stránce pluginu: nikdy se nepřenáší.</value>
   </data>
   <data name="FeedDeprecatedApiKey" xml:space="preserve">
-    <value>Klíč API z aplikace MySkoda vložte na stránce pluginu: nikdy se nepřenáší.</value>
+    <value>Nový klíč API vložte na stránce pluginu: nikdy se nepřenáší.</value>
   </data>
   <data name="SavedRestart" xml:space="preserve">
     <value>Uloženo. Změny se projeví po restartu správce nabíjení.</value>
   </data>
   <data name="FeedRetired" xml:space="preserve">
-    <value>Gleanvolt už auto sám nečte a tato instalace používala jeho vestavěný zdroj. Spusťte plugin {0}, přijměte ho v Nastavení → Pluginy a nechte výše zvolené „{1}“. Dokud se nepřipojí, auto se nečte.</value>
+    <value>Tato instalace četla auto přes vestavěný zdroj {0}, který už neexistuje. Spusťte plugin {0} a přijměte ho v Nastavení → Pluginy; dokud se nepřipojí, auto se nečte.</value>
+  </data>
+  <data name="FeedSectionHeading" xml:space="preserve">
+    <value>Úroveň baterie</value>
+  </data>
+  <data name="FeedSectionTip" xml:space="preserve">
+    <value>Úroveň baterie auta čte plugin auta. Přijměte ho v Nastavení → Pluginy; na jeho vlastní stránce níže se přihlásíte k účtu auta.</value>
+  </data>
+  <data name="FeedStatusReading" xml:space="preserve">
+    <value>{0}: připojeno, poslední údaj {1} ({2})</value>
+  </data>
+  <data name="FeedStatusNoReading" xml:space="preserve">
+    <value>{0}: připojeno, zatím bez údaje</value>
+  </data>
+  <data name="FeedStatusOffline" xml:space="preserve">
+    <value>{0}: odpojeno od {1}. Poslední údaj zůstává.</value>
+  </data>
+  <data name="FeedStatusNeedsOwner" xml:space="preserve">
+    <value>{0} potřebuje vás: {1}</value>
+  </data>
+  <data name="FeedSectionNone" xml:space="preserve">
+    <value>Žádný plugin auta není připojen: cíle nabíjení jsou v kWh.</value>
+  </data>
+  <data name="FeedNoneHow" xml:space="preserve">
+    <value>Jak ho přidat</value>
   </data>
 </root>

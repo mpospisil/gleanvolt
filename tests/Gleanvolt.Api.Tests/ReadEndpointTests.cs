@@ -110,6 +110,17 @@ public sealed class ReadEndpointTests : IAsyncDisposable
         Assert.Equal(JsonValueKind.Null, (await (await client.GetAsync("/api/v1/status")).ReadAsync()).GetProperty("vehicleSource").ValueKind);
     }
 
+    [Fact]
+    public async Task Status_has_no_vehicle_source_while_no_car_plugin_is_remembered()
+    {
+        // The plugin's feed is always registered; it is the car's feed only once a car plugin is remembered.
+        _host.VehicleFeed = new ConfiguredVehicleFeed(new ExternalFeed(), () => false);
+        var client = await _host.StartAsync();
+        _host.Status.Set(Fixtures.Status());
+
+        Assert.Equal(JsonValueKind.Null, (await (await client.GetAsync("/api/v1/status")).ReadAsync()).GetProperty("vehicleSource").ValueKind);
+    }
+
     /// <summary>An external provider's feed as /status sees it.</summary>
     private sealed class ExternalFeed : IVehicleUpdateService
     {

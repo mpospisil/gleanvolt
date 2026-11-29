@@ -35,7 +35,7 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
 
     // The manufacturer feed whose health the Car feed entity carries (issue #140), or null when none
     // is configured -- in which case the entity is not published and this is never read.
-    private readonly IVehicleUpdateService? _vehicleFeed;
+    private readonly ConfiguredVehicleFeed? _vehicleFeed;
     private readonly TargetedChargeOptions _targetedOptions;
     private readonly ISolarGridSettings? _solarGrid;
 
@@ -114,7 +114,7 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
         _target = target;
         _fast = fast;
         _vehicle = vehicle;
-        _vehicleFeed = vehicleFeed?.Service;
+        _vehicleFeed = vehicleFeed;
         _vehicleOptions = vehicleOptions.Value;
         _pack = ev.Pack;
         _targetedOptions = targetedOptions.Value;
@@ -293,11 +293,16 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
             // nothing an automation could act on any sooner.
             await PublishAsync(
                 _discovery.StateTopic,
-                _discovery.StateJson(status, _vehicleFeed?.Health, _tariff?.Timeline),
+                StateJsonFor(status),
                 retain: true,
                 cancellationToken).ConfigureAwait(false);
         }
     }
+
+    // The state payload for one tick. The feed is read through ConfiguredVehicleFeed each time, so a car plugin
+    // remembered or forgotten after start shows here without a restart.
+    internal string StateJsonFor(ChargeControlStatus status) =>
+        _discovery.StateJson(status, _vehicleFeed?.Service?.Health, _tariff?.Timeline);
 
     // What the controller is using, on every tick, so a flag changed on the web page shows here too.
     private async Task PublishLowTariffStatesAsync(CancellationToken cancellationToken)

@@ -4,6 +4,59 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-11-28 — The car moves to a Settings tab; a remembered car plugin is the feed
+
+**Why.** The Car page had grown in layers (built-in feeds, external providers, plugins, the built-in feeds removed) and
+read as their history: the car's specs twice, the reading and its button twice (Gleanvolt's *Ask the car* and the
+plugin page's *Read now*), the plugin's status three times, and wording that leaned on Volkswagen. The page is
+configuration; the Overview and the charging modes use the data. Design:
+`docs/superpowers/specs/2026-11-28-car-settings-tab-design.md`.
+
+**What.**
+- **Feed without a switch.** `ConfiguredVehicleFeed` (Core) is now a class whose `Service` is evaluated live:
+  `new(feed, isActive)`. Hosting registers `ExternalVehicleFeed` always and passes
+  `() => remembered.Find("vehicle") is not null`, so every surface that already read `ConfiguredVehicleFeed` (the
+  API, Overview, Health, `VehicleFeedAlert`, `VehicleUpdateWorker`) follows the plugin without changes of its own.
+- **The car kind remembers its plugin** like the charger (#440): `VehicleHub.Kind` has `RemembersProvider = true`
+  and `IsEnabled = _ => true`. The id is kept in the overrides file under `ExternalProviders:vehicle:RememberedId`.
+  `RememberedProviders` now reads every `ExternalProviders:*:RememberedId` at start, not only the charger's, or the
+  car plugin was forgotten on every restart. A second car plugin is blocked with `PairingBlock.AnotherProvider`.
+- **Forget** on the Plugins tab (stop the plugin first, or it reconnects and is remembered again): `ForgottenCarPluginWatcher` clears `VehicleStateHolder` when the remembered id goes
+  away, so % targets turn back into kWh without a restart. `VehicleHub.Publish` refuses a reading that arrives between
+  the Forget and the session closing, or it would be held again.
+- **`Vehicle:External:Enabled` is ignored**; it is not removed from existing files. `RetiredCarFeed` no longer writes it.
+  `VehicleFeed`, `VehicleFeeds`, `IEvEditor.SaveFeed`, `EvSettings.Feed/RunningFeed/FeedIsPending` and
+  `EvSettingKeys.ExternalEnabled` are gone.
+- **Web.** `/settings/car` (`CarSettings.razor`), second Settings tab; Car left the top menu; `/car` (`CarRedirect`)
+  and `/vehicle-portal` redirect there. The tab is *The car* (`CarEditorForm`, save note in an (i) tip) and *Battery
+  level* (`CarFeedSection`: one status line, the plugin's page in its iframe, or "No car plugin connected: charge
+  targets are in kWh", and the retired-feed notice). *Ask the car*, *Running* and *Feed* are gone, with 57 `CarText`
+  strings. The Plugins tab's car row says the kind is always on.
+- **`CarFrame`** (Gleanvolt.Cars.Hosting) draws no reading and no *Read now*: status, the Gleanvolt section, then the
+  plugin's own content. Plugins compile unchanged; they show the change once they move to the next SDK version.
+- **Docs.** The manual's car, settings, plugins, charger-refused and setup-wizard pages (en, cs) and their screenshots
+  (`car-retired.png` removed); WEB_UI, VEHICLE, PROVIDERS, SUPPORTED_EVS, MODE_TARGETED, HOME_ASSISTANT,
+  deploy/README, both `.env.example`; a DECISIONS record.
+
+**Quirks and consequences.**
+- Home Assistant discovery is read once at start: the `car_feed` entity appears at the first restart after a car
+  plugin is remembered. On an upgraded Pi that means one restart after the plugin reconnects.
+  The `car_feed` state itself follows the remembered plugin live (the worker reads `ConfiguredVehicleFeed` on every
+  publish); only whether the entity exists waits for a restart.
+- An installation that chose "nothing" but still has a car plugin paired gets that plugin as its feed after the
+  upgrade; stop the plugin, then Forget on the Plugins tab undoes it.
+- If two car plugins hold tokens at upgrade, the first to say hello becomes the feed. Stop the wrong one and Forget it.
+
+**Tests.** `ConfiguredVehicleFeedTests`; vehicle registration and hub tests (nothing remembered looks like charge
+only, the first plugin is remembered and becomes the feed, a second is blocked, Forget clears the reading, the flag no
+longer decides); `ForgottenCarPluginWatcherTests`; `CarFeedSectionTests`; `CarSettingsPageTests`; settings navigation
+(tab order, redirects, no top-menu link); `CarEditorFormTests` (no feed choice, save note in a tip); `CarsHostingTests`
+(the frame draws no reading). Full Release suite: 3,592 passing (with `HaCarFeedStateTests`).
+
+**Not in this change.** Telling the owner when a plugin needs them, such as a one-time sign-in code: #488.
+
+---
+
 ## 2026-11-28 — Remove the car's own MQTT feed; two choices on the Car page (#486)
 
 **Why.** The owner's request after testing #477: a car plugin is the only way to read the car, and the Car page's

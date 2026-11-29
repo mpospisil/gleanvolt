@@ -16,9 +16,8 @@ namespace Gleanvolt.Hosting.Configuration;
 /// on its own allowlist, and the two lists are what say where the boundary of each page is. One
 /// editor with both lists would make <c>/pv-system</c> able to write the car's keys by construction.</para>
 ///
-/// <para><b>The manufacturer choice writes keys; it is not read back as one.</b> A save enables one
-/// feed's section and disables the others' in the same write. Nothing reads <c>Ev:Vehicles:0:Make</c>, here or
-/// anywhere.</para>
+/// <para><b>No feed choice.</b> A remembered car plugin is the car's feed, so a save only ever writes the
+/// car's own fields. Nothing reads <c>Ev:Vehicles:0:Make</c>, here or anywhere.</para>
 /// </summary>
 public sealed class EvEditor : IEvEditor
 {
@@ -63,13 +62,7 @@ public sealed class EvEditor : IEvEditor
 
         var values = EvSettingKeys.All.ToDictionary(key => key, key => configuration[key], StringComparer.OrdinalIgnoreCase);
 
-        // A built-in moved to a plugin at this start (#477) runs the plugin's feed, whether or not the overrides file
-        // has been read back since it was written.
-        var moved = Vehicles.RetiredCarFeed.Moving(configuration) is not null;
-
-        return new EvRunningState(
-            values,
-            VehicleFeeds.Selected(key => Flag(configuration[key]) || (moved && key == EvSettingKeys.ExternalEnabled)));
+        return new EvRunningState(values);
     }
 
     public EvSettings Read()
@@ -97,24 +90,7 @@ public sealed class EvEditor : IEvEditor
         }
     }
 
-    public SettingsSaveResult Save(IReadOnlyDictionary<string, string> values) => Apply(feed: null, values);
-
-    public SettingsSaveResult SaveFeed(VehicleFeed feed, IReadOnlyDictionary<string, string> values) =>
-        Apply(feed, values);
-
-    public SettingsSaveResult Revert(string key)
-    {
-        if (EvSettingKeys.Canonical(key) is not { } canonical)
-        {
-            return SettingsSaveResult.Refused(ConfigurationProblems.NotEditable([key]));
-        }
-
-        return Change(stored => stored.Remove(canonical), "reverted");
-    }
-
-    // One save, whether or not it also switches feed: a switch and the new feed's fields have to be
-    // one write, because a file holding two enabled feeds does not start.
-    private SettingsSaveResult Apply(VehicleFeed? feed, IReadOnlyDictionary<string, string> values)
+    public SettingsSaveResult Save(IReadOnlyDictionary<string, string> values)
     {
         ArgumentNullException.ThrowIfNull(values);
 
@@ -129,17 +105,6 @@ public sealed class EvEditor : IEvEditor
         return Change(
             stored =>
             {
-                if (feed is { } chosen)
-                {
-                    foreach (var candidate in VehicleFeeds.All)
-                    {
-                        if (VehicleFeeds.EnabledKey(candidate) is { } key)
-                        {
-                            SetFlag(stored, key, candidate == chosen);
-                        }
-                    }
-                }
-
                 foreach (var (key, raw) in values)
                 {
                     var canonical = EvSettingKeys.Canonical(key)!;
@@ -159,6 +124,16 @@ public sealed class EvEditor : IEvEditor
                 }
             },
             "saved");
+    }
+
+    public SettingsSaveResult Revert(string key)
+    {
+        if (EvSettingKeys.Canonical(key) is not { } canonical)
+        {
+            return SettingsSaveResult.Refused(ConfigurationProblems.NotEditable([key]));
+        }
+
+        return Change(stored => stored.Remove(canonical), "reverted");
     }
 
     // One read-modify-write of the file: apply the change, check the result would start, write it.
@@ -292,8 +267,6 @@ public sealed class EvEditor : IEvEditor
         return new EvSettings(
             _overrides?.Path ?? string.Empty,
             settings,
-            VehicleFeeds.Selected(key => Flag(Next(key, stored)?.Value)),
-            _running.Feed,
             _chargerMinAmps,
             _chargerMaxAmps,
             unavailable);
@@ -310,27 +283,9 @@ public sealed class EvEditor : IEvEditor
                 string.Empty,
                 _running.Values.GetValueOrDefault(key))),
         ],
-        _running.Feed,
-        _running.Feed,
         _chargerMinAmps,
         _chargerMaxAmps,
         reason);
-
-    // A feed's Enabled key, written only when it would actually change what the next start reads: with
-    // nothing underneath it, "false" is noise in a file that is meant to list exceptions.
-    private void SetFlag(Dictionary<string, string> stored, string key, bool value)
-    {
-        if (Flag(Underlying(key)) == value)
-        {
-            stored.Remove(key);
-        }
-        else
-        {
-            stored[key] = value ? "true" : "false";
-        }
-    }
-
-    private static bool Flag(string? value) => bool.TryParse(value, out var parsed) && parsed;
 
     // What the key would be with no overrides file at all.
     private string? Underlying(string key) =>
@@ -371,11 +326,8 @@ public sealed class EvEditor : IEvEditor
 }
 
 /// <summary>
-/// The car as this process started: what every editable key was, and which feed was selected. Taken once at startup, because "running" has to mean what the process is
-/// actually using and not what the file says the next start will.
+/// The car as this process started: what every editable key was. Taken once at startup, because "running" has to
+/// mean what the process is actually using and not what the file says the next start will.
 /// </summary>
 /// <param name="Values">Every editable key's value, or null where it was set nowhere.</param>
-/// <param name="Feed">The feed this process started.</param>
-public sealed record EvRunningState(
-    IReadOnlyDictionary<string, string?> Values,
-    VehicleFeed Feed);
+public sealed record EvRunningState(IReadOnlyDictionary<string, string?> Values);

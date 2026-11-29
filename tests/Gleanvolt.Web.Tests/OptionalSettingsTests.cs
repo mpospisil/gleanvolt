@@ -77,7 +77,7 @@ public class OptionalSettingsTests : BunitContext
 
     [Theory]
     [InlineData(OptionalSetting.Solcast, "/settings/forecast-prices#solcast-editor")]
-    [InlineData(OptionalSetting.Ev, "/car#car-editor")]
+    [InlineData(OptionalSetting.Ev, "/settings/car#car-editor")]
     [InlineData(OptionalSetting.Tariff, "/settings/forecast-prices#tariff-editor")]
     [InlineData(OptionalSetting.Mqtt, "/settings/integrations#mqtt-editor")]
     [InlineData(OptionalSetting.Weather, "/settings/forecast-prices#weather-editor")]

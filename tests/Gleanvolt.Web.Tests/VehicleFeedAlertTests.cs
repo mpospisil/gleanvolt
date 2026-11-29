@@ -71,7 +71,7 @@ public class VehicleFeedAlertTests : PageTest
 
         Assert.Contains("Sign-in required", page.Markup);
         Assert.Contains("a one-time code", page.Markup);
-        Assert.Equal("/car", page.Find("a").GetAttribute("href"));
+        Assert.Equal("/settings/car", page.Find("a").GetAttribute("href"));
     }
 
     [Fact]
