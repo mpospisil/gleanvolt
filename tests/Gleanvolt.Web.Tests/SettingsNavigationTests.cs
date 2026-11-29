@@ -70,7 +70,7 @@ public class SettingsNavigationTests : PageTest
         var tabs = Render<SettingsTabs>(parameters => parameters.Add(p => p.Current, SettingsTab.System));
 
         Assert.Equal(
-            ["/settings", "/settings/car", "/settings/providers", "/settings/forecast-prices", "/settings/integrations", "/settings/system"],
+            ["/settings", "/settings/providers", "/settings/forecast-prices", "/settings/car", "/settings/integrations", "/settings/system"],
             tabs.FindAll("a.tab").Select(tab => tab.GetAttribute("href")));
     }
 

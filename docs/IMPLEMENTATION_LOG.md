@@ -4,6 +4,16 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-11-29 — Car tab after Forecast & prices
+
+**What.** The Settings tabs now run Installation, Plugins, Forecast & prices, **Car**, Integrations, System: the car
+plugin is accepted under Plugins, so the Car tab comes after it. Order only; no behaviour change.
+
+**Files.** `SettingsTab.cs`, `SettingsTabs.razor` (order and comment), `SettingsNavigationTests.cs`, the manual's
+Settings page (en + cs: tab list and section order), regenerated screenshots (`settings-system.png`, fingerprints).
+
+---
+
 ## 2026-11-28 — The car moves to a Settings tab; a remembered car plugin is the feed
 
 **Why.** The Car page had grown in layers (built-in feeds, external providers, plugins, the built-in feeds removed) and
