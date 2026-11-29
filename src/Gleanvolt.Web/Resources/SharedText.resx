@@ -587,6 +587,16 @@
   <data name="PairingAlertReview" xml:space="preserve">
     <value>Open Settings → Plugins</value>
   </data>
+  <!-- A plugin that needs its owner (#488) -->
+  <data name="PluginNeedsOwner" xml:space="preserve">
+    <value>{0} needs you</value>
+  </data>
+  <data name="PluginNeedsOwnerGeneric" xml:space="preserve">
+    <value>Only you can fix what it reports.</value>
+  </data>
+  <data name="PluginNeedsOwnerOpen" xml:space="preserve">
+    <value>Open {0}</value>
+  </data>
   <data name="SettingsForecastPrices" xml:space="preserve">
     <value>Forecast &amp; prices</value>
   </data>

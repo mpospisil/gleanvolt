@@ -541,6 +541,16 @@
   <data name="PairingAlertReview" xml:space="preserve">
     <value>Otevřít Nastavení → Pluginy</value>
   </data>
+  <!-- A plugin that needs its owner (#488) -->
+  <data name="PluginNeedsOwner" xml:space="preserve">
+    <value>{0}: je potřeba váš zásah</value>
+  </data>
+  <data name="PluginNeedsOwnerGeneric" xml:space="preserve">
+    <value>Opravit to, co hlásí, můžete jen vy.</value>
+  </data>
+  <data name="PluginNeedsOwnerOpen" xml:space="preserve">
+    <value>Otevřít {0}</value>
+  </data>
   <data name="SettingsForecastPrices" xml:space="preserve">
     <value>Předpověď a ceny</value>
   </data>
