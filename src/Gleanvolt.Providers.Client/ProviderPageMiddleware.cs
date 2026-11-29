@@ -34,7 +34,7 @@ public sealed class ProviderPageOptions
     /// <summary>
     /// The contract kind of the plugin, for example <c>weather</c>. A browser that opens the page directly, with
     /// no ticket, is sent to Gleanvolt's <c>/external/&lt;kind&gt;/page</c> to get one. Null refuses it instead.
-    /// The <c>AddGleanvolt*Provider</c> of each kind sets it.
+    /// The <c>AddGleanvolt*Provider</c> of each kind sets it; a host with two provider kinds keeps the first one's.
     /// </summary>
     public string? Kind { get; set; }
 
@@ -146,7 +146,13 @@ internal sealed class ProviderPageMiddleware(
         }
         else if (endpoint.IsLoopback)
         {
-            // The browser reached this plugin by a name that also reaches Gleanvolt on this machine.
+            // The browser reached this plugin by a name that also reaches Gleanvolt on this machine. Without a
+            // Host header (HTTP/1.0) there is no such name.
+            if (!context.Request.Host.HasValue)
+            {
+                return Refuse(context);
+            }
+
             authority = new UriBuilder(endpoint.Scheme, context.Request.Host.Host, endpoint.Port).Uri.GetLeftPart(UriPartial.Authority);
         }
         else
@@ -154,7 +160,9 @@ internal sealed class ProviderPageMiddleware(
             authority = endpoint.GetLeftPart(UriPartial.Authority);
         }
 
-        context.Response.Redirect($"{authority}/external/{Uri.EscapeDataString(kind)}/page");
+        var target = $"{authority}/external/{Uri.EscapeDataString(kind)}/page";
+        logger.LogInformation("Sent {Path} to Gleanvolt for a ticket: {Target}", context.Request.Path, target);
+        context.Response.Redirect(target);
         return Task.CompletedTask;
     }
 

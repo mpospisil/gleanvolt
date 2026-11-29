@@ -252,6 +252,48 @@ public sealed class ProviderPageTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AHeadVisitIsRedirectedToo()
+    {
+        await using var plugin = await PluginAsync(endpoint: "http://192.168.2.7:8090", kind: WeatherContract.Kind);
+        using var request = new HttpRequestMessage(HttpMethod.Head, "/");
+        request.Headers.Add("Accept", "text/html");
+
+        var response = await plugin.GetTestClient().SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ANavigationWithoutAnHtmlAcceptIsRedirected()
+    {
+        await using var plugin = await PluginAsync(endpoint: "http://192.168.2.7:8090", kind: WeatherContract.Kind);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/");
+        request.Headers.Add("Accept", "*/*");
+        request.Headers.Add("Sec-Fetch-Mode", "navigate");
+
+        var response = await plugin.GetTestClient().SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AVisitWithoutAHostCannotNameALoopbackGleanvolt()
+    {
+        await using var plugin = await PluginAsync(endpoint: "http://localhost:8090", kind: WeatherContract.Kind);
+        var server = plugin.GetTestServer();
+
+        var context = await server.SendAsync(http =>
+        {
+            http.Request.Method = "GET";
+            http.Request.Path = "/";
+            http.Request.Headers.Accept = "text/html";
+            http.Request.Host = default;
+        });
+
+        Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
+    }
+
+    [Fact]
     public async Task ABadTicketIsRefusedNotRedirected()
     {
         await using var plugin = await PluginAsync(endpoint: "http://192.168.2.7:8090", kind: WeatherContract.Kind);
