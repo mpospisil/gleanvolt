@@ -28,11 +28,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Gleanvolt.Hosting\Gleanvolt.Hosting.csproj" />
     <ProjectReference Include="..\Gleanvolt.Devices.Testing\Gleanvolt.Devices.Testing.csproj" />
-    <!-- The tariff hub's tests drive it with the sample provider (#401), as a provider author would. -->
-    <ProjectReference Include="..\..\plugins\Gleanvolt.Plugin.TariffSample\Gleanvolt.Plugin.TariffSample.csproj" />
-    <ProjectReference Include="..\..\plugins\Gleanvolt.Plugin.SolarForecastSample\Gleanvolt.Plugin.SolarForecastSample.csproj" />
-    <!-- The OpenWeather plugin, end to end against the weather hub (#424). -->
-    <ProjectReference Include="..\..\plugins\Gleanvolt.Plugin.OpenWeather\Gleanvolt.Plugin.OpenWeather.csproj" />
     <!-- The feed layer, end to end against each kind's real hub. -->
     <ProjectReference Include="..\..\src\Gleanvolt.Feeds.Hosting\Gleanvolt.Feeds.Hosting.csproj" />
   </ItemGroup>

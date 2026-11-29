@@ -14,7 +14,7 @@ using Gleanvolt.Core.Strategies;
 using Gleanvolt.Hosting.Forecasting;
 using Gleanvolt.Hosting.Forecasting.External;
 using Gleanvolt.Infrastructure.Solcast;
-using Gleanvolt.Plugin.SolarForecastSample;
+using Gleanvolt.Hosting.Tests.Fixtures;
 using Gleanvolt.Providers.Client;
 using Gleanvolt.Providers.Client.SolarForecast;
 using Gleanvolt.Providers.Contracts;

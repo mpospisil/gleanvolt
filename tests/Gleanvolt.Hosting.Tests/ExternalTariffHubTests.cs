@@ -12,7 +12,7 @@ using Gleanvolt.Providers.Client.Tariff;
 using Gleanvolt.Providers.Contracts;
 using Gleanvolt.Providers.Contracts.Tariff;
 using Gleanvolt.Providers.Server;
-using Gleanvolt.Plugin.TariffSample;
+using Gleanvolt.Hosting.Tests.Fixtures;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.TestHost;
