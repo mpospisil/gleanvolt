@@ -94,8 +94,9 @@ services:
   # Opt-in: it starts only with the `openweather` profile (`docker compose --profile openweather up -d`,
   # or COMPOSE_PROFILES=openweather where the NAS UI takes environment variables). It asks to be paired:
   # accept it on Settings -> Plugins, or set GLEANVOLT_PROVIDER_TOKEN to the token from there. docs/NAS.md has it.
+  # From gleanvolt-feeds, released on its own tags, so its version is OPENWEATHER_PLUGIN_TAG, not IMAGE_TAG.
   gleanvolt-plugin-openweather:
-    image: ghcr.io/mpospisil/gleanvolt-plugin-openweather:${IMAGE_TAG:-latest}
+    image: ghcr.io/mpospisil/gleanvolt-plugin-openweather:${OPENWEATHER_PLUGIN_TAG:-latest}
     container_name: gleanvolt-plugin-openweather
     restart: unless-stopped
     profiles: ["openweather"]
@@ -112,6 +113,8 @@ services:
       Gleanvolt__Endpoint: http://localhost:${WEB_PORT:-8090}
       Gleanvolt__Token: ${GLEANVOLT_PROVIDER_TOKEN:-}
       Gleanvolt__PageUrl: http://localhost:${OPENWEATHER_PORT:-8096}/
+      # Optional: the Gleanvolt address the plugin's own page sends the browser to for the login; unset needs none.
+      Gleanvolt__BrowserUrl: ${OPENWEATHER_BROWSER_URL:-}
     volumes:
       - ${GLEANVOLT_DIR:-.}/plugins/openweather:/data
     mem_limit: ${OPENWEATHER_MEM_LIMIT:-160m}

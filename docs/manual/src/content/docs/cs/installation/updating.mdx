@@ -69,10 +69,15 @@ Potom příkaz `docker run …` ze stránky [Docker](../docker/).
 </TabItem>
 </Tabs>
 
-Pokud používáte [plugin OpenWeather](../../setting-up/weather/#spuštění-pluginu-openweather), aktualizujte
-ho na stejnou verzi: plugin z jiné verze se nemusí připojit. V Dockeru stáhněte a znovu vytvořte i jeho
-kontejner, ve Windows stáhněte jeho zip pro novou verzi a rozbalte ho přes ten starý. Klíč zůstane
-zachovaný.
+Pokud používáte [plugin OpenWeather](../../setting-up/weather/#spuštění-pluginu-openweather), aktualizuje
+se zvlášť: vychází z [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), ne
+s Gleanvoltem, takže jeho verze nemusí odpovídat verzi Gleanvoltu. V Dockeru stáhněte a znovu vytvořte jeho
+kontejner; se souborem compose nebo nasazovacími skripty od Gleanvoltu se to stane spolu s Gleanvoltem
+a verzi pluginu určí `OPENWEATHER_PLUGIN_TAG` v `.env` (bez něj je to nejnovější). Ve Windows stáhněte jeho
+nejnovější zip a rozbalte ho přes ten starý. Klíč zůstane zachovaný.
+
+Při přechodu z Gleanvoltu 1.3, kde plugin vycházel s Gleanvoltem, se nic nemění: stejný obraz, port
+i složka. Nastavený `IMAGE_TAG` už ale verzi pluginu neurčuje.
 
 ## Záloha
 

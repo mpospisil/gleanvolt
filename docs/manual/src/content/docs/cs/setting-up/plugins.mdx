@@ -7,14 +7,20 @@ description: Co je plugin, jak ho spustit a vpustit a co dělat, když se odpoj�
 
 - **Nabíječka.** Gleanvolt řídí každou nabíječku elektromobilu přes plugin pro její značku. Viz
   [Vaše nabíječka](../charger/).
-- **Počasí.** Plugin OpenWeather je součástí každého vydání Gleanvoltu. Viz [Počasí](../weather/).
+- **Počasí.** Plugin OpenWeather, který vychází z gleanvolt-feeds. Viz [Počasí](../weather/).
 - **Auto.** Pluginy pro auta od Gleanvoltu čtou Volkswagen, Škodu nebo jiné auto koncernu VW a pluginem může
   být jakýkoli program, který vaše auto umí číst. Viz [Auto](../car/).
 - **Tarif nebo předpověď výroby** z programu, který napíše někdo jiný, místo vlastního zdroje Gleanvoltu.
   Viz [Tarif](../grid-tariff/) a [Předpověď výroby](../solar-forecast/).
 
 Plugin běží na stejném počítači jako Gleanvolt nebo na jiném v domácí síti. Mnohé mají vlastní stránku
-se svým nastavením, kterou Gleanvolt ukazuje uvnitř svých stránek.
+se svým nastavením, kterou Gleanvolt ukazuje uvnitř svých stránek. Tu stránku otevřete i na vlastní adrese
+pluginu, například `http://gleanvolt.local:8096`: Gleanvolt vás nejdřív požádá o přihlášení, pokud
+má heslo, a pak vás na ni vrátí.
+
+Každý plugin vychází samostatně, ne s Gleanvoltem, a aktualizuje se zvlášť.
+S nasazovacími skripty nebo souborem compose se jeho verze určuje v `.env` (`OPENWEATHER_PLUGIN_TAG`,
+`SOLAX_PLUGIN_TAG` a tak dál); bez ní je to nejnovější.
 
 ## Spuštění pluginu
 

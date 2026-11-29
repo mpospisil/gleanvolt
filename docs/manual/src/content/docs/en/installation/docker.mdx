@@ -66,5 +66,10 @@ Updating is on [Updating, backup and uninstalling](../updating/).
 
 ## The weather plugin
 
-To record the weather from OpenWeatherMap through the OpenWeather plugin, which comes with each release,
-see [Run the OpenWeather plugin](../../setting-up/weather/#run-the-openweather-plugin).
+To record the weather from OpenWeatherMap through the OpenWeather plugin, see
+[Run the OpenWeather plugin](../../setting-up/weather/#run-the-openweather-plugin). The plugin is released on
+its own, from [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), not with Gleanvolt. Its page opens under **Settings → Plugins**, or at its own address, `http://<address>:8096`, after
+Gleanvolt's sign-in.
+
+Its image's tag is its own version: `:latest` is the newest, `:1.4.0` pins one. With Gleanvolt's compose file
+or deploy scripts, `OPENWEATHER_PLUGIN_TAG` in `.env` sets it; `IMAGE_TAG` pins only Gleanvolt.

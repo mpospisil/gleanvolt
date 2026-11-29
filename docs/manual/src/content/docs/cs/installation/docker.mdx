@@ -65,5 +65,11 @@ Aktualizace je popsaná v [Aktualizace, záloha a odinstalace](../updating/).
 
 ## Plugin pro počasí
 
-Jak zaznamenávat počasí z OpenWeatherMap přes plugin OpenWeather, který vychází s každou verzí, popisuje
-[Spuštění pluginu OpenWeather](../../setting-up/weather/#spuštění-pluginu-openweather).
+Jak zaznamenávat počasí z OpenWeatherMap přes plugin OpenWeather, popisuje
+[Spuštění pluginu OpenWeather](../../setting-up/weather/#spuštění-pluginu-openweather). Plugin vychází
+samostatně, z [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), ne s Gleanvoltem. Jeho stránka se otevře v **Nastavení → Pluginy** nebo na vlastní adrese, `http://<adresa>:8096`, po
+přihlášení do Gleanvoltu.
+
+Značka jeho obrazu je jeho vlastní verze: `:latest` je nejnovější, `:1.4.0` určí jednu. Se souborem compose
+nebo nasazovacími skripty od Gleanvoltu ji nastaví `OPENWEATHER_PLUGIN_TAG` v `.env`; `IMAGE_TAG` určuje jen
+verzi Gleanvoltu.

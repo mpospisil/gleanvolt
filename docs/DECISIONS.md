@@ -4,6 +4,34 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-11-29 — OpenWeather and the samples leave Gleanvolt for gleanvolt-feeds
+
+**Found.** The OpenWeather plugin and the solar-forecast and tariff samples were the last plugins built in this
+repository. OpenWeather was released with Gleanvolt from the same tag, so `IMAGE_TAG` pinned both and a weather fix needed
+a Gleanvolt release. The charger and car plugins already ship from their own repositories, on their own tags.
+
+**Decided.**
+- **They move to `gleanvolt-feeds`** (`openweather/`, `solar-sample/`, `tariff-sample/`), released per plugin on tags
+  like `openweather-v1.4.0`, each with its image and zips for win-x64, linux-x64 and linux-arm64. Gleanvolt's workflows
+  no longer build them (#494), and `plugins/` is gone. The hub tests keep their own fixtures (a fake weather source and
+  copies of the sample feeds) instead of referencing the plugins.
+- **The image keeps its name**, `ghcr.io/mpospisil/gleanvolt-plugin-openweather`, and the same port (8096), `/data`,
+  compose profile, provider id and key file, so an installation upgrades by pulling.
+- **The version jumps to 1.4.0**, past the Gleanvolt versions the image was tagged with, so its tags keep rising and
+  `latest` never steps back.
+- **`OPENWEATHER_PLUGIN_TAG`** pins it in both compose files (unset is `latest`), as `SOLAX_PLUGIN_TAG` does for a
+  charger plugin. `OPENWEATHER_BROWSER_URL` passes `Gleanvolt:BrowserUrl`, for when the plugin's own address can't tell
+  it where Gleanvolt's login is.
+
+**Consequences accepted.**
+- A pinned `IMAGE_TAG` no longer pins the plugin: an installation that pinned both now follows the plugin's `latest`
+  until it sets `OPENWEATHER_PLUGIN_TAG`. The plugin is held to Gleanvolt by the contract's major version instead.
+- The manual's Windows and Linux steps download the zip from gleanvolt-feeds' releases, not Gleanvolt's.
+- A change to the weather contract or `Gleanvolt.Feeds.Hosting` now needs an SDK release before the plugin can use it.
+- No device code is touched, so there are no hardware findings in this change.
+
+---
+
 ## 2026-11-29 — Feed plugins are a thin layer like cars, and a direct visit to a plugin page is redirected
 
 **Found.** The weather, solar forecast and tariff plugins each set up their own web host, with their own page code, and

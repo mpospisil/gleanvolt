@@ -272,10 +272,10 @@ services:
         max-file: "3"
 
   # The OpenWeather plugin (#424, #426): the weather from OpenWeatherMap, as an external provider. Runs
-  # with "External" chosen under Settings -> Weather, and shows its own page for the key there. Released
-  # with Gleanvolt from the same tag, so IMAGE_TAG pins both and a deploy never mixes two versions.
+  # with "External" chosen under Settings -> Weather, and shows its own page for the key there. From
+  # gleanvolt-feeds, released on its own tags, so its version is OPENWEATHER_PLUGIN_TAG, not IMAGE_TAG.
   gleanvolt-plugin-openweather:
-    image: ghcr.io/mpospisil/gleanvolt-plugin-openweather:${IMAGE_TAG:-latest}
+    image: ghcr.io/mpospisil/gleanvolt-plugin-openweather:${OPENWEATHER_PLUGIN_TAG:-latest}
     container_name: gleanvolt-plugin-openweather
     # Nothing in it stops itself on purpose, so anything but `docker compose stop` brings it back.
     restart: unless-stopped
@@ -296,6 +296,9 @@ services:
       Gleanvolt__PageUrl: http://localhost:${OPENWEATHER_PORT:-8096}/
       # Who may show the page in a frame. Unset: Gleanvolt on this machine at any name, on WEB_PORT.
       Gleanvolt__FrameAncestors: ${OPENWEATHER_FRAME_ANCESTORS:-}
+      # Optional: the Gleanvolt address its own page (:OPENWEATHER_PORT) sends the browser to for the login.
+      # Unset: the name the browser opened the page at, on WEB_PORT, which is right on the host's network.
+      Gleanvolt__BrowserUrl: ${OPENWEATHER_BROWSER_URL:-}
       # Optional: a key entered on the plugin's page wins over it. WEATHER_API_KEY, the removed built-in's
       # (#425), is the fallback, so an installation moving to the plugin brings its key along.
       OpenWeather__ApiKey: ${OPENWEATHER_API_KEY:-${WEATHER_API_KEY:-}}

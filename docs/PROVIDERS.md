@@ -463,40 +463,43 @@ forms keeps the ticket in the form's address, since the cookie may not be sent i
 
 ## Shipped plugins
 
-Most plugins are built with the solution and run by hand. A **shipped** one is released with Gleanvolt
-(#426), from the same tag and with the same version, wherever Gleanvolt is:
+A **shipped** plugin (#426) is one the compose files and the deploy scripts know how to run. Each is released from
+its own repository on its own tags, not with Gleanvolt: OpenWeather from
+[gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds) (`openweather-v1.4.0`), the charger plugins from
+gleanvolt-chargers, the car plugins from gleanvolt-cars:
 
 | Plugin | Kind | Image | Compose profile | Port | Release zip |
 | --- | --- | --- | --- | --- | --- |
-| [OpenWeather](https://github.com/mpospisil/gleanvolt-feeds/tree/main/openweather) | weather | `ghcr.io/mpospisil/gleanvolt-plugin-openweather` | `openweather` | 8096 | `gleanvolt-plugin-openweather-<version>-<rid>.zip` |
+| [OpenWeather](https://github.com/mpospisil/gleanvolt-feeds/tree/main/openweather) | weather | `ghcr.io/mpospisil/gleanvolt-plugin-openweather` | `openweather` | 8096 | on its own release |
 | [SolaX](https://github.com/mpospisil/gleanvolt-chargers/tree/main/solax) | charger | `ghcr.io/mpospisil/gleanvolt-plugin-solax` | `solax` | 8098 | on its own release |
 | [Huawei SCharger](https://github.com/mpospisil/gleanvolt-chargers/tree/main/huawei) | charger | `ghcr.io/mpospisil/gleanvolt-plugin-huawei` | `huawei` | 8099 | on its own release |
 | [go-e](https://github.com/mpospisil/gleanvolt-chargers/tree/main/goe) | charger | `ghcr.io/mpospisil/gleanvolt-plugin-goe` | `goe` | 8100 | on its own release |
 | [Shelly TopAC](https://github.com/mpospisil/gleanvolt-chargers/tree/main/shelly) | charger | `ghcr.io/mpospisil/gleanvolt-plugin-shelly` | `shelly` | 8097 | on its own release |
 
-Only a plugin that replaces or stands in for a built-in ships. The samples and the Volkswagen copy don't. **The charger
+Only a plugin that replaces or stands in for a built-in ships. The samples, in gleanvolt-feeds, don't. **The charger
 plugins ship** (#444): they replaced the built-in charger drivers, which 1.4 removed (#445). They are released from gleanvolt-chargers on their own tags (`solax-v1.0.0`), each with its image and zips,
-so a charger fix needs no Gleanvolt release; the compose files and the deploy scripts run them like the OpenWeather
-plugin, at their own version (`SOLAX_PLUGIN_TAG`; unset is the newest). At most one charger plugin runs, and it is
-the only way the controller reaches the charger.
+so a charger fix needs no Gleanvolt release. The compose files and the deploy scripts run every shipped plugin at its
+own version (`OPENWEATHER_PLUGIN_TAG`, `SOLAX_PLUGIN_TAG`; unset is the newest). At most one charger plugin runs, and it
+is the only way the controller reaches the charger.
 
-- **In Docker** (the Pi, a NAS): the image, `linux/amd64` and `linux/arm64`, with Gleanvolt's tags:
-  `latest`, the version, `sha-…`. The compose files run it under the plugin's profile, on the host's
+- **In Docker** (the Pi, a NAS): the image, `linux/amd64` and `linux/arm64`, tagged `latest` and the
+  plugin's version. The compose files run it under the plugin's profile, on the host's
   network beside the controller, with `Gleanvolt:Endpoint` at `http://localhost:<WEB_PORT>`, its data in
   `plugins/<name>` (uid 1654, mode 700), and the provider token from `GLEANVOLT_PROVIDER_TOKEN` in `.env`.
   On the Pi, `GLEANVOLT_PLUGINS=openweather` in `.env` turns it on; both deploy scripts pull and recreate
-  it with the controller, from the same `IMAGE_TAG`, and remove a plugin taken off the list. See
+  it with the controller, at the plugin's own tag, and remove a plugin taken off the list. See
   [deploy/README.md](../deploy/README.md#shipped-plugins).
 - **Without Docker** (Windows, a Linux host with the `.deb` or a zip): a self-contained zip per platform,
-  attached to the release beside Gleanvolt's, started by hand like Gleanvolt's zip. Not in the winget
+  attached to the plugin's own release, started by hand like Gleanvolt's zip. Not in the winget
   package and not in the `.deb`. The plugin's README has the commands.
 
 Its page needs no address of its own in either case: the plugin says `http://localhost:<port>/`, and
 Gleanvolt sends the browser to it under the name the browser opened Gleanvolt at
-([above](#the-providers-own-page)).
+([above](#the-providers-own-page)). Opened at its own port, it sends the browser to Gleanvolt's login first;
+`OPENWEATHER_BROWSER_URL` in `.env` (`Gleanvolt:BrowserUrl`) sets that address when the plugin can't work it out.
 
-A plugin's contract is Gleanvolt's at that version, so the two are upgraded together: an image pinned
-to another version than the controller's may be refused at the hello (`contract-major`).
+A plugin's version is not Gleanvolt's: it keeps working with any Gleanvolt that speaks its contract's major, and
+one that doesn't is refused at the hello (`contract-major`).
 
 ## Contract versions
 
@@ -785,7 +788,7 @@ Hub: `/providers/weather`. A program outside Gleanvolt reads the weather at the 
 It is the **current conditions**, not a forecast: Gleanvolt records them on a charging session when the
 session opens and when it closes, and nothing in charge control reads them. Gleanvolt has no weather source of its
 own (#425). The OpenWeather plugin (`gleanvolt-feeds/openweather`) is the reference provider,
-and the one released with Gleanvolt: OpenWeatherMap, with its own page for the key.
+and the shipped one: OpenWeatherMap, with its own page for the key.
 
 **`Hello(hello)` → `WeatherWelcome`.** On top of the common fields, the welcome carries where the site
 is, as `site`, so the location is not configured twice. `latitude` and `longitude` are `null` when the

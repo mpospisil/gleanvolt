@@ -210,7 +210,7 @@ allows about ten calls a day, and every start spends one, so keep `RefreshInterv
 Records **what the sky was doing** at the start and end of each charging session, so a session can be
 read against its day. Gleanvolt calls no weather service itself (#425): an
 [external provider](PROVIDERS.md#the-weather-kind) sends it. The ready-made one is the
-[OpenWeather plugin](PROVIDERS.md#shipped-plugins), released with Gleanvolt, which reads OpenWeatherMap
+[OpenWeather plugin](PROVIDERS.md#shipped-plugins), released from gleanvolt-feeds, which reads OpenWeatherMap
 with a key entered on its own page. Gleanvolt gives the provider the site's
 [coordinates](#the-pv-system-the-pv-section).
 

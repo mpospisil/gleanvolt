@@ -49,8 +49,8 @@ password, let it find the inverter and the charger, and restart from the last st
 
 ## The weather plugin
 
-The weather each charging session ran in can come from the OpenWeather plugin, released with Gleanvolt
-(#426). It is in the compose file under the `openweather` profile and doesn't start unless asked for:
+The weather each charging session ran in can come from the OpenWeather plugin, released on its own from
+[gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds) (#426). It is in the compose file under the `openweather` profile and doesn't start unless asked for:
 
 1. Set `COMPOSE_PROFILES` to `openweather`, where you set `TZ` (or start it with
    `docker compose --profile openweather up -d`).
@@ -59,7 +59,9 @@ The weather each charging session ran in can come from the OpenWeather plugin, r
 3. Under **Settings → Weather**, choose **A plugin** and save, then enter the OpenWeatherMap key on the
    plugin's page that appears there.
 
-Its page is the NAS's port 8096 (`OPENWEATHER_PORT`). Its key is kept in `plugins/openweather/` beside
+Its page is the NAS's port 8096 (`OPENWEATHER_PORT`): Settings shows it, and `http://<nas-address>:8096` opens it
+on its own, after Gleanvolt's login. Its version is `OPENWEATHER_PLUGIN_TAG` (unset is the newest), not `IMAGE_TAG`.
+Its key is kept in `plugins/openweather/` beside
 `data/`, with the token it is given. A NAS UI that ignores profiles starts it with everything else; it then
 waits to be accepted, so delete its service from the file if you don't want it.
 
@@ -171,7 +173,8 @@ available*), then rebuild the project so the container is recreated from it. In 
 application's or stack's update or pull. In TrueNAS, use the app's **Update** or **Pull image**.
 
 To stay on a release rather than following `main`, set `IMAGE_TAG` to a version (e.g. `1.1.0`, with
-no `v`). Changing it is also how you roll back.
+no `v`). Changing it is also how you roll back. It pins the controller only: each plugin has its own
+(`OPENWEATHER_PLUGIN_TAG`, `SOLAX_PLUGIN_TAG` and so on).
 
 **Automatic updaters** such as Watchtower work, but think about when they run. Every update restarts
 the controller, and a restart returns charge control to **Off**

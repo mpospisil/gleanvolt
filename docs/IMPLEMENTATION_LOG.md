@@ -4,6 +4,44 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-11-29 — OpenWeather and the samples move to gleanvolt-feeds
+
+**Why.** The OpenWeather plugin is released from gleanvolt-feeds since `openweather-v1.4.0` (image
+`ghcr.io/mpospisil/gleanvolt-plugin-openweather:1.4.0` and `:latest`, amd64 and arm64), and #494 stopped Gleanvolt
+building it. What was left in this repository was a second copy, and the compose files still pinned it with `IMAGE_TAG`.
+
+**What.**
+- **Fixtures.** The weather, solar-forecast and tariff hub tests no longer reference the plugin projects:
+  `tests/Gleanvolt.Hosting.Tests/Fixtures/` holds `FakeWeatherSource` and copies of `SampleForecast` and `SampleTariff`.
+  `OpenWeatherPluginTests` went with the plugin (its tests live in gleanvolt-feeds).
+- **Removal.** `plugins/` (OpenWeather, SolarForecastSample, TariffSample) is gone, with its solution entries, launch
+  configurations, `.dockerignore` lines, `smoke-test-plugin.py` and the Dockerfile tests for the plugin image. The
+  OpenWeather screenshot is now rendered inline from `FeedFrame` in `ProviderPageScreenshot.cs`, so the screenshot
+  project references no plugin.
+- **Deploy.** Both compose files run the plugin at `${OPENWEATHER_PLUGIN_TAG:-latest}` and pass
+  `Gleanvolt__BrowserUrl: ${OPENWEATHER_BROWSER_URL:-}`; `.env.example` documents both beside the other plugin tags.
+  The deploy scripts never tied the plugin to `IMAGE_TAG` themselves (compose did), so only `_lib.sh`'s comment changed.
+- **Docs and manual.** `deploy/README.md`, `docs/NAS.md` and `docs/PROVIDERS.md` § Shipped plugins say the plugin is
+  released from gleanvolt-feeds on its own tag. The manual (en and cs: weather, plugins, updating, docker, nas, windows,
+  linux) points to gleanvolt-feeds' releases, says the page opens from Settings or at its own address after Gleanvolt's
+  sign-in, documents `OPENWEATHER_PLUGIN_TAG`, and drops "use the same version as Gleanvolt". The weather screenshot
+  was retaken.
+- **Upgrading.** Nothing to do: same image name, port, profile, `/data` and key file. A pinned `IMAGE_TAG` no longer pins
+  the plugin.
+- **Hardware quirks.** None: no device or Modbus code is touched.
+
+**Files.** `deploy/docker-compose.yml`, `deploy/docker-compose.nas.yml`, `deploy/.env.example`, `deploy/_lib.sh`,
+`deploy/README.md`, `.env.example`, `docs/NAS.md`, `docs/PROVIDERS.md`, `docs/CONFIGURATION.md`, `docs/DECISIONS.md`, `docs/manual/src/content/docs/{en,cs}/`
+(`setting-up/weather.mdx`, `setting-up/plugins.mdx`, `installation/{updating,docker,nas,windows,linux}.mdx`),
+`docs/manual/src/assets/screenshots/` (`settings-weather-external.png`, `fingerprints.json`), `plugins/` (removed),
+`Gleanvolt.slnx`, `.dockerignore`, `.vscode/launch.json`, `.github/scripts/smoke-test-plugin.py` (removed),
+`src/Gleanvolt.Hosting/Weather/WeatherOptions.cs`, `docs/superpowers/specs/2026-11-29-gleanvolt-feeds-design.md`; tests
+`ExternalWeatherHubTests.cs`, `ExternalSolarForecastHubTests.cs`, `ExternalTariffHubTests.cs`, `Fixtures/` (new),
+`OpenWeatherPluginTests.cs` (removed), `DockerfileTests.cs`, `Gleanvolt.Hosting.Tests.csproj`,
+`ProviderPageScreenshot.cs`, `Gleanvolt.Web.Screenshots.csproj`.
+
+---
+
 ## 2026-11-29 — Gleanvolt no longer builds the OpenWeather plugin
 
 **Why.** The OpenWeather plugin now ships from its own repository, gleanvolt-feeds, under the same image name,
