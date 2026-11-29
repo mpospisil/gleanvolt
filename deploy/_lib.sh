@@ -20,11 +20,11 @@ ssh_pi() { ssh $SSH_OPTS "$PI_HOST" "$@"; }
 
 say() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 
-# The plugins released with Gleanvolt (#426): each is the compose service gleanvolt-plugin-<name> under
-# the profile <name>, with its data in plugins/<name>. GLEANVOLT_PLUGINS in the Pi's .env picks which run. The
-# charger plugins (#444) come from gleanvolt-chargers; at most one runs, and since 1.4 (#445) it is the only way the
-# controller reaches the charger. The car plugins (#476) come from gleanvolt-cars; at most one runs, accepted under
-# Settings → Plugins, it is the car's feed.
+# The shipped plugins (#426): each is the compose service gleanvolt-plugin-<name> under the profile <name>,
+# with its data in plugins/<name>. GLEANVOLT_PLUGINS in the Pi's .env picks which run. Each is released on its own
+# tags, not IMAGE_TAG: openweather from gleanvolt-feeds, the charger plugins (#444) from gleanvolt-chargers (at most
+# one runs, and since 1.4 (#445) it is the only way the controller reaches the charger), and the car plugins (#476)
+# from gleanvolt-cars (at most one runs; accepted under Settings → Plugins, it is the car's feed).
 CHARGER_PLUGINS="solax huawei goe shelly"
 CAR_PLUGINS="volkswagen skoda vwgroup"
 KNOWN_PLUGINS="openweather $CHARGER_PLUGINS $CAR_PLUGINS"

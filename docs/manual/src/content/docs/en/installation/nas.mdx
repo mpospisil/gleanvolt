@@ -153,5 +153,16 @@ normal: it runs once at each start, to give Gleanvolt its folders, and then stop
 
 ## The weather plugin
 
-To record the weather from OpenWeatherMap through the OpenWeather plugin, which comes with each release,
-see [Run the OpenWeather plugin](../../setting-up/weather/#run-the-openweather-plugin).
+To record the weather from OpenWeatherMap through the OpenWeather plugin, see
+[Run the OpenWeather plugin](../../setting-up/weather/#run-the-openweather-plugin). The plugin is released on
+its own, from [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), not with Gleanvolt.
+Its page opens under **Settings → Plugins**, or at its own address, `http://<address>:8096`, after
+Gleanvolt's sign-in.
+
+To pin its version, set `OPENWEATHER_PLUGIN_TAG` (e.g. `1.4.0`) where you set `TZ`; unset is the newest.
+`IMAGE_TAG` pins only Gleanvolt.
+
+If your compose file was pasted before Gleanvolt 1.4, change the plugin's image line to
+`ghcr.io/mpospisil/gleanvolt-plugin-openweather:${OPENWEATHER_PLUGIN_TAG:-latest}`, or paste the new file:
+the old one takes the plugin's version from `IMAGE_TAG`, and a Gleanvolt version the plugin has no image
+for makes the whole update fail with "not found".

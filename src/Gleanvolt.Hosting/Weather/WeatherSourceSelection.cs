@@ -221,8 +221,9 @@ public sealed class WeatherSourceSelection : IWeatherSourceSelection, IDisposabl
 
         _logger.LogWarning(
             "The built-in OpenWeather is gone (#425), and this installation used it ({Was}); the weather source is now External, {Saved}. "
-            + "OpenWeatherMap's weather now comes from the OpenWeather plugin: run it (GLEANVOLT_PLUGINS=openweather and GLEANVOLT_PROVIDER_TOKEN "
-            + "in the deploy's .env, or its image or release zip), then enter the OpenWeatherMap key on its page under Settings -> Weather. "
+            + "OpenWeatherMap's weather now comes from the OpenWeather plugin: run it (from gleanvolt-feeds' releases; GLEANVOLT_PLUGINS=openweather "
+            + "in the deploy's .env) and accept it under Settings -> Plugins, then enter the OpenWeatherMap key on its page under "
+            + "Settings -> Forecast & prices -> Weather, where A plugin is already chosen. "
             + "Until then sessions are recorded without weather.",
             string.IsNullOrWhiteSpace(configured) ? "an OpenWeatherMap key" : $"{Key}={configured.Trim()}", saved);
     }

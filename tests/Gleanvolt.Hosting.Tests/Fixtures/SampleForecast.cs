@@ -1,7 +1,7 @@
 using Gleanvolt.Providers.Client.SolarForecast;
 using Gleanvolt.Providers.Contracts.SolarForecast;
 
-namespace Gleanvolt.Plugin.SolarForecastSample;
+namespace Gleanvolt.Hosting.Tests.Fixtures;
 
 /// <summary>
 /// The same curve every time: a bell from sunrise to sunset, peaking at solar noon at

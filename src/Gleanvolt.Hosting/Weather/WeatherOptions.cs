@@ -3,7 +3,7 @@ namespace Gleanvolt.Hosting.Weather;
 /// <summary>
 /// The weather, bound from the <c>"Weather"</c> section: where it comes from, and how long Gleanvolt
 /// waits for an external provider. Since #425 Gleanvolt calls no weather service itself; OpenWeatherMap is
-/// the OpenWeather plugin's (<c>plugins/Gleanvolt.Plugin.OpenWeather</c>).
+/// the OpenWeather plugin's (in the gleanvolt-feeds repository).
 ///
 /// <para>Which site the weather is for is <b>not here</b>: the coordinates belong to the installation and
 /// live in the <c>Pv</c> section (issue #111), and Gleanvolt sends them to the provider.</para>

@@ -1,7 +1,7 @@
 using Gleanvolt.Providers.Client.Tariff;
 using Gleanvolt.Providers.Contracts.Tariff;
 
-namespace Gleanvolt.Plugin.TariffSample;
+namespace Gleanvolt.Hosting.Tests.Fixtures;
 
 /// <summary>
 /// The same pattern every time: low tariff 22:00–06:00 and 13:00–15:00, high otherwise, for today and

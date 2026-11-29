@@ -7,14 +7,20 @@ A **plugin** is a small program that runs beside Gleanvolt and does one job for 
 
 - **The charger.** Gleanvolt drives every EV charger through the plugin for its brand. See
   [Your charger](../charger/).
-- **The weather.** The OpenWeather plugin comes with each Gleanvolt release. See [Weather](../weather/).
+- **The weather.** The OpenWeather plugin, released from gleanvolt-feeds. See [Weather](../weather/).
 - **The car.** Gleanvolt's car plugins read a Volkswagen, a Škoda or another VW Group car, and any program
   that reads your car can be one. See [Your car](../car/).
 - **The tariff or the solar forecast**, from a program somebody else writes, in place of Gleanvolt's own
   source. See [Grid tariff](../grid-tariff/) and [Solar forecast](../solar-forecast/).
 
 A plugin runs on the same computer as Gleanvolt, or on another one in your home network. Many have a page of
-their own, for their settings, which Gleanvolt shows inside its own pages.
+their own, for their settings, which Gleanvolt shows inside its own pages. You can also open that page at the
+plugin's own address, such as `http://gleanvolt.local:8096`: Gleanvolt asks you to sign in first, if it has a
+password, then sends you back to it.
+
+Each plugin is released on its own, not with Gleanvolt, and is updated separately. With
+the deploy scripts or the compose file, its version is pinned in `.env` (`OPENWEATHER_PLUGIN_TAG`,
+`SOLAX_PLUGIN_TAG` and so on); unset is the newest.
 
 ## Starting a plugin
 

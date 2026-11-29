@@ -1,4 +1,3 @@
-using System.Net;
 using Bunit;
 using System.Text.RegularExpressions;
 using Gleanvolt.Cars;
@@ -11,11 +10,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Gleanvolt.Web.Tests;
-using OpenWeatherHome = Gleanvolt.Plugin.OpenWeather.Components.Pages.Home;
-using Gleanvolt.Plugin.OpenWeather.OpenWeather;
-using Gleanvolt.Providers.Client.Weather;
-using Gleanvolt.Providers.Contracts.Weather;
-using Microsoft.Extensions.Configuration;
 
 namespace Gleanvolt.Web.Screenshots;
 
@@ -122,90 +116,79 @@ internal static class ProviderPageScreenshot
     }
 
     /// <summary>
-    /// The OpenWeather plugin's own page (#424): a key saved on the page, the site from Gleanvolt, and a
-    /// reading taken a few minutes ago.
+    /// The OpenWeather plugin's own page (#424), as the feed layer's frame shows it: a key saved on the page, the
+    /// site from Gleanvolt, and a reading taken a few minutes ago. The plugin itself is in gleanvolt-feeds, so its
+    /// page is drawn here in its shape and English words.
     /// </summary>
     public static string OpenWeather(DateTimeOffset now)
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"gleanvolt-screenshot-owm-{Guid.NewGuid():N}");
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Prague");
+        string Local(DateTimeOffset at, string format) =>
+            TimeZoneInfo.ConvertTime(at, zone).ToString(format, System.Globalization.CultureInfo.InvariantCulture);
 
-        try
-        {
-            using var context = new BunitContext();
-            context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var markup = $"""
+            <h1>OpenWeather</h1>
+            <p id="status" class="ok">Publishing to Gleanvolt.</p>
+            <section>
+                <h2>Gleanvolt</h2>
+                <dl>
+                    <dt>Last sent</dt>
+                    <dd id="last-published">{Local(now.AddMinutes(-14), "yyyy-MM-dd HH:mm:ss")}</dd>
+                </dl>
+                <p class="muted" id="token-source">Connected with the token from pairing.</p>
+            </section>
+            <section>
+                <h2>The site</h2>
+                <p class="muted">Gleanvolt tells the plugin where the site is when it connects.</p>
+                <dl>
+                    <dt>Location</dt>
+                    <dd id="site">50.0755, 14.4378</dd>
+                </dl>
+            </section>
+            <section>
+                <h2>The last reading</h2>
+                <dl id="reading">
+                    <dt>Conditions</dt>
+                    <dd id="reading-condition">few clouds</dd>
+                    <dt>Temperature</dt>
+                    <dd id="reading-temperature">23.4 °C</dd>
+                    <dt>Cloud cover</dt>
+                    <dd id="reading-clouds">20 %</dd>
+                    <dt>Humidity</dt>
+                    <dd>46 %</dd>
+                    <dt>Pressure</dt>
+                    <dd>1016 hPa</dd>
+                    <dt>Visibility</dt>
+                    <dd>10 km</dd>
+                    <dt>Sunrise – sunset</dt>
+                    <dd>04:51 – 21:10</dd>
+                    <dt>Observed by OpenWeatherMap</dt>
+                    <dd id="reading-observed">{Local(now.AddMinutes(-14), "yyyy-MM-dd HH:mm")}</dd>
+                    <dt>Asked</dt>
+                    <dd>{Local(now.AddMinutes(-14), "yyyy-MM-dd HH:mm")}</dd>
+                </dl>
+            </section>
+            <section>
+                <h2>The OpenWeatherMap key</h2>
+                <p class="muted">The weather comes from a free OpenWeatherMap account: create a key under API keys on openweathermap.org. Saving checks the key with one call; the free plan allows a thousand a day.</p>
+                <label for="api-key">API key</label>
+                <input id="api-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="Saved. Leave empty to keep it." />
+                <p class="muted" id="key-source">Saved here. Kept as a file only the plugin's user can read (0600), not encrypted.</p>
+                <div class="actions">
+                    <button type="button" id="key-save" disabled>Save and check</button>
+                    <button type="button" id="key-remove" class="secondary">Remove</button>
+                </div>
+            </section>
+            """;
 
-            var options = new OpenWeatherOptions { DataDirectory = directory };
-            var key = new ApiKeyStore(new ProviderSecretStore(directory), new ConfigurationBuilder().Build());
-            key.Save("3f9c2e41d8b6057a");
-            var time = new FixedTimeProvider(now, TimeZoneInfo.FindSystemTimeZoneById("Europe/Prague"));
-            var observed = now.AddMinutes(-14);
-            var reading = new WeatherData(
-                observed,
-                TemperatureCelsius: 23.4,
-                PressurePascals: 101_600,
-                HumidityPercent: 46,
-                CloudsPercent: 20,
-                VisibilityMetres: 10_000,
-                Condition: "Clouds",
-                ConditionDescription: "few clouds",
-                Sunrise: new DateTimeOffset(now.Date.AddHours(4).AddMinutes(51), now.Offset),
-                Sunset: new DateTimeOffset(now.Date.AddHours(21).AddMinutes(10), now.Offset));
-            var client = new OpenWeatherClient(new HttpClient(new Answers(reading)) { BaseAddress = new Uri(options.BaseUrl) }, options);
-            var feed = new OpenWeatherFeed(client, key, options, time, NullLogger<OpenWeatherFeed>.Instance);
-            var site = new WeatherSite(50.0755, 14.4378, "Europe/Prague");
-            feed.GetReadingAsync(site, CancellationToken.None).GetAwaiter().GetResult();
-
-            var connection = new WeatherProviderConnection(
-                Options.Create(new ProviderOptions { ProviderId = "openweather", Name = "OpenWeather" }),
-                feed,
-                NullLogger<WeatherProviderConnection>.Instance);
-
-            context.Services.AddSingleton(key);
-            context.Services.AddSingleton(client);
-            context.Services.AddSingleton(feed);
-            context.Services.AddSingleton(connection);
-            context.Services.AddSingleton<TimeProvider>(time);
-
-            var markup = context.Render<OpenWeatherHome>().Markup;
-
-            // Not connected in a picture: show the site Gleanvolt would have given it.
-            markup = markup.Replace(
-                $">{Gleanvolt.Plugin.OpenWeather.OpenWeather.PageText.NotConnected}<", ">50.0755, 14.4378<", StringComparison.Ordinal);
-
-            var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "plugins", "Gleanvolt.Plugin.OpenWeather", "wwwroot", "app.css"));
-            return $"""
-                <!DOCTYPE html>
-                <html lang="en" data-theme="light">
-                <head><meta charset="utf-8" /><style>{css}</style></head>
-                <body>{markup}</body>
-                </html>
-                """;
-        }
-        finally
-        {
-            if (Directory.Exists(directory))
-            {
-                Directory.Delete(directory, recursive: true);
-            }
-        }
-    }
-
-    // OpenWeatherMap's answer for the picture: the reading, in its own JSON.
-    private sealed class Answers(WeatherData reading) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            var json = System.Text.Json.JsonSerializer.Serialize(new
-            {
-                weather = new[] { new { main = reading.Condition, description = reading.ConditionDescription } },
-                main = new { temp = reading.TemperatureCelsius, pressure = reading.PressurePascals / 100, humidity = reading.HumidityPercent },
-                visibility = reading.VisibilityMetres,
-                clouds = new { all = reading.CloudsPercent },
-                dt = reading.ObservedAt.ToUnixTimeSeconds(),
-                sys = new { sunrise = reading.Sunrise!.Value.ToUnixTimeSeconds(), sunset = reading.Sunset!.Value.ToUnixTimeSeconds() },
-            });
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json") });
-        }
+        var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Gleanvolt.Plugins.Hosting", "wwwroot", "app.css"));
+        return $"""
+            <!DOCTYPE html>
+            <html lang="en" data-theme="light">
+            <head><meta charset="utf-8" /><style>{css}</style></head>
+            <body>{markup}</body>
+            </html>
+            """;
     }
 
     private static string RepositoryRoot()

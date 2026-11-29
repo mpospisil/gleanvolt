@@ -154,5 +154,16 @@ v pořádku: při každém spuštění jednou proběhne, předá Gleanvoltu jeho
 
 ## Plugin pro počasí
 
-Jak zaznamenávat počasí z OpenWeatherMap přes plugin OpenWeather, který vychází s každou verzí, popisuje
-[Spuštění pluginu OpenWeather](../../setting-up/weather/#spuštění-pluginu-openweather).
+Jak zaznamenávat počasí z OpenWeatherMap přes plugin OpenWeather, popisuje
+[Spuštění pluginu OpenWeather](../../setting-up/weather/#spuštění-pluginu-openweather). Plugin vychází
+samostatně, z [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), ne s Gleanvoltem.
+Jeho stránka se otevře v **Nastavení → Pluginy** nebo na vlastní adrese, `http://<adresa>:8096`, po
+přihlášení do Gleanvoltu.
+
+Chcete-li určit jeho verzi, nastavte `OPENWEATHER_PLUGIN_TAG` (například `1.4.0`) tam, kde nastavujete `TZ`;
+bez něj je to nejnovější. `IMAGE_TAG` určuje jen verzi Gleanvoltu.
+
+Pokud jste soubor compose vložili před Gleanvoltem 1.4, změňte řádek s obrazem pluginu na
+`ghcr.io/mpospisil/gleanvolt-plugin-openweather:${OPENWEATHER_PLUGIN_TAG:-latest}`, nebo vložte nový soubor:
+starý bere verzi pluginu z `IMAGE_TAG` a verze Gleanvoltu, pro kterou plugin obraz nemá, shodí celou
+aktualizaci s chybou „not found“.

@@ -529,7 +529,8 @@ Some features come as plugins (#426): their own container, connected to the cont
 [external provider](../docs/PROVIDERS.md#shipped-plugins), shown on **Settings → Plugins**. The OpenWeather plugin is released from
 [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds); the charger plugins (#444) come from [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers)
 and the car plugins (#476, #477) from [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars), each released on its
-own (`SOLAX_PLUGIN_TAG`, `VOLKSWAGEN_PLUGIN_TAG` and so on; unset is the newest).
+own (`OPENWEATHER_PLUGIN_TAG`, `SOLAX_PLUGIN_TAG`, `VOLKSWAGEN_PLUGIN_TAG` and so on; unset is the newest), not with
+`IMAGE_TAG`.
 
 | Plugin | What it does | Port |
 |---|---|---|
@@ -552,7 +553,7 @@ To run one:
 
 2. Deploy as usual, with either script. It adds the plugin's compose profile, prepares
    `/opt/gleanvolt/plugins/openweather` (uid 1654, mode 700), and pulls and starts the plugin with the
-   controller, from the same `IMAGE_TAG`.
+   controller, at `OPENWEATHER_PLUGIN_TAG` (unset is the newest).
 3. The plugin asks to be paired (#464): accept it in the web UI, under **Settings → Plugins**. The token it
    is given is kept in its `plugins/` directory. `GLEANVOLT_PROVIDER_TOKEN=gvp_...` in `.env`, the token from
    that tab, still works instead and wins.
@@ -605,7 +606,16 @@ carries over.
 
 The page is the Pi's own port 8096, which your browser opens inside Settings; Gleanvolt sends it there
 under the name you opened Gleanvolt at, so `gleanvolt.local` and the address both work. `OPENWEATHER_PORT`
-moves it.
+moves it. It also opens on its own, at `http://<pi>:8096`: it sends you to Gleanvolt's login first and comes
+back. `OPENWEATHER_BROWSER_URL` sets the Gleanvolt address it sends you to, when the one it works out is wrong
+(e.g. behind a reverse proxy).
+
+**Upgrading from 1.3** (the plugin moved to gleanvolt-feeds, version 1.4.0): nothing to change. Same image name,
+port, profile and `plugins/openweather`; the next deploy pulls it. A pinned `IMAGE_TAG` no longer pins it: set
+`OPENWEATHER_PLUGIN_TAG` for that. The deploy scripts copy the new compose file on every deploy; a compose file
+you keep yourself (a NAS's, pasted before 1.4) needs the plugin's image changed to
+`ghcr.io/mpospisil/gleanvolt-plugin-openweather:${OPENWEATHER_PLUGIN_TAG:-latest}`, or a pinned `IMAGE_TAG` the
+plugin has no image for fails the pull with "not found".
 
 Take a plugin off `GLEANVOLT_PLUGINS` and the next deploy removes its container. Its directory under
 `plugins/` stays, so putting it back brings it back as it was.
