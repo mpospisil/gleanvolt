@@ -366,6 +366,41 @@ public sealed class ProviderPageTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ATicketInCapitalsIsTakenOutToo()
+    {
+        await using var plugin = await PluginAsync(endpoint: "http://192.168.2.7:8090", kind: WeatherContract.Kind);
+        var ticket = ProviderPage.CreateTicket(Token, "plugin", Now.AddMinutes(2));
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/?GVTICKET={Uri.EscapeDataString(ticket)}&culture=cs");
+        request.Headers.Add("Accept", "text/html");
+        request.Headers.Add("Sec-Fetch-Dest", "document");
+
+        var response = await plugin.GetTestClient().SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+        Assert.Equal("/?culture=cs", response.Headers.Location?.OriginalString);
+    }
+
+    // Absolute on the test host: a relative "//evil.example/" would be read as a host, not a path.
+    [Theory]
+    [InlineData("//evil.example/")]
+    [InlineData("/\\evil.example/")]
+    public async Task TheCleanAddressNeverLeavesThePlugin(string path)
+    {
+        await using var plugin = await PluginAsync(endpoint: "http://192.168.2.7:8090", kind: WeatherContract.Kind);
+        var ticket = ProviderPage.CreateTicket(Token, "plugin", Now.AddMinutes(2));
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"http://localhost{path}?{ProviderPage.TicketParameter}={Uri.EscapeDataString(ticket)}"));
+        request.Headers.Add("Accept", "text/html");
+        request.Headers.Add("Sec-Fetch-Dest", "document");
+
+        var response = await plugin.GetTestClient().SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+        var location = response.Headers.Location!.OriginalString;
+        Assert.StartsWith("/", location, StringComparison.Ordinal);
+        Assert.False(location.StartsWith("//", StringComparison.Ordinal) || location.StartsWith("/\\", StringComparison.Ordinal), location);
+    }
+
+    [Fact]
     public async Task TheCleanAddressWithTheCookieOpensThePage()
     {
         await using var plugin = await PluginAsync(endpoint: "http://192.168.2.7:8090", kind: WeatherContract.Kind);

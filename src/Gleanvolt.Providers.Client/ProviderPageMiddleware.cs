@@ -154,10 +154,12 @@ internal sealed class ProviderPageMiddleware(
         var request = context.Request;
         var kept = (request.QueryString.Value ?? string.Empty).TrimStart('?')
             .Split('&', StringSplitOptions.RemoveEmptyEntries)
-            .Where(pair => Uri.UnescapeDataString(pair.Split('=', 2)[0].Replace('+', ' ')) != ProviderPage.TicketParameter);
+            .Where(pair => !string.Equals(Uri.UnescapeDataString(pair.Split('=', 2)[0].Replace('+', ' ')), ProviderPage.TicketParameter, StringComparison.OrdinalIgnoreCase));
         var query = string.Join('&', kept);
 
-        var path = request.PathBase.Add(request.Path).ToUriComponent() is { Length: > 0 } p ? p : "/";
+        // A path such as //evil.example/ or /\evil.example/ would make a Location that leaves for another host: any
+        // run of leading slashes and backslashes becomes one slash.
+        var path = "/" + request.PathBase.Add(request.Path).ToUriComponent().TrimStart('/', '\\');
         context.Response.Redirect(query.Length > 0 ? path + "?" + query : path);
         return Task.CompletedTask;
     }

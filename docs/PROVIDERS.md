@@ -457,6 +457,9 @@ forms keeps the ticket in the form's address, since the cookie may not be sent i
   attached for it. A paired plugin that isn't that one (a second car plugin, refused because another
   holds the kind) sends the browser to the other plugin's page. A paired plugin that is disconnected
   sends it to Gleanvolt's bare `404`, since Gleanvolt shows a page only while its provider is connected.
+- A browser that blocks the plugin's cookie while Gleanvolt's works ends in "too many redirects" on a
+  direct visit: the ticket is taken out of the address, and without the cookie the clean address
+  goes back to Gleanvolt.
 
 ## Shipped plugins
 
