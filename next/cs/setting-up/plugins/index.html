@@ -75,14 +75,19 @@
 <ul>
 <li><strong>Nabíječka.</strong> Gleanvolt řídí každou nabíječku elektromobilu přes plugin pro její značku. Viz
 <a href="../charger/">Vaše nabíječka</a>.</li>
-<li><strong>Počasí.</strong> Plugin OpenWeather je součástí každého vydání Gleanvoltu. Viz <a href="../weather/">Počasí</a>.</li>
+<li><strong>Počasí.</strong> Plugin OpenWeather, který vychází z gleanvolt-feeds. Viz <a href="../weather/">Počasí</a>.</li>
 <li><strong>Auto.</strong> Pluginy pro auta od Gleanvoltu čtou Volkswagen, Škodu nebo jiné auto koncernu VW a pluginem může
 být jakýkoli program, který vaše auto umí číst. Viz <a href="../car/">Auto</a>.</li>
 <li><strong>Tarif nebo předpověď výroby</strong> z programu, který napíše někdo jiný, místo vlastního zdroje Gleanvoltu.
 Viz <a href="../grid-tariff/">Tarif</a> a <a href="../solar-forecast/">Předpověď výroby</a>.</li>
 </ul>
 <p>Plugin běží na stejném počítači jako Gleanvolt nebo na jiném v domácí síti. Mnohé mají vlastní stránku
-se svým nastavením, kterou Gleanvolt ukazuje uvnitř svých stránek.</p>
+se svým nastavením, kterou Gleanvolt ukazuje uvnitř svých stránek. Tu stránku otevřete i na vlastní adrese
+pluginu, například <code dir="auto">http://gleanvolt.local:8096</code>: Gleanvolt vás nejdřív požádá o přihlášení, pokud
+má heslo, a pak vás na ni vrátí.</p>
+<p>Každý plugin vychází samostatně, ne s Gleanvoltem, a aktualizuje se zvlášť.
+S nasazovacími skripty nebo souborem compose se jeho verze určuje v <code dir="auto">.env</code> (<code dir="auto">OPENWEATHER_PLUGIN_TAG</code>,
+<code dir="auto">SOLAX_PLUGIN_TAG</code> a tak dál); bez ní je to nejnovější.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="spuštění-pluginu">Spuštění pluginu</h2><a class="sl-anchor-link" href="#spuštění-pluginu"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Sekce “Spuštění pluginu”</span></a></div>
 <p>Postup závisí na pluginu a na tom, jak jste nainstalovali Gleanvolt. Napíše ho stránka pluginu v této
 příručce nebo jeho vlastní poznámky. Plugin nepotřebuje token ani adresu: najde Gleanvolt a požádá

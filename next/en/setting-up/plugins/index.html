@@ -75,14 +75,19 @@
 <ul>
 <li><strong>The charger.</strong> Gleanvolt drives every EV charger through the plugin for its brand. See
 <a href="../charger/">Your charger</a>.</li>
-<li><strong>The weather.</strong> The OpenWeather plugin comes with each Gleanvolt release. See <a href="../weather/">Weather</a>.</li>
+<li><strong>The weather.</strong> The OpenWeather plugin, released from gleanvolt-feeds. See <a href="../weather/">Weather</a>.</li>
 <li><strong>The car.</strong> Gleanvolt’s car plugins read a Volkswagen, a Škoda or another VW Group car, and any program
 that reads your car can be one. See <a href="../car/">Your car</a>.</li>
 <li><strong>The tariff or the solar forecast</strong>, from a program somebody else writes, in place of Gleanvolt’s own
 source. See <a href="../grid-tariff/">Grid tariff</a> and <a href="../solar-forecast/">Solar forecast</a>.</li>
 </ul>
 <p>A plugin runs on the same computer as Gleanvolt, or on another one in your home network. Many have a page of
-their own, for their settings, which Gleanvolt shows inside its own pages.</p>
+their own, for their settings, which Gleanvolt shows inside its own pages. You can also open that page at the
+plugin’s own address, such as <code dir="auto">http://gleanvolt.local:8096</code>: Gleanvolt asks you to sign in first, if it has a
+password, then sends you back to it.</p>
+<p>Each plugin is released on its own, not with Gleanvolt, and is updated separately. With
+the deploy scripts or the compose file, its version is pinned in <code dir="auto">.env</code> (<code dir="auto">OPENWEATHER_PLUGIN_TAG</code>,
+<code dir="auto">SOLAX_PLUGIN_TAG</code> and so on); unset is the newest.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="starting-a-plugin">Starting a plugin</h2><a class="sl-anchor-link" href="#starting-a-plugin"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Starting a plugin”</span></a></div>
 <p>How depends on the plugin and on how you installed Gleanvolt. Each plugin’s page in this manual, or its
 own notes, says how. A plugin needs no token and no address: it finds Gleanvolt, and asks to be let in. It
