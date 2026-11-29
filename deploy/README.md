@@ -526,8 +526,8 @@ pinning.
 ## Shipped plugins
 
 Some features come as plugins (#426): their own container, connected to the controller as an
-[external provider](../docs/PROVIDERS.md#shipped-plugins), shown on **Settings → Plugins**. The OpenWeather plugin is released with Gleanvolt, from the
-same tag; the charger plugins (#444) come from [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers)
+[external provider](../docs/PROVIDERS.md#shipped-plugins), shown on **Settings → Plugins**. The OpenWeather plugin is released from
+[gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds); the charger plugins (#444) come from [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers)
 and the car plugins (#476, #477) from [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars), each released on its
 own (`SOLAX_PLUGIN_TAG`, `VOLKSWAGEN_PLUGIN_TAG` and so on; unset is the newest).
 
@@ -634,7 +634,8 @@ platform-specific to configure, and `IMAGE_TAG` never needs a suffix.
 Day to day you want the bare name.
 
 Each [shipped plugin](#shipped-plugins) is its own package, `ghcr.io/mpospisil/gleanvolt-plugin-<name>`,
-with the same tags, for arm64 and amd64 only; `IMAGE_TAG` pins it and the controller together.
+released from its own repository (the weather from gleanvolt-feeds), for arm64 and amd64 only; it is not
+published by Gleanvolt's workflows and `IMAGE_TAG` does not pin it with the controller.
 
 If a new release's bare tag isn't there yet, its single-platform tag usually is:
 `IMAGE_TAG=1.1.0-linux-arm64`.
