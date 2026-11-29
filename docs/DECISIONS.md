@@ -15,7 +15,8 @@ the plugin Gleanvolt remembers is the charger.
 - **The car is Settings → Car** (`/settings/car`, second tab, after Installation) and leaves the top menu. `/car` and
   `/vehicle-portal` redirect to it.
 - **A car plugin accepted under Settings → Plugins is remembered and is the car's feed**, as for the charger.
-  **Forget** on the Plugins tab switches back to kWh targets, without a restart. The tab keeps two sections: *The
+  To go back to kWh targets, stop the plugin, then press **Forget** on the Plugins tab; no restart is needed. A plugin
+  that is still running reconnects and is remembered again. The tab keeps two sections: *The
   car* and *Battery level*, which shows one status line and the plugin's own page, or says no plugin is connected.
 - **`Vehicle:External:Enabled` is ignored.** Ask the car, the Running and Feed sections, and the reading and Read now
   button on the plugin's page are gone; the plugin's page keeps its status, the Gleanvolt section and its own

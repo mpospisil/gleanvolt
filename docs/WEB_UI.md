@@ -289,7 +289,7 @@ Read-only with authentication off. It applies after a restart.
 
 **Battery level** shows the feed, which is the car plugin accepted under **Settings → Plugins**. The remembered
 plugin is the feed, as the charger plugin is the charger (`ExternalProviders:vehicle:RememberedId` in the overrides
-file); **Forget** on the Plugins tab switches back to kWh targets, without a restart. `Vehicle:External:Enabled` is
+file); stop the plugin, then press **Forget** on the Plugins tab, and targets are in kWh without a restart. `Vehicle:External:Enabled` is
 ignored.
 
 - With a plugin remembered: one status line (connected, last reading, or what needs the owner), and the plugin's own

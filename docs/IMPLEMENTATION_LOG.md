@@ -21,7 +21,7 @@ configuration; the Overview and the charging modes use the data. Design:
   and `IsEnabled = _ => true`. The id is kept in the overrides file under `ExternalProviders:vehicle:RememberedId`.
   `RememberedProviders` now reads every `ExternalProviders:*:RememberedId` at start, not only the charger's, or the
   car plugin was forgotten on every restart. A second car plugin is blocked with `PairingBlock.AnotherProvider`.
-- **Forget** on the Plugins tab: `ForgottenCarPluginWatcher` clears `VehicleStateHolder` when the remembered id goes
+- **Forget** on the Plugins tab (stop the plugin first, or it reconnects and is remembered again): `ForgottenCarPluginWatcher` clears `VehicleStateHolder` when the remembered id goes
   away, so % targets turn back into kWh without a restart. `VehicleHub.Publish` refuses a reading that arrives between
   the Forget and the session closing, or it would be held again.
 - **`Vehicle:External:Enabled` is ignored**; it is not removed from existing files. `RetiredCarFeed` no longer writes it.
@@ -40,10 +40,12 @@ configuration; the Overview and the charging modes use the data. Design:
 
 **Quirks and consequences.**
 - Home Assistant discovery is read once at start: the `car_feed` entity appears at the first restart after a car
-  plugin is remembered. On an upgraded Pi that means one restart after the plugin reconnects. `VehicleStateHolder.Clear()`
-  raises no event, so HA's state topic keeps the last SOC until a restart after a Forget.
+  plugin is remembered. On an upgraded Pi that means one restart after the plugin reconnects.
+  The `car_feed` state itself follows the remembered plugin live (the worker reads `ConfiguredVehicleFeed` on every
+  publish); only whether the entity exists waits for a restart.
 - An installation that chose "nothing" but still has a car plugin paired gets that plugin as its feed after the
-  upgrade; Forget on the Plugins tab undoes it.
+  upgrade; stop the plugin, then Forget on the Plugins tab undoes it.
+- If two car plugins hold tokens at upgrade, the first to say hello becomes the feed. Stop the wrong one and Forget it.
 
 **Tests.** `ConfiguredVehicleFeedTests`; vehicle registration and hub tests (nothing remembered looks like charge
 only, the first plugin is remembered and becomes the feed, a second is blocked, Forget clears the reading, the flag no

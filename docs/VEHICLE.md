@@ -84,8 +84,8 @@ installation's maximum could never charge, so it is **refused at startup**, nami
 
 **A car plugin, or nothing.** Gleanvolt reads no car itself: a car plugin does. The car plugin accepted under
 **Settings → Plugins** is remembered and is the feed, like the charger (`ExternalProviders:vehicle:RememberedId` in
-the overrides file). With none remembered, targets are in kWh. **Forget** on the Plugins tab switches back to kWh,
-without a restart.
+the overrides file). With none remembered, targets are in kWh. Stop the plugin, then press **Forget** on the
+Plugins tab: targets switch back to kWh, without a restart.
 
 | Choice | For | Freshness | Section |
 |---|---|---|---|
