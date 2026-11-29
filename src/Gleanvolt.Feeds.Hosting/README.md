@@ -46,7 +46,7 @@ using Gleanvolt.Providers.Client.Weather;
 using Gleanvolt.Providers.Contracts;
 using Gleanvolt.Providers.Contracts.Weather;
 
-public sealed class MyWeather(PluginSettings settings, IHttpClientFactory http) : PluginFeed, IWeatherSource
+public sealed class MyWeather(PluginSettings settings, IHttpClientFactory http, TimeProvider time) : PluginFeed, IWeatherSource
 {
     public async Task<WeatherData?> GetReadingAsync(WeatherSite site, CancellationToken cancellationToken)
     {
@@ -60,7 +60,7 @@ public sealed class MyWeather(PluginSettings settings, IHttpClientFactory http) 
         {
             var reading = await ReadAsync(http.CreateClient(), key, site, cancellationToken);
             Healthy();
-            Published(reading.ObservedAt);
+            Published(time.GetUtcNow());
             return reading;
         }
         catch (HttpRequestException ex)
@@ -76,16 +76,22 @@ public sealed class MyWeather(PluginSettings settings, IHttpClientFactory http) 
 ```
 
 The page is a Razor component at `/` that renders `<FeedFrame>` with your own view of the data and your own
-`Settings` (the key, an account).
+`Settings` (the key, an account). Its `_Imports.razor` names the frame's namespace, since Razor finds components only
+through its own `@using`:
 
-`using Gleanvolt.Feeds;` is all a plugin needs: the package also puts the shared host's namespace, `Gleanvolt.Plugins`
-(`PluginInfo`, `PluginSettings`, `Words`), in scope.
+```razor
+@using Gleanvolt.Feeds
+@using Gleanvolt.Feeds.Components
+```
+
+In C#, `using Gleanvolt.Feeds;` is all a plugin needs: the package also puts the shared host's namespace,
+`Gleanvolt.Plugins` (`PluginInfo`, `PluginSettings`, `Words`), in scope.
 
 ## The status
 
 The feed says how its last request went: `Healthy()`, `NeedsOwner(words, code)` when the owner must act on the page,
 or `Unhealthy(words, code)` when the next request may heal it. Gleanvolt is told after every hello and whenever it
-changes, in both languages, and the page shows it in the viewer's. `Published(at)` puts the time it last sent on the
-page.
+changes, in both languages, and the page shows it in the viewer's. `Published(at)`, with the time it answered (the
+clock's now, not the data's own time), puts Last sent on the page.
 
 MIT.

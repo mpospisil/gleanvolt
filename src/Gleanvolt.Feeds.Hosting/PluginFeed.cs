@@ -37,7 +37,10 @@ public abstract class PluginFeed : IPluginStatus
     /// </summary>
     protected void Unhealthy(Words what, string code) => Problem(what, code, needsOwner: false);
 
-    /// <summary>The feed answered Gleanvolt with data observed or issued at <paramref name="at"/>.</summary>
+    /// <summary>
+    /// The feed answered Gleanvolt at <paramref name="at"/>: when it sent, the clock's now, not when its data was observed
+    /// or issued. The page shows it as Last sent.
+    /// </summary>
     protected void Published(DateTimeOffset at)
     {
         LastPublishedAt = at;
