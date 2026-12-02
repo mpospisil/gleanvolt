@@ -63,6 +63,41 @@ v `%LOCALAPPDATA%\Microsoft\WinGet\Packages\`, ve složce, jejíž název začí
 `MartinPospisil.Gleanvolt`. Před aktualizací si ji zkopírujte: viz
 [Aktualizace, záloha a odinstalace](../updating/).
 
+## Plugin nabíječky
+
+Gleanvolt se k nabíječce dostane přes plugin nabíječky: malý samostatný program. Název vyberte z tabulky.
+
+| Vaše nabíječka | Název pluginu |
+|---|---|
+| SolaX X1/X3-HAC, X1/X3-EVC | `solax` |
+| Huawei SCharger | `huawei` |
+| go-e Charger (hardware V3 nebo novější) | `goe` |
+| Shelly TopAC Portable EV Charger | `shelly` |
+
+<Steps>
+
+1. Nejdřív nabíječku připravte: viz [Příprava střídače a nabíječky](../preparing-devices/).
+
+2. Ze [stránky vydání](https://github.com/mpospisil/gleanvolt-chargers/releases) pluginů stáhněte
+   `gleanvolt-plugin-<název>-<verze>-win-x64.zip`: pro nabíječku SolaX nejnovější
+   `gleanvolt-plugin-solax-…-win-x64.zip`. Rozbalte ho na místo, kde může zůstat, třeba do `Dokumenty\Gleanvolt`.
+
+3. Otevřete rozbalenou složku `win-x64` a spusťte `Gleanvolt.Plugin.Solax.exe` (u ostatních
+   `Gleanvolt.Plugin.Huawei.exe`, `Gleanvolt.Plugin.GoE.exe` nebo `Gleanvolt.Plugin.Shelly.exe`). Instalace .NET není
+   potřeba.
+
+4. Plugin teď žádá o spárování. V Gleanvoltu ho přijměte v **Nastavení → Pluginy** a potom na stránce
+   pluginu zadejte adresu nabíječky. Jednotlivé kroky ukazuje [Vaše nabíječka](../../setting-up/charger/#přijetí-a-nastavení).
+
+</Steps>
+
+Plugin, stejně jako Gleanvolt, skončí se zavřením okna terminálu a pak nabíjení nic neřídí. Nastavení si
+ukládá do složky `data` vedle programu, ve složce `win-x64`.
+
+Balíček winget pro každý plugin se připravuje. Než bude k dispozici, plugin se instaluje ze zipu.
+
+Naráz běží jen jeden plugin nabíječky.
+
 ## Plugin pro počasí
 
 Jak zaznamenávat počasí z OpenWeatherMap přes plugin OpenWeather, popisuje

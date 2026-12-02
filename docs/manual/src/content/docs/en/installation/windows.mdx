@@ -63,6 +63,43 @@ Gleanvolt keeps its settings and history in a `data` folder next to the program.
 `MartinPospisil.Gleanvolt`. Keep a copy of it before you update: see
 [Updating, backup and uninstalling](../updating/).
 
+## The charger plugin
+
+Gleanvolt reaches your charger through a charger plugin: a small separate program. Pick the name from the
+table.
+
+| Your charger | Plugin name |
+|---|---|
+| SolaX X1/X3-HAC, X1/X3-EVC | `solax` |
+| Huawei SCharger | `huawei` |
+| go-e Charger (hardware V3 or later) | `goe` |
+| Shelly TopAC Portable EV Charger | `shelly` |
+
+<Steps>
+
+1. Prepare the charger first: see [Preparing your inverter and charger](../preparing-devices/).
+
+2. From the plugin's [releases](https://github.com/mpospisil/gleanvolt-chargers/releases), download
+   `gleanvolt-plugin-<name>-<version>-win-x64.zip`: for a SolaX charger, the newest
+   `gleanvolt-plugin-solax-…-win-x64.zip`. Unpack it somewhere it can stay, such as `Documents\Gleanvolt`.
+
+3. Open the `win-x64` folder it unpacked, and start `Gleanvolt.Plugin.Solax.exe` (for the others
+   `Gleanvolt.Plugin.Huawei.exe`, `Gleanvolt.Plugin.GoE.exe` or `Gleanvolt.Plugin.Shelly.exe`). Nothing needs .NET
+   installed.
+
+4. The plugin now asks to be paired. In Gleanvolt, accept it under **Settings → Plugins**, then enter the
+   charger's address on the plugin's page. [Your charger](../../setting-up/charger/#accept-it-and-set-it-up)
+   shows each step.
+
+</Steps>
+
+Like Gleanvolt, the plugin stops when its terminal window closes, and then nothing controls the charging.
+It keeps its settings in a `data` folder beside the program, in the `win-x64` folder.
+
+A winget package for each plugin is on its way. Until it is listed, the zip is the way to install it.
+
+Only one charger plugin runs at a time.
+
 ## The weather plugin
 
 To record the weather from OpenWeatherMap through the OpenWeather plugin, see

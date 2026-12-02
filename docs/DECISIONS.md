@@ -4,6 +4,61 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-02 — Every plugin releases through one shared workflow, with a .deb and a winget package
+
+**Found.** #445 (1.4) removes the built-in charger drivers. After it, someone who installed Gleanvolt from the `.deb`,
+the manual's recommended Pi path, could only run the charger plugin from a zip started by hand, and nothing would restart
+it after a reboot, so charge control would stop silently. Docker users were already covered by `GLEANVOLT_PLUGINS`.
+GitHub's `releases/latest` in a repo holding several plugins is whichever was released last, so a naive one-line
+install would install the wrong plugin.
+
+**Decided.**
+- **Approach B, a shared reusable workflow** in the public MIT repo `mpospisil/gleanvolt-plugin-release`, called as
+  `@v1` by gleanvolt-chargers, gleanvolt-cars and gleanvolt-feeds. Not A (copy Gleanvolt's packaging into each repo):
+  three near-identical copies drift apart. Not C (packaging as MSBuild targets in the SDK): it would build only the
+  `.deb`, while publishing, attestations, the winget PR and hosting `install.sh` still need CI, so B is needed anyway,
+  and a packaging fix would need an SDK release and a bump in every plugin.
+- **One plugin per kind through `Provides`/`Conflicts`.** Every charger `.deb` declares `Provides` and `Conflicts`
+  `gleanvolt-charger-plugin`, so apt replaces one charger plugin with another. The charger serves one Modbus client.
+  Feeds declare neither, since several can run side by side.
+- **`postinst` writes `page-url.env`, not the conffile.** The detected address (`<hostname>.local` with avahi, else the
+  first non-loopback IPv4) goes to a file beside `plugin.env`, loaded before it, so `plugin.env` still wins. Editing
+  the conffile in `postinst` would make dpkg ask about it on every upgrade.
+- **An upgrade does not restart a plugin the owner stopped.** `postinst` starts the service on a first install only;
+  on an upgrade it restarts it only if it was running.
+- **The zip has a version-free folder and winget gets a single-file win-x64 exe.** The zip holds one folder named for
+  the platform, so a pinned winget `NestedInstallerFiles` path survives a version bump. The exe is a single file
+  because winget's `PortableCommandAlias` shim in `Links\` makes a split exe and dll apphost look for its dll in the
+  wrong place, so the build must be single-file, as Gleanvolt's is.
+- **`install.sh`** picks the newest non-prerelease release whose tag starts with `<name>-v` through the API, refuses
+  while a Docker copy of a charger plugin runs, and takes `--repo owner/repo` for a third party's plugin.
+- **The first `.deb` is proven on a clean second Raspberry Pi**, not the production one: Gleanvolt from a dry run's
+  `1.4.0~dev` arm64 `.deb`, then the plugin by the one-liner, then pairing, the **Open** link from a phone, a reboot
+  and `apt purge`. The production Pi stays on its Docker plugin.
+- **Gleanvolt 1.4 waits for the four charger `.deb`s** and their `install.sh`. winget packages follow once #498 is
+  fixed and their manual submissions are merged.
+
+**Consequences accepted.**
+- A fix to packaging is released as a new `v1.x` of the shared repo; a breaking input change is `v2`.
+- gleanvolt-chargers, -cars and -feeds need the `RELEASE_TAG_TOKEN` and `WINGET_TOKEN` secrets before their first
+  real release. Without the first, the workflow says in its summary that winget must be dispatched by hand.
+- A plugin on Windows runs in a terminal and stops when the window closes, with its `data` folder in the directory it is
+  started from. Keeping it beside the exe needs an SDK change, which is left for later.
+- No Windows container image, no Windows service, no `.rpm`, no 32-bit ARM, and Gleanvolt itself stays off the shared
+  workflow.
+- 1.4 is held up by the plugin releases, and by the owner's decision to cut each only when asked.
+- winget stays off for every plugin (`"winget": false` in each `plugins.json`) until the plugin SDK resolves WinGet's
+  `Links\` shim for the content root and the data folder, as Gleanvolt.Worker does (#498). Single-file fixes only the
+  dll; started through the shim from another folder, the page's static files are not found and settings land in the
+  current folder. Until then the manual's Windows page falls back to the zip.
+- Moving a Docker Gleanvolt's charger plugin to the `.deb` is manual: `install.sh` and the manual's Linux page tell the
+  owner to remove it from `GLEANVOLT_PLUGINS` and clear `EV_CHARGER_HOST`, or the next deploy brings it back to fight
+  the `.deb` over the port and the charger's single Modbus client. A guard in the deploy scripts is #499.
+- The first `.deb` tags are `solax|huawei|goe|shelly-v1.4.0` (above the released 1.3.3, matching Gleanvolt 1.4),
+  then `volkswagen-v1.0.2`, `skoda-v1.0.1`, `vwgroup-v1.0.1` and `openweather-v1.4.1`.
+
+---
+
 ## 2026-11-29 — OpenWeather and the samples leave Gleanvolt for gleanvolt-feeds
 
 **Found.** The OpenWeather plugin and the solar-forecast and tariff samples were the last plugins built in this
