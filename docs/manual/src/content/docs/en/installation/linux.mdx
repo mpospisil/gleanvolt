@@ -70,6 +70,42 @@ command above, or restart the computer.
 
 Updating, backing up and removing Gleanvolt are on [Updating, backup and uninstalling](../updating/).
 
+## The charger plugin
+
+Gleanvolt reaches your charger through a charger plugin: a small separate program that you install on the
+same computer, the same way. Pick the name from the table; the command below uses `solax`.
+
+| Your charger | Plugin name |
+|---|---|
+| SolaX X1/X3-HAC, X1/X3-EVC | `solax` |
+| Huawei SCharger | `huawei` |
+| go-e Charger (hardware V3 or later) | `goe` |
+| Shelly TopAC Portable EV Charger | `shelly` |
+
+<Steps>
+
+1. Prepare the charger first: see [Preparing your inverter and charger](../preparing-devices/).
+
+2. Type this command, all on one line, with your plugin's name at the end instead of `solax`:
+
+   ```bash
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s solax
+   ```
+
+   It installs the plugin as a service, starts it, and prints the address of the plugin's page.
+
+3. The plugin now asks to be paired. In Gleanvolt, accept it under **Settings → Plugins**, then enter the
+   charger's address on the plugin's page. [Your charger](../../setting-up/charger/#accept-it-and-set-it-up)
+   shows each step.
+
+</Steps>
+
+The service is called `gleanvolt-plugin-solax` (with your plugin's name), and controls like Gleanvolt's:
+`systemctl status gleanvolt-plugin-solax`. Its settings are in `/etc/gleanvolt-plugin-solax/plugin.env`. To
+upgrade it, type the same command again.
+
+Only one charger plugin runs at a time. Installing another one replaces the first.
+
 ## The weather plugin
 
 To record the weather from OpenWeatherMap through the OpenWeather plugin, see

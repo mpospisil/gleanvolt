@@ -71,6 +71,41 @@ nespustíte příkazem výše nebo nerestartujete počítač.
 
 Aktualizace, zálohování a odinstalace jsou v [Aktualizace, záloha a odinstalace](../updating/).
 
+## Plugin nabíječky
+
+Gleanvolt se k nabíječce dostane přes plugin nabíječky: malý samostatný program, který nainstalujete na
+stejný počítač stejným způsobem. Název vyberte z tabulky; příkaz níže používá `solax`.
+
+| Vaše nabíječka | Název pluginu |
+|---|---|
+| SolaX X1/X3-HAC, X1/X3-EVC | `solax` |
+| Huawei SCharger | `huawei` |
+| go-e Charger (hardware V3 nebo novější) | `goe` |
+| Shelly TopAC Portable EV Charger | `shelly` |
+
+<Steps>
+
+1. Nejdřív nabíječku připravte: viz [Příprava střídače a nabíječky](../preparing-devices/).
+
+2. Napište tento příkaz, celý na jeden řádek, a na konci místo `solax` uveďte název svého pluginu:
+
+   ```bash
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s solax
+   ```
+
+   Plugin se nainstaluje jako služba, spustí se a vypíše adresu své stránky.
+
+3. Plugin teď žádá o spárování. V Gleanvoltu ho přijměte v **Nastavení → Pluginy** a potom na stránce
+   pluginu zadejte adresu nabíječky. Jednotlivé kroky ukazuje [Vaše nabíječka](../../setting-up/charger/#přijetí-a-nastavení).
+
+</Steps>
+
+Služba se jmenuje `gleanvolt-plugin-solax` (s názvem vašeho pluginu) a ovládá se jako Gleanvolt:
+`systemctl status gleanvolt-plugin-solax`. Nastavení je v `/etc/gleanvolt-plugin-solax/plugin.env`.
+Aktualizujete ho stejným příkazem, který napíšete znovu.
+
+Naráz běží jen jeden plugin nabíječky. Instalace dalšího první nahradí.
+
 ## Plugin pro počasí
 
 Jak zaznamenávat počasí z OpenWeatherMap přes plugin OpenWeather, popisuje

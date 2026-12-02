@@ -141,6 +141,24 @@ The release job then logs in with `NuGet/login`, gets a key that lives one hour,
 temporarily active for 7 days and is locked to the repository by the first successful push; if no release
 comes in those 7 days, restart the window on nuget.org.
 
+## Plugins
+
+Plugins are not released here. Each is released from its own repository (gleanvolt-chargers, gleanvolt-cars,
+gleanvolt-feeds) on a tag `<name>-v<version>`, through the shared workflow in
+[gleanvolt-plugin-release](https://github.com/mpospisil/gleanvolt-plugin-release): the image, the zips, a `.deb` for
+amd64 and arm64, and a winget package. A packaging fix is made once, in that repo, and released as a new `v1.x`.
+Each plugin repo has a dry-run dispatch that builds and checks everything and publishes nothing.
+
+The one-line Linux install for a plugin is served from the shared repo's own release:
+
+```
+curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s solax
+```
+
+**1.4 checklist.** Before running `release.yml` for 1.4, release the four charger `.deb`s (solax, huawei, goe, shelly)
+from gleanvolt-chargers, so the manual's Linux page works the day 1.4 is out. Their winget packages follow as their
+first submissions are merged. Ask the owner before each tag.
+
 ## What a release carries
 
 | | |

@@ -4,6 +4,47 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-02 — Plugin release: a .deb and winget for every plugin (docs for 1.4)
+
+**Why.** From 1.4 every charger is a plugin the owner runs, and a `.deb` install of Gleanvolt had no supervised way to
+run one. Plugins now release with the same artifacts as Gleanvolt: an image, zips, a `.deb` with a systemd service
+and a winget package. This entry covers the work across repos and the docs here.
+
+**Architecture.**
+- **One shared reusable workflow** in the new public MIT repo `mpospisil/gleanvolt-plugin-release` (PRs #1 and #2),
+  called by gleanvolt-chargers (#9), gleanvolt-cars (#4) and gleanvolt-feeds (#1). Plugin repos pass the plugin's name,
+  project, port and kind. Everything is built and checked (start the binary, install and purge the `.deb` on both
+  architectures) before anything is published, so a failed tag has published nothing. Chosen over copying the
+  packaging into each repo (drift) and over MSBuild targets in the SDK (CI is needed anyway).
+- **One plugin per kind**: the `.deb`s `Provides` and `Conflicts` `gleanvolt-<kind>-plugin`, so apt swaps one charger
+  plugin for another. Feeds declare neither.
+- **`postinst` writes `page-url.env`**, not `plugin.env`, so the **Open** link works from a phone without dpkg
+  prompting about the conffile. An upgrade does not restart a plugin the owner stopped.
+- **`install.sh`** finds the newest `<name>-v*` non-prerelease through the API, not `releases/latest`.
+- **Zip folder without a version, single-file win-x64** so winget's nested installer path survives a version bump.
+
+**Quirks found.**
+- nfpm does not expand variables in `contents`, so the yaml is rendered with `envsubst` first.
+- dpkg's conffile policy: editing `plugin.env` from `postinst` prompts on upgrade, hence `page-url.env`.
+- komac carries `NestedInstallerFiles` forward from the previous manifest, so the folder name must not change.
+- The GitHub Actions `a && '' || b` pitfall: an empty string is falsy, so `b` is chosen. Use a real condition.
+- A called workflow cannot exceed its caller's permissions, so each caller must grant `contents: write`,
+  `packages: write`, `id-token: write` and `attestations: write` itself.
+
+**Docs here.** The manual's Linux and Windows pages (en and cs) get "The charger plugin" (the one-liner, the four
+names, pairing linked to the existing charger page, one charger plugin at a time, and on Windows the terminal caveat).
+`RELEASING.md` gets "Plugins" and the 1.4 checklist line (the four charger `.deb`s before `release.yml`).
+`DECISIONS.md` records the choices above and their consequences. Gleanvolt's own release is not touched. Text only: no
+screenshots changed, and the manual build and `screenshots:check` pass.
+
+**Files changed.** `docs/manual/src/content/docs/{en,cs}/installation/{linux,windows}.mdx`, `docs/RELEASING.md`,
+`docs/DECISIONS.md`, `docs/IMPLEMENTATION_LOG.md`.
+
+**Not yet done.** The first `.deb` on a clean second Raspberry Pi, the first real plugin tags, the winget submissions,
+and the release secrets in the three plugin repos. 1.4 waits for the charger `.deb`s.
+
+---
+
 ## 2026-11-29 — A band for any plugin that needs its owner (#488)
 
 **Why.** A plugin reporting `NeedsOwner` (the Volkswagen plugin waiting for the code Volkswagen just emailed, a
