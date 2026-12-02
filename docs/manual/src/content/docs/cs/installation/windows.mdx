@@ -78,19 +78,13 @@ Gleanvolt se k nabíječce dostane přes plugin nabíječky: malý samostatný p
 
 1. Nejdřív nabíječku připravte: viz [Příprava střídače a nabíječky](../preparing-devices/).
 
-2. V terminálu plugin nainstalujte. Pro nabíječku SolaX:
+2. Ze [stránky vydání](https://github.com/mpospisil/gleanvolt-chargers/releases) pluginů stáhněte
+   `gleanvolt-plugin-<název>-<verze>-win-x64.zip`: pro nabíječku SolaX nejnovější
+   `gleanvolt-plugin-solax-…-win-x64.zip`. Rozbalte ho na místo, kde může zůstat, třeba do `Dokumenty\Gleanvolt`.
 
-   ```powershell
-   winget install MartinPospisil.Gleanvolt.Plugin.Solax
-   ```
-
-   Ostatní tři jsou `MartinPospisil.Gleanvolt.Plugin.Huawei`, `.GoE` a `.Shelly`.
-
-3. Otevřete nový terminál a plugin spusťte:
-
-   ```powershell
-   gleanvolt-plugin-solax
-   ```
+3. Otevřete rozbalenou složku `win-x64` a spusťte `Gleanvolt.Plugin.Solax.exe` (u ostatních
+   `Gleanvolt.Plugin.Huawei.exe`, `Gleanvolt.Plugin.GoE.exe` nebo `Gleanvolt.Plugin.Shelly.exe`). Instalace .NET není
+   potřeba.
 
 4. Plugin teď žádá o spárování. V Gleanvoltu ho přijměte v **Nastavení → Pluginy** a potom na stránce
    pluginu zadejte adresu nabíječky. Jednotlivé kroky ukazuje [Vaše nabíječka](../../setting-up/charger/#přijetí-a-nastavení).
@@ -98,10 +92,9 @@ Gleanvolt se k nabíječce dostane přes plugin nabíječky: malý samostatný p
 </Steps>
 
 Plugin, stejně jako Gleanvolt, skončí se zavřením okna terminálu a pak nabíjení nic neřídí. Nastavení si
-ukládá do složky `data` v adresáři, ze kterého ho spustíte, proto ho spouštějte vždy ze stejné složky.
+ukládá do složky `data` vedle programu, ve složce `win-x64`.
 
-Pokud winget plugin zatím nenajde, stáhněte jeho zip pro win-x64 a spusťte ho, jak popisuje
-[Vaše nabíječka](../../setting-up/charger/#spuštění-pluginu).
+Balíček winget pro každý plugin se připravuje. Než bude k dispozici, plugin se instaluje ze zipu.
 
 Naráz běží jen jeden plugin nabíječky.
 
