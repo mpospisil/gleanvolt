@@ -106,6 +106,10 @@ upgrade it, type the same command again.
 
 Only one charger plugin runs at a time. Installing another one replaces the first.
 
+Moving from the charger plugin in Docker: remove it from `GLEANVOLT_PLUGINS` in `.env` (and clear
+`EV_CHARGER_HOST`) so the next deploy doesn't bring it back, then pair the new plugin and enter the charger's
+address again.
+
 ## The weather plugin
 
 To record the weather from OpenWeatherMap through the OpenWeather plugin, see

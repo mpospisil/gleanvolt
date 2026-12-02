@@ -14,9 +14,12 @@ and a winget package. This entry covers the work across repos and the docs here.
 - **One shared reusable workflow** in the new public MIT repo `mpospisil/gleanvolt-plugin-release` (PRs #1 and #2),
   called by gleanvolt-chargers (#9), gleanvolt-cars (#4) and gleanvolt-feeds (#1). Plugin repos pass the plugin's name,
   project, port and kind. Everything is built and checked (start the binary, install and purge the `.deb` on both
-  architectures) before anything is published, so a failure in test or build publishes nothing; a failure in the release job leaves the image tags pushed, which a
-  re-run fixes. Chosen over copying the
-  packaging into each repo (drift) and over MSBuild targets in the SDK (CI is needed anyway).
+  architectures) before anything is published, so a failure in test or build publishes nothing; a failure in the
+  release job leaves only `:<version>` pushed, which a re-run fixes. Chosen over copying the packaging into each repo
+  (drift) and over MSBuild targets in the SDK (CI is needed anyway).
+- **Final review fixes** (gleanvolt-plugin-release #3): winget gets the version from `<name>-v<version>`, not the
+  whole tag; `gh attestation verify` needs `--signer-repo mpospisil/gleanvolt-plugin-release`; `:latest` moves only
+  after the Release exists. winget stays off until #498.
 - **One plugin per kind**: the `.deb`s `Provides` and `Conflicts` `gleanvolt-<kind>-plugin`, so apt swaps one charger
   plugin for another. Feeds declare neither.
 - **`postinst` writes `page-url.env`**, not `plugin.env`, so the **Open** link works from a phone without dpkg

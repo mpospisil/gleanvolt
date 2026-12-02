@@ -106,6 +106,10 @@ Aktualizujete ho tím samým příkazem.
 
 Naráz běží jen jeden plugin nabíječky. Instalace dalšího ho nahradí.
 
+Přecházíte-li z pluginu nabíječky v Dockeru: odeberte ho z `GLEANVOLT_PLUGINS` v `.env` (a smažte hodnotu
+`EV_CHARGER_HOST`), aby ho další nasazení znovu nespustilo. Potom nový plugin spárujte a znovu zadejte adresu
+nabíječky.
+
 ## Plugin pro počasí
 
 Jak zaznamenávat počasí z OpenWeatherMap přes plugin OpenWeather, popisuje

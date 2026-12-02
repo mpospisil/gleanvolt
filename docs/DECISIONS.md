@@ -35,8 +35,8 @@ install would install the wrong plugin.
 - **The first `.deb` is proven on a clean second Raspberry Pi**, not the production one: Gleanvolt from a dry run's
   `1.4.0~dev` arm64 `.deb`, then the plugin by the one-liner, then pairing, the **Open** link from a phone, a reboot
   and `apt purge`. The production Pi stays on its Docker plugin.
-- **Gleanvolt 1.4 waits for the four charger `.deb`s** and their `install.sh`. winget packages follow as their manual
-  submissions are merged.
+- **Gleanvolt 1.4 waits for the four charger `.deb`s** and their `install.sh`. winget packages follow once #498 is
+  fixed and their manual submissions are merged.
 
 **Consequences accepted.**
 - A fix to packaging is released as a new `v1.x` of the shared repo; a breaking input change is `v2`.
@@ -47,6 +47,15 @@ install would install the wrong plugin.
 - No Windows container image, no Windows service, no `.rpm`, no 32-bit ARM, and Gleanvolt itself stays off the shared
   workflow.
 - 1.4 is held up by the plugin releases, and by the owner's decision to cut each only when asked.
+- winget stays off for every plugin (`"winget": false` in each `plugins.json`) until the plugin SDK resolves WinGet's
+  `Links\` shim for the content root and the data folder, as Gleanvolt.Worker does (#498). Single-file fixes only the
+  dll; started through the shim from another folder, the page's static files are not found and settings land in the
+  current folder. Until then the manual's Windows page falls back to the zip.
+- Moving a Docker Gleanvolt's charger plugin to the `.deb` is manual: `install.sh` and the manual's Linux page tell the
+  owner to remove it from `GLEANVOLT_PLUGINS` and clear `EV_CHARGER_HOST`, or the next deploy brings it back to fight
+  the `.deb` over the port and the charger's single Modbus client. A guard in the deploy scripts is #499.
+- The first `.deb` tags are `solax|huawei|goe|shelly-v1.4.0` (above the released 1.3.3, matching Gleanvolt 1.4),
+  then `volkswagen-v1.0.2`, `skoda-v1.0.1`, `vwgroup-v1.0.1` and `openweather-v1.4.1`.
 
 ---
 

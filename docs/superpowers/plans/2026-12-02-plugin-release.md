@@ -356,7 +356,9 @@ No code. Every bullet with a tag, a release or a submission waits for the owner'
   gleanvolt-feeds. Check with `gh secret list -R mpospisil/<repo>`.
 - [ ] **Step 2:** Run a dry-run Gleanvolt build: `gh workflow run release.yml -R mpospisil/gleanvolt --ref main -f release=false`.
   Download its arm64 `.deb` (`1.4.0~dev`).
-- [ ] **Step 3 (yes):** Tag `solax-v1.0.<next>` in gleanvolt-chargers. Check the Release has 3 zips, 2 `.deb`s and
+- [ ] **Step 3 (yes):** Tag `solax-v1.4.0` in gleanvolt-chargers. The first `.deb` tags are all above the released
+  1.3.3 of the charger plugins and match Gleanvolt 1.4: `solax`, `huawei`, `goe` and `shelly` at `v1.4.0`, then (only
+  when asked) `volkswagen-v1.0.2`, `skoda-v1.0.1`, `vwgroup-v1.0.1` and `openweather-v1.4.1`. Check the Release has 3 zips, 2 `.deb`s and
   `SHA256SUMS`, and that the image tags are pushed.
 - [ ] **Step 4:** Test on the owner's clean second Pi (spec, rollout step 3):
   1. Check whether the inverter (.10) accepts a second Modbus client beside the production Pi. If not, stop the
@@ -364,10 +366,12 @@ No code. Every bullet with a tag, a release or a submission waits for the owner'
   2. Install Gleanvolt from the `~dev` `.deb` and finish the wizard with the inverter's address.
   3. Stop the production SolaX plugin (`ssh martin@192.168.2.7 docker stop gleanvolt-plugin-solax`).
   4. Run the one-liner for `solax`. Check five things: the service is active; the plugin asks to be paired and
-     Accept works; **Open** works from a phone; the plugin is back after a reboot; `apt purge` leaves nothing.
+     Accept works; **Open** works from a phone, an Android one too (it must resolve the `.local` name); the plugin is back after a
+     reboot; `apt purge` leaves nothing.
   5. Start the production plugin again (`docker start gleanvolt-plugin-solax`) and confirm the Pi's Overview reads
      the charger.
-- [ ] **Step 5 (yes):** Tag `huawei`, `goe` and `shelly` releases.
-- [ ] **Step 6 (owner):** Submit the first winget manifests, generated from the README template, one PR per plugin to
+- [ ] **Step 5 (yes):** Tag `huawei-v1.4.0`, `goe-v1.4.0` and `shelly-v1.4.0`.
+- [ ] **Step 6 (owner, after #498):** Submit the first winget manifests, generated from the README template, one PR per plugin to
   microsoft/winget-pkgs. After each merge, set `"winget": true` in `plugins.json` in a PR.
-- [ ] **Step 7 (yes):** Cut Gleanvolt 1.4 by its RELEASING.md. Cars and feeds are released only when asked.
+- [ ] **Step 7 (yes):** Cut Gleanvolt 1.4 by its RELEASING.md. Cars and feeds (`volkswagen-v1.0.2`, `skoda-v1.0.1`, `vwgroup-v1.0.1`, `openweather-v1.4.1`) are released only
+  when asked.

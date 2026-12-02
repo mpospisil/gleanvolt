@@ -195,7 +195,9 @@ curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest
    repo publishes nothing on its own except `install.sh` in its Release.
 2. gleanvolt-chargers: switch `release.yml` to the shared workflow, with dry-run dispatch. Prove it with a dry run
    of `solax`.
-3. Ask before the first real tag. Then `solax-v1.0.x`. It is proven on the owner's **second Raspberry Pi, freshly
+3. Ask before the first real tag. Then `solax-v1.4.0`: the first `.deb` tags are above the released 1.3.3 and match
+   Gleanvolt 1.4, `solax|huawei|goe|shelly-v1.4.0`; cars and feeds follow, when asked, as `volkswagen-v1.0.2`,
+   `skoda-v1.0.1`, `vwgroup-v1.0.1` and `openweather-v1.4.1`. It is proven on the owner's **second Raspberry Pi, freshly
    installed** (decided by the owner); the production Pi stays on its Docker plugin. On the test Pi:
    - Gleanvolt from a `release.yml` dry run's arm64 `.deb` (`1.4.0~dev`). The latest release, 1.3.2, predates
      pairing (needs 1.3.3+). The `~dev` version sorts below 1.4.0, so the real release upgrades it later.
@@ -206,7 +208,8 @@ curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest
      **Open** link opens from a phone, the page survives a reboot, `apt purge` leaves nothing.
    - Reading the charger (.6) needs the production plugin stopped for the duration, because the charger serves one
      Modbus client. The production Pi's charging is idle during the test.
-4. Submit the first winget manifests by hand, for the chargers first. Flip `"winget": true` after each is merged.
+4. Submit the first winget manifests by hand, for the chargers first, once the plugin SDK resolves WinGet's
+   `Links\` shim (#498). Flip `"winget": true` after each is merged.
 5. gleanvolt-cars and gleanvolt-feeds: the same switch, released only when asked.
 6. Docs: each plugin README gets ".deb" and "winget" sections. Gleanvolt manual (en + cs) installation pages for
    Linux and Windows describe adding the plugin. `docs/DECISIONS.md` records B over A/C. RELEASING.md in each plugin
