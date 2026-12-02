@@ -4,6 +4,24 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-02 — Design: plugin pages through Gleanvolt's port (#505)
+
+**Design only.** Implementation is postponed. No code changed.
+
+**Why.** Every plugin has a fixed port (8095–8105), and the browser goes straight to it. That clashes with
+home-server apps (8096 is Jellyfin's default port). It needs `--Urls=0.0.0.0` and a Windows firewall rule
+before a phone can open the page. It also makes every plugin page a separate origin, which brings the framing,
+ticket, cookie and mixed-content limits.
+
+**What was decided.** Gleanvolt passes every plugin page through 8090 at `/plugins/<providerId>/`. A plugin
+takes any free port (port 0) and reports it in its hello. Plugins already released keep the direct page until
+they're rebuilt with the `page-proxy` capability.
+
+**What changed.**
+- `docs/superpowers/specs/2026-12-02-plugin-pages-through-gleanvolt-design.md`
+
+---
+
 ## 2026-12-02 — Plugins stop logging every page request (#503)
 
 **Why.** On the second-Pi test of the 1.4 packages, about half of each plugin's journal was ASP.NET Core logging the
