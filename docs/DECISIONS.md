@@ -28,7 +28,8 @@ install would install the wrong plugin.
   on an upgrade it restarts it only if it was running.
 - **The zip has a version-free folder and winget gets a single-file win-x64 exe.** The zip holds one folder named for
   the platform, so a pinned winget `NestedInstallerFiles` path survives a version bump. The exe is a single file
-  because winget's portable installer takes one file.
+  because winget's `PortableCommandAlias` shim in `Links\` makes a split exe and dll apphost look for its dll in the
+  wrong place, so the build must be single-file, as Gleanvolt's is.
 - **`install.sh`** picks the newest non-prerelease release whose tag starts with `<name>-v` through the API, refuses
   while a Docker copy of a charger plugin runs, and takes `--repo owner/repo` for a third party's plugin.
 - **The first `.deb` is proven on a clean second Raspberry Pi**, not the production one: Gleanvolt from a dry run's
@@ -41,8 +42,8 @@ install would install the wrong plugin.
 - A fix to packaging is released as a new `v1.x` of the shared repo; a breaking input change is `v2`.
 - gleanvolt-chargers, -cars and -feeds need the `RELEASE_TAG_TOKEN` and `WINGET_TOKEN` secrets before their first
   real release. Without the first, the workflow says in its summary that winget must be dispatched by hand.
-- A plugin on Windows runs in a terminal and stops when the window closes, with its data in `data/` beside the exe, as
-  Gleanvolt does.
+- A plugin on Windows runs in a terminal and stops when the window closes, with its `data` folder in the directory it is
+  started from. Keeping it beside the exe needs an SDK change, which is left for later.
 - No Windows container image, no Windows service, no `.rpm`, no 32-bit ARM, and Gleanvolt itself stays off the shared
   workflow.
 - 1.4 is held up by the plugin releases, and by the owner's decision to cut each only when asked.

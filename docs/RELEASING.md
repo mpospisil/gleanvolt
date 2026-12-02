@@ -149,7 +149,9 @@ gleanvolt-feeds) on a tag `<name>-v<version>`, through the shared workflow in
 amd64 and arm64, and a winget package. A packaging fix is made once, in that repo, and released as a new `v1.x`.
 Each plugin repo has a dry-run dispatch that builds and checks everything and publishes nothing.
 
-The one-line Linux install for a plugin is served from the shared repo's own release:
+The one-line Linux install for a plugin is served from the shared repo's own release, so it needs
+gleanvolt-plugin-release to have a `v*.*.*` release (its `publish.yml` serves `releases/latest/download/install.sh`;
+v1.0.0 exists):
 
 ```
 curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s solax
