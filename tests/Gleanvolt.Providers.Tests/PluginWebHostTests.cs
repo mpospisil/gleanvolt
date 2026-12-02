@@ -101,6 +101,35 @@ public sealed class PluginWebHostTests
     }
 
     [Fact]
+    public async Task ThePagesRequestsAreNotLoggedButThePluginsOwnLinesAre()
+    {
+        await using var plugin = await CarApp.StartAsync();
+        var loggers = plugin.App.Services.GetRequiredService<ILoggerFactory>();
+
+        // Four lines and more for every request while the page is open (#503), and nothing an owner needs.
+        Assert.False(loggers.CreateLogger("Microsoft.AspNetCore.Hosting.Diagnostics").IsEnabled(LogLevel.Information));
+        Assert.False(loggers.CreateLogger("Microsoft.AspNetCore.Routing.EndpointMiddleware").IsEnabled(LogLevel.Information));
+        Assert.True(loggers.CreateLogger("Microsoft.AspNetCore.Hosting.Diagnostics").IsEnabled(LogLevel.Warning));
+
+        // "Now listening on": the only line that says where the page is.
+        Assert.True(loggers.CreateLogger("Microsoft.Hosting.Lifetime").IsEnabled(LogLevel.Information));
+
+        // Pairing, sign-in and readings: what the journal is read for.
+        Assert.True(loggers.CreateLogger("Gleanvolt.Providers.Client.ProviderPageMiddleware").IsEnabled(LogLevel.Information));
+        Assert.True(loggers.CreateLogger("Gleanvolt.Plugin.Volkswagen.VwWebsiteClient").IsEnabled(LogLevel.Information));
+    }
+
+    [Fact]
+    public async Task TheOwnerCanStillTurnTheRequestsOn()
+    {
+        // The category without a dot, Logging__LogLevel__Microsoft in plugin.env: systemd drops a dotted name.
+        await using var plugin = await CarApp.StartAsync("--Logging:LogLevel:Microsoft=Information");
+
+        Assert.True(plugin.App.Services.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("Microsoft.AspNetCore.Hosting.Diagnostics").IsEnabled(LogLevel.Information));
+    }
+
+    [Fact]
     public void AMachineWhoseAddressesCannotBeListedShowsNone() =>
         Assert.Empty(PluginWebHost.AddressesOrNone(() => throw new System.Net.NetworkInformation.NetworkInformationException()));
 

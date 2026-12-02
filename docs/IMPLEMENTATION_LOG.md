@@ -4,6 +4,30 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-02 — Plugins stop logging every page request (#503)
+
+**Why.** On the second-Pi test of the 1.4 packages, about half of each plugin's journal was ASP.NET Core logging the
+requests of its own page: four lines and more per request, in bursts while the page is open. That buried the pairing
+and sign-in messages the owner was reading the log for.
+
+**Hardware quirk.** systemd 257 (Debian 13) silently drops a variable with a dot in its name from an
+`EnvironmentFile`. That ruled out `Microsoft.AspNetCore` as the category an owner switches from `plugin.env`. See
+`DECISIONS.md`.
+
+**What changed.**
+- `src/Gleanvolt.Plugins.Hosting/PluginWebHost.cs`: `CreateBuilder` inserts the lowest configuration source, with
+  `Logging:LogLevel:Microsoft` at Warning and `Microsoft.Hosting.Lifetime` at Information. Every other source still
+  overrides it.
+- `tests/Gleanvolt.Providers.Tests/PluginWebHostTests.cs`: two tests. The first checks that ASP.NET Core's request
+  categories are off at Information, while "Now listening on" and the plugins' own `Gleanvolt.*` lines stay on. The
+  second checks that `Logging:LogLevel:Microsoft=Information` turns the requests back on.
+- `docs/DECISIONS.md`.
+
+**Shipping.** This is in the SDK. It reaches the plugins with the next preview and a version bump in
+gleanvolt-chargers, gleanvolt-cars and gleanvolt-feeds.
+
+---
+
 ## 2026-12-02 — The .deb pins the last four data paths (#501)
 
 **Why.** The second-Pi test of the 1.4 packages, with a `1.3.3~dev` dry-run build of `main` and the released SolaX

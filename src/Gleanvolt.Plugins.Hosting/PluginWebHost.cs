@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.Memory;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Gleanvolt.Plugins;
@@ -41,6 +42,19 @@ public static class PluginWebHost
         }
 
         var builder = WebApplication.CreateBuilder(args);
+        // Microsoft's own lines at Warning, as Gleanvolt logs them (#503): at Information ASP.NET Core writes four and
+        // more for every request while the page is open, half the journal of a plugin whose owner is reading it for the
+        // pairing. Microsoft.Hosting.Lifetime stays: "Now listening on" is the only line that says where the page is.
+        // The lowest source, so a Logging setting anywhere still wins. The owner's switch is the category without a dot,
+        // Logging__LogLevel__Microsoft=Information: systemd drops a dotted name from plugin.env without a word.
+        builder.Configuration.Sources.Insert(0, new MemoryConfigurationSource
+        {
+            InitialData = new Dictionary<string, string?>
+            {
+                ["Logging:LogLevel:Microsoft"] = "Warning",
+                ["Logging:LogLevel:Microsoft.Hosting.Lifetime"] = "Information",
+            },
+        });
         builder.Configuration.AddUserSecrets(plugin.PageAssembly, optional: true);
         builder.Configuration.AddEnvironmentVariables();
         builder.Configuration.AddCommandLine(args);
