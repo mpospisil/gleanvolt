@@ -4,6 +4,38 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-02 — A single-file plugin runs from its install directory (#498)
+
+**Why.** The final review of the plugin `.deb`/winget work found that the plugin SDK, unlike Gleanvolt.Worker, ignored
+WinGet's `Links\` shim, and winget was held off for every plugin until it was fixed.
+
+**What was found.** On a GitHub Windows runner, with a throwaway workflow in gleanvolt-plugin-release (since deleted),
+the SolaX plugin was built single-file for win-x64 and started through a symbolic link from another folder:
+- **On the nuget SDK:** it crashed at start-up. The static-assets manifest was looked for in `C:\Links\`, and `data`
+  went to the start folder.
+- **On this branch's SDK:** it started, and the page and every file it references answered 200. `data` was created
+  beside the exe.
+- **Started directly as a control:** it worked on both SDKs.
+- **On Linux:** the same test passed even before the fix, because the runtime resolves `/proc/self/exe` through the
+  link. That is why the bug is Windows-only.
+
+**What changed.**
+- `src/Gleanvolt.Plugins.Hosting/InstallDirectory.cs` (new) works out the install directory of a single-file app by
+  resolving `Environment.ProcessPath` through any link. Anything else gets null.
+- `src/Gleanvolt.Plugins.Hosting/PluginWebHost.cs`: `CreateBuilder` makes that directory current before
+  `WebApplication.CreateBuilder`, and the app maps static assets from the manifest there.
+- `tests/Gleanvolt.Providers.Tests/InstallDirectoryTests.cs` covers four cases: a link, a direct start, no process path,
+  and not single-file.
+- `docs/DECISIONS.md`.
+
+**Still to do.**
+- An SDK preview on nuget.org.
+- The plugins move to it (`GleanvoltSdkVersion`), and their READMEs say `data` sits beside the program.
+- gleanvolt-plugin-release's smoke test starts the Windows build through a link from another folder.
+- Only then each plugin's first winget submission.
+
+---
+
 ## 2026-12-02 — Plugin release: a .deb and winget for every plugin (docs for 1.4)
 
 **Why.** From 1.4 every charger is a plugin the owner runs, and a `.deb` install of Gleanvolt had no supervised way to

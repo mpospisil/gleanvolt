@@ -33,6 +33,13 @@ public static class PluginWebHost
         ArgumentNullException.ThrowIfNull(plugin);
         ArgumentNullException.ThrowIfNull(addProvider);
 
+        // A single-file plugin runs from the directory it was installed in, whatever the owner's current one and
+        // whichever link started it (#498): the content root, wwwroot and a relative DataDirectory are found there.
+        if (InstallDirectory.Current is { } installed)
+        {
+            Directory.SetCurrentDirectory(installed);
+        }
+
         var builder = WebApplication.CreateBuilder(args);
         builder.Configuration.AddUserSecrets(plugin.PageAssembly, optional: true);
         builder.Configuration.AddEnvironmentVariables();
@@ -128,7 +135,16 @@ public static class PluginWebHost
             return next(context);
         });
         app.UseAntiforgery();
-        app.MapStaticAssets();
+        // MapStaticAssets() looks for its manifest beside AppContext.BaseDirectory, which through WinGet's link is the
+        // link's own directory (#498), so a single-file plugin names the one in its install directory.
+        if (InstallDirectory.Current is { } installed)
+        {
+            app.MapStaticAssets(Path.Combine(installed, app.Environment.ApplicationName + ".staticwebassets.endpoints.json"));
+        }
+        else
+        {
+            app.MapStaticAssets();
+        }
 
         endpoints?.Invoke(app);
 
