@@ -4,6 +4,29 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-02 — Plugins log Microsoft at Warning, switched by a name without a dot (#503)
+
+**Found.** On the second-Pi test of the 1.4 packages, about half of each plugin's journal was ASP.NET Core's
+Information lines for its own page's requests: 164 of 341 lines for SolaX, 221 of 463 for Volkswagen. No plugin ships
+an `appsettings.json`, so the shared host's defaults decided.
+
+The plan was to raise `Microsoft.AspNetCore` alone to Warning. On that Pi (Debian 13, systemd 257), a unit given an
+`EnvironmentFile` containing `Logging__LogLevel__Microsoft.AspNetCore=Information` ran without that variable, with no
+warning, while a plain variable from the same file came through. An owner of a `.deb` plugin, whose settings are
+`plugin.env`, could not have turned the requests back on.
+
+**Decided.** `PluginWebHost.CreateBuilder` inserts the lowest configuration source with two defaults:
+- `Logging:LogLevel:Microsoft` at Warning, as Gleanvolt's `appsettings.json` has it;
+- `Logging:LogLevel:Microsoft.Hosting.Lifetime` at Information, because a plugin has no line of its own that says
+  where its page listens, and Kestrel's "Now listening on" is it.
+
+The owner's switch is `Logging__LogLevel__Microsoft=Information`, which has no dot. Any other source still wins.
+
+**Accepted.** Other `Microsoft.*` Information lines go too, such as the data-protection key messages on the first
+start. If one of them is ever needed, the same switch brings it back.
+
+---
+
 ## 2026-12-02 — A single-file plugin runs from its install directory (#498)
 
 **Found.** On a GitHub Windows runner, the SolaX plugin published single-file for win-x64 and started through a
