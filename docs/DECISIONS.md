@@ -4,6 +4,26 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-02 — A single-file plugin runs from its install directory (#498)
+
+**Found.** On a GitHub Windows runner, the SolaX plugin published single-file for win-x64 and started through a
+symbolic link from another folder, as WinGet's `Links\` shim starts it, did not start at all:
+`MapStaticAssets()` looked for `Gleanvolt.Plugin.Solax.staticwebassets.endpoints.json` in `C:\Links\`. On Windows,
+`AppContext.BaseDirectory` and `Environment.ProcessPath` are the link's own path. Its `data` folder also went to the
+current directory. Started directly from its own folder it worked. On Linux the same test passed, because the runtime
+there resolves the link, so the bug shows only on Windows.
+
+**Decided.** `PluginWebHost` does what Gleanvolt.Worker does for the same shim. For a single-file plugin it resolves the
+link with `FileInfo.ResolveLinkTarget`, makes the real directory current before building the host, and maps static
+assets from the manifest in that directory. Any other build (`dotnet run`, the image, the `.deb`) keeps the defaults.
+
+**Consequences.** A winget-installed plugin keeps its settings in `data` beside the program, wherever it is started from.
+This replaces the "directory it is started from" caveat of the record below. A plugin must be rebuilt on the SDK with
+this fix before its `"winget"` flag is turned on. A relative `--DataDirectory` given to a single-file plugin is now
+relative to the program's folder, not to the shell's.
+
+---
+
 ## 2026-12-02 — Every plugin releases through one shared workflow, with a .deb and a winget package
 
 **Found.** #445 (1.4) removes the built-in charger drivers. After it, someone who installed Gleanvolt from the `.deb`,
