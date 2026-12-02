@@ -4,6 +4,44 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-02 — The .deb pins the last four data paths (#501)
+
+**Why.** The second-Pi test of the 1.4 packages, with a `1.3.3~dev` dry-run build of `main` and the released SolaX
+and Volkswagen plugins, found this the moment a charge mode was picked:
+
+```
+Could not write /opt/gleanvolt/data/charge-mode.json (Read-only file system : '/opt/gleanvolt/data'); FastNoBattery runs on, but a restart may not resume it.
+```
+
+**What was found.**
+- `gleanvolt.service` sets the content root to the read-only `/opt/gleanvolt` and pins each data file to
+  `/var/lib/gleanvolt` with an `Environment=` line. Four files that resolve against the content root never got one:
+  - `ChargeControl:ModeStatePath`, the charge mode resumed after a restart (#413);
+  - `ChargeControl:SettingsStatePath`, the runtime charge settings (#421);
+  - `ChargeControl:Forecast:UntilFullSessionPath`, the until-full session;
+  - `BatteryHold:StatePath`, the battery hold's saved inverter state, which puts the inverter back after a restart
+    mid-hold.
+- Every `.deb` since 1.3.0 is affected. Docker and Windows aren't, because their content root is writable.
+- `PackagingTests` was meant to catch exactly this. It only walks `appsettings.json`, though, and these four settings
+  exist only as defaults in their options classes.
+- A failed write is only a warning, and the mode runs on, so nothing showed until a restart.
+
+**What changed.**
+- `packaging/linux/gleanvolt.service`: the four `Environment=` lines, under `/var/lib/gleanvolt`.
+- `tests/Gleanvolt.Hosting.Tests/PackagingTests.cs`: the path test also reflects over every options class with a
+  `SectionName` in Gleanvolt.Hosting and Gleanvolt.Infrastructure. Every string property named `…Path` or
+  `…Directory` with a relative default must have its line in the unit. With each of the four lines removed in turn,
+  the test names the missing one.
+- `.github/workflows/release.yml`: the `.deb` test now fails if the service's journal mentions "Read-only file system"
+  or `/opt/gleanvolt/data` after the smoke test.
+
+**Upgrading.** Nothing to migrate: none of these files could ever be written on a `.deb` install. After the upgrade,
+the first mode change writes `charge-mode.json`, and the first settings change writes `charge-settings.json`, in
+`/var/lib/gleanvolt`. A path the owner already set in `/etc/gleanvolt/gleanvolt.env` still wins, because that file is
+read after the unit's lines.
+
+---
+
 ## 2026-12-02 — A single-file plugin runs from its install directory (#498)
 
 **Why.** The final review of the plugin `.deb`/winget work found that the plugin SDK, unlike Gleanvolt.Worker, ignored

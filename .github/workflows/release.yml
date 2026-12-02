@@ -441,6 +441,14 @@ jobs:
           sudo systemctl restart gleanvolt
           sudo python3 .github/scripts/smoke-test.py --service gleanvolt --version "$VERSION"
 
+          # A write that hit the read-only /opt (#501) is only a warning in the log, and the service
+          # runs on: it surfaces only on the next restart, as a mode or a battery hold not resumed.
+          if sudo journalctl -u gleanvolt --no-pager | grep -E "Read-only file system|/opt/gleanvolt/data"; then
+            echo "gleanvolt tried to write under the read-only /opt/gleanvolt; pin that path in packaging/linux/gleanvolt.service." >&2
+            exit 1
+          fi
+          echo "ok: no write under /opt/gleanvolt"
+
       # And that it leaves: `apt purge` is documented to take the user, the settings and the data, and
       # a package that says so and does not is worse than one that never claimed it.
       - name: Purge the .deb and check nothing is left

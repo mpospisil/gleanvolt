@@ -33,7 +33,8 @@ Environment=DOTNET_EnableDiagnostics=0
 # Every file the controller writes, absolute. Relative paths in appsettings.json resolve against two
 # different roots (the SQLite stores against the content root, the vehicle files against the working
 # directory), and the content root here is read-only. PackagingTests asserts that every "…Path"
-# setting in appsettings.json has a line here, so a new one cannot quietly land in /opt.
+# setting has a line here -- in appsettings.json, or only a relative default in its options class
+# (#501) -- so a new one cannot quietly land in /opt.
 Environment=SessionStore__Path=/var/lib/gleanvolt/sessions.db
 Environment=EnergyMonitor__Path=/var/lib/gleanvolt/energy.db
 # The secret store's directory (issue #215): the volkswagen.de session and the MyŠkoda API key, each
@@ -47,6 +48,14 @@ Environment=Secrets__Directory=/var/lib/gleanvolt
 Environment=Pv__OverridesPath=/var/lib/gleanvolt/pv-system.json
 # The owner's low-tariff table, edited on the Settings page (issue #265) and applied on save.
 Environment=Tariff__Path=/var/lib/gleanvolt/tariff.json
+# What a restart picks up again (issue #501): the running charge mode (#413) and the runtime charge
+# settings (#421), the until-full session, and the battery hold's saved inverter state -- the one that
+# puts the inverter back after a restart mid-hold. Defaults in their options classes, never in
+# appsettings.json; PackagingTests reads both.
+Environment=ChargeControl__ModeStatePath=/var/lib/gleanvolt/charge-mode.json
+Environment=ChargeControl__SettingsStatePath=/var/lib/gleanvolt/charge-settings.json
+Environment=ChargeControl__Forecast__UntilFullSessionPath=/var/lib/gleanvolt/until-full.json
+Environment=BatteryHold__StatePath=/var/lib/gleanvolt/inverter-state.json
 # Serilog's rolling file sink, which keeps its own 14 days. Kept beside the journal rather than
 # replaced by it: on a Raspberry Pi the journal is in RAM by default and is gone after a reboot, and
 # the log of the run that ended badly is the one worth having.
