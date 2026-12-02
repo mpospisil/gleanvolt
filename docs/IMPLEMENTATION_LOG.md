@@ -28,8 +28,8 @@ and a winget package. This entry covers the work across repos and the docs here.
 - dpkg's conffile policy: editing `plugin.env` from `postinst` prompts on upgrade, hence `page-url.env`.
 - komac carries `NestedInstallerFiles` forward from the previous manifest, so the folder name must not change.
 - The GitHub Actions `a && '' || b` pitfall: an empty string is falsy, so `b` is chosen. Use a real condition.
-- A called workflow cannot exceed its caller's permissions, so each caller must grant `contents: write`,
-  `packages: write`, `id-token: write` and `attestations: write` itself.
+- A called workflow cannot exceed its caller's permissions, so each caller must grant at least the
+  permissions the shared jobs ask for.
 
 **Docs here.** The manual's Linux and Windows pages (en and cs) get "The charger plugin" (the one-liner, the four
 names, pairing linked to the existing charger page, one charger plugin at a time, and on Windows the terminal caveat).
