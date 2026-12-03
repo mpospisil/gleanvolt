@@ -38,6 +38,27 @@ env_value() {
         || true
 }
 
+# debs_replacing <enabled>: reads `dpkg-query -W` lines (package, status and Provides, tab-separated) for the
+# installed gleanvolt-plugin-* packages on stdin, and prints "<plugin> <package>" for each Docker plugin in <enabled>
+# that one of them replaces (#499). A charger or car .deb replaces every Docker plugin of its kind, since one of
+# each is supported and the .debs say their kind in Provides (gleanvolt-charger-plugin, gleanvolt-car-plugin); any
+# other .deb replaces only the plugin of its own name. A package removed with its configuration kept doesn't count.
+debs_replacing() {
+    local enabled="$1" pkg status provides name kind plugin
+    while IFS=$'\t' read -r pkg status provides; do
+        case "$status" in *" ok installed") ;; *) continue ;; esac
+        name=${pkg#gleanvolt-plugin-}
+        case "$provides" in
+            *gleanvolt-charger-plugin*) kind=$CHARGER_PLUGINS ;;
+            *gleanvolt-car-plugin*) kind=$CAR_PLUGINS ;;
+            *) kind=$name ;;
+        esac
+        for plugin in $enabled; do
+            case " $kind " in *" $plugin "*) echo "$plugin $pkg" ;; esac
+        done
+    done
+}
+
 # built_in_car_plugin: reads an overrides file (data/pv-system.json, nested as appsettings.json is) on stdin and
 # prints the car plugin replacing the built-in feed it switches on (#477), or nothing. The Website, Skoda and
 # DataAct sections hold no nested objects, so the section a line is in is the last one opened.
@@ -296,6 +317,30 @@ EOF
         fi
     fi
 
+    # A plugin installed on the target from its .deb (gleanvolt-plugin-release) owns its device: a Docker copy of
+    # the same kind would fight it over the port and the charger's one Modbus client, or the car account (#499).
+    # Leave the Docker one out and say so; the loop after `up` removes it if it runs. Its data directory stays.
+    local replaced_by_deb
+    replaced_by_deb=$(ssh_pi "command -v dpkg-query >/dev/null 2>&1 \
+            && dpkg-query -W -f='\${Package}\t\${Status}\t\${Provides}\n' 'gleanvolt-plugin-*' 2>/dev/null || true" \
+        | debs_replacing "$enabled")
+    if [ -n "$replaced_by_deb" ]; then
+        local deb kept=""
+        while read -r plugin deb; do
+            say "Not running the $plugin plugin in Docker: $deb is installed on $PI_HOST"
+        done <<< "$replaced_by_deb"
+        for plugin in $enabled; do
+            printf '%s\n' "$replaced_by_deb" | grep -q "^$plugin " || kept="$kept $plugin"
+        done
+        enabled=$kept
+        cat <<EOF
+A plugin installed from its .deb runs as a service on $PI_HOST, and a Docker copy of the same kind beside it would
+fight it over the device. Remove the Docker one from GLEANVOLT_PLUGINS in $REMOTE_DIR/.env (for a charger, clear
+EV_CHARGER_HOST too) to silence this. To go back to Docker, remove the .deb (sudo apt remove <package>) and deploy
+again.
+EOF
+    fi
+
     if [ -n "$enabled" ]; then
         # Without the token a plugin asks to be paired (#464) and waits, quietly, until the owner accepts it;
         # the token it is given is kept in its plugins/ directory. GLEANVOLT_PROVIDER_TOKEN still wins when set.
@@ -360,7 +405,11 @@ EOF
             *" $plugin "*) ;;
             *)
                 if ssh_pi "docker container inspect gleanvolt-plugin-$plugin >/dev/null 2>&1"; then
-                    say "Removing the $plugin plugin (not in GLEANVOLT_PLUGINS)"
+                    if printf '%s\n' "$replaced_by_deb" | grep -q "^$plugin "; then
+                        say "Removing the $plugin plugin's Docker container (its .deb replaces it)"
+                    else
+                        say "Removing the $plugin plugin (not in GLEANVOLT_PLUGINS)"
+                    fi
                     ssh_pi "docker rm -f gleanvolt-plugin-$plugin >/dev/null"
                 fi
                 ;;

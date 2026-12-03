@@ -104,7 +104,8 @@ network, and asks to be let in. It doesn't matter which of the two starts first.
 
 :::note[Raspberry Pi with the deploy scripts]
 Add the plugin to `GLEANVOLT_PLUGINS` in `/opt/gleanvolt/.env` (`GLEANVOLT_PLUGINS=solax`) and deploy.
-`EV_CHARGER_HOST` there is the charger's address until you save one on the plugin's page.
+`EV_CHARGER_HOST` there is the charger's address until you save one on the plugin's page. If a charger
+plugin is installed on the Pi from its `.deb`, the deploy doesn't start a Docker one beside it, and says so.
 :::
 
 ## Accept it and set it up
