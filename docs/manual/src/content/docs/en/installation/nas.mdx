@@ -34,7 +34,7 @@ switch on your charger's and your car's. This page takes you from nothing to the
   with a 32-bit ARM processor don't work: the NAS's specification sheet names the processor.
 - About 300 MB of free memory, for Gleanvolt and two or three plugins.
 - Your inverter and charger switched on, in your home network, with Modbus turned on where they need it:
-  see [Preparing your inverter and charger](../preparing-devices/). Knowing their addresses helps:
+  see [Preparing your inverter and charger](../preparing-devices/). Knowing their IP addresses helps:
   [Finding your devices](../../setting-up/finding-devices/).
 
 **OpenMediaVault 7 or newer?** Use the [Linux](../linux/) guide instead. It's simpler.
@@ -61,9 +61,20 @@ Every NAS below asks for this file. Copy all of it with the button in its top-ri
 
 2. **Change the file before you paste it.** In a text editor:
 
-   - **Switch on your plugins.** For each plugin you picked, find its service, such as
-     `gleanvolt-plugin-solax:`, and delete its line `profiles: ["solax"]`. A plugin with that line left in
-     doesn't start.
+   - **Switch on your plugins.** For each plugin you picked, find its service and delete its `profiles:`
+     line. A plugin with that line left in doesn't start.
+
+     | Plugin | Its service | The line to delete |
+     |---|---|---|
+     | `solax` | `gleanvolt-plugin-solax:` | `profiles: ["solax"]` |
+     | `huawei` | `gleanvolt-plugin-huawei:` | `profiles: ["huawei"]` |
+     | `goe` | `gleanvolt-plugin-goe:` | `profiles: ["goe"]` |
+     | `shelly` | `gleanvolt-plugin-shelly:` | `profiles: ["shelly"]` |
+     | `volkswagen` | `gleanvolt-plugin-volkswagen:` | `profiles: ["volkswagen"]` |
+     | `skoda` | `gleanvolt-plugin-skoda:` | `profiles: ["skoda"]` |
+     | `vwgroup` | `gleanvolt-plugin-vwgroup:` | `profiles: ["vwgroup"]` |
+     | `openweather` | `gleanvolt-plugin-openweather:` | `profiles: ["openweather"]` |
+
    - **Your time zone.** In `${TZ:-Europe/Prague}`, put yours after `:-`, such as `${TZ:-Europe/Berlin}`, so
      each day's history starts at your midnight. Every service has this line.
    - **The folder**, `${GLEANVOLT_DIR:-.}`, where Gleanvolt and the plugins keep their settings: change it
@@ -167,7 +178,7 @@ Every NAS below asks for this file. Copy all of it with the button in its top-ri
 
    <AcceptPlugin />
 
-7. **Give it the charger's address.**
+7. **Give it the charger's IP address.**
 
    <ChargerSetup />
 

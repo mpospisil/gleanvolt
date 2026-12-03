@@ -1,6 +1,6 @@
 ---
 title: Vyhledání zařízení
-description: Jak funguje hledání zařízení, co znamenají jeho výsledky a jak zadat adresy ručně.
+description: Jak funguje hledání zařízení, co znamenají jeho výsledky a jak zadat IP adresy ručně.
 ---
 
 Gleanvolt potřebuje vědět, kde ve vaší domácí síti je střídač. Najde ho za vás tlačítko **Hledat**
@@ -9,7 +9,7 @@ nastavuje na vlastní stránce svého pluginu: viz [Vaše nabíječka](../charge
 
 ## Hledání
 
-V kroku průvodce **Střídač** klikněte na **Hledat**. Gleanvolt zkusí každou adresu v domácí síti, jestli
+V kroku průvodce **Střídač** klikněte na **Hledat**. Gleanvolt zkusí každou IP adresu v domácí síti, jestli
 na ní není zařízení, které zná. Domácí síť zabere minutu nebo dvě.
 
 ![Výsledky hledání: střídač na 192.168.1.10 a nerozpoznaná nabíječka na 192.168.1.11, každý s tlačítkem „Use as inverter“, a webová stránka na 192.168.1.1.](../../../../assets/screenshots/wizard-search.png)
@@ -41,20 +41,20 @@ například po výměně zařízení.
 Rozsah v poli **Síť** jsou adresy domácí sítě ve tvaru `192.168.1.0/24`. Pokud adresy vašich zařízení
 začínají `192.168.1.`, je to rozsah, který máte napsat.
 
-## Ruční zadání adresy
+## Ruční zadání IP adresy
 
-Pokud adresu střídače znáte, ze seznamu zařízení v routeru nebo od instalačního technika, hledání
+Pokud IP adresu střídače znáte, ze seznamu zařízení v routeru nebo od instalačního technika, hledání
 nepotřebujete. Vyplňte formulář pod ním:
 
 | Pole | Střídač |
 |---|---|
 | **Značka** | SolaX nebo Huawei |
-| **Adresa** | adresa střídače, například `192.168.1.10` |
+| **Adresa** | IP adresa střídače, například `192.168.1.10` |
 | **Port** | 502 |
 | **Unit ID** | obvykle 1 |
 
 Značka vyplní svůj obvyklý port a unit ID. Střídač Huawei za EMMA potřebuje ještě **Připojení přes:
-EMMA** a jako adresu adresu EMMA.
+EMMA** a jako adresu IP adresu EMMA.
 
 ## Při uložení
 
@@ -62,11 +62,11 @@ Gleanvolt ze střídače přečte jednu hodnotu, aby ověřil, že adresa odpov�
 ho označili:
 
 - Pokud to, co odpoví, nevypadá jako střídač zvolené značky, upozorní vás. Nabíječka používá stejný port,
-  takže adresa nabíječky by se připojila bez potíží a potom ukazovala zamrzlou baterii a žádné slunce.
+  takže IP adresa nabíječky by se připojila bez potíží a potom ukazovala zamrzlou baterii a žádné slunce.
 - Pokud střídač neodpoví, zeptá se před uložením. Klikněte na **Přesto uložit**, jen pokud jste si
   adresou jistí.
 
-## Pevné adresy pro zařízení
+## Pevné IP adresy pro zařízení
 
 Adresy přiděluje router a po výpadku proudu může zařízení dát jinou. Gleanvolt by ho pak ztratil.
 V nastavení routeru najděte **rezervaci DHCP** (nebo **statický lease**) a rezervujte současnou adresu

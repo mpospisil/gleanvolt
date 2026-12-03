@@ -27,7 +27,7 @@ provede od začátku až k prvnímu nabíjení.
 - Možnost na něm psát příkazy: klávesnici a monitor, nebo připojení z jiného počítače (u Raspberry Pi
   například `ssh pi@raspberrypi.local`).
 - Zapnutý střídač a nabíječku v domácí síti, s Modbusem zapnutým tam, kde ho potřebují: viz
-  [Příprava střídače a nabíječky](../preparing-devices/). Hodí se znát jejich adresy:
+  [Příprava střídače a nabíječky](../preparing-devices/). Hodí se znát jejich IP adresy:
   [Vyhledání zařízení](../../setting-up/finding-devices/).
 - Vědět, jakou máte nabíječku a jaké auto: názvy pluginů jsou v tabulkách níže.
 
@@ -65,17 +65,29 @@ jméno a heslo a zapnout SSH, abyste se k Pi dostali ze svého počítače.
 
    <ChargerTable />
 
-   Napište tento příkaz, celý na jeden řádek, s názvem svého pluginu na konci místo `solax`:
+   Zkopírujte příkaz pro svou nabíječku a vložte ho do terminálu. Spusťte jen jeden z nich:
 
-   ```bash
+   ```bash title="SolaX"
    curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s solax
+   ```
+
+   ```bash title="Huawei"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s huawei
+   ```
+
+   ```bash title="go-e"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s goe
+   ```
+
+   ```bash title="Shelly"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s shelly
    ```
 
 5. **Přijměte ho.**
 
    <AcceptPlugin />
 
-6. **Zadejte mu adresu nabíječky.**
+6. **Zadejte mu IP adresu nabíječky.**
 
    <ChargerSetup />
 
@@ -83,13 +95,30 @@ jméno a heslo a zapnout SSH, abyste se k Pi dostali ze svého počítače.
 
    <CarTable />
 
-   Nainstalujte ho stejným příkazem s jeho názvem na konci, například `… | sudo sh -s volkswagen`. Přijměte
-   ho v **Nastavení → Pluginy** jako v kroku 5.
+   Zkopírujte příkaz pro své auto. Spusťte jen jeden z nich:
+
+   ```bash title="Volkswagen"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s volkswagen
+   ```
+
+   ```bash title="Škoda"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s skoda
+   ```
+
+   ```bash title="VW Group (EU Data Act)"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s vwgroup
+   ```
+
+   Přijměte ho v **Nastavení → Pluginy** jako v kroku 5.
 
    <CarSetup />
 
 8. **Volitelně: počasí.** Chcete-li u každého nabíjení zaznamenat počasí, nainstalujte stejně plugin
-   `openweather` (`… | sudo sh -s openweather`) a přijměte ho.
+   `openweather` a přijměte ho:
+
+   ```bash title="OpenWeather"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s openweather
+   ```
 
    <WeatherSetup />
 

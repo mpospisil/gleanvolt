@@ -17,7 +17,7 @@ What to check depends on the brand:
 | Huawei SUN2000 inverter | Modbus TCP, **Enable (Unrestricted)** | FusionSolar app, as the installer |
 | Huawei SCharger | Modbus TCP | FusionSolar app |
 | go-e charger | **Local HTTP API v2** | go-e app |
-| Shelly TopAC Portable | A fixed address; its password, if authentication is on | Your router; the Shelly app |
+| Shelly TopAC Portable | A fixed IP address; its password, if authentication is on | Your router; the Shelly app |
 
 Both devices also need to be **connected to your home network**, by cable or Wi-Fi, and switched on.
 
@@ -79,11 +79,11 @@ This needs a go-e with hardware version 3 or later: a Gemini, Gemini flex, HOMEf
 ## Shelly TopAC Portable EV Charger
 
 The TopAC is driven through a **plugin**, a small program that runs beside Gleanvolt and talks to the
-charger for it. Gleanvolt itself needs no address for the charger: you give it to the plugin.
+charger for it. Gleanvolt itself needs no IP address for the charger: you give it to the plugin.
 
 <Steps>
 
-1. Give the charger a **fixed address** in your router, so the plugin always finds it.
+1. Give the charger a **fixed IP address** in your router, so the plugin always finds it.
 
 2. If **authentication** is on in the Shelly app, keep its password at hand: you enter it on the plugin's
    page.

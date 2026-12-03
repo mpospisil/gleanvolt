@@ -7,7 +7,7 @@ import { Steps } from '@astrojs/starlight/components';
 
 Gleanvolt doesn't talk to your EV charger itself. A **plugin** does: a small program for your charger's
 brand that runs beside Gleanvolt. The plugin talks to the charger, and Gleanvolt tells the plugin what to
-do. The plugin has its own page, where you enter the charger's address.
+do. The plugin has its own page, where you enter the charger's IP address.
 
 You don't set the charger up in the setup wizard. Start the plugin whenever you like, during setup or months
 later. Until it connects, Gleanvolt shows your solar power and your home battery, but no charging mode can
@@ -42,7 +42,7 @@ network, and asks to be let in. It doesn't matter which of the two starts first.
 
 :::note[Raspberry Pi with the deploy scripts]
 Add the plugin to `GLEANVOLT_PLUGINS` in `/opt/gleanvolt/.env` (`GLEANVOLT_PLUGINS=solax`) and deploy.
-`EV_CHARGER_HOST` there is the charger's address until you save one on the plugin's page. If a charger
+`EV_CHARGER_HOST` there is the charger's IP address until you save one on the plugin's page. If a charger
 plugin is installed on the Pi from its `.deb`, the deploy doesn't start a Docker one beside it, and says so.
 :::
 
@@ -55,8 +55,8 @@ plugin is installed on the Pi from its `.deb`, the deploy doesn't start a Docker
    A plugin on another computer shows a code to check first: see
    [Accepting a plugin](../plugins/#accepting-a-plugin).
 
-2. **Enter the charger's address.** The **Charger** section on **Settings** now shows the plugin
-   connected, with its page below. Enter the charger's address there, or let the page search for it, and
+2. **Enter the charger's IP address.** The **Charger** section on **Settings** now shows the plugin
+   connected, with its page below. Enter the charger's IP address there, or let the page search for it, and
    save. **Open in a new tab** opens the page on its own.
 
 3. **Check it.** The Overview shows the charger's state. Start a charging mode on the **Charging plan**

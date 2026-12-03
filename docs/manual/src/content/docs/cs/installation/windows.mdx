@@ -28,7 +28,7 @@ a volitelně pluginy auta a počasí.
 
 - Windows 10 nebo 11, 64bitové, na počítači ve stejné domácí síti jako střídač a nabíječka.
 - Zapnutý střídač a nabíječku, s Modbusem zapnutým tam, kde ho potřebují: viz
-  [Příprava střídače a nabíječky](../preparing-devices/). Hodí se znát jejich adresy:
+  [Příprava střídače a nabíječky](../preparing-devices/). Hodí se znát jejich IP adresy:
   [Vyhledání zařízení](../../setting-up/finding-devices/).
 - Vědět, jakou máte nabíječku a jaké auto: názvy pluginů jsou v tabulkách níže.
 
@@ -67,20 +67,27 @@ a volitelně pluginy auta a počasí.
 
    <ChargerTable />
 
-   Z [vydání gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers/releases) stáhněte nejnovější
-   `gleanvolt-plugin-<název>-<verze>-win-x64.zip`, například `gleanvolt-plugin-solax-1.4.0-win-x64.zip`.
+   Ve [vydáních gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers/releases) otevřete nejnovější vydání s názvem svého pluginu, například
+   **gleanvolt-plugin-solax 1.4.0**, a stáhněte jeho zip:
+
+   | Plugin | Stáhněte | Program ke spuštění |
+   |---|---|---|
+   | `solax` | `gleanvolt-plugin-solax-<verze>-win-x64.zip` | `Gleanvolt.Plugin.Solax.exe` |
+   | `huawei` | `gleanvolt-plugin-huawei-<verze>-win-x64.zip` | `Gleanvolt.Plugin.Huawei.exe` |
+   | `goe` | `gleanvolt-plugin-goe-<verze>-win-x64.zip` | `Gleanvolt.Plugin.GoE.exe` |
+   | `shelly` | `gleanvolt-plugin-shelly-<verze>-win-x64.zip` | `Gleanvolt.Plugin.Shelly.exe` |
+
    Rozbalte ho tam, kde může zůstat, například do `Dokumenty\Gleanvolt`.
 
-6. **Spusťte ho.** V rozbalené složce `win-x64` poklepejte na program pluginu:
-   `Gleanvolt.Plugin.Solax.exe`, `Gleanvolt.Plugin.Huawei.exe`, `Gleanvolt.Plugin.GoE.exe` nebo
-   `Gleanvolt.Plugin.Shelly.exe`. Otevře se jeho vlastní okno: i to nechte otevřené. Nic nepotřebuje
+6. **Spusťte ho.** V rozbalené složce `win-x64` poklepejte na program pluginu, ten z tabulky
+   výše. Otevře se jeho vlastní okno: i to nechte otevřené. Nic nepotřebuje
    nainstalovaný .NET.
 
 7. **Přijměte ho.**
 
    <AcceptPlugin />
 
-8. **Zadejte mu adresu nabíječky.**
+8. **Zadejte mu IP adresu nabíječky.**
 
    <ChargerSetup />
 
@@ -88,14 +95,22 @@ a volitelně pluginy auta a počasí.
 
    <CarTable />
 
-   Stáhněte jeho `win-x64.zip` z [vydání gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars/releases),
-   rozbalte ho, spusťte `Gleanvolt.Plugin.Volkswagen.exe`, `Gleanvolt.Plugin.Skoda.exe` nebo
-   `Gleanvolt.Plugin.VwGroup.exe` a přijměte ho v **Nastavení → Pluginy** jako v kroku 7.
+   Ve [vydáních gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars/releases) otevřete nejnovější vydání s názvem svého pluginu, například
+   **gleanvolt-plugin-volkswagen 1.0.2**, a stáhněte jeho zip:
+
+   | Plugin | Stáhněte | Program ke spuštění |
+   |---|---|---|
+   | `volkswagen` | `gleanvolt-plugin-volkswagen-<verze>-win-x64.zip` | `Gleanvolt.Plugin.Volkswagen.exe` |
+   | `skoda` | `gleanvolt-plugin-skoda-<verze>-win-x64.zip` | `Gleanvolt.Plugin.Skoda.exe` |
+   | `vwgroup` | `gleanvolt-plugin-vwgroup-<verze>-win-x64.zip` | `Gleanvolt.Plugin.VwGroup.exe` |
+
+   Rozbalte ho, spusťte jeho program a přijměte ho v **Nastavení → Pluginy** jako v kroku 7.
 
    <CarSetup />
 
-10. **Volitelně: počasí.** Chcete-li u každého nabíjení zaznamenat počasí, stáhněte zip `openweather`
-    z [vydání gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), spusťte
+10. **Volitelně: počasí.** Chcete-li u každého nabíjení zaznamenat počasí, stáhněte
+    `gleanvolt-plugin-openweather-<verze>-win-x64.zip` z nejnovějšího vydání
+    **gleanvolt-plugin-openweather** v [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), rozbalte ho, spusťte
     `Gleanvolt.Plugin.OpenWeather.exe` a přijměte ho.
 
     <WeatherSetup />

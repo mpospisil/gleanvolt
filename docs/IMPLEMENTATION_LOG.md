@@ -4,6 +4,36 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-03 — Manual: a ready command for every plugin, and "IP address"
+
+**Why.** The owner's review of the per-platform guides (#511): only the charger had a full install command on
+Linux; the car and the weather had `… | sudo sh -s volkswagen`, to be completed by hand. And "the charger's
+address" read as possibly a web address.
+
+**What.**
+- **Linux:** one titled code block per plugin (4 chargers, 3 cars, OpenWeather), each a complete
+  `install.sh | sudo sh -s <name>` line, with "run only one of them". Separate blocks, so a copy button never
+  installs all four chargers.
+- **Windows:** a table per step: plugin, zip name, program to start. Each plugin is released on its own tag
+  (`solax-v1.4.0`, `volkswagen-v1.0.2`), so the guide says to open the newest release *with the plugin's name*,
+  not the newest release of the repo.
+- **Docker:** two more `COMPOSE_PROFILES` examples (`goe,skoda`; `huawei` alone) and the matching `mkdir` line.
+- **NAS:** a table of every plugin's service and the exact `profiles:` line to delete.
+- **"IP address"** for the inverter, the charger and the EMMA across the guides, partials, `charger`,
+  `finding-devices`, `preparing-devices`, `settings`, `setup-wizard` and `troubleshooting` (cs: "IP adresa").
+  Web addresses (Gleanvolt's, a plugin page's) and the UI labels quoted in bold stay as they are: the plugin's
+  page still says "The charger's address" / "Address" (`SharedText` in `Gleanvolt.Chargers.Hosting`), which
+  changes only with an SDK release.
+
+**Files.** `docs/manual/src/content/docs/{en,cs}/installation/{linux,windows,docker,nas,preparing-devices}.mdx`,
+`…/setting-up/{charger,finding-devices,settings,setup-wizard}.mdx`, `…/troubleshooting.mdx`,
+`docs/manual/src/partials/{en,cs}/{charger-setup,first-charge}.mdx`.
+
+**Checked.** `npm run build` with the link check: 74 pages, all links lead somewhere; the code-block titles and
+the NAS table render; `screenshots:check` passes. Zip names checked against the releases' assets.
+
+---
+
 ## 2026-12-03 — Setup guides per platform, from nothing to the first charge
 
 **Why.** Since 1.4 the charger, the car and the weather are external plugins, and a working setup was spread
