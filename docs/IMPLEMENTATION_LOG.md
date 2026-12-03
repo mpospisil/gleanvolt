@@ -4,6 +4,40 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-03 — A clear message when Gleanvolt's web port is already in use (#509)
+
+**Why.** With another program on 8090, Gleanvolt logged Kestrel's stack trace twice: once from the .NET host's
+"Hosting failed to start", and once from `CannotStart`. Nothing said which setting moves the port. A container
+repeated both on every restart, and only the NAS page explained it.
+
+**What changed.**
+- `src/Gleanvolt.Hosting/WebPortInUse.cs` (new):
+  - `IsAddressInUse` looks for `AddressInUseException`, or a `SocketException` with `AddressAlreadyInUse`,
+    anywhere in the inner exceptions.
+  - `Describe` builds the message: the port, the setting for the install (systemd/.deb, container, or
+    nothing: Windows, zip, `dotnet run`), a free port to suggest, and the command that finds the program.
+- `src/Gleanvolt.Worker/Program.cs`:
+  - `CannotStart` logs that one Fatal line and still returns 70.
+  - A Serilog filter drops the host's own "Hosting failed to start" event, only for an address in use.
+- `src/Gleanvolt.Hosting/HostShutdown.cs`: `CurrentSupervisor()` is now public.
+- `tests/Gleanvolt.Hosting.Tests/WebPortInUseTests.cs`:
+  - A real Kestrel start on a port held by a dual-stack socket is recognised.
+  - Other failures are not.
+  - A nested `SocketException` is recognised.
+  - Each install type gets the right setting and command.
+  - At port 65535 the suggested port is 65534.
+- Docs:
+  - The manual's troubleshooting page (en, cs): a new entry with a tab for each install type.
+  - The NAS pages (en, cs, `docs/NAS.md`): the new log text and a link.
+  - `docs/TROUBLESHOOTING.md`: a row.
+  - `DECISIONS.md`.
+
+**Checked by hand.** The Release worker was started from an empty folder, in setup mode with no `.env`, so no
+Solcast call was made, with `Web__Port` on a port a Python socket held. It exits 70. The console and the log file
+show only the one Fatal line, with no stack trace.
+
+---
+
 ## 2026-12-03 — The deploy doesn't start a Docker plugin beside its .deb (#499)
 
 **Why.** Suppose an owner installs a charger plugin from its `.deb` (gleanvolt-plugin-release) on a Pi that runs

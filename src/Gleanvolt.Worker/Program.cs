@@ -111,7 +111,13 @@ while (true)
 
     builder.Services.AddSerilog(config => config
         .ReadFrom.Configuration(builder.Configuration, serilogAssemblies)
-        .Enrich.FromLogContext());
+        .Enrich.FromLogContext()
+        // The host's own "Hosting failed to start" with Kestrel's stack trace, for a web port another program
+        // holds: CannotStart below says it in one line with the fix (#509). Any other start failure keeps it.
+        .Filter.ByExcluding(e => e.Exception is { } failure
+            && e.Properties.TryGetValue("SourceContext", out var source)
+            && source.ToString() == "\"Microsoft.Extensions.Hosting.Internal.Host\""
+            && WebPortInUse.IsAddressInUse(failure)));
 
     // Everything the controller is: polling, the control strategies, the session store, the Home
     // Assistant integration and the web UI. It lives in Gleanvolt.Hosting so that this file is a host and
@@ -292,6 +298,17 @@ int CannotStart(IConfiguration configuration, Exception ex)
         // EX_CONFIG from sysexits.h: "something was found in an unconfigured or misconfigured state".
         // Non-zero, so systemd reports a failed start; Docker restarts it, as it always has.
         return 78;
+    }
+
+    // Another program on the web port (#509): one line with the setting that moves it, not Kestrel's stack
+    // trace, which a container repeats on every restart. Still a failed start, restarted as before.
+    var port = int.TryParse(configuration["Web:Port"], NumberStyles.Integer, CultureInfo.InvariantCulture, out var configured)
+        ? configured
+        : new WebOptions().Port;
+    if (WebPortInUse.Describe(ex, port, HostShutdown.CurrentSupervisor(), OperatingSystem.IsWindows()) is { } portInUse)
+    {
+        refusal.Fatal("Gleanvolt {Version} cannot start: {Reason}", BuildInfo.Describe(), portInUse);
+        return 70;
     }
 
     refusal.Fatal(ex, "Gleanvolt {Version} failed while starting.", BuildInfo.Describe());

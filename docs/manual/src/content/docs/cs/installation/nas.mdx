@@ -144,8 +144,8 @@ v pořádku: při každém spuštění jednou proběhne, předá Gleanvoltu jeho
 
 - **Hledání v průvodci nic nenajde.** Kontejner musí používat vlastní síť NAS, nazvanou **host**. Pokud
   aplikace NAS nabízí volbu sítě, zvolte **host**.
-- **Pořád se restartuje a v záznamu je „address already in use“.** Port 8090 používá jiná aplikace.
-  Nastavte `WEB_PORT` na volné číslo, například 8091.
+- **Pořád se restartuje a v záznamu je „port 8090 is already in use“.** Port 8090 používá jiná aplikace.
+  Nastavte `WEB_PORT` na volné číslo, například 8091: viz [Řešení potíží](../../troubleshooting/#otevření-gleanvoltu).
 - **V záznamu je, že nejde otevřít úložiště nabíjení, nebo složka `logs` zůstává prázdná.** Gleanvolt
   nemůže do své složky zapisovat. Dejte ji na sdílenou složku bez zvláštních oprávnění, nebo v nastavení
   oprávnění NAS povolte zápis uživateli 1654.

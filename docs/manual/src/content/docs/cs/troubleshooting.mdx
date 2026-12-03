@@ -16,6 +16,41 @@ ji v seznamu připojených zařízení ve vašem routeru.
 **Jmenuje se `gleanvolt-2.local`.**
 Jméno `gleanvolt.local` už používá jiné zařízení, obvykle druhý Gleanvolt. To je v pořádku.
 
+**Nespustí se a v záznamu je „port 8090 is already in use“.**
+Port Gleanvoltu už používá jiný program. Řádek v záznamu říká, které nastavení port u vaší instalace mění,
+a příkaz, který ukáže, o jaký program jde. Ten program zastavte, nebo dejte Gleanvoltu volný port,
+například 8091:
+
+<Tabs syncKey="platform">
+<TabItem label="Linux">
+
+Přidejte `Web__Port=8091` do `/etc/gleanvolt/gleanvolt.env` a pak:
+
+```bash
+sudo systemctl restart gleanvolt
+```
+
+</TabItem>
+<TabItem label="Docker">
+
+Nastavte `WEB_PORT=8091` v souboru `.env` vedle `docker-compose.yml` a spusťte ho znovu. S `docker run`
+přidejte `-e Web__Port=8091`.
+
+</TabItem>
+<TabItem label="NAS">
+
+V souboru projektu nastavte `WEB_PORT` na `8091` a spusťte projekt znovu.
+
+</TabItem>
+<TabItem label="Windows">
+
+Spusťte ho s portem: `gleanvolt --Web:Port=8091`.
+
+</TabItem>
+</Tabs>
+
+Pak ho otevřete na novém portu, například `http://gleanvolt.local:8091`.
+
 **Stránka se neotevře vůbec, ani podle adresy.**
 Zkontrolujte, že Gleanvolt běží: viz [Běží?](#běží) níže.
 

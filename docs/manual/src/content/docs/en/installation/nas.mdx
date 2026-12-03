@@ -143,8 +143,8 @@ normal: it runs once at each start, to give Gleanvolt its folders, and then stop
 
 - **The wizard's search finds nothing.** The container must use the NAS's own network, called **host**.
   If your NAS's app offers a network choice, pick **host**.
-- **It keeps restarting, and the log says "address already in use".** Another app has port 8090. Change
-  `WEB_PORT` to a free number, such as 8091.
+- **It keeps restarting, and the log says "port 8090 is already in use".** Another app has port 8090. Change
+  `WEB_PORT` to a free number, such as 8091: see [Troubleshooting](../../troubleshooting/#opening-gleanvolt).
 - **The log says it couldn't open the session store, or the `logs` folder stays empty.** Gleanvolt can't
   write to its folder. Put it on a share without special permissions, or give user 1654 write access in
   your NAS's permission settings.
