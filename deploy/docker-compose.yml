@@ -21,9 +21,10 @@
 # docs/HOME_ASSISTANT.md for running the broker and Home Assistant beside it.
 #
 # Shipped plugins (#426) are services too, one per plugin, each under its own profile named after it
-# (`openweather`, and the charger plugins `solax`, `huawei`, `goe`, `shelly`, #444). They are opt-in the same way, but by .env rather than by script: GLEANVOLT_PLUGINS
-# lists the ones to run, and both deploy scripts add them to their own profiles. See "Shipped plugins"
-# in deploy/README.md.
+# (`openweather`, and the charger plugins `solax`, `huawei`, `goe`, `shelly`, #444). They are opt-in the same way, but by .env rather than by script. With the deploy scripts,
+# GLEANVOLT_PLUGINS lists the ones to run, and both scripts add them to their own profiles (see "Shipped
+# plugins" in deploy/README.md). Without them, COMPOSE_PROFILES in .env lists them, e.g.
+# COMPOSE_PROFILES=solax,volkswagen -- the manual's Docker guide is that path.
 #
 # All three services run on the host's network (issue #268), not on a compose bridge network. The
 # controller then sees the Pi's real interface, so anything that works out the LAN's range from the
