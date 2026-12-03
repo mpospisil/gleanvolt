@@ -82,7 +82,7 @@ postupujte podle stránky <a href="../nas/">NAS</a>; ta používá vlastní apli
 <ul>
 <li>64bitový počítač s Linuxem, <strong>Dockerem</strong> a jeho <strong>pluginem compose</strong> (<code dir="auto">docker compose version</code> odpoví).</li>
 <li>Zapnutý střídač a nabíječku v domácí síti, s Modbusem zapnutým tam, kde ho potřebují: viz
-<a href="../preparing-devices/">Příprava střídače a nabíječky</a>. Hodí se znát jejich adresy:
+<a href="../preparing-devices/">Příprava střídače a nabíječky</a>. Hodí se znát jejich IP adresy:
 <a href="../../setting-up/finding-devices/">Vyhledání zařízení</a>.</li>
 <li>Vědět, jakou máte nabíječku a jaké auto: názvy pluginů jsou v tabulkách níže.</li>
 </ul>
@@ -152,12 +152,15 @@ místo v procentech.</p>
 <p><strong>Zapište je do <code dir="auto">.env</code>.</strong> Otevřete ho (<code dir="auto">sudo nano .env</code>), nastavte <code dir="auto">TZ</code> na své časové pásmo a najděte řádek
 <code dir="auto">#COMPOSE_PROFILES=</code>. Odstraňte <code dir="auto">#</code> a vypište své pluginy oddělené čárkami, bez mezer:</p>
 <div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminál</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">TZ</span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#ECC48D;--1:#3B61B0">Europe/Prague</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">COMPOSE_PROFILES</span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#ECC48D;--1:#3B61B0">solax,volkswagen,openweather</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Kopírovat do schránky" data-copied="Zkopírováno!" data-code="TZ=Europe/PragueCOMPOSE_PROFILES=solax,volkswagen,openweather"><div></div></button></div></figure></div>
+<p>Další příklady: <code dir="auto">COMPOSE_PROFILES=goe,skoda</code> pro nabíječku go-e a Škodu, nebo <code dir="auto">COMPOSE_PROFILES=huawei</code>
+pro nabíječku Huawei bez pluginu auta a bez počasí.</p>
 <p>Nic dalšího v <code dir="auto">.env</code> není potřeba: na zbytek se zeptá průvodce nastavením. Soubor uložte a zavřete.</p>
 </li>
 <li>
 <p><strong>Vytvořte složky</strong>, do kterých si Gleanvolt a pluginy ukládají nastavení, jednu pro každý vybraný plugin.
 Místo <code dir="auto">solax</code>, <code dir="auto">volkswagen</code> a <code dir="auto">openweather</code> napište názvy svých pluginů:</p>
 <div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminál</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">sudo</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">mkdir</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-p</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">data</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">logs</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">plugins/solax</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">plugins/volkswagen</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">plugins/openweather</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">sudo</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">chown</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-R</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">1654:1654</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">data</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">logs</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">plugins</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">sudo</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">chmod</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#F78C6C;--1:#AA0982">700</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">plugins/</span><span style="--0:#7FDBCA;--1:#096E72">*</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Kopírovat do schránky" data-copied="Zkopírováno!" data-code="sudo mkdir -p data logs plugins/solax plugins/volkswagen plugins/openweathersudo chown -R 1654:1654 data logs pluginssudo chmod 700 plugins/*"><div></div></button></div></figure></div>
+<p>Pro <code dir="auto">goe,skoda</code> je první řádek <code dir="auto">sudo mkdir -p data logs plugins/goe plugins/skoda</code>.</p>
 <p>Kontejnery běží jako uživatel 1654, takže složky musí patřit jemu. Bez toho si nic neuloží nastavení.</p>
 </li>
 <li>
@@ -202,8 +205,8 @@ Klikněte na <strong>Přijmout</strong>. Žádný token nekopírujete a nic nere
 jeho stránce. Viz <a href="../../setting-up/plugins/#p%C5%99ijet%C3%AD-pluginu">Přijetí pluginu</a>.</p>
 </li>
 <li>
-<p><strong>Zadejte mu adresu nabíječky.</strong></p>
-<p>Sekce <strong>Nabíječka</strong> v <strong>Nastavení</strong> teď ukazuje připojený plugin a pod ním jeho stránku. Zadejte tam adresu
+<p><strong>Zadejte mu IP adresu nabíječky.</strong></p>
+<p>Sekce <strong>Nabíječka</strong> v <strong>Nastavení</strong> teď ukazuje připojený plugin a pod ním jeho stránku. Zadejte tam IP adresu
 nabíječky, nebo ji nechte stránku vyhledat, a uložte. Přehled pak ukazuje stav nabíječky.</p>
 <p>Pokud Gleanvolt plugin odmítne, sekce <strong>Nabíječka</strong> napíše proč: viz
 <a href="../../setting-up/charger-refused/">Když je plugin nabíječky odmítnut</a>.</p>
@@ -233,7 +236,7 @@ ukazuje výkon, který odebírá.</p>
 <p>Pokud jsou tlačítka režimů šedá, důvod je nad nimi. Nejčastěji:</p>
 <ul>
 <li>plugin nabíječky ještě není přijatý: viz <strong>Nastavení → Pluginy</strong>;</li>
-<li>adresa nabíječky na stránce pluginu je špatná;</li>
+<li>IP adresa nabíječky na stránce pluginu je špatná;</li>
 <li>k nabíječce je připojené něco jiného, například Home Assistant: některé nabíječky přijmou jen jedno
 spojení.</li>
 </ul>

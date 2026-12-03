@@ -84,7 +84,7 @@ switch on your charger’s and your car’s. This page takes you from nothing to
 with a 32-bit ARM processor don’t work: the NAS’s specification sheet names the processor.</li>
 <li>About 300 MB of free memory, for Gleanvolt and two or three plugins.</li>
 <li>Your inverter and charger switched on, in your home network, with Modbus turned on where they need it:
-see <a href="../preparing-devices/">Preparing your inverter and charger</a>. Knowing their addresses helps:
+see <a href="../preparing-devices/">Preparing your inverter and charger</a>. Knowing their IP addresses helps:
 <a href="../../setting-up/finding-devices/">Finding your devices</a>.</li>
 </ul>
 <p><strong>OpenMediaVault 7 or newer?</strong> Use the <a href="../linux/">Linux</a> guide instead. It’s simpler.</p>
@@ -162,14 +162,72 @@ charge in kWh instead of in percent.</p>
 <li>
 <p><strong>Change the file before you paste it.</strong> In a text editor:</p>
 <ul>
-<li><strong>Switch on your plugins.</strong> For each plugin you picked, find its service, such as
-<code dir="auto">gleanvolt-plugin-solax:</code>, and delete its line <code dir="auto">profiles: ["solax"]</code>. A plugin with that line left in
-doesn’t start.</li>
-<li><strong>Your time zone.</strong> In <code dir="auto">${TZ:-Europe/Prague}</code>, put yours after <code dir="auto">:-</code>, such as <code dir="auto">${TZ:-Europe/Berlin}</code>, so
-each day’s history starts at your midnight. Every service has this line.</li>
-<li><strong>The folder</strong>, <code dir="auto">${GLEANVOLT_DIR:-.}</code>, where Gleanvolt and the plugins keep their settings: change it
-where your NAS’s steps below say so.</li>
-<li><strong>The port</strong>, <code dir="auto">${WEB_PORT:-8090}</code>: change it only if 8090 is already used on your NAS.</li>
+<li>
+<p><strong>Switch on your plugins.</strong> For each plugin you picked, find its service and delete its <code dir="auto">profiles:</code>
+line. A plugin with that line left in doesn’t start.</p>
+<table>
+<thead>
+<tr>
+<th>Plugin</th>
+<th>Its service</th>
+<th>The line to delete</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">solax</code></td>
+<td><code dir="auto">gleanvolt-plugin-solax:</code></td>
+<td><code dir="auto">profiles: ["solax"]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">huawei</code></td>
+<td><code dir="auto">gleanvolt-plugin-huawei:</code></td>
+<td><code dir="auto">profiles: ["huawei"]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">goe</code></td>
+<td><code dir="auto">gleanvolt-plugin-goe:</code></td>
+<td><code dir="auto">profiles: ["goe"]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">shelly</code></td>
+<td><code dir="auto">gleanvolt-plugin-shelly:</code></td>
+<td><code dir="auto">profiles: ["shelly"]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">volkswagen</code></td>
+<td><code dir="auto">gleanvolt-plugin-volkswagen:</code></td>
+<td><code dir="auto">profiles: ["volkswagen"]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">skoda</code></td>
+<td><code dir="auto">gleanvolt-plugin-skoda:</code></td>
+<td><code dir="auto">profiles: ["skoda"]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">vwgroup</code></td>
+<td><code dir="auto">gleanvolt-plugin-vwgroup:</code></td>
+<td><code dir="auto">profiles: ["vwgroup"]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">openweather</code></td>
+<td><code dir="auto">gleanvolt-plugin-openweather:</code></td>
+<td><code dir="auto">profiles: ["openweather"]</code></td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>Your time zone.</strong> In <code dir="auto">${TZ:-Europe/Prague}</code>, put yours after <code dir="auto">:-</code>, such as <code dir="auto">${TZ:-Europe/Berlin}</code>, so
+each day’s history starts at your midnight. Every service has this line.</p>
+</li>
+<li>
+<p><strong>The folder</strong>, <code dir="auto">${GLEANVOLT_DIR:-.}</code>, where Gleanvolt and the plugins keep their settings: change it
+where your NAS’s steps below say so.</p>
+</li>
+<li>
+<p><strong>The port</strong>, <code dir="auto">${WEB_PORT:-8090}</code>: change it only if 8090 is already used on your NAS.</p>
+</li>
 </ul>
 </li>
 <li>
@@ -297,9 +355,9 @@ minute the <strong>Overview</strong> opens.</li>
 plugin’s log or on its page. See <a href="../../setting-up/plugins/#accepting-a-plugin">Accepting a plugin</a>.</p>
 </li>
 <li>
-<p><strong>Give it the charger’s address.</strong></p>
+<p><strong>Give it the charger’s IP address.</strong></p>
 <p>On <strong>Settings</strong>, the <strong>Charger</strong> section now shows the plugin connected, with its page below. Enter the
-charger’s address there, or let the page search for it, and save. The Overview then shows the charger’s state.</p>
+charger’s IP address there, or let the page search for it, and save. The Overview then shows the charger’s state.</p>
 <p>If Gleanvolt turns the plugin away, the <strong>Charger</strong> section says why: see
 <a href="../../setting-up/charger-refused/">If the charger plugin is turned away</a>.</p>
 </li>
@@ -329,7 +387,7 @@ mode, and <strong>Car</strong> shows the power it takes.</p>
 <p>If the mode buttons are greyed out, the reason is above them. Most often:</p>
 <ul>
 <li>the charger plugin isn’t accepted yet: see <strong>Settings → Plugins</strong>;</li>
-<li>the charger’s address on the plugin’s page is wrong;</li>
+<li>the charger’s IP address on the plugin’s page is wrong;</li>
 <li>something else, such as Home Assistant, is connected to the charger: some chargers accept only one
 connection.</li>
 </ul>

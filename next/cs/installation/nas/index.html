@@ -84,7 +84,7 @@ nabíječky a svého auta. Tato stránka vás provede od začátku až k prvním
 s 32bitovým procesorem ARM nefungují: procesor najdete v technické specifikaci NASu.</li>
 <li>Asi 300 MB volné paměti, pro Gleanvolt a dva nebo tři pluginy.</li>
 <li>Zapnutý střídač a nabíječku v domácí síti, s Modbusem zapnutým tam, kde ho potřebují: viz
-<a href="../preparing-devices/">Příprava střídače a nabíječky</a>. Hodí se znát jejich adresy:
+<a href="../preparing-devices/">Příprava střídače a nabíječky</a>. Hodí se znát jejich IP adresy:
 <a href="../../setting-up/finding-devices/">Vyhledání zařízení</a>.</li>
 </ul>
 <p><strong>OpenMediaVault 7 nebo novější?</strong> Použijte raději návod pro <a href="../linux/">Linux</a>. Je jednodušší.</p>
@@ -162,14 +162,72 @@ místo v procentech.</p>
 <li>
 <p><strong>Před vložením soubor upravte.</strong> V textovém editoru:</p>
 <ul>
-<li><strong>Zapněte své pluginy.</strong> U každého vybraného pluginu najděte jeho službu, například
-<code dir="auto">gleanvolt-plugin-solax:</code>, a smažte její řádek <code dir="auto">profiles: ["solax"]</code>. Plugin, kterému ten řádek zůstane,
-se nespustí.</li>
-<li><strong>Časové pásmo.</strong> V <code dir="auto">${TZ:-Europe/Prague}</code> napište za <code dir="auto">:-</code> své, například <code dir="auto">${TZ:-Europe/Berlin}</code>, aby
-historie každého dne začínala o vaší půlnoci. Tento řádek má každá služba.</li>
-<li><strong>Složku</strong> <code dir="auto">${GLEANVOLT_DIR:-.}</code>, kam si Gleanvolt a pluginy ukládají nastavení: změňte ji tam, kde to
-říkají kroky pro váš NAS níže.</li>
-<li><strong>Port</strong> <code dir="auto">${WEB_PORT:-8090}</code>: změňte ho, jen když na NASu 8090 už něco používá.</li>
+<li>
+<p><strong>Zapněte své pluginy.</strong> U každého vybraného pluginu najděte jeho službu a smažte její řádek
+<code dir="auto">profiles:</code>. Plugin, kterému ten řádek zůstane, se nespustí.</p>
+<table>
+<thead>
+<tr>
+<th>Plugin</th>
+<th>Jeho služba</th>
+<th>Řádek ke smazání</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">solax</code></td>
+<td><code dir="auto">gleanvolt-plugin-solax:</code></td>
+<td><code dir="auto">profiles: ["solax"]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">huawei</code></td>
+<td><code dir="auto">gleanvolt-plugin-huawei:</code></td>
+<td><code dir="auto">profiles: ["huawei"]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">goe</code></td>
+<td><code dir="auto">gleanvolt-plugin-goe:</code></td>
+<td><code dir="auto">profiles: ["goe"]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">shelly</code></td>
+<td><code dir="auto">gleanvolt-plugin-shelly:</code></td>
+<td><code dir="auto">profiles: ["shelly"]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">volkswagen</code></td>
+<td><code dir="auto">gleanvolt-plugin-volkswagen:</code></td>
+<td><code dir="auto">profiles: ["volkswagen"]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">skoda</code></td>
+<td><code dir="auto">gleanvolt-plugin-skoda:</code></td>
+<td><code dir="auto">profiles: ["skoda"]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">vwgroup</code></td>
+<td><code dir="auto">gleanvolt-plugin-vwgroup:</code></td>
+<td><code dir="auto">profiles: ["vwgroup"]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">openweather</code></td>
+<td><code dir="auto">gleanvolt-plugin-openweather:</code></td>
+<td><code dir="auto">profiles: ["openweather"]</code></td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>Časové pásmo.</strong> V <code dir="auto">${TZ:-Europe/Prague}</code> napište za <code dir="auto">:-</code> své, například <code dir="auto">${TZ:-Europe/Berlin}</code>, aby
+historie každého dne začínala o vaší půlnoci. Tento řádek má každá služba.</p>
+</li>
+<li>
+<p><strong>Složku</strong> <code dir="auto">${GLEANVOLT_DIR:-.}</code>, kam si Gleanvolt a pluginy ukládají nastavení: změňte ji tam, kde to
+říkají kroky pro váš NAS níže.</p>
+</li>
+<li>
+<p><strong>Port</strong> <code dir="auto">${WEB_PORT:-8090}</code>: změňte ho, jen když na NASu 8090 už něco používá.</p>
+</li>
 </ul>
 </li>
 <li>
@@ -297,8 +355,8 @@ Klikněte na <strong>Přijmout</strong>. Žádný token nekopírujete a nic nere
 jeho stránce. Viz <a href="../../setting-up/plugins/#p%C5%99ijet%C3%AD-pluginu">Přijetí pluginu</a>.</p>
 </li>
 <li>
-<p><strong>Zadejte mu adresu nabíječky.</strong></p>
-<p>Sekce <strong>Nabíječka</strong> v <strong>Nastavení</strong> teď ukazuje připojený plugin a pod ním jeho stránku. Zadejte tam adresu
+<p><strong>Zadejte mu IP adresu nabíječky.</strong></p>
+<p>Sekce <strong>Nabíječka</strong> v <strong>Nastavení</strong> teď ukazuje připojený plugin a pod ním jeho stránku. Zadejte tam IP adresu
 nabíječky, nebo ji nechte stránku vyhledat, a uložte. Přehled pak ukazuje stav nabíječky.</p>
 <p>Pokud Gleanvolt plugin odmítne, sekce <strong>Nabíječka</strong> napíše proč: viz
 <a href="../../setting-up/charger-refused/">Když je plugin nabíječky odmítnut</a>.</p>
@@ -328,7 +386,7 @@ ukazuje výkon, který odebírá.</p>
 <p>Pokud jsou tlačítka režimů šedá, důvod je nad nimi. Nejčastěji:</p>
 <ul>
 <li>plugin nabíječky ještě není přijatý: viz <strong>Nastavení → Pluginy</strong>;</li>
-<li>adresa nabíječky na stránce pluginu je špatná;</li>
+<li>IP adresa nabíječky na stránce pluginu je špatná;</li>
 <li>k nabíječce je připojené něco jiného, například Home Assistant: některé nabíječky přijmou jen jedno
 spojení.</li>
 </ul>

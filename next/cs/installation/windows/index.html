@@ -82,7 +82,7 @@ a volitelně pluginy auta a počasí.</p>
 <ul>
 <li>Windows 10 nebo 11, 64bitové, na počítači ve stejné domácí síti jako střídač a nabíječka.</li>
 <li>Zapnutý střídač a nabíječku, s Modbusem zapnutým tam, kde ho potřebují: viz
-<a href="../preparing-devices/">Příprava střídače a nabíječky</a>. Hodí se znát jejich adresy:
+<a href="../preparing-devices/">Příprava střídače a nabíječky</a>. Hodí se znát jejich IP adresy:
 <a href="../../setting-up/finding-devices/">Vyhledání zařízení</a>.</li>
 <li>Vědět, jakou máte nabíječku a jaké auto: názvy pluginů jsou v tabulkách níže.</li>
 </ul>
@@ -155,14 +155,44 @@ v jeho terminálu znovu <code dir="auto">gleanvolt</code>.</p>
 </tbody>
 </table>
 <p>Jen jeden plugin nabíječky. Jiná nabíječka zatím plugin nemá.</p>
-<p>Z <a href="https://github.com/mpospisil/gleanvolt-chargers/releases">vydání gleanvolt-chargers</a> stáhněte nejnovější
-<code dir="auto">gleanvolt-plugin-&#x3C;název>-&#x3C;verze>-win-x64.zip</code>, například <code dir="auto">gleanvolt-plugin-solax-1.4.0-win-x64.zip</code>.
-Rozbalte ho tam, kde může zůstat, například do <code dir="auto">Dokumenty\Gleanvolt</code>.</p>
+<p>Ve <a href="https://github.com/mpospisil/gleanvolt-chargers/releases">vydáních gleanvolt-chargers</a> otevřete nejnovější vydání s názvem svého pluginu, například
+<strong>gleanvolt-plugin-solax 1.4.0</strong>, a stáhněte jeho zip:</p>
+<table>
+<thead>
+<tr>
+<th>Plugin</th>
+<th>Stáhněte</th>
+<th>Program ke spuštění</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">solax</code></td>
+<td><code dir="auto">gleanvolt-plugin-solax-&#x3C;verze>-win-x64.zip</code></td>
+<td><code dir="auto">Gleanvolt.Plugin.Solax.exe</code></td>
+</tr>
+<tr>
+<td><code dir="auto">huawei</code></td>
+<td><code dir="auto">gleanvolt-plugin-huawei-&#x3C;verze>-win-x64.zip</code></td>
+<td><code dir="auto">Gleanvolt.Plugin.Huawei.exe</code></td>
+</tr>
+<tr>
+<td><code dir="auto">goe</code></td>
+<td><code dir="auto">gleanvolt-plugin-goe-&#x3C;verze>-win-x64.zip</code></td>
+<td><code dir="auto">Gleanvolt.Plugin.GoE.exe</code></td>
+</tr>
+<tr>
+<td><code dir="auto">shelly</code></td>
+<td><code dir="auto">gleanvolt-plugin-shelly-&#x3C;verze>-win-x64.zip</code></td>
+<td><code dir="auto">Gleanvolt.Plugin.Shelly.exe</code></td>
+</tr>
+</tbody>
+</table>
+<p>Rozbalte ho tam, kde může zůstat, například do <code dir="auto">Dokumenty\Gleanvolt</code>.</p>
 </li>
 <li>
-<p><strong>Spusťte ho.</strong> V rozbalené složce <code dir="auto">win-x64</code> poklepejte na program pluginu:
-<code dir="auto">Gleanvolt.Plugin.Solax.exe</code>, <code dir="auto">Gleanvolt.Plugin.Huawei.exe</code>, <code dir="auto">Gleanvolt.Plugin.GoE.exe</code> nebo
-<code dir="auto">Gleanvolt.Plugin.Shelly.exe</code>. Otevře se jeho vlastní okno: i to nechte otevřené. Nic nepotřebuje
+<p><strong>Spusťte ho.</strong> V rozbalené složce <code dir="auto">win-x64</code> poklepejte na program pluginu, ten z tabulky
+výše. Otevře se jeho vlastní okno: i to nechte otevřené. Nic nepotřebuje
 nainstalovaný .NET.</p>
 </li>
 <li>
@@ -174,8 +204,8 @@ Klikněte na <strong>Přijmout</strong>. Žádný token nekopírujete a nic nere
 jeho stránce. Viz <a href="../../setting-up/plugins/#p%C5%99ijet%C3%AD-pluginu">Přijetí pluginu</a>.</p>
 </li>
 <li>
-<p><strong>Zadejte mu adresu nabíječky.</strong></p>
-<p>Sekce <strong>Nabíječka</strong> v <strong>Nastavení</strong> teď ukazuje připojený plugin a pod ním jeho stránku. Zadejte tam adresu
+<p><strong>Zadejte mu IP adresu nabíječky.</strong></p>
+<p>Sekce <strong>Nabíječka</strong> v <strong>Nastavení</strong> teď ukazuje připojený plugin a pod ním jeho stránku. Zadejte tam IP adresu
 nabíječky, nebo ji nechte stránku vyhledat, a uložte. Přehled pak ukazuje stav nabíječky.</p>
 <p>Pokud Gleanvolt plugin odmítne, sekce <strong>Nabíječka</strong> napíše proč: viz
 <a href="../../setting-up/charger-refused/">Když je plugin nabíječky odmítnut</a>.</p>
@@ -206,9 +236,35 @@ nabíječky, nebo ji nechte stránku vyhledat, a uložte. Přehled pak ukazuje s
 </table>
 <p>Jen jeden plugin auta. Plugin auta je volitelný: bez něj Gleanvolt nabíjí stejně a nabití zadáváte v kWh
 místo v procentech.</p>
-<p>Stáhněte jeho <code dir="auto">win-x64.zip</code> z <a href="https://github.com/mpospisil/gleanvolt-cars/releases">vydání gleanvolt-cars</a>,
-rozbalte ho, spusťte <code dir="auto">Gleanvolt.Plugin.Volkswagen.exe</code>, <code dir="auto">Gleanvolt.Plugin.Skoda.exe</code> nebo
-<code dir="auto">Gleanvolt.Plugin.VwGroup.exe</code> a přijměte ho v <strong>Nastavení → Pluginy</strong> jako v kroku 7.</p>
+<p>Ve <a href="https://github.com/mpospisil/gleanvolt-cars/releases">vydáních gleanvolt-cars</a> otevřete nejnovější vydání s názvem svého pluginu, například
+<strong>gleanvolt-plugin-volkswagen 1.0.2</strong>, a stáhněte jeho zip:</p>
+<table>
+<thead>
+<tr>
+<th>Plugin</th>
+<th>Stáhněte</th>
+<th>Program ke spuštění</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">volkswagen</code></td>
+<td><code dir="auto">gleanvolt-plugin-volkswagen-&#x3C;verze>-win-x64.zip</code></td>
+<td><code dir="auto">Gleanvolt.Plugin.Volkswagen.exe</code></td>
+</tr>
+<tr>
+<td><code dir="auto">skoda</code></td>
+<td><code dir="auto">gleanvolt-plugin-skoda-&#x3C;verze>-win-x64.zip</code></td>
+<td><code dir="auto">Gleanvolt.Plugin.Skoda.exe</code></td>
+</tr>
+<tr>
+<td><code dir="auto">vwgroup</code></td>
+<td><code dir="auto">gleanvolt-plugin-vwgroup-&#x3C;verze>-win-x64.zip</code></td>
+<td><code dir="auto">Gleanvolt.Plugin.VwGroup.exe</code></td>
+</tr>
+</tbody>
+</table>
+<p>Rozbalte ho, spusťte jeho program a přijměte ho v <strong>Nastavení → Pluginy</strong> jako v kroku 7.</p>
 <p>Otevřete <strong>Nastavení → Auto</strong>. Vyplňte část <strong>Auto</strong>, hlavně <strong>Fáze</strong> a <strong>Využitelná baterie (kWh)</strong>, a klikněte
 na <strong>Uložit</strong>. Údaje o autě se načítají při startu Gleanvoltu, takže ho potom restartujte. V části
 <strong>Úroveň baterie</strong> se objeví vlastní stránka pluginu: zadejte na ní účet auta (heslo, nebo API klíč Škody) a
@@ -216,8 +272,9 @@ přihlaste se. Karta auta na Přehledu pak ukazuje stav baterie. Viz
 <a href="../../setting-up/car/">Auto a stav jeho baterie</a>.</p>
 </li>
 <li>
-<p><strong>Volitelně: počasí.</strong> Chcete-li u každého nabíjení zaznamenat počasí, stáhněte zip <code dir="auto">openweather</code>
-z <a href="https://github.com/mpospisil/gleanvolt-feeds/releases">vydání gleanvolt-feeds</a>, spusťte
+<p><strong>Volitelně: počasí.</strong> Chcete-li u každého nabíjení zaznamenat počasí, stáhněte
+<code dir="auto">gleanvolt-plugin-openweather-&#x3C;verze>-win-x64.zip</code> z nejnovějšího vydání
+<strong>gleanvolt-plugin-openweather</strong> v <a href="https://github.com/mpospisil/gleanvolt-feeds/releases">gleanvolt-feeds</a>, rozbalte ho, spusťte
 <code dir="auto">Gleanvolt.Plugin.OpenWeather.exe</code> a přijměte ho.</p>
 <p>Otevřete <strong>Nastavení → Předpověď a ceny</strong>. V části <strong>Počasí</strong> vyberte jako zdroj <strong>Plugin</strong> a klikněte na
 <strong>Uložit</strong>. Jakmile plugin přijmete, objeví se tam jeho stránka: zadejte bezplatný klíč
@@ -234,7 +291,7 @@ ukazuje výkon, který odebírá.</p>
 <p>Pokud jsou tlačítka režimů šedá, důvod je nad nimi. Nejčastěji:</p>
 <ul>
 <li>plugin nabíječky ještě není přijatý: viz <strong>Nastavení → Pluginy</strong>;</li>
-<li>adresa nabíječky na stránce pluginu je špatná;</li>
+<li>IP adresa nabíječky na stránce pluginu je špatná;</li>
 <li>k nabíječce je připojené něco jiného, například Home Assistant: některé nabíječky přijmou jen jedno
 spojení.</li>
 </ul>

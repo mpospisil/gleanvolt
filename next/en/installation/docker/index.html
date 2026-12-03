@@ -82,7 +82,7 @@ and your car’s, in one line. This page takes you from nothing to the first cha
 <ul>
 <li>A 64-bit Linux computer with <strong>Docker</strong> and its <strong>compose plugin</strong> (<code dir="auto">docker compose version</code> answers).</li>
 <li>Your inverter and charger switched on, in your home network, with Modbus turned on where they need it:
-see <a href="../preparing-devices/">Preparing your inverter and charger</a>. Knowing their addresses helps:
+see <a href="../preparing-devices/">Preparing your inverter and charger</a>. Knowing their IP addresses helps:
 <a href="../../setting-up/finding-devices/">Finding your devices</a>.</li>
 <li>Which charger and which car you have: the plugin names are in the tables below.</li>
 </ul>
@@ -152,12 +152,15 @@ charge in kWh instead of in percent.</p>
 <p><strong>Write them into <code dir="auto">.env</code>.</strong> Open it (<code dir="auto">sudo nano .env</code>), set <code dir="auto">TZ</code> to your time zone, and find the line
 <code dir="auto">#COMPOSE_PROFILES=</code>. Remove the <code dir="auto">#</code> and list your plugins, separated by commas, with no spaces:</p>
 <div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">TZ</span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#ECC48D;--1:#3B61B0">Europe/Prague</span></div></div><div class="ec-line"><div class="code"><span style="--0:#C5E478;--1:#3B61B0">COMPOSE_PROFILES</span><span style="--0:#C792EA;--1:#8844AE">=</span><span style="--0:#ECC48D;--1:#3B61B0">solax,volkswagen,openweather</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="TZ=Europe/PragueCOMPOSE_PROFILES=solax,volkswagen,openweather"><div></div></button></div></figure></div>
+<p>Other examples: <code dir="auto">COMPOSE_PROFILES=goe,skoda</code> for a go-e charger and a Škoda, or <code dir="auto">COMPOSE_PROFILES=huawei</code>
+for a Huawei charger with no car plugin and no weather.</p>
 <p>Nothing else in <code dir="auto">.env</code> is needed: the setup wizard asks for the rest. Save and close the file.</p>
 </li>
 <li>
 <p><strong>Make the folders</strong> where Gleanvolt and the plugins keep their settings, one per plugin you picked. Put
 your plugin names in place of <code dir="auto">solax</code>, <code dir="auto">volkswagen</code> and <code dir="auto">openweather</code>:</p>
 <div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">sudo</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">mkdir</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-p</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">data</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">logs</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">plugins/solax</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">plugins/volkswagen</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">plugins/openweather</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">sudo</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">chown</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-R</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">1654:1654</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">data</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">logs</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">plugins</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">sudo</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">chmod</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#F78C6C;--1:#AA0982">700</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">plugins/</span><span style="--0:#7FDBCA;--1:#096E72">*</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="sudo mkdir -p data logs plugins/solax plugins/volkswagen plugins/openweathersudo chown -R 1654:1654 data logs pluginssudo chmod 700 plugins/*"><div></div></button></div></figure></div>
+<p>For <code dir="auto">goe,skoda</code>, the first line is <code dir="auto">sudo mkdir -p data logs plugins/goe plugins/skoda</code>.</p>
 <p>The containers run as user 1654, so it must own the folders. Without this, nothing can save its
 settings.</p>
 </li>
@@ -203,9 +206,9 @@ minute the <strong>Overview</strong> opens.</li>
 plugin’s log or on its page. See <a href="../../setting-up/plugins/#accepting-a-plugin">Accepting a plugin</a>.</p>
 </li>
 <li>
-<p><strong>Give it the charger’s address.</strong></p>
+<p><strong>Give it the charger’s IP address.</strong></p>
 <p>On <strong>Settings</strong>, the <strong>Charger</strong> section now shows the plugin connected, with its page below. Enter the
-charger’s address there, or let the page search for it, and save. The Overview then shows the charger’s state.</p>
+charger’s IP address there, or let the page search for it, and save. The Overview then shows the charger’s state.</p>
 <p>If Gleanvolt turns the plugin away, the <strong>Charger</strong> section says why: see
 <a href="../../setting-up/charger-refused/">If the charger plugin is turned away</a>.</p>
 </li>
@@ -235,7 +238,7 @@ mode, and <strong>Car</strong> shows the power it takes.</p>
 <p>If the mode buttons are greyed out, the reason is above them. Most often:</p>
 <ul>
 <li>the charger plugin isn’t accepted yet: see <strong>Settings → Plugins</strong>;</li>
-<li>the charger’s address on the plugin’s page is wrong;</li>
+<li>the charger’s IP address on the plugin’s page is wrong;</li>
 <li>something else, such as Home Assistant, is connected to the charger: some chargers accept only one
 connection.</li>
 </ul>
