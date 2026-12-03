@@ -4,6 +4,47 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-03 — Setup guides per platform, from nothing to the first charge
+
+**Why.** Since 1.4 the charger, the car and the weather are external plugins, and a working setup was spread
+over about six manual pages. The plugins' install steps were duplicated in tabs and had gone stale.
+Design: `docs/superpowers/specs/2026-12-03-setup-guides-per-platform-design.md`.
+
+**What changed.**
+- The manual (en and cs):
+  - `installation/{linux,windows,docker,nas}.mdx` are complete guides. Each runs: install, password, wizard,
+    charger plugin, accept it, the charger's address, car plugin (optional), weather (optional), first charge,
+    what next.
+  - `src/partials/{en,cs}/` holds ten shared steps, imported by every guide.
+  - `setting-up/{charger,weather,car}.mdx` link to the guides in place of their install tabs. The anchors that
+    other pages and `skills/` link to are kept.
+  - `setting-up/setup-wizard.mdx` and `installation/choosing.mdx` point to the guides.
+  - `installation/updating.mdx`: the Docker tabs (update, backup, uninstall) use compose, and the backup
+    includes `plugins/` and `.env`.
+- `.github/workflows/release.yml`: attaches `docker-compose.yml` and `env.example`.
+- `deploy/.env.example`: a `COMPOSE_PROFILES` block. The token is no longer described as required.
+- `deploy/docker-compose.yml`: the header names `COMPOSE_PROFILES` for plain compose.
+- `docs/NAS.md` and `docs/DOCKER.md`: pointers to the guides, and stale facts fixed.
+
+**Quirks found.**
+- The plain-compose path, tried on an offline `docker:dind` (`--network none`, images loaded from outside, no
+  LAN, no real devices):
+  - With the guide's folder step, the controller and the `solax` and `volkswagen` plugins start. The plugin logs
+    "Asked Gleanvolt at http://localhost:8090/ to pair … The pairing code is 822 809".
+  - Without the folder step, the folders are root-owned, and the controller is `Restarting (134)` with
+    "Access to the path '/app/data/keys' is denied". The guide now names this symptom.
+- `--remove-orphans` leaves a plugin running after its profile is removed. The guide uses
+  `docker compose rm -sf`.
+- A misspelled profile starts only the controller, silently.
+- `artifacts/*` doesn't match a dotfile, so the example settings ship as `env.example`.
+- In the NAS file, a plugin is switched on by deleting its `profiles:` line. Synology, QNAP and TrueNAS have no
+  `.env` for `COMPOSE_PROFILES`.
+
+**Checked.** `npm run build` passes, including the link check (anchors too) and the skills check.
+`npm run screenshots:check` passes. `actionlint` reports no new findings.
+
+---
+
 ## 2026-12-03 — A clear message when Gleanvolt's web port is already in use (#509)
 
 **Why.** With another program on 8090, Gleanvolt logged Kestrel's stack trace twice: once from the .NET host's
