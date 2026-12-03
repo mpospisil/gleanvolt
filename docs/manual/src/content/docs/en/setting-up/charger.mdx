@@ -3,7 +3,7 @@ title: Your charger
 description: Add your EV charger to Gleanvolt by starting the plugin for its brand, at any time after setup.
 ---
 
-import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Steps } from '@astrojs/starlight/components';
 
 Gleanvolt doesn't talk to your EV charger itself. A **plugin** does: a small program for your charger's
 brand that runs beside Gleanvolt. The plugin talks to the charger, and Gleanvolt tells the plugin what to
@@ -30,74 +30,12 @@ in [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers). See al
 
 ## Start the plugin
 
-Start it the way you installed Gleanvolt. Below, `solax` stands for your plugin's name from the table: put
-yours in its place, and `Solax` in a file name becomes `Huawei`, `GoE` or `Shelly`.
+Install it the way you installed Gleanvolt. Each setup guide has it as a step:
 
-<Tabs syncKey="install">
-<TabItem label="Docker">
-
-Make the plugin's folder, then start it next to Gleanvolt:
-
-```bash
-sudo mkdir -p /opt/gleanvolt/plugins/solax
-sudo chown 1654:1654 /opt/gleanvolt/plugins/solax
-sudo chmod 700 /opt/gleanvolt/plugins/solax
-
-docker run -d --name gleanvolt-plugin-solax --restart unless-stopped --init \
-  --network host \
-  -v /opt/gleanvolt/plugins/solax:/data \
-  ghcr.io/mpospisil/gleanvolt-plugin-solax:latest
-```
-
-The folder keeps the charger's address and the plugin's token. If Gleanvolt isn't on port 8090, add
-`-e Gleanvolt__Endpoint=http://localhost:<its port>`.
-
-</TabItem>
-<TabItem label="NAS">
-
-The file you pasted from [NAS](../../installation/nas/) already has every charger plugin, switched off. In
-your NAS's container app, edit the project's file:
-
-1. Find the service `gleanvolt-plugin-solax` and delete its line `profiles: ["solax"]`.
-2. Save, and start the project again.
-
-</TabItem>
-<TabItem label="Windows">
-
-<Steps>
-
-1. From the [gleanvolt-chargers releases](https://github.com/mpospisil/gleanvolt-chargers/releases),
-   download `gleanvolt-plugin-solax-<version>-win-x64.zip`, and unzip it.
-
-2. In a new terminal, go to the unzipped folder and start it:
-
-   ```powershell
-   .\Gleanvolt.Plugin.Solax.exe
-   ```
-
-</Steps>
-
-Like Gleanvolt, it stops when its window closes, so start it again after Windows restarts. It keeps its
-settings in a `data` folder beside it. Its page opens only in a browser on this PC. To open it from your
-phone too, add `--Urls=http://0.0.0.0:8098` (your plugin's port) and allow it through the firewall on
-private networks.
-
-</TabItem>
-<TabItem label="Linux">
-
-With the `.deb`, Docker is the simplest way: see the **Docker** tab. Or download
-`gleanvolt-plugin-solax-<version>-linux-arm64.zip` (`linux-x64` on a PC) from the
-[gleanvolt-chargers releases](https://github.com/mpospisil/gleanvolt-chargers/releases), unzip it, and in
-its folder:
-
-```bash
-./Gleanvolt.Plugin.Solax --Urls=http://0.0.0.0:8098
-```
-
-Use your plugin's port from the table.
-
-</TabItem>
-</Tabs>
+- [Linux and Raspberry Pi](../../installation/linux/): `install.sh` with the plugin's name
+- [Windows](../../installation/windows/): the plugin's zip
+- [Docker](../../installation/docker/): the plugin's name in `COMPOSE_PROFILES`
+- [NAS](../../installation/nas/): delete its `profiles:` line in the pasted file
 
 The plugin needs no token and no address of Gleanvolt's: it finds Gleanvolt on this computer or your home
 network, and asks to be let in. It doesn't matter which of the two starts first.

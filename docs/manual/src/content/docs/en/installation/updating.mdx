@@ -35,15 +35,16 @@ curl -fsSL https://github.com/mpospisil/gleanvolt/releases/latest/download/insta
 </TabItem>
 <TabItem label="Docker">
 
-Download the new version, remove the old container, and run the same `docker run` command as when you
-installed:
+In `/opt/gleanvolt`, take the newest compose file (your `.env` stays), then pull and restart:
 
 ```bash
-docker pull ghcr.io/mpospisil/gleanvolt:latest
-docker rm -f gleanvolt-controller
+cd /opt/gleanvolt
+sudo curl -fsSLO https://github.com/mpospisil/gleanvolt/releases/latest/download/docker-compose.yml
+sudo docker compose pull
+sudo docker compose up -d
 ```
 
-Then the `docker run …` command from [Docker](../docker/).
+This updates the plugins you run too. `IMAGE_TAG` and each `<NAME>_PLUGIN_TAG` in `.env` pin a version.
 
 </TabItem>
 <TabItem label="NAS">
@@ -70,15 +71,20 @@ Then the `docker run …` command from [Docker](../docker/).
 </TabItem>
 </Tabs>
 
-If you run the [OpenWeather plugin](../../setting-up/weather/#run-the-openweather-plugin), it is updated on
-its own: it is released from [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), not with
-Gleanvolt, so it needn't match Gleanvolt's version. In Docker, pull and recreate its container; with
-Gleanvolt's compose file or deploy scripts that happens with Gleanvolt, and `OPENWEATHER_PLUGIN_TAG` in `.env`
-pins its version (unset is the newest). In Docker its key is kept. On Windows or Linux, unzip the newest
-zip, copy the `data` folder from the old plugin's folder into the new one, and start it from the new folder:
-each version unzips into a folder of its own, and the key and the token are in `data`.
+## Updating the plugins
 
-Coming from Gleanvolt 1.3, where the plugin came with Gleanvolt's release: in Docker nothing changes (same
+The plugins, for the charger, the car and the weather, are released on their own, not with Gleanvolt, so
+their versions needn't match Gleanvolt's. Each keeps its settings and its pairing when updated:
+
+- **Linux and Raspberry Pi:** run the plugin's install command again, such as
+  `curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s solax`.
+- **Docker and NAS:** updating Gleanvolt as above updates them too. In `.env`, `SOLAX_PLUGIN_TAG`,
+  `OPENWEATHER_PLUGIN_TAG` and so on pin a plugin's version (unset is the newest).
+- **Windows:** close the plugin's window, unzip the newest zip into a new folder, and copy the `data` folder
+  from the old `win-x64` folder into the new one. Then start it from the new folder. Without the copy, the
+  plugin starts without its settings and asks to be accepted again.
+
+Coming from Gleanvolt 1.3, where the OpenWeather plugin came with Gleanvolt's release: in Docker nothing changes (same
 image, port and folder), but a pinned `IMAGE_TAG` no longer pins the plugin.
 
 On a NAS, if your compose file was pasted before Gleanvolt 1.4, change the plugin's image line to
@@ -110,11 +116,13 @@ sudo tar czf ~/gleanvolt-backup.tar.gz /var/lib/gleanvolt /etc/gleanvolt
 </TabItem>
 <TabItem label="Docker">
 
-The folder is `/opt/gleanvolt/data`:
+The folders are `/opt/gleanvolt/data` and `/opt/gleanvolt/plugins`, with `.env` beside them:
 
 ```bash
-sudo tar czf ~/gleanvolt-backup.tar.gz /opt/gleanvolt/data
+sudo tar czf ~/gleanvolt-backup.tar.gz /opt/gleanvolt/data /opt/gleanvolt/plugins /opt/gleanvolt/.env
 ```
+
+`plugins` holds the car's sign-in: keep the backup private.
 
 </TabItem>
 <TabItem label="NAS">
@@ -148,8 +156,8 @@ sudo apt purge gleanvolt    # removes everything, including the history
 <TabItem label="Docker">
 
 ```bash
-docker rm -f gleanvolt-controller
-docker image rm ghcr.io/mpospisil/gleanvolt:latest
+cd /opt/gleanvolt
+sudo docker compose down --rmi all
 sudo rm -rf /opt/gleanvolt   # only if you don't want your settings and history any more
 ```
 

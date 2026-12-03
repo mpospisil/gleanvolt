@@ -1,76 +1,165 @@
 ---
 title: Docker
-description: Run Gleanvolt as a Docker container on a Linux computer.
+description: Set up Gleanvolt and its plugins with Docker Compose on a Raspberry Pi or any Linux server, from nothing to the first charge.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import Password from '../../../../partials/en/password.mdx';
+import Wizard from '../../../../partials/en/wizard.mdx';
+import ChargerTable from '../../../../partials/en/charger-table.mdx';
+import CarTable from '../../../../partials/en/car-table.mdx';
+import AcceptPlugin from '../../../../partials/en/accept-plugin.mdx';
+import ChargerSetup from '../../../../partials/en/charger-setup.mdx';
+import CarSetup from '../../../../partials/en/car-setup.mdx';
+import WeatherSetup from '../../../../partials/en/weather-setup.mdx';
+import FirstCharge from '../../../../partials/en/first-charge.mdx';
+import NextSteps from '../../../../partials/en/next-steps.mdx';
 
-If your home server already runs Docker, Gleanvolt is one container. On a NAS, follow [NAS](../nas/)
-instead; it uses the NAS's own container app.
+If your Raspberry Pi or home server already runs Docker, Gleanvolt and its plugins are containers started
+from one compose file. Every plugin is in that file, switched off: you name the ones to run, your charger's
+and your car's, in one line. This page takes you from nothing to the first charge. On a NAS, follow
+[NAS](../nas/) instead; it uses the NAS's own container app.
 
-## Install
+## What you need
+
+- A 64-bit Linux computer with **Docker** and its **compose plugin** (`docker compose version` answers).
+- Your inverter and charger switched on, in your home network, with Modbus turned on where they need it:
+  see [Preparing your inverter and charger](../preparing-devices/). Knowing their addresses helps:
+  [Finding your devices](../../setting-up/finding-devices/).
+- Which charger and which car you have: the plugin names are in the tables below.
+
+## Set it up
 
 <Steps>
 
-1. Make the folders where Gleanvolt keeps its settings, history and logs:
+1. **Download the two files** into `/opt/gleanvolt`: the compose file, and the example settings as `.env`.
 
    ```bash
-   sudo mkdir -p /opt/gleanvolt/data /opt/gleanvolt/logs
-   sudo chown -R 1654:1654 /opt/gleanvolt/data /opt/gleanvolt/logs
+   sudo mkdir -p /opt/gleanvolt && cd /opt/gleanvolt
+   sudo curl -fsSLO https://github.com/mpospisil/gleanvolt/releases/latest/download/docker-compose.yml
+   sudo curl -fsSL -o .env https://github.com/mpospisil/gleanvolt/releases/latest/download/env.example
    ```
 
-   The second line lets Gleanvolt write to them: inside the container it runs as user 1654.
+2. **Pick your plugins.** Your charger's:
 
-2. Start the container. Replace `Europe/Prague` with your time zone:
+   <ChargerTable />
+
+   And, optionally, your car's:
+
+   <CarTable />
+
+   Add `openweather` too if you want the weather recorded with each charge.
+
+3. **Write them into `.env`.** Open it (`sudo nano .env`), set `TZ` to your time zone, and find the line
+   `#COMPOSE_PROFILES=`. Remove the `#` and list your plugins, separated by commas, with no spaces:
 
    ```bash
-   docker run -d --name gleanvolt-controller --restart on-failure --init \
-     --network host \
-     -e TZ=Europe/Prague \
-     -v /opt/gleanvolt/data:/app/data \
-     -v /opt/gleanvolt/logs:/app/logs \
-     ghcr.io/mpospisil/gleanvolt:latest
+   TZ=Europe/Prague
+   COMPOSE_PROFILES=solax,volkswagen,openweather
    ```
 
-3. Open **`http://gleanvolt.local:8090`**, or `http://` followed by the server's address and `:8090`.
-   You'll see the password page:
+   Nothing else in `.env` is needed: the setup wizard asks for the rest. Save and close the file.
 
-   ![The "Set a password" page.](../../../../assets/screenshots/setup-password.png)
+4. **Make the folders** where Gleanvolt and the plugins keep their settings, one per plugin you picked. Put
+   your plugin names in place of `solax`, `volkswagen` and `openweather`:
 
-4. Carry on with [the setup wizard](../../setting-up/setup-wizard/).
+   ```bash
+   sudo mkdir -p data logs plugins/solax plugins/volkswagen plugins/openweather
+   sudo chown -R 1654:1654 data logs plugins
+   sudo chmod 700 plugins/*
+   ```
+
+   The containers run as user 1654, so it must own the folders. Without this, nothing can save its
+   settings.
+
+5. **Start everything.**
+
+   ```bash
+   sudo docker compose up -d
+   sudo docker compose ps
+   ```
+
+   The list shows `gleanvolt-controller` and one `gleanvolt-plugin-…` for each plugin you picked, all
+   **running**. A plugin that is missing has its name misspelt in `COMPOSE_PROFILES`. Two charger plugins (or
+   two car plugins) both start, but Gleanvolt accepts only one: take the other out of `COMPOSE_PROFILES` and
+   remove it with `sudo docker compose rm -sf gleanvolt-plugin-<name>`.
+
+6. **Set a password.**
+
+   <Password />
+
+7. **Run the setup wizard.**
+
+   <Wizard />
+
+8. **Accept the charger's plugin.**
+
+   <AcceptPlugin />
+
+9. **Give it the charger's address.**
+
+   <ChargerSetup />
+
+10. **Optional: accept the car's plugin** under **Settings → Plugins** the same way.
+
+    <CarSetup />
+
+11. **Optional: the weather.** Accept the `openweather` plugin the same way.
+
+    <WeatherSetup />
+
+12. **Charge the car.**
+
+    <FirstCharge />
 
 </Steps>
 
-## Why these options
+:::caution[The controller keeps restarting]
+If `docker compose ps` shows `gleanvolt-controller` as **Restarting**, and `sudo docker compose logs gleanvolt-controller`
+says `Access to the path '/app/data/keys' is denied`, step 4 was missed. A plugin's log says the same about
+`/data/keys`. Run step 4, then `sudo docker compose restart`.
+:::
 
-- **`--network host`** puts Gleanvolt on your home network, so the wizard's search can find your
-  devices and your phone can find `gleanvolt.local`. Without it, the search only sees Docker's own
-  network.
-- **`--restart on-failure`** brings Gleanvolt back after a crash or a restart from its own page. Don't
-  use `always` or `unless-stopped`: then **Stop service** in Gleanvolt can't stop it.
-- **`--init`** makes sure the container ends if Gleanvolt fails to start, so `on-failure` can restart
-  it. Without it, a failed start can leave the container hanging.
-- **`TZ`** is your time zone, so each day's history starts at your midnight.
+## What next
+
+<NextSteps />
+
+## Changing a plugin
+
+To switch to another charger or car plugin, edit `COMPOSE_PROFILES` in `.env`, then stop the old one and
+start the new one. Here from `solax` to `goe`:
+
+```bash
+cd /opt/gleanvolt
+sudo docker compose rm -sf gleanvolt-plugin-solax
+sudo mkdir -p plugins/goe && sudo chown 1654:1654 plugins/goe && sudo chmod 700 plugins/goe
+sudo docker compose up -d
+```
+
+Gleanvolt lets in only the charger plugin it accepted first. Press **Forget** beside the **Charger** row on
+**Settings → Plugins**, then accept the new one. The same goes for the car.
 
 ## Starting and stopping
 
+In `/opt/gleanvolt`:
+
 ```bash
-docker stop gleanvolt-controller     # stop it; the charger is paused first
-docker start gleanvolt-controller    # start it again
-docker logs -f gleanvolt-controller  # watch what it is doing
+sudo docker compose stop                           # stop everything; the charger is paused first
+sudo docker compose start                          # start it again
+sudo docker compose logs -f gleanvolt-controller   # watch what Gleanvolt is doing
+sudo docker compose logs -f gleanvolt-plugin-solax # or a plugin
 ```
 
-Don't use `docker kill`: it doesn't give Gleanvolt time to pause the charger.
+Don't use `docker kill`: it doesn't give Gleanvolt time to pause the charger. **Stop service** in Gleanvolt
+itself stops it until you start it again.
 
-Updating is on [Updating, backup and uninstalling](../updating/).
+Each image's version is set in `.env`: `IMAGE_TAG` for Gleanvolt, and `SOLAX_PLUGIN_TAG`,
+`VOLKSWAGEN_PLUGIN_TAG` and so on for each plugin. Unset is the newest. Updating is on
+[Updating, backup and uninstalling](../updating/).
 
-## The weather plugin
+## Managing a Pi from another computer
 
-To record the weather from OpenWeatherMap through the OpenWeather plugin, see
-[Run the OpenWeather plugin](../../setting-up/weather/#run-the-openweather-plugin). The plugin is released on
-its own, from [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), not with Gleanvolt.
-Its page opens under **Settings → Plugins**, or at its own address, `http://<address>:8096`, after
-Gleanvolt's sign-in.
-
-Its image's tag is its own version: `:latest` is the newest, `:1.4.0` pins one. With Gleanvolt's compose file
-or deploy scripts, `OPENWEATHER_PLUGIN_TAG` in `.env` sets it; `IMAGE_TAG` pins only Gleanvolt.
+The compose file is the same one Gleanvolt's deploy scripts use. They copy it to a Raspberry Pi over SSH from
+another computer, and start the plugins listed in `.env` there. See
+[the deploy scripts' guide](https://github.com/mpospisil/gleanvolt/blob/main/deploy/README.md) if you prefer
+that.

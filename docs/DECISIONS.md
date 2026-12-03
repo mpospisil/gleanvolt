@@ -4,6 +4,51 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-03 — One setup guide per platform, shared steps written once; COMPOSE_PROFILES for plain compose
+
+**Found.**
+- Setting up 1.4 meant reading about six manual pages. Charger, car and weather are external plugins, and their
+  install steps were repeated in platform tabs on each reference page. The Linux tabs on the charger and weather
+  pages still said "Docker is simplest… or the zip", after the `.deb` plugins shipped.
+- A Docker owner without the deploy scripts had no way to get the compose file, and the plugins' bind-mount
+  folders come up root-owned. Tried on an offline docker:dind: the controller loops in `Restarting` with
+  "Access to the path '/app/data/keys' is denied", and a plugin logs the same about `/data/keys`.
+- `docker compose up -d --remove-orphans` doesn't remove a plugin whose profile was dropped. A service in an
+  inactive profile isn't an orphan. `docker compose rm -sf <service>` does remove it.
+- The NAS file (`docker-compose.nas.yml`) already fixes ownership with `gleanvolt-init`. Most NAS apps have no
+  `.env`.
+
+**Decided.**
+- The four `installation/` pages (Linux and Raspberry Pi, Windows, Docker, NAS) became complete guides, from
+  nothing to a first charge checked on the Overview. They keep their URLs. A guide has no platform tabs.
+- The steps shared by all the guides are MDX partials in `docs/manual/src/partials/{en,cs}/`:
+  - the password and the wizard;
+  - the charger and car tables;
+  - accepting a plugin;
+  - the charger, car and weather setup;
+  - the first charge and the next steps.
+
+  Partials use relative links, which are valid because every guide sits at `<lang>/installation/<page>/`. The
+  manual is served under `MANUAL_BASE`, and Astro doesn't rewrite root-relative markdown links.
+- The reference pages (charger, car, weather) lost their install tabs and link to the guides.
+- Plain compose:
+  - The release attaches `docker-compose.yml`, and `.env.example` as `env.example`. `artifacts/*` and the
+    checksum step skip dotfiles.
+  - `.env.example` has a `COMPOSE_PROFILES=` line next to the deploy scripts' `GLEANVOLT_PLUGINS`. The scripts
+    set their own profiles and ignore it.
+  - Folder ownership is a `mkdir`/`chown 1654`/`chmod 700` step in the guide, not a root entrypoint in the
+    images.
+- The NAS guide keeps its own pasted file. Plugins are switched on by deleting their `profiles:` line, which
+  works in every NAS app.
+- `.env.example` no longer calls `GLEANVOLT_PROVIDER_TOKEN` required. Plugins pair by being accepted.
+
+**Consequences accepted.**
+- Four guides × two languages to keep in step. The partials carry most of the shared text.
+- Plain compose doesn't enforce one charger plugin. Gleanvolt still accepts only the first, and says why it
+  turns the second away.
+- A misspelled profile starts nothing and gives no error. The guide says to check `docker compose ps`.
+- The Docker guide's download links work from the first release that carries the two assets (1.4).
+
 ## 2026-12-03 — A taken web port is one line with the fix; the port never moves by itself (#509)
 
 **Found.** With another program on port 8090, Kestrel's bind fails with an `IOException` wrapping

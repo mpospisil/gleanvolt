@@ -35,14 +35,16 @@ curl -fsSL https://github.com/mpospisil/gleanvolt/releases/latest/download/insta
 </TabItem>
 <TabItem label="Docker">
 
-Stáhněte novou verzi, odstraňte starý kontejner a spusťte stejný příkaz `docker run` jako při instalaci:
+V `/opt/gleanvolt` stáhněte nejnovější soubor compose (váš `.env` zůstane), potom stáhněte obrazy a restartujte:
 
 ```bash
-docker pull ghcr.io/mpospisil/gleanvolt:latest
-docker rm -f gleanvolt-controller
+cd /opt/gleanvolt
+sudo curl -fsSLO https://github.com/mpospisil/gleanvolt/releases/latest/download/docker-compose.yml
+sudo docker compose pull
+sudo docker compose up -d
 ```
 
-Potom příkaz `docker run …` ze stránky [Docker](../docker/).
+Tím se aktualizují i pluginy, které provozujete. `IMAGE_TAG` a každé `<NÁZEV>_PLUGIN_TAG` v `.env` drží verzi.
 
 </TabItem>
 <TabItem label="NAS">
@@ -69,15 +71,20 @@ Potom příkaz `docker run …` ze stránky [Docker](../docker/).
 </TabItem>
 </Tabs>
 
-Pokud používáte [plugin OpenWeather](../../setting-up/weather/#spuštění-pluginu-openweather), aktualizuje
-se zvlášť: vychází z [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), ne
-s Gleanvoltem, takže jeho verze nemusí odpovídat verzi Gleanvoltu. V Dockeru stáhněte a znovu vytvořte jeho
-kontejner; se souborem compose nebo nasazovacími skripty od Gleanvoltu se to stane spolu s Gleanvoltem
-a verzi pluginu určí `OPENWEATHER_PLUGIN_TAG` v `.env` (bez něj je to nejnovější). V Dockeru klíč zůstane
-zachovaný. Ve Windows nebo Linuxu rozbalte nejnovější zip, zkopírujte složku `data` ze složky starého pluginu
-do nové a spusťte ho z nové složky: každá verze se rozbalí do vlastní složky a klíč i token jsou v `data`.
+## Aktualizace pluginů
 
-Při přechodu z Gleanvoltu 1.3, kde plugin vycházel s Gleanvoltem: v Dockeru se nic nemění (stejný obraz, port
+Pluginy nabíječky, auta a počasí vycházejí samostatně, ne s Gleanvoltem, takže jejich verze nemusí odpovídat
+verzi Gleanvoltu. Každý si při aktualizaci ponechá nastavení i spárování:
+
+- **Linux a Raspberry Pi:** spusťte znovu instalační příkaz pluginu, například
+  `curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s solax`.
+- **Docker a NAS:** aktualizace Gleanvoltu podle postupu výše aktualizuje i je. `SOLAX_PLUGIN_TAG`,
+  `OPENWEATHER_PLUGIN_TAG` atd. v `.env` drží verzi pluginu (bez hodnoty je to nejnovější).
+- **Windows:** zavřete okno pluginu, rozbalte nejnovější zip do nové složky a zkopírujte složku `data` ze
+  staré složky `win-x64` do nové. Pak plugin spusťte z nové složky. Bez kopie začne bez nastavení a znovu
+  požádá o přijetí.
+
+Při přechodu z Gleanvoltu 1.3, kde plugin OpenWeather vycházel s Gleanvoltem: v Dockeru se nic nemění (stejný obraz, port
 i složka), nastavený `IMAGE_TAG` už ale verzi pluginu neurčuje.
 
 Na NAS: pokud jste soubor compose vložili před Gleanvoltem 1.4, změňte řádek s obrazem pluginu na
@@ -109,11 +116,13 @@ sudo tar czf ~/gleanvolt-backup.tar.gz /var/lib/gleanvolt /etc/gleanvolt
 </TabItem>
 <TabItem label="Docker">
 
-Složka je `/opt/gleanvolt/data`:
+Složky jsou `/opt/gleanvolt/data` a `/opt/gleanvolt/plugins`, vedle nich `.env`:
 
 ```bash
-sudo tar czf ~/gleanvolt-backup.tar.gz /opt/gleanvolt/data
+sudo tar czf ~/gleanvolt-backup.tar.gz /opt/gleanvolt/data /opt/gleanvolt/plugins /opt/gleanvolt/.env
 ```
+
+Ve `plugins` je přihlášení k autu: zálohu nikomu nedávejte.
 
 </TabItem>
 <TabItem label="NAS">
@@ -147,8 +156,8 @@ sudo apt purge gleanvolt    # odstraní všechno, včetně historie
 <TabItem label="Docker">
 
 ```bash
-docker rm -f gleanvolt-controller
-docker image rm ghcr.io/mpospisil/gleanvolt:latest
+cd /opt/gleanvolt
+sudo docker compose down --rmi all
 sudo rm -rf /opt/gleanvolt   # jen pokud už nastavení a historii nechcete
 ```
 

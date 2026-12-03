@@ -1,9 +1,19 @@
 ---
 title: NAS
-description: Run Gleanvolt on a Synology, QNAP, Unraid, TrueNAS SCALE or OpenMediaVault NAS.
+description: Set up Gleanvolt and its plugins on a Synology, QNAP, Unraid or TrueNAS SCALE NAS, from nothing to the first charge.
 ---
 
 import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Password from '../../../../partials/en/password.mdx';
+import Wizard from '../../../../partials/en/wizard.mdx';
+import ChargerTable from '../../../../partials/en/charger-table.mdx';
+import CarTable from '../../../../partials/en/car-table.mdx';
+import AcceptPlugin from '../../../../partials/en/accept-plugin.mdx';
+import ChargerSetup from '../../../../partials/en/charger-setup.mdx';
+import CarSetup from '../../../../partials/en/car-setup.mdx';
+import WeatherSetup from '../../../../partials/en/weather-setup.mdx';
+import FirstCharge from '../../../../partials/en/first-charge.mdx';
+import NextSteps from '../../../../partials/en/next-steps.mdx';
 import composeFile from '../../../../../../../deploy/docker-compose.nas.yml?raw';
 
 {/* The repository's file, without its comments: they are notes for developers, and Docker ignores them. */}
@@ -14,16 +24,20 @@ export const compose = composeFile
   .replace(/\n{3,}/g, '\n\n')
   .trim() + '\n';
 
-A NAS that is on all the time is a good home for Gleanvolt. It runs in the NAS's own container app, from
-a ready-made file that you paste in.
+A NAS that is on all the time is a good home for Gleanvolt. Gleanvolt and its plugins run in the NAS's own
+container app, from a ready-made file that you paste in. Every plugin is in that file, switched off: you
+switch on your charger's and your car's. This page takes you from nothing to the first charge.
 
 ## What you need
 
 - A **64-bit** NAS that can run containers (Docker). Most NAS models from 2020 onwards are. Older models
   with a 32-bit ARM processor don't work: the NAS's specification sheet names the processor.
-- About 100 MB of free memory.
+- About 300 MB of free memory, for Gleanvolt and two or three plugins.
+- Your inverter and charger switched on, in your home network, with Modbus turned on where they need it:
+  see [Preparing your inverter and charger](../preparing-devices/). Knowing their addresses helps:
+  [Finding your devices](../../setting-up/finding-devices/).
 
-**OpenMediaVault 7 or newer?** Use the [Linux](../linux/) install instead. It's simpler.
+**OpenMediaVault 7 or newer?** Use the [Linux](../linux/) guide instead. It's simpler.
 
 ## The file to paste
 
@@ -31,113 +45,162 @@ Every NAS below asks for this file. Copy all of it with the button in its top-ri
 
 <Code code={compose} lang="yaml" title="docker-compose.yml" />
 
-Three settings in it may need changing. Change them in the file before you paste it, at the places
-shown:
-
-| Setting | Change it to | Why |
-|---|---|---|
-| `TZ:` `${TZ:-Europe/Prague}` | Your time zone after `:-`, e.g. `${TZ:-Europe/Berlin}` | So each day's history starts at your midnight |
-| `${GLEANVOLT_DIR:-.}` (every place) | A folder on your NAS, where your NAS's steps below say so | Where Gleanvolt keeps its settings and history |
-| `${WEB_PORT:-8090}` | Another number, only if 8090 is already used on your NAS | The port you open Gleanvolt on |
-
-## Install
-
-<Tabs syncKey="nas">
-<TabItem label="Synology">
-
-For Synology DSM 7.2 or newer, with **Container Manager** installed from the Package Center.
+## Set it up
 
 <Steps>
 
-1. In **File Station**, make a folder for Gleanvolt, for example `docker/gleanvolt` on `volume1`.
+1. **Pick your plugins.** Your charger's:
 
-2. Open **Container Manager → Project → Create**.
+   <ChargerTable />
 
-3. Name it `gleanvolt`, set the path to the folder you made, and choose **Create docker-compose.yml**.
+   And, optionally, your car's:
 
-4. Paste the file. Change the time zone if you're not on Prague time. Leave `GLEANVOLT_DIR` as it is.
+   <CarTable />
 
-5. Skip the web portal step, and finish.
+   Add `openweather` too if you want the weather recorded with each charge.
+
+2. **Change the file before you paste it.** In a text editor:
+
+   - **Switch on your plugins.** For each plugin you picked, find its service, such as
+     `gleanvolt-plugin-solax:`, and delete its line `profiles: ["solax"]`. A plugin with that line left in
+     doesn't start.
+   - **Your time zone.** In `${TZ:-Europe/Prague}`, put yours after `:-`, such as `${TZ:-Europe/Berlin}`, so
+     each day's history starts at your midnight. Every service has this line.
+   - **The folder**, `${GLEANVOLT_DIR:-.}`, where Gleanvolt and the plugins keep their settings: change it
+     where your NAS's steps below say so.
+   - **The port**, `${WEB_PORT:-8090}`: change it only if 8090 is already used on your NAS.
+
+3. **Create it in your NAS's container app.**
+
+   <Tabs syncKey="nas">
+   <TabItem label="Synology">
+
+   For Synology DSM 7.2 or newer, with **Container Manager** installed from the Package Center.
+
+   <Steps>
+
+   1. In **File Station**, make a folder for Gleanvolt, for example `docker/gleanvolt` on `volume1`.
+
+   2. Open **Container Manager → Project → Create**.
+
+   3. Name it `gleanvolt`, set the path to the folder you made, and choose **Create docker-compose.yml**.
+
+   4. Paste the file. Change the time zone if you're not on Prague time. Leave `GLEANVOLT_DIR` as it is.
+
+   5. Skip the web portal step, and finish.
+
+   </Steps>
+
+   If DSM's firewall is on, allow port 8090 from your home network.
+
+   </TabItem>
+   <TabItem label="QNAP">
+
+   For QNAP with **Container Station 3**.
+
+   <Steps>
+
+   1. Make a folder for Gleanvolt on a share, for example `/share/Container/gleanvolt`.
+
+   2. Open **Container Station → Applications → Create**, and name it `gleanvolt`.
+
+   3. Paste the file. Replace each `${GLEANVOLT_DIR:-.}` with the folder's full path, for example
+      `/share/Container/gleanvolt`. Change the time zone too.
+
+   4. Create it.
+
+   </Steps>
+
+   </TabItem>
+   <TabItem label="Unraid">
+
+   Install the **Compose Manager** plugin from Community Applications first.
+
+   <Steps>
+
+   1. Go to **Docker → Compose → Add new stack**, and name it `gleanvolt`.
+
+   2. **Edit stack → Compose file**: paste the file.
+
+   3. **Edit stack → Env file**: add these two lines, with your own time zone:
+
+      ```
+      GLEANVOLT_DIR=/mnt/user/appdata/gleanvolt
+      TZ=Europe/Prague
+      ```
+
+   4. Press **Compose up**.
+
+   </Steps>
+
+   </TabItem>
+   <TabItem label="TrueNAS SCALE">
+
+   For TrueNAS SCALE 24.10 or newer. Older versions can't install it this way: update TrueNAS first.
+
+   <Steps>
+
+   1. Create a dataset for Gleanvolt, for example `tank/apps/gleanvolt`, with the **Generic** preset. Not the
+      SMB preset: its permissions can keep Gleanvolt out.
+
+   2. Go to **Apps → Discover Apps → ⋮ → Install via YAML**, and name it `gleanvolt`.
+
+   3. Paste the file. Replace each `${GLEANVOLT_DIR:-.}` with the dataset's path, for example
+      `/mnt/tank/apps/gleanvolt`, and change the time zone.
+
+   4. Save.
+
+   </Steps>
+
+   </TabItem>
+   </Tabs>
+
+4. **Set a password.**
+
+   <Password />
+
+5. **Run the setup wizard.**
+
+   <Wizard />
+
+6. **Accept the charger's plugin.**
+
+   <AcceptPlugin />
+
+7. **Give it the charger's address.**
+
+   <ChargerSetup />
+
+8. **Optional: accept the car's plugin** under **Settings → Plugins** the same way.
+
+   <CarSetup />
+
+9. **Optional: the weather.** Accept the `openweather` plugin the same way.
+
+   <WeatherSetup />
+
+10. **Charge the car.**
+
+    <FirstCharge />
 
 </Steps>
-
-If DSM's firewall is on, allow port 8090 from your home network.
-
-</TabItem>
-<TabItem label="QNAP">
-
-For QNAP with **Container Station 3**.
-
-<Steps>
-
-1. Make a folder for Gleanvolt on a share, for example `/share/Container/gleanvolt`.
-
-2. Open **Container Station → Applications → Create**, and name it `gleanvolt`.
-
-3. Paste the file. Replace each `${GLEANVOLT_DIR:-.}` with the folder's full path, for example
-   `/share/Container/gleanvolt`. Change the time zone too.
-
-4. Create it.
-
-</Steps>
-
-</TabItem>
-<TabItem label="Unraid">
-
-Install the **Compose Manager** plugin from Community Applications first.
-
-<Steps>
-
-1. Go to **Docker → Compose → Add new stack**, and name it `gleanvolt`.
-
-2. **Edit stack → Compose file**: paste the file.
-
-3. **Edit stack → Env file**: add these two lines, with your own time zone:
-
-   ```
-   GLEANVOLT_DIR=/mnt/user/appdata/gleanvolt
-   TZ=Europe/Prague
-   ```
-
-4. Press **Compose up**.
-
-</Steps>
-
-</TabItem>
-<TabItem label="TrueNAS SCALE">
-
-For TrueNAS SCALE 24.10 or newer. Older versions can't install it this way: update TrueNAS first.
-
-<Steps>
-
-1. Create a dataset for Gleanvolt, for example `tank/apps/gleanvolt`, with the **Generic** preset. Not the
-   SMB preset: its permissions can keep Gleanvolt out.
-
-2. Go to **Apps → Discover Apps → ⋮ → Install via YAML**, and name it `gleanvolt`.
-
-3. Paste the file. Replace each `${GLEANVOLT_DIR:-.}` with the dataset's path, for example
-   `/mnt/tank/apps/gleanvolt`, and change the time zone.
-
-4. Save.
-
-</Steps>
-
-</TabItem>
-</Tabs>
-
-## Open Gleanvolt
-
-Open **`http://gleanvolt.local:8090`**, or `http://` followed by your NAS's address and `:8090`. You'll see
-the password page:
-
-![The "Set a password" page.](../../../../assets/screenshots/setup-password.png)
-
-Carry on with [the setup wizard](../../setting-up/setup-wizard/).
 
 :::note[A stopped container called gleanvolt-init]
 Next to Gleanvolt you'll see a second container, `gleanvolt-init`, shown as stopped or "exited". That is
 normal: it runs once at each start, to give Gleanvolt its folders, and then stops.
 :::
+
+## What next
+
+<NextSteps />
+
+## Changing a plugin
+
+To switch to another charger or car plugin, first stop the project, or stop and delete the old plugin's
+container (`gleanvolt-plugin-<old name>`) in your NAS's container app: starting the project again doesn't
+remove it. Then put the old plugin's `profiles:` line back, delete the new one's, and start the project again
+(Synology: rebuild it). Then press **Forget** beside the **Charger** (or **Car**)
+row on **Settings → Plugins**, and accept the new plugin.
 
 ## If something goes wrong
 
@@ -150,19 +213,10 @@ normal: it runs once at each start, to give Gleanvolt its folders, and then stop
   your NAS's permission settings.
 - **Stop service in Gleanvolt doesn't stop it.** The restart policy was changed to "always". Set it back to
   `on-failure`.
+- **A plugin doesn't appear under Settings → Plugins.** Its `profiles:` line is still in the file, or the
+  project wasn't started again after the edit.
 
-## The weather plugin
-
-To record the weather from OpenWeatherMap through the OpenWeather plugin, see
-[Run the OpenWeather plugin](../../setting-up/weather/#run-the-openweather-plugin). The plugin is released on
-its own, from [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), not with Gleanvolt.
-Its page opens under **Settings → Plugins**, or at its own address, `http://<address>:8096`, after
-Gleanvolt's sign-in.
-
-To pin its version, set `OPENWEATHER_PLUGIN_TAG` (e.g. `1.4.0`) where you set `TZ`; unset is the newest.
-`IMAGE_TAG` pins only Gleanvolt.
-
-If your compose file was pasted before Gleanvolt 1.4, change the plugin's image line to
-`ghcr.io/mpospisil/gleanvolt-plugin-openweather:${OPENWEATHER_PLUGIN_TAG:-latest}`, or paste the new file:
-the old one takes the plugin's version from `IMAGE_TAG`, and a Gleanvolt version the plugin has no image
-for makes the whole update fail with "not found".
+Each image's version can be pinned where you set `TZ`: `IMAGE_TAG` for Gleanvolt, and `SOLAX_PLUGIN_TAG`,
+`OPENWEATHER_PLUGIN_TAG` and so on for each plugin. Unset is the newest. If your file was pasted before
+Gleanvolt 1.4, paste the new one: the old one takes the plugins' versions from `IMAGE_TAG`, and an update then
+fails with "not found".

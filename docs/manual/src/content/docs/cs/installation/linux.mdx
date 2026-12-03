@@ -1,13 +1,24 @@
 ---
 title: Linux a Raspberry Pi
-description: Nainstalujte Gleanvolt na Raspberry Pi nebo počítač s Debianem či Ubuntu jedním příkazem.
+description: Nastavte Gleanvolt na Raspberry Pi nebo počítači s Debianem či Ubuntu, od začátku až k prvnímu nabíjení.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import Password from '../../../../partials/cs/password.mdx';
+import Wizard from '../../../../partials/cs/wizard.mdx';
+import ChargerTable from '../../../../partials/cs/charger-table.mdx';
+import CarTable from '../../../../partials/cs/car-table.mdx';
+import AcceptPlugin from '../../../../partials/cs/accept-plugin.mdx';
+import ChargerSetup from '../../../../partials/cs/charger-setup.mdx';
+import CarSetup from '../../../../partials/cs/car-setup.mdx';
+import WeatherSetup from '../../../../partials/cs/weather-setup.mdx';
+import FirstCharge from '../../../../partials/cs/first-charge.mdx';
+import NextSteps from '../../../../partials/cs/next-steps.mdx';
 
-Na Raspberry Pi a na každém počítači s Debianem nebo Ubuntu nainstalujete Gleanvolt jedním příkazem.
-Běží jako služba: spustí se sám se spuštěním počítače a sám se vrátí, kdyby nečekaně skončil. Nic dalšího,
-ani Docker, předem instalovat nemusíte.
+Na Raspberry Pi a na každém počítači s Debianem nebo Ubuntu nainstalujete Gleanvolt jedním příkazem a každý
+plugin dalším: plugin nabíječky, auta a počasí. Každý běží jako služba: spustí se sám se spuštěním počítače a
+sám se vrátí, kdyby nečekaně skončil. Nic dalšího, ani Docker, předem instalovat nemusíte. Tato stránka vás
+provede od začátku až k prvnímu nabíjení.
 
 ## Co potřebujete
 
@@ -15,6 +26,10 @@ ani Docker, předem instalovat nemusíte.
   novějším** nebo **Ubuntu 22.04 či novějším**, 64bitovým. Funguje i OpenMediaVault 7.
 - Možnost na něm psát příkazy: klávesnici a monitor, nebo připojení z jiného počítače (u Raspberry Pi
   například `ssh pi@raspberrypi.local`).
+- Zapnutý střídač a nabíječku v domácí síti, s Modbusem zapnutým tam, kde ho potřebují: viz
+  [Příprava střídače a nabíječky](../preparing-devices/). Hodí se znát jejich adresy:
+  [Vyhledání zařízení](../../setting-up/finding-devices/).
+- Vědět, jakou máte nabíječku a jaké auto: názvy pluginů jsou v tabulkách níže.
 
 :::tip[Nové Raspberry Pi]
 Na paměťovou kartu nahrajte Raspberry Pi OS programem **Raspberry Pi Imager** z jiného počítače.
@@ -22,96 +37,94 @@ Zvolte **Raspberry Pi OS (64-bit)**, ne 32bitovou verzi. V nastavení Imageru m�
 jméno a heslo a zapnout SSH, abyste se k Pi dostali ze svého počítače.
 :::
 
-## Instalace
+## Nastavení
 
 <Steps>
 
-1. Otevřete na počítači terminál a napište tento příkaz, celý na jeden řádek:
+1. **Nainstalujte Gleanvolt.** Otevřete na počítači terminál a napište tento příkaz, celý na jeden řádek:
 
    ```bash
    curl -fsSL https://github.com/mpospisil/gleanvolt/releases/latest/download/install.sh | sudo sh
    ```
 
-   Stiskněte **Enter**, a pokud se zeptá, zadejte své heslo.
-
-2. Počkejte asi minutu. Na konci vypíše, kde Gleanvolt otevřít:
+   Stiskněte **Enter**, a pokud se zeptá, zadejte své heslo. Asi po minutě vypíše, kde Gleanvolt otevřít:
 
    ```
      Web UI     http://gleanvolt.local:8090   or http://192.168.1.20:8090
-                (plain HTTP; a new install opens on the setup wizard)
    ```
 
-3. V telefonu nebo počítači otevřete tuto adresu ve webovém prohlížeči. Uvidíte stránku pro nastavení
-   hesla:
+2. **Nastavte heslo.**
 
-   ![Stránka „Nastavte heslo“.](../../../../assets/screenshots/setup-password.png)
+   <Password />
 
-4. Pokračujte [průvodcem nastavením](../../setting-up/setup-wizard/).
+3. **Projděte průvodce nastavením.**
 
-</Steps>
+   <Wizard />
 
-:::note[Píše, že 32 bitů není podporováno]
-Na vašem Raspberry Pi běží 32bitový Raspberry Pi OS. Nahrajte na něj programem Raspberry Pi Imager
-64bitovou verzi a příkaz spusťte znovu.
-:::
+4. **Nainstalujte plugin své nabíječky.** Vyberte jeho název:
 
-## Spuštění a zastavení
+   <ChargerTable />
 
-Gleanvolt se spouští spolu s počítačem. Ručně ho ovládáte takto:
-
-```bash
-systemctl status gleanvolt          # běží?
-sudo systemctl stop gleanvolt       # zastavit
-sudo systemctl start gleanvolt      # znovu spustit
-sudo systemctl restart gleanvolt    # restartovat
-```
-
-Pokud ho zastavíte tlačítkem **Zastavit službu** v samotném Gleanvoltu, zůstane zastavený, dokud ho
-nespustíte příkazem výše nebo nerestartujete počítač.
-
-Aktualizace, zálohování a odinstalace jsou v [Aktualizace, záloha a odinstalace](../updating/).
-
-## Plugin nabíječky
-
-Gleanvolt se k nabíječce dostane přes plugin nabíječky: malý samostatný program, který nainstalujete na
-stejný počítač stejným způsobem. Název vyberte z tabulky; příkaz níže používá `solax`.
-
-| Vaše nabíječka | Název pluginu |
-|---|---|
-| SolaX X1/X3-HAC, X1/X3-EVC | `solax` |
-| Huawei SCharger | `huawei` |
-| go-e Charger (hardware V3 nebo novější) | `goe` |
-| Shelly TopAC Portable EV Charger | `shelly` |
-
-<Steps>
-
-1. Nejdřív nabíječku připravte: viz [Příprava střídače a nabíječky](../preparing-devices/).
-
-2. Napište tento příkaz, celý na jeden řádek, a na konci místo `solax` uveďte název svého pluginu:
+   Napište tento příkaz, celý na jeden řádek, s názvem svého pluginu na konci místo `solax`:
 
    ```bash
    curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s solax
    ```
 
-   Plugin se nainstaluje jako služba, spustí se a vypíše adresu své stránky.
+5. **Přijměte ho.**
 
-3. Plugin teď žádá o spárování. V Gleanvoltu ho přijměte v **Nastavení → Pluginy** a potom na stránce
-   pluginu zadejte adresu nabíječky. Jednotlivé kroky ukazuje [Vaše nabíječka](../../setting-up/charger/#přijetí-a-nastavení).
+   <AcceptPlugin />
+
+6. **Zadejte mu adresu nabíječky.**
+
+   <ChargerSetup />
+
+7. **Volitelně: nainstalujte plugin svého auta.** Vyberte jeho název:
+
+   <CarTable />
+
+   Nainstalujte ho stejným příkazem s jeho názvem na konci, například `… | sudo sh -s volkswagen`. Přijměte
+   ho v **Nastavení → Pluginy** jako v kroku 5.
+
+   <CarSetup />
+
+8. **Volitelně: počasí.** Chcete-li u každého nabíjení zaznamenat počasí, nainstalujte stejně plugin
+   `openweather` (`… | sudo sh -s openweather`) a přijměte ho.
+
+   <WeatherSetup />
+
+9. **Nabijte auto.**
+
+   <FirstCharge />
 
 </Steps>
 
-Služba se jmenuje `gleanvolt-plugin-solax` (s názvem vašeho pluginu) a ovládá se jako Gleanvolt:
-`systemctl status gleanvolt-plugin-solax`. Nastavení je v `/etc/gleanvolt-plugin-solax/plugin.env`.
-Aktualizujete ho tím samým příkazem.
+:::note[Píše, že 32bitová verze není podporovaná]
+Vaše Raspberry Pi běží na 32bitovém Raspberry Pi OS. Nahrajte na něj programem Raspberry Pi Imager
+64bitovou verzi a příkaz spusťte znovu.
+:::
 
-Naráz běží jen jeden plugin nabíječky. Instalace dalšího ho nahradí.
+## Co dál
 
-Přecházíte-li z pluginu nabíječky v Dockeru: odeberte ho z `GLEANVOLT_PLUGINS` v `.env` (a smažte hodnotu
-`EV_CHARGER_HOST`), aby ho další nasazení znovu nespustilo. Potom nový plugin spárujte a znovu zadejte adresu
-nabíječky.
+<NextSteps />
 
-## Plugin pro počasí
+## Spouštění a zastavení
 
-Jak zaznamenávat počasí z OpenWeatherMap přes plugin OpenWeather, popisuje
-[Spuštění pluginu OpenWeather](../../setting-up/weather/#spuštění-pluginu-openweather). Plugin vychází
-samostatně, z [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), ne s Gleanvoltem.
+Gleanvolt i každý plugin se spouštějí spolu s počítačem. Ručně je ovládáte takto:
+
+```bash
+systemctl status gleanvolt                # běží?
+sudo systemctl restart gleanvolt          # restartovat
+journalctl -u gleanvolt -n 50             # posledních 50 řádků logu
+systemctl status gleanvolt-plugin-solax   # plugin, podle jeho názvu
+journalctl -u gleanvolt-plugin-solax -n 50
+```
+
+Stejně fungují `stop` a `start`. Pokud Gleanvolt zastavíte tlačítkem **Zastavit službu** v samotném
+Gleanvoltu, zůstane zastavený, dokud ho nespustíte příkazem výše nebo nerestartujete počítač.
+
+Nastavení pluginu je v `/etc/gleanvolt-plugin-<název>/plugin.env`. Plugin aktualizujete tak, že znovu napíšete
+jeho instalační příkaz. Nainstalovaný může být jen jeden plugin nabíječky a jeden plugin auta: instalace
+jiného nahradí ten první a nový se znovu přijme a nastaví.
+
+Aktualizace, zálohování a odinstalace jsou v [Aktualizace, záloha a odinstalace](../updating/).

@@ -514,10 +514,15 @@ jobs:
       # Not built by anything, so not an artifact of the jobs above -- but part of the release, under
       # this exact name, because the install command everyone is given points at
       # releases/latest/download/install.sh. Added before the checksums so SHA256SUMS covers it.
-      - name: Add the Linux installer
+      # The compose file and .env.example go the same way: the manual's Docker and NAS guides download
+      # them from releases/latest/download/ for a plain `docker compose`, without the deploy scripts. The
+      # latter as env.example, because artifacts/* and the checksums below skip dotfiles.
+      - name: Add the Linux installer and the compose files
         run: |
           set -euo pipefail
           cp packaging/linux/install.sh artifacts/install.sh
+          cp deploy/docker-compose.yml artifacts/docker-compose.yml
+          cp deploy/.env.example artifacts/env.example
 
       # The matrix cannot reach here half-finished, but it can be *edited* half-finished: a RID
       # removed from the list above and left in the notes below would ship a release whose text

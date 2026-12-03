@@ -1,9 +1,19 @@
 ---
 title: NAS
-description: Spusťte Gleanvolt na NAS Synology, QNAP, Unraid, TrueNAS SCALE nebo OpenMediaVault.
+description: Nastavte Gleanvolt a jeho pluginy na NAS Synology, QNAP, Unraid nebo TrueNAS SCALE, od začátku až k prvnímu nabíjení.
 ---
 
 import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Password from '../../../../partials/cs/password.mdx';
+import Wizard from '../../../../partials/cs/wizard.mdx';
+import ChargerTable from '../../../../partials/cs/charger-table.mdx';
+import CarTable from '../../../../partials/cs/car-table.mdx';
+import AcceptPlugin from '../../../../partials/cs/accept-plugin.mdx';
+import ChargerSetup from '../../../../partials/cs/charger-setup.mdx';
+import CarSetup from '../../../../partials/cs/car-setup.mdx';
+import WeatherSetup from '../../../../partials/cs/weather-setup.mdx';
+import FirstCharge from '../../../../partials/cs/first-charge.mdx';
+import NextSteps from '../../../../partials/cs/next-steps.mdx';
 import composeFile from '../../../../../../../deploy/docker-compose.nas.yml?raw';
 
 {/* Soubor z repozitáře bez komentářů: jsou to poznámky pro vývojáře a Docker je ignoruje. */}
@@ -14,131 +24,183 @@ export const compose = composeFile
   .replace(/\n{3,}/g, '\n\n')
   .trim() + '\n';
 
-NAS, který je stále zapnutý, je pro Gleanvolt dobrý domov. Běží ve vlastní aplikaci NAS pro kontejnery,
-z hotového souboru, který do ní vložíte.
+NAS, který je stále zapnutý, je pro Gleanvolt dobrý domov. Gleanvolt a jeho pluginy běží ve vlastní aplikaci
+NASu pro kontejnery, z hotového souboru, který do ní vložíte. Každý plugin v něm je, vypnutý: zapnete plugin své
+nabíječky a svého auta. Tato stránka vás provede od začátku až k prvnímu nabíjení.
 
 ## Co potřebujete
 
-- **64bitový** NAS, který umí spouštět kontejnery (Docker). Takové je většina modelů od roku 2020.
-  Starší modely s 32bitovým procesorem ARM nefungují: procesor uvádí specifikace NAS.
-- Asi 100 MB volné paměti.
+- **64bitový** NAS, který umí spouštět kontejnery (Docker). Většina modelů od roku 2020 to umí. Starší modely
+  s 32bitovým procesorem ARM nefungují: procesor najdete v technické specifikaci NASu.
+- Asi 300 MB volné paměti, pro Gleanvolt a dva nebo tři pluginy.
+- Zapnutý střídač a nabíječku v domácí síti, s Modbusem zapnutým tam, kde ho potřebují: viz
+  [Příprava střídače a nabíječky](../preparing-devices/). Hodí se znát jejich adresy:
+  [Vyhledání zařízení](../../setting-up/finding-devices/).
 
-**OpenMediaVault 7 nebo novější?** Použijte místo toho instalaci pro [Linux](../linux/). Je
-jednodušší.
+**OpenMediaVault 7 nebo novější?** Použijte raději návod pro [Linux](../linux/). Je jednodušší.
 
 ## Soubor k vložení
 
-Každý NAS níže chce tento soubor. Zkopírujte ho celý tlačítkem v pravém horním rohu:
+Každý NAS níže chce tento soubor. Zkopírujte ho celý tlačítkem v jeho pravém horním rohu:
 
 <Code code={compose} lang="yaml" title="docker-compose.yml" />
 
-Tři nastavení v něm možná budete chtít změnit. Změňte je v souboru před vložením, na vyznačených
-místech:
-
-| Nastavení | Změňte na | Proč |
-|---|---|---|
-| `TZ:` `${TZ:-Europe/Prague}` | Své časové pásmo za `:-`, např. `${TZ:-Europe/Berlin}` | Aby den v historii začínal o vaší půlnoci |
-| `${GLEANVOLT_DIR:-.}` (všechna místa) | Složku na NAS, kde to postup pro váš NAS níže uvádí | Kam si Gleanvolt ukládá nastavení a historii |
-| `${WEB_PORT:-8090}` | Jiné číslo, jen pokud port 8090 na NAS už něco používá | Port, na kterém Gleanvolt otevřete |
-
-## Instalace
-
-<Tabs syncKey="nas">
-<TabItem label="Synology">
-
-Pro Synology DSM 7.2 nebo novější s aplikací **Container Manager** z Centra balíčků.
+## Nastavení
 
 <Steps>
 
-1. Ve **File Station** vytvořte pro Gleanvolt složku, například `docker/gleanvolt` na `volume1`.
+1. **Vyberte pluginy.** Plugin své nabíječky:
 
-2. Otevřete **Container Manager → Project → Create**.
+   <ChargerTable />
 
-3. Pojmenujte ho `gleanvolt`, jako cestu zvolte vytvořenou složku a vyberte **Create docker-compose.yml**.
+   A volitelně plugin svého auta:
 
-4. Vložte soubor. Pokud nejste v pražském čase, změňte časové pásmo. `GLEANVOLT_DIR` nechte, jak je.
+   <CarTable />
 
-5. Krok s webovým portálem přeskočte a dokončete.
+   Přidejte i `openweather`, pokud chcete u každého nabíjení zaznamenat počasí.
+
+2. **Před vložením soubor upravte.** V textovém editoru:
+
+   - **Zapněte své pluginy.** U každého vybraného pluginu najděte jeho službu, například
+     `gleanvolt-plugin-solax:`, a smažte její řádek `profiles: ["solax"]`. Plugin, kterému ten řádek zůstane,
+     se nespustí.
+   - **Časové pásmo.** V `${TZ:-Europe/Prague}` napište za `:-` své, například `${TZ:-Europe/Berlin}`, aby
+     historie každého dne začínala o vaší půlnoci. Tento řádek má každá služba.
+   - **Složku** `${GLEANVOLT_DIR:-.}`, kam si Gleanvolt a pluginy ukládají nastavení: změňte ji tam, kde to
+     říkají kroky pro váš NAS níže.
+   - **Port** `${WEB_PORT:-8090}`: změňte ho, jen když na NASu 8090 už něco používá.
+
+3. **Vytvořte projekt v aplikaci NASu pro kontejnery.**
+
+   <Tabs syncKey="nas">
+   <TabItem label="Synology">
+
+   Pro Synology DSM 7.2 nebo novější s aplikací **Container Manager** z Centra balíčků.
+
+   <Steps>
+
+   1. Ve **File Station** vytvořte pro Gleanvolt složku, například `docker/gleanvolt` na `volume1`.
+
+   2. Otevřete **Container Manager → Project → Create**.
+
+   3. Pojmenujte ho `gleanvolt`, jako cestu zvolte vytvořenou složku a vyberte **Create docker-compose.yml**.
+
+   4. Vložte soubor. Pokud nejste v pražském čase, změňte časové pásmo. `GLEANVOLT_DIR` nechte, jak je.
+
+   5. Krok s webovým portálem přeskočte a dokončete.
+
+   </Steps>
+
+   Pokud je v DSM zapnutá brána firewall, povolte port 8090 z domácí sítě.
+
+   </TabItem>
+   <TabItem label="QNAP">
+
+   Pro QNAP s **Container Station 3**.
+
+   <Steps>
+
+   1. Vytvořte pro Gleanvolt složku na sdílené složce, například `/share/Container/gleanvolt`.
+
+   2. Otevřete **Container Station → Applications → Create** a pojmenujte aplikaci `gleanvolt`.
+
+   3. Vložte soubor. Každé `${GLEANVOLT_DIR:-.}` nahraďte celou cestou ke složce, například
+      `/share/Container/gleanvolt`. Změňte i časové pásmo.
+
+   4. Vytvořte ji.
+
+   </Steps>
+
+   </TabItem>
+   <TabItem label="Unraid">
+
+   Nejdřív z Community Applications nainstalujte plugin **Compose Manager**.
+
+   <Steps>
+
+   1. Otevřete **Docker → Compose → Add new stack** a pojmenujte ho `gleanvolt`.
+
+   2. **Edit stack → Compose file**: vložte soubor.
+
+   3. **Edit stack → Env file**: přidejte tyto dva řádky se svým časovým pásmem:
+
+      ```
+      GLEANVOLT_DIR=/mnt/user/appdata/gleanvolt
+      TZ=Europe/Prague
+      ```
+
+   4. Stiskněte **Compose up**.
+
+   </Steps>
+
+   </TabItem>
+   <TabItem label="TrueNAS SCALE">
+
+   Pro TrueNAS SCALE 24.10 nebo novější. Starší verze takto instalovat neumí: nejdřív TrueNAS aktualizujte.
+
+   <Steps>
+
+   1. Vytvořte pro Gleanvolt dataset, například `tank/apps/gleanvolt`, s předvolbou **Generic**. Ne
+      s předvolbou SMB: její oprávnění mohou Gleanvolt nepustit dovnitř.
+
+   2. Otevřete **Apps → Discover Apps → ⋮ → Install via YAML** a pojmenujte aplikaci `gleanvolt`.
+
+   3. Vložte soubor. Každé `${GLEANVOLT_DIR:-.}` nahraďte cestou k datasetu, například
+      `/mnt/tank/apps/gleanvolt`, a změňte časové pásmo.
+
+   4. Uložte.
+
+   </Steps>
+
+   </TabItem>
+   </Tabs>
+
+4. **Nastavte heslo.**
+
+   <Password />
+
+5. **Projděte průvodce nastavením.**
+
+   <Wizard />
+
+6. **Přijměte plugin nabíječky.**
+
+   <AcceptPlugin />
+
+7. **Zadejte mu adresu nabíječky.**
+
+   <ChargerSetup />
+
+8. **Volitelně: přijměte plugin auta** stejně v **Nastavení → Pluginy**.
+
+   <CarSetup />
+
+9. **Volitelně: počasí.** Stejně přijměte plugin `openweather`.
+
+   <WeatherSetup />
+
+10. **Nabijte auto.**
+
+    <FirstCharge />
 
 </Steps>
-
-Pokud je v DSM zapnutá brána firewall, povolte port 8090 z domácí sítě.
-
-</TabItem>
-<TabItem label="QNAP">
-
-Pro QNAP s **Container Station 3**.
-
-<Steps>
-
-1. Vytvořte pro Gleanvolt složku na sdílené složce, například `/share/Container/gleanvolt`.
-
-2. Otevřete **Container Station → Applications → Create** a pojmenujte aplikaci `gleanvolt`.
-
-3. Vložte soubor. Každé `${GLEANVOLT_DIR:-.}` nahraďte celou cestou ke složce, například
-   `/share/Container/gleanvolt`. Změňte i časové pásmo.
-
-4. Vytvořte ji.
-
-</Steps>
-
-</TabItem>
-<TabItem label="Unraid">
-
-Nejdřív z Community Applications nainstalujte plugin **Compose Manager**.
-
-<Steps>
-
-1. Otevřete **Docker → Compose → Add new stack** a pojmenujte ho `gleanvolt`.
-
-2. **Edit stack → Compose file**: vložte soubor.
-
-3. **Edit stack → Env file**: přidejte tyto dva řádky se svým časovým pásmem:
-
-   ```
-   GLEANVOLT_DIR=/mnt/user/appdata/gleanvolt
-   TZ=Europe/Prague
-   ```
-
-4. Stiskněte **Compose up**.
-
-</Steps>
-
-</TabItem>
-<TabItem label="TrueNAS SCALE">
-
-Pro TrueNAS SCALE 24.10 nebo novější. Starší verze takto instalovat neumí: nejdřív TrueNAS aktualizujte.
-
-<Steps>
-
-1. Vytvořte pro Gleanvolt dataset, například `tank/apps/gleanvolt`, s předvolbou **Generic**. Ne
-   s předvolbou SMB: její oprávnění mohou Gleanvolt nepustit dovnitř.
-
-2. Otevřete **Apps → Discover Apps → ⋮ → Install via YAML** a pojmenujte aplikaci `gleanvolt`.
-
-3. Vložte soubor. Každé `${GLEANVOLT_DIR:-.}` nahraďte cestou k datasetu, například
-   `/mnt/tank/apps/gleanvolt`, a změňte časové pásmo.
-
-4. Uložte.
-
-</Steps>
-
-</TabItem>
-</Tabs>
-
-## Otevřete Gleanvolt
-
-Otevřete **`http://gleanvolt.local:8090`**, nebo `http://`, adresu NAS a `:8090`. Uvidíte stránku pro
-nastavení hesla:
-
-![Stránka „Nastavte heslo“.](../../../../assets/screenshots/setup-password.png)
-
-Pokračujte [průvodcem nastavením](../../setting-up/setup-wizard/).
 
 :::note[Zastavený kontejner gleanvolt-init]
 Vedle Gleanvoltu uvidíte druhý kontejner, `gleanvolt-init`, zobrazený jako zastavený nebo „exited“. To je
 v pořádku: při každém spuštění jednou proběhne, předá Gleanvoltu jeho složky a skončí.
 :::
+
+## Co dál
+
+<NextSteps />
+
+## Výměna pluginu
+
+Chcete-li přejít na jiný plugin nabíječky nebo auta, nejdřív projekt zastavte, nebo v aplikaci NASu pro
+kontejnery zastavte a smažte kontejner starého pluginu (`gleanvolt-plugin-<starý název>`): nové spuštění
+projektu ho neodstraní. Pak starému pluginu vraťte řádek `profiles:`, novému ho smažte a projekt znovu spusťte
+(Synology: znovu sestavte). Pak v **Nastavení → Pluginy** klikněte vedle řádku
+**Nabíječka** (nebo **Auto**) na **Zapomenout** a přijměte nový plugin.
 
 ## Když něco nejde
 
@@ -151,19 +213,9 @@ v pořádku: při každém spuštění jednou proběhne, předá Gleanvoltu jeho
   oprávnění NAS povolte zápis uživateli 1654.
 - **Zastavit službu v Gleanvoltu ho nezastaví.** Zásada restartu se změnila na „always“. Vraťte ji na
   `on-failure`.
+- **Plugin se v Nastavení → Pluginy neobjeví.** V souboru mu zůstal řádek `profiles:`, nebo jste projekt po
+  úpravě znovu nespustili.
 
-## Plugin pro počasí
-
-Jak zaznamenávat počasí z OpenWeatherMap přes plugin OpenWeather, popisuje
-[Spuštění pluginu OpenWeather](../../setting-up/weather/#spuštění-pluginu-openweather). Plugin vychází
-samostatně, z [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), ne s Gleanvoltem.
-Jeho stránka se otevře v **Nastavení → Pluginy** nebo na vlastní adrese, `http://<adresa>:8096`, po
-přihlášení do Gleanvoltu.
-
-Chcete-li určit jeho verzi, nastavte `OPENWEATHER_PLUGIN_TAG` (například `1.4.0`) tam, kde nastavujete `TZ`;
-bez něj je to nejnovější. `IMAGE_TAG` určuje jen verzi Gleanvoltu.
-
-Pokud jste soubor compose vložili před Gleanvoltem 1.4, změňte řádek s obrazem pluginu na
-`ghcr.io/mpospisil/gleanvolt-plugin-openweather:${OPENWEATHER_PLUGIN_TAG:-latest}`, nebo vložte nový soubor:
-starý bere verzi pluginu z `IMAGE_TAG` a verze Gleanvoltu, pro kterou plugin obraz nemá, shodí celou
-aktualizaci s chybou „not found“.
+Verzi každého obrazu můžete určit tam, kde nastavujete `TZ`: `IMAGE_TAG` pro Gleanvolt a `SOLAX_PLUGIN_TAG`,
+`OPENWEATHER_PLUGIN_TAG` atd. pro každý plugin. Bez hodnoty je to nejnovější. Pokud jste soubor vložili před
+Gleanvoltem 1.4, vložte nový: starý bere verze pluginů z `IMAGE_TAG` a aktualizace pak skončí chybou „not found“.

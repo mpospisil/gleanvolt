@@ -1,105 +1,133 @@
 ---
 title: Windows
-description: Nainstalujte Gleanvolt ve Windows 10 nebo 11 pomocí winget.
+description: Nastavte Gleanvolt ve Windows 10 nebo 11, od začátku až k prvnímu nabíjení.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import Password from '../../../../partials/cs/password.mdx';
+import Wizard from '../../../../partials/cs/wizard.mdx';
+import ChargerTable from '../../../../partials/cs/charger-table.mdx';
+import CarTable from '../../../../partials/cs/car-table.mdx';
+import AcceptPlugin from '../../../../partials/cs/accept-plugin.mdx';
+import ChargerSetup from '../../../../partials/cs/charger-setup.mdx';
+import CarSetup from '../../../../partials/cs/car-setup.mdx';
+import WeatherSetup from '../../../../partials/cs/weather-setup.mdx';
+import FirstCharge from '../../../../partials/cs/first-charge.mdx';
+import NextSteps from '../../../../partials/cs/next-steps.mdx';
 
 :::caution[Gleanvolt skončí se zavřením okna]
-Ve Windows běží Gleanvolt v okně terminálu. Skončí, když okno zavřete, odhlásíte se nebo se Windows
-restartují kvůli aktualizaci, a pak nabíjení nic neřídí. Na počítač, který běží ve dne i v noci, je
+Ve Windows běží Gleanvolt i každý plugin v okně terminálu. Skončí, když okno zavřete, odhlásíte se nebo se
+Windows restartují kvůli aktualizaci, a pak nabíjení nic neřídí. Na počítač, který běží ve dne i v noci, je
 lepší [Raspberry Pi](../linux/).
 :::
 
-## Instalace
+Tato stránka vás provede od začátku až k prvnímu nabíjení: Gleanvolt z wingetu, potom plugin vaší nabíječky
+a volitelně pluginy auta a počasí.
+
+## Co potřebujete
+
+- Windows 10 nebo 11, 64bitové, na počítači ve stejné domácí síti jako střídač a nabíječka.
+- Zapnutý střídač a nabíječku, s Modbusem zapnutým tam, kde ho potřebují: viz
+  [Příprava střídače a nabíječky](../preparing-devices/). Hodí se znát jejich adresy:
+  [Vyhledání zařízení](../../setting-up/finding-devices/).
+- Vědět, jakou máte nabíječku a jaké auto: názvy pluginů jsou v tabulkách níže.
+
+## Nastavení
 
 <Steps>
 
-1. Otevřete **Terminál** (nebo **Příkazový řádek**): stiskněte klávesu Windows, napište `terminal` a
-   stiskněte **Enter**.
-
-2. Napište tento příkaz a stiskněte **Enter**:
+1. **Nainstalujte Gleanvolt.** Otevřete **Terminál**: stiskněte klávesu Windows, napište `terminal` a
+   stiskněte **Enter**. Napište tento příkaz, stiskněte **Enter** a případně odsouhlaste podmínky:
 
    ```powershell
    winget install MartinPospisil.Gleanvolt
    ```
 
-   Pokud se zeptá, souhlaste s podmínkami.
-
-3. Terminál zavřete a otevřete nový, aby Windows nový příkaz našly. Potom Gleanvolt spusťte:
+2. **Spusťte ho.** Terminál zavřete a otevřete nový, aby Windows nový příkaz našly, a napište:
 
    ```powershell
    gleanvolt
    ```
 
-4. Když se Windows zeptají, zda Gleanvolt pustit přes bránu firewall, povolte ho pro **privátní sítě**.
-   Jinak se k němu telefon nedostane.
+   Když se Windows zeptají, zda Gleanvolt pustit přes bránu firewall, povolte ho pro **privátní sítě**. Bez
+   toho se k němu telefon nedostane. Okno nechte otevřené.
 
-5. V prohlížeči na stejném počítači otevřete **`http://localhost:8090`**. Z telefonu použijte
-   `http://gleanvolt.local:8090`. Uvidíte stránku pro nastavení hesla:
+3. **Nastavte heslo.** Na tomto počítači je adresa **`http://localhost:8090`**.
 
-   ![Stránka „Nastavte heslo“.](../../../../assets/screenshots/setup-password.png)
+   <Password />
 
-6. Pokračujte [průvodcem nastavením](../../setting-up/setup-wizard/).
+4. **Projděte průvodce nastavením.**
+
+   <Wizard />
+
+   Ve Windows Gleanvolt nikdo nerestartuje za vás: pokud se stránka po **Restartovat** nevrátí, napište
+   v jeho terminálu znovu `gleanvolt`.
+
+5. **Stáhněte plugin své nabíječky.** Vyberte jeho název:
+
+   <ChargerTable />
+
+   Z [vydání gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers/releases) stáhněte nejnovější
+   `gleanvolt-plugin-<název>-<verze>-win-x64.zip`, například `gleanvolt-plugin-solax-1.4.0-win-x64.zip`.
+   Rozbalte ho tam, kde může zůstat, například do `Dokumenty\Gleanvolt`.
+
+6. **Spusťte ho.** V rozbalené složce `win-x64` poklepejte na program pluginu:
+   `Gleanvolt.Plugin.Solax.exe`, `Gleanvolt.Plugin.Huawei.exe`, `Gleanvolt.Plugin.GoE.exe` nebo
+   `Gleanvolt.Plugin.Shelly.exe`. Otevře se jeho vlastní okno: i to nechte otevřené. Nic nepotřebuje
+   nainstalovaný .NET.
+
+7. **Přijměte ho.**
+
+   <AcceptPlugin />
+
+8. **Zadejte mu adresu nabíječky.**
+
+   <ChargerSetup />
+
+9. **Volitelně: plugin vašeho auta.** Vyberte jeho název:
+
+   <CarTable />
+
+   Stáhněte jeho `win-x64.zip` z [vydání gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars/releases),
+   rozbalte ho, spusťte `Gleanvolt.Plugin.Volkswagen.exe`, `Gleanvolt.Plugin.Skoda.exe` nebo
+   `Gleanvolt.Plugin.VwGroup.exe` a přijměte ho v **Nastavení → Pluginy** jako v kroku 7.
+
+   <CarSetup />
+
+10. **Volitelně: počasí.** Chcete-li u každého nabíjení zaznamenat počasí, stáhněte zip `openweather`
+    z [vydání gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), spusťte
+    `Gleanvolt.Plugin.OpenWeather.exe` a přijměte ho.
+
+    <WeatherSetup />
+
+11. **Nabijte auto.**
+
+    <FirstCharge />
 
 </Steps>
 
-Okno terminálu nechte otevřené. Gleanvolt zastavíte klávesami **Ctrl+C** v okně, nebo jeho zavřením.
+## Co dál
 
-:::note[Po restartu v průvodci]
-Ve Windows Gleanvolt nikdo znovu nespustí za vás. Pokud se stránka po **Restartovat** v průvodci nebo
-v Nastavení nevrátí, napište v terminálu znovu `gleanvolt`.
-:::
+<NextSteps />
 
-## Bez winget
+## Každý den
 
-Ze [stránky vydání](https://github.com/mpospisil/gleanvolt/releases) stáhněte
-`gleanvolt-<verze>-win-x64.zip`, rozbalte ho a ve složce `win-x64` spusťte `Gleanvolt.Worker.exe`.
+- **Po restartu Windows** spusťte znovu Gleanvolt (`gleanvolt` v terminálu) i program každého pluginu. Dokud
+  neběží plugin nabíječky, nabíjení nic neřídí.
+- **Zastavíte** Gleanvolt nebo plugin klávesami **Ctrl+C** v jeho okně, nebo okno zavřete.
+- **Stránky pluginů se otevřou jen na tomto počítači.** Chcete-li stránku pluginu otevřít i z telefonu,
+  spusťte plugin s `--Urls=http://0.0.0.0:<jeho port>`, s portem z adresy, kterou vypíše při startu, a povolte
+  ho přes bránu firewall pro privátní sítě.
+- **Balíčky wingetu pro pluginy** jsou na cestě. Dokud nejsou v seznamu, pluginy se instalují ze zipu.
+
+## Bez wingetu
+
+Stáhněte `gleanvolt-<verze>-win-x64.zip` ze [stránky vydání](https://github.com/mpospisil/gleanvolt/releases),
+rozbalte ho a místo kroků 1 a 2 spusťte `Gleanvolt.Worker.exe` ve složce `win-x64`.
 
 ## Kde jsou vaše data
 
-Gleanvolt si nastavení a historii ukládá do složky `data` vedle programu. Při instalaci přes winget je
-v `%LOCALAPPDATA%\Microsoft\WinGet\Packages\`, ve složce, jejíž název začíná
-`MartinPospisil.Gleanvolt`. Před aktualizací si ji zkopírujte: viz
-[Aktualizace, záloha a odinstalace](../updating/).
-
-## Plugin nabíječky
-
-Gleanvolt se k nabíječce dostane přes plugin nabíječky: malý samostatný program. Název vyberte z tabulky.
-
-| Vaše nabíječka | Název pluginu |
-|---|---|
-| SolaX X1/X3-HAC, X1/X3-EVC | `solax` |
-| Huawei SCharger | `huawei` |
-| go-e Charger (hardware V3 nebo novější) | `goe` |
-| Shelly TopAC Portable EV Charger | `shelly` |
-
-<Steps>
-
-1. Nejdřív nabíječku připravte: viz [Příprava střídače a nabíječky](../preparing-devices/).
-
-2. Ze [stránky vydání](https://github.com/mpospisil/gleanvolt-chargers/releases) pluginů stáhněte
-   `gleanvolt-plugin-<název>-<verze>-win-x64.zip`: pro nabíječku SolaX nejnovější
-   `gleanvolt-plugin-solax-…-win-x64.zip`. Rozbalte ho na místo, kde může zůstat, třeba do `Dokumenty\Gleanvolt`.
-
-3. Otevřete rozbalenou složku `win-x64` a spusťte `Gleanvolt.Plugin.Solax.exe` (u ostatních
-   `Gleanvolt.Plugin.Huawei.exe`, `Gleanvolt.Plugin.GoE.exe` nebo `Gleanvolt.Plugin.Shelly.exe`). Instalace .NET není
-   potřeba.
-
-4. Plugin teď žádá o spárování. V Gleanvoltu ho přijměte v **Nastavení → Pluginy** a potom na stránce
-   pluginu zadejte adresu nabíječky. Jednotlivé kroky ukazuje [Vaše nabíječka](../../setting-up/charger/#přijetí-a-nastavení).
-
-</Steps>
-
-Plugin, stejně jako Gleanvolt, skončí se zavřením okna terminálu a pak nabíjení nic neřídí. Nastavení si
-ukládá do složky `data` vedle programu, ve složce `win-x64`.
-
-Balíček winget pro každý plugin se připravuje. Než bude k dispozici, plugin se instaluje ze zipu.
-
-Naráz běží jen jeden plugin nabíječky.
-
-## Plugin pro počasí
-
-Jak zaznamenávat počasí z OpenWeatherMap přes plugin OpenWeather, popisuje
-[Spuštění pluginu OpenWeather](../../setting-up/weather/#spuštění-pluginu-openweather). Plugin vychází
-samostatně, z [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), ne s Gleanvoltem.
+Gleanvolt si nastavení a historii ukládá do složky `data` vedle programu. S wingetem je to v
+`%LOCALAPPDATA%\Microsoft\WinGet\Packages\`, ve složce, jejíž název začíná `MartinPospisil.Gleanvolt`. Každý
+plugin si nastavení ukládá do složky `data` vedle svého programu, ve své složce `win-x64`. Před aktualizací si
+obojí zkopírujte: viz [Aktualizace, záloha a odinstalace](../updating/).

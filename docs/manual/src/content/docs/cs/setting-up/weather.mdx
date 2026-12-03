@@ -3,7 +3,7 @@ title: Počasí
 description: Zaznamenávejte počasí během každého nabíjení z OpenWeatherMap přes plugin OpenWeather.
 ---
 
-import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Steps } from '@astrojs/starlight/components';
 
 Gleanvolt může zaznamenat, jak vypadala obloha na začátku a na konci každého nabíjení: teplotu,
 oblačnost, východ a západ slunce. Uvidíte to v historii každého nabíjení a pomůže to vysvětlit
@@ -76,82 +76,16 @@ stránce. Do té doby se nabíjení zaznamenává bez počasí.
 
 Plugin OpenWeather vychází samostatně, z
 [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), jako kontejner i ke stažení.
-Nejnovější verze funguje s vaším Gleanvoltem; verze pluginu nemusí odpovídat verzi Gleanvoltu. Spusťte ho
-podle své instalace, jak ukazuje návod níže. Token nepotřebuje: požádá o připojení a vy ho přijmete
+Nejnovější verze funguje s vaším Gleanvoltem; verze pluginu nemusí odpovídat verzi Gleanvoltu. Token nepotřebuje: požádá o připojení a vy ho přijmete
 v **Nastavení → Pluginy**. V části **Počasí** vyberte **Plugin** a klikněte na
 **Uložit**; jakmile se plugin připojí, objeví se tam jeho stránka.
 
-<Tabs syncKey="install">
-<TabItem label="Docker">
+Nainstalujte ho stejně jako Gleanvolt. Každý návod k nastavení ho má jako krok:
 
-Vytvořte složku pro plugin a spusťte ho vedle Gleanvoltu:
-
-```bash
-sudo mkdir -p /opt/gleanvolt/plugins/openweather
-sudo chown 1654:1654 /opt/gleanvolt/plugins/openweather
-sudo chmod 700 /opt/gleanvolt/plugins/openweather
-
-docker run -d --name gleanvolt-plugin-openweather --restart unless-stopped --init \
-  --network host \
-  -v /opt/gleanvolt/plugins/openweather:/data \
-  ghcr.io/mpospisil/gleanvolt-plugin-openweather:latest
-```
-
-Ve složce je uložený klíč OpenWeatherMap a token pluginu a číst je může jen plugin. Pokud Gleanvolt neběží na portu
-8090, přidejte `-e Gleanvolt__Endpoint=http://localhost:<jeho port>`.
-
-</TabItem>
-<TabItem label="NAS">
-
-Soubor, který jste vložili podle návodu [NAS](../../installation/nas/), plugin už obsahuje, jen vypnutý.
-V aplikaci pro kontejnery na NAS upravte soubor projektu:
-
-1. Smažte řádek `profiles: ["openweather"]`.
-2. Uložte a projekt znovu spusťte.
-
-</TabItem>
-<TabItem label="Windows">
-
-<Steps>
-
-1. Z [vydání gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases) stáhněte
-   `gleanvolt-plugin-openweather-<verze>-win-x64.zip` a rozbalte ho.
-
-2. V novém terminálu přejděte do rozbalené složky a spusťte plugin:
-
-   ```powershell
-   .\Gleanvolt.Plugin.OpenWeather.exe
-   ```
-
-</Steps>
-
-Stejně jako Gleanvolt se zastaví, když jeho okno zavřete. Klíč a svůj token si ukládá do složky `data`
-ve složce, ze které ho spouštíte. Jeho stránka se otevře jen v prohlížeči na tomto počítači. Pokud ji chcete
-otevírat i z telefonu, přidejte `--Urls=http://0.0.0.0:8096` a povolte plugin přes bránu firewall pro
-privátní sítě.
-
-**Aktualizace:** zavřete jeho okno, stáhněte a rozbalte nový zip a zkopírujte složku `data` ze složky starého
-pluginu do nové. Pak ho spusťte z nové složky. Každá verze se rozbalí do vlastní složky, takže bez kopie se
-plugin spustí bez klíče a znovu požádá o připojení.
-
-</TabItem>
-<TabItem label="Linux">
-
-S balíčkem `.deb` je nejjednodušší Docker: viz záložka **Docker**. Nebo z
-[vydání gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases) stáhněte
-`gleanvolt-plugin-openweather-<verze>-linux-arm64.zip` (na PC `linux-x64`), rozbalte ho a v jeho složce
-spusťte:
-
-```bash
-./Gleanvolt.Plugin.OpenWeather --Urls=http://0.0.0.0:8096
-```
-
-Běží, dokud ho nezastavíte, a po zapnutí počítače se sám nespustí. Klíč a svůj token si ukládá do složky
-`data` ve složce, ze které ho spouštíte: při aktualizaci rozbalte nový zip, zkopírujte tuto složku `data` do
-nové složky a spusťte ho odtud.
-
-</TabItem>
-</Tabs>
+- [Linux a Raspberry Pi](../../installation/linux/): `install.sh` s názvem `openweather`
+- [Windows](../../installation/windows/): zip pluginu
+- [Docker](../../installation/docker/): `openweather` v `COMPOSE_PROFILES`
+- [NAS](../../installation/nas/): smažte jeho řádek `profiles:` ve vloženém souboru
 
 Stránka pluginu používá port 8096 na stejném počítači jako Gleanvolt. Otevřete ji v části **Počasí** nebo
 odkazem **Otevřít** v **Nastavení → Pluginy**: Gleanvolt ji otevře pod stejným názvem, pod jakým jste otevřeli
