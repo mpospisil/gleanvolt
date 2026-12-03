@@ -1,6 +1,6 @@
 # Running in Docker
 
-> **Using Gleanvolt?** The user manual has this step by step: [Docker](https://mpospisil.github.io/gleanvolt/latest/en/installation/docker/). This page is the reference behind it.
+> **Setting Gleanvolt up?** The user manual's [Docker guide](https://mpospisil.github.io/gleanvolt/latest/en/installation/docker/) takes you from nothing to the first charge, with the release's `docker-compose.yml` and `COMPOSE_PROFILES` choosing the charger and car plugins. This page is the reference for running the controller as a single container with `docker run`.
 
 Gleanvolt as one container on any 64-bit Linux host with Docker — a home server, a mini PC, a
 Raspberry Pi. The image is `ghcr.io/mpospisil/gleanvolt`; the same tag pulls the right build for

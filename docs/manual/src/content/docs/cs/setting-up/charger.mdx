@@ -3,7 +3,7 @@ title: Vaše nabíječka
 description: Přidejte nabíječku elektromobilu do Gleanvoltu spuštěním pluginu pro její značku, kdykoli po nastavení.
 ---
 
-import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Steps } from '@astrojs/starlight/components';
 
 Gleanvolt s nabíječkou elektromobilu nekomunikuje sám. Dělá to **plugin**: malý program pro značku vaší
 nabíječky, který běží vedle Gleanvoltu. Plugin komunikuje s nabíječkou a Gleanvolt říká pluginu, co má
@@ -30,73 +30,12 @@ najdete v [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers).
 
 ## Spuštění pluginu
 
-Spusťte ho stejným způsobem, jakým jste nainstalovali Gleanvolt. Níže `solax` zastupuje název vašeho
-pluginu z tabulky: dosaďte svůj, a `Solax` v názvu souboru se změní na `Huawei`, `GoE` nebo `Shelly`.
+Nainstalujte ho stejně jako Gleanvolt. Každý návod k nastavení ho má jako krok:
 
-<Tabs syncKey="install">
-<TabItem label="Docker">
-
-Vytvořte složku pluginu a spusťte ho vedle Gleanvoltu:
-
-```bash
-sudo mkdir -p /opt/gleanvolt/plugins/solax
-sudo chown 1654:1654 /opt/gleanvolt/plugins/solax
-sudo chmod 700 /opt/gleanvolt/plugins/solax
-
-docker run -d --name gleanvolt-plugin-solax --restart unless-stopped --init \
-  --network host \
-  -v /opt/gleanvolt/plugins/solax:/data \
-  ghcr.io/mpospisil/gleanvolt-plugin-solax:latest
-```
-
-Složka uchovává adresu nabíječky a token pluginu. Pokud Gleanvolt neběží na portu 8090, přidejte
-`-e Gleanvolt__Endpoint=http://localhost:<jeho port>`.
-
-</TabItem>
-<TabItem label="NAS">
-
-Soubor, který jste vložili podle stránky [NAS](../../installation/nas/), už obsahuje všechny pluginy
-nabíječek, vypnuté. V aplikaci pro kontejnery na NAS upravte soubor projektu:
-
-1. Najděte službu `gleanvolt-plugin-solax` a smažte její řádek `profiles: ["solax"]`.
-2. Uložte a projekt spusťte znovu.
-
-</TabItem>
-<TabItem label="Windows">
-
-<Steps>
-
-1. Z [vydání gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers/releases) stáhněte
-   `gleanvolt-plugin-solax-<verze>-win-x64.zip` a rozbalte ho.
-
-2. V novém terminálu přejděte do rozbalené složky a spusťte ho:
-
-   ```powershell
-   .\Gleanvolt.Plugin.Solax.exe
-   ```
-
-</Steps>
-
-Stejně jako Gleanvolt se zastaví, když zavřete jeho okno, takže ho po restartu Windows spusťte znovu.
-Nastavení si ukládá do složky `data` vedle sebe. Jeho stránka se otevře jen v prohlížeči na tomto počítači.
-Chcete-li ji otevírat i z telefonu, přidejte `--Urls=http://0.0.0.0:8098` (port vašeho pluginu) a povolte
-ho ve firewallu pro soukromé sítě.
-
-</TabItem>
-<TabItem label="Linux">
-
-S balíčkem `.deb` je nejjednodušší Docker: viz záložku **Docker**. Nebo z
-[vydání gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers/releases) stáhněte
-`gleanvolt-plugin-solax-<verze>-linux-arm64.zip` (na PC `linux-x64`), rozbalte ho a v jeho složce spusťte:
-
-```bash
-./Gleanvolt.Plugin.Solax --Urls=http://0.0.0.0:8098
-```
-
-Použijte port svého pluginu z tabulky.
-
-</TabItem>
-</Tabs>
+- [Linux a Raspberry Pi](../../installation/linux/): `install.sh` s názvem pluginu
+- [Windows](../../installation/windows/): zip pluginu
+- [Docker](../../installation/docker/): název pluginu v `COMPOSE_PROFILES`
+- [NAS](../../installation/nas/): smažte jeho řádek `profiles:` ve vloženém souboru
 
 Plugin nepotřebuje token ani adresu Gleanvoltu: najde Gleanvolt na tomto počítači nebo v domácí síti
 a požádá o vpuštění. Nezáleží na tom, co se spustí dřív.

@@ -55,9 +55,10 @@ Pluginem může být i jakýkoli jiný program: vývojáři najdou postup v
 
 <Steps>
 
-1. Spusťte plugin. Na Raspberry Pi nainstalovaném skriptem deploy ho přidejte do `GLEANVOLT_PLUGINS`
-   v `.env`, například `GLEANVOLT_PLUGINS=openweather,solax,volkswagen`, a nasaďte znovu. Jinak postupujte
-   podle jeho vlastních pokynů v gleanvolt-cars.
+1. Spusťte plugin. Každý návod k nastavení ho má jako krok: [Linux a Raspberry Pi](../../installation/linux/),
+   [Windows](../../installation/windows/), [Docker](../../installation/docker/) nebo
+   [NAS](../../installation/nas/). Na Raspberry Pi se skripty deploy ho přidejte do `GLEANVOLT_PLUGINS`
+   v `.env`, například `GLEANVOLT_PLUGINS=openweather,solax,volkswagen`, a nasaďte znovu.
 
 2. Plugin požádá o připojení: přijměte ho v **Nastavení → Pluginy**. Viz [Pluginy](../plugins/). Gleanvolt
    si ho pamatuje, takže je od té chvíle zdrojem údajů auta, bez restartu.

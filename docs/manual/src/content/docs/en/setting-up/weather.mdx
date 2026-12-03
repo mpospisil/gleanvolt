@@ -3,7 +3,7 @@ title: Weather
 description: Record the weather during each charge, from OpenWeatherMap through the OpenWeather plugin.
 ---
 
-import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Steps } from '@astrojs/starlight/components';
 
 Gleanvolt can record what the sky was doing at the start and the end of each charge: the temperature,
 the clouds, sunrise and sunset. You see it in each charge's history, which helps explain a charge that
@@ -75,81 +75,16 @@ page. Until then, charges are recorded without the weather.
 
 The OpenWeather plugin is released on its own, from
 [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), as a container and as a download.
-The newest works with your Gleanvolt: the plugin's version needn't match Gleanvolt's. Start it as shown for
-your installation below. It needs no token: it asks to connect, and you accept it under **Settings →
+The newest works with your Gleanvolt: the plugin's version needn't match Gleanvolt's. It needs no token: it asks to connect, and you accept it under **Settings →
 Plugins**. Under **Weather**, choose **A plugin** and press
 **Save**; the plugin's page appears there once it connects.
 
-<Tabs syncKey="install">
-<TabItem label="Docker">
+Install it the way you installed Gleanvolt. Each setup guide has it as a step:
 
-Make the plugin's folder, then start it next to Gleanvolt:
-
-```bash
-sudo mkdir -p /opt/gleanvolt/plugins/openweather
-sudo chown 1654:1654 /opt/gleanvolt/plugins/openweather
-sudo chmod 700 /opt/gleanvolt/plugins/openweather
-
-docker run -d --name gleanvolt-plugin-openweather --restart unless-stopped --init \
-  --network host \
-  -v /opt/gleanvolt/plugins/openweather:/data \
-  ghcr.io/mpospisil/gleanvolt-plugin-openweather:latest
-```
-
-The folder keeps the OpenWeatherMap key and the plugin's token, and only the plugin can read it. If Gleanvolt isn't on port
-8090, add `-e Gleanvolt__Endpoint=http://localhost:<its port>`.
-
-</TabItem>
-<TabItem label="NAS">
-
-The file you pasted from [NAS](../../installation/nas/) already has the plugin, switched off. In your
-NAS's container app, edit the project's file:
-
-1. Delete the line `profiles: ["openweather"]`.
-2. Save, and start the project again.
-
-</TabItem>
-<TabItem label="Windows">
-
-<Steps>
-
-1. From the [gleanvolt-feeds releases](https://github.com/mpospisil/gleanvolt-feeds/releases), download
-   `gleanvolt-plugin-openweather-<version>-win-x64.zip`, and unzip it.
-
-2. In a new terminal, go to the unzipped folder and start it:
-
-   ```powershell
-   .\Gleanvolt.Plugin.OpenWeather.exe
-   ```
-
-</Steps>
-
-Like Gleanvolt, it stops when its window closes. It keeps the key and its token in a `data` folder in the
-folder you start it from. Its page opens only in a browser on this PC. To open it from your phone too, add
-`--Urls=http://0.0.0.0:8096` and allow it through the firewall on private networks.
-
-**To update it**, close its window, download and unzip the new zip, and copy the `data` folder from the old
-plugin's folder into the new one. Then start it from the new folder. Each version unzips into a folder of its
-own, so without the copy the plugin starts without its key and asks to connect again.
-
-</TabItem>
-<TabItem label="Linux">
-
-With the `.deb`, Docker is the simplest way: see the **Docker** tab. Or download
-`gleanvolt-plugin-openweather-<version>-linux-arm64.zip` (`linux-x64` on a PC) from the
-[gleanvolt-feeds releases](https://github.com/mpospisil/gleanvolt-feeds/releases), unzip it, and in its
-folder:
-
-```bash
-./Gleanvolt.Plugin.OpenWeather --Urls=http://0.0.0.0:8096
-```
-
-It runs until you stop it, and doesn't start with the computer. It keeps the key and its token in a `data`
-folder in the folder you start it from: to update it, unzip the new one, copy that `data` folder into the new
-folder, and start it from there.
-
-</TabItem>
-</Tabs>
+- [Linux and Raspberry Pi](../../installation/linux/): `install.sh` with the name `openweather`
+- [Windows](../../installation/windows/): the plugin's zip
+- [Docker](../../installation/docker/): `openweather` in `COMPOSE_PROFILES`
+- [NAS](../../installation/nas/): delete its `profiles:` line in the pasted file
 
 The plugin's page uses port 8096 on the same computer as Gleanvolt. Open it under **Weather**, or with
 **Open** on **Settings → Plugins**: Gleanvolt opens it under the same name you opened Gleanvolt at, so
