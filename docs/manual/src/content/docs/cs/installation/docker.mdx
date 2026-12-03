@@ -1,76 +1,160 @@
 ---
 title: Docker
-description: Spusťte Gleanvolt jako kontejner Dockeru na počítači s Linuxem.
+description: Nastavte Gleanvolt a jeho pluginy pomocí Docker Compose na Raspberry Pi nebo jakémkoli linuxovém serveru, od začátku až k prvnímu nabíjení.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import Password from '../../../../partials/cs/password.mdx';
+import Wizard from '../../../../partials/cs/wizard.mdx';
+import ChargerTable from '../../../../partials/cs/charger-table.mdx';
+import CarTable from '../../../../partials/cs/car-table.mdx';
+import AcceptPlugin from '../../../../partials/cs/accept-plugin.mdx';
+import ChargerSetup from '../../../../partials/cs/charger-setup.mdx';
+import CarSetup from '../../../../partials/cs/car-setup.mdx';
+import WeatherSetup from '../../../../partials/cs/weather-setup.mdx';
+import FirstCharge from '../../../../partials/cs/first-charge.mdx';
+import NextSteps from '../../../../partials/cs/next-steps.mdx';
 
-Pokud na vašem domácím serveru už běží Docker, je Gleanvolt jeden kontejner. Na NAS postupujte podle
-stránky [NAS](../nas/); ta používá vlastní aplikaci pro kontejnery.
+Pokud už na vašem Raspberry Pi nebo domácím serveru běží Docker, Gleanvolt a jeho pluginy jsou kontejnery
+spuštěné z jednoho souboru compose. Každý plugin v něm je, vypnutý: na jednom řádku vyjmenujete ty, které mají
+běžet, plugin své nabíječky a svého auta. Tato stránka vás provede od začátku až k prvnímu nabíjení. Na NASu
+postupujte podle stránky [NAS](../nas/); ta používá vlastní aplikaci NASu pro kontejnery.
 
-## Instalace
+## Co potřebujete
+
+- 64bitový počítač s Linuxem, **Dockerem** a jeho **pluginem compose** (`docker compose version` odpoví).
+- Zapnutý střídač a nabíječku v domácí síti, s Modbusem zapnutým tam, kde ho potřebují: viz
+  [Příprava střídače a nabíječky](../preparing-devices/). Hodí se znát jejich adresy:
+  [Vyhledání zařízení](../../setting-up/finding-devices/).
+- Vědět, jakou máte nabíječku a jaké auto: názvy pluginů jsou v tabulkách níže.
+
+## Nastavení
 
 <Steps>
 
-1. Vytvořte složky, do kterých si Gleanvolt ukládá nastavení, historii a záznamy:
+1. **Stáhněte dva soubory** do `/opt/gleanvolt`: soubor compose a ukázkové nastavení jako `.env`.
 
    ```bash
-   sudo mkdir -p /opt/gleanvolt/data /opt/gleanvolt/logs
-   sudo chown -R 1654:1654 /opt/gleanvolt/data /opt/gleanvolt/logs
+   sudo mkdir -p /opt/gleanvolt && cd /opt/gleanvolt
+   sudo curl -fsSLO https://github.com/mpospisil/gleanvolt/releases/latest/download/docker-compose.yml
+   sudo curl -fsSL -o .env https://github.com/mpospisil/gleanvolt/releases/latest/download/env.example
    ```
 
-   Druhý řádek umožní Gleanvoltu do nich zapisovat: v kontejneru běží jako uživatel 1654.
+2. **Vyberte pluginy.** Plugin své nabíječky:
 
-2. Spusťte kontejner. Místo `Europe/Prague` zadejte své časové pásmo:
+   <ChargerTable />
+
+   A volitelně plugin svého auta:
+
+   <CarTable />
+
+   Přidejte i `openweather`, pokud chcete u každého nabíjení zaznamenat počasí.
+
+3. **Zapište je do `.env`.** Otevřete ho (`sudo nano .env`), nastavte `TZ` na své časové pásmo a najděte řádek
+   `#COMPOSE_PROFILES=`. Odstraňte `#` a vypište své pluginy oddělené čárkami, bez mezer:
 
    ```bash
-   docker run -d --name gleanvolt-controller --restart on-failure --init \
-     --network host \
-     -e TZ=Europe/Prague \
-     -v /opt/gleanvolt/data:/app/data \
-     -v /opt/gleanvolt/logs:/app/logs \
-     ghcr.io/mpospisil/gleanvolt:latest
+   TZ=Europe/Prague
+   COMPOSE_PROFILES=solax,volkswagen,openweather
    ```
 
-3. Otevřete **`http://gleanvolt.local:8090`**, nebo `http://`, adresu serveru a `:8090`. Uvidíte stránku
-   pro nastavení hesla:
+   Nic dalšího v `.env` není potřeba: na zbytek se zeptá průvodce nastavením. Soubor uložte a zavřete.
 
-   ![Stránka „Nastavte heslo“.](../../../../assets/screenshots/setup-password.png)
+4. **Vytvořte složky**, do kterých si Gleanvolt a pluginy ukládají nastavení, jednu pro každý vybraný plugin.
+   Místo `solax`, `volkswagen` a `openweather` napište názvy svých pluginů:
 
-4. Pokračujte [průvodcem nastavením](../../setting-up/setup-wizard/).
+   ```bash
+   sudo mkdir -p data logs plugins/solax plugins/volkswagen plugins/openweather
+   sudo chown -R 1654:1654 data logs plugins
+   sudo chmod 700 plugins/*
+   ```
+
+   Kontejnery běží jako uživatel 1654, takže složky musí patřit jemu. Bez toho si nic neuloží nastavení.
+
+5. **Spusťte všechno.**
+
+   ```bash
+   sudo docker compose up -d
+   sudo docker compose ps
+   ```
+
+   Seznam ukazuje `gleanvolt-controller` a jeden `gleanvolt-plugin-…` pro každý vybraný plugin, všechny ve
+   stavu **running**. Chybějící plugin má v `COMPOSE_PROFILES` překlep v názvu.
+
+6. **Nastavte heslo.**
+
+   <Password />
+
+7. **Projděte průvodce nastavením.**
+
+   <Wizard />
+
+8. **Přijměte plugin nabíječky.**
+
+   <AcceptPlugin />
+
+9. **Zadejte mu adresu nabíječky.**
+
+   <ChargerSetup />
+
+10. **Volitelně: přijměte plugin auta** stejně v **Nastavení → Pluginy**.
+
+    <CarSetup />
+
+11. **Volitelně: počasí.** Stejně přijměte plugin `openweather`.
+
+    <WeatherSetup />
+
+12. **Nabijte auto.**
+
+    <FirstCharge />
 
 </Steps>
 
-## Proč tyto volby
+:::caution[Kontejner se pořád restartuje]
+Pokud `docker compose ps` ukazuje `gleanvolt-controller` jako **Restarting** a `docker logs gleanvolt-controller`
+píše `Access to the path '/app/data/keys' is denied`, vynechali jste krok 4. Log pluginu píše totéž o
+`/data/keys`. Proveďte krok 4 a potom `sudo docker compose restart`.
+:::
 
-- **`--network host`** připojí Gleanvolt do domácí sítě, takže hledání v průvodci najde vaše zařízení
-  a telefon najde `gleanvolt.local`. Bez ní hledání vidí jen vlastní síť Dockeru.
-- **`--restart on-failure`** vrátí Gleanvolt po pádu nebo po restartu z jeho stránky. Nepoužívejte
-  `always` ani `unless-stopped`: pak ho tlačítko **Zastavit službu** v Gleanvoltu nezastaví.
-- **`--init`** zajistí, že kontejner skončí, když se Gleanvolt nepodaří spustit, a `on-failure` ho
-  může spustit znovu. Bez ní může kontejner po neúspěšném startu zůstat viset.
-- **`TZ`** je vaše časové pásmo, aby den v historii začínal o vaší půlnoci.
+## Co dál
 
-## Spuštění a zastavení
+<NextSteps />
+
+## Výměna pluginu
+
+Chcete-li přejít na jiný plugin nabíječky nebo auta, upravte `COMPOSE_PROFILES` v `.env`, potom starý zastavte a
+nový spusťte. Tady ze `solax` na `goe`:
 
 ```bash
-docker stop gleanvolt-controller     # zastavit; nejdřív se pozastaví nabíječka
-docker start gleanvolt-controller    # znovu spustit
-docker logs -f gleanvolt-controller  # sledovat, co dělá
+sudo docker compose rm -sf gleanvolt-plugin-solax
+sudo mkdir -p plugins/goe && sudo chown 1654:1654 plugins/goe && sudo chmod 700 plugins/goe
+sudo docker compose up -d
 ```
 
-Nepoužívejte `docker kill`: Gleanvolt pak nestihne nabíječku pozastavit.
+Gleanvolt pustí jen ten plugin nabíječky, který přijal jako první. V **Nastavení → Pluginy** klikněte vedle
+řádku **Nabíječka** na **Zapomenout** a pak přijměte nový. Totéž platí pro auto.
 
-Aktualizace je popsaná v [Aktualizace, záloha a odinstalace](../updating/).
+## Spouštění a zastavení
 
-## Plugin pro počasí
+V `/opt/gleanvolt`:
 
-Jak zaznamenávat počasí z OpenWeatherMap přes plugin OpenWeather, popisuje
-[Spuštění pluginu OpenWeather](../../setting-up/weather/#spuštění-pluginu-openweather). Plugin vychází
-samostatně, z [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), ne s Gleanvoltem.
-Jeho stránka se otevře v **Nastavení → Pluginy** nebo na vlastní adrese, `http://<adresa>:8096`, po
-přihlášení do Gleanvoltu.
+```bash
+sudo docker compose stop                           # zastavit vše; nabíječka se nejdřív pozastaví
+sudo docker compose start                          # znovu spustit
+sudo docker compose logs -f gleanvolt-controller   # sledovat, co Gleanvolt dělá
+sudo docker compose logs -f gleanvolt-plugin-solax # nebo plugin
+```
 
-Obraz pluginu má vlastní verzi (tag): `:latest` je nejnovější, `:1.4.0` určí jednu. Se souborem compose
-nebo nasazovacími skripty od Gleanvoltu ji nastaví `OPENWEATHER_PLUGIN_TAG` v `.env`; `IMAGE_TAG` určuje jen
-verzi Gleanvoltu.
+Nepoužívejte `docker kill`: nedá Gleanvoltu čas nabíječku pozastavit. **Zastavit službu** v samotném Gleanvoltu
+ho zastaví, dokud ho znovu nespustíte.
+
+Verzi každého obrazu určuje `.env`: `IMAGE_TAG` pro Gleanvolt a `SOLAX_PLUGIN_TAG`, `VOLKSWAGEN_PLUGIN_TAG` atd.
+pro každý plugin. Bez hodnoty je to nejnovější. Aktualizace je v
+[Aktualizace, záloha a odinstalace](../updating/).
+
+## Správa Pi z jiného počítače
+
+Soubor compose je tentýž, který používají nasazovací skripty Gleanvoltu. Ty ho přes SSH zkopírují na Raspberry
+Pi z jiného počítače a spustí pluginy uvedené v tamním `.env`. Pokud vám to vyhovuje víc, viz
+[návod k nasazovacím skriptům](https://github.com/mpospisil/gleanvolt/blob/main/deploy/README.md).

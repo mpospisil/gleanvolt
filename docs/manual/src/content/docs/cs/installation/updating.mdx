@@ -35,14 +35,16 @@ curl -fsSL https://github.com/mpospisil/gleanvolt/releases/latest/download/insta
 </TabItem>
 <TabItem label="Docker">
 
-Stáhněte novou verzi, odstraňte starý kontejner a spusťte stejný příkaz `docker run` jako při instalaci:
+V `/opt/gleanvolt` stáhněte nejnovější soubor compose (váš `.env` zůstane), potom stáhněte obrazy a restartujte:
 
 ```bash
-docker pull ghcr.io/mpospisil/gleanvolt:latest
-docker rm -f gleanvolt-controller
+cd /opt/gleanvolt
+sudo curl -fsSLO https://github.com/mpospisil/gleanvolt/releases/latest/download/docker-compose.yml
+sudo docker compose pull
+sudo docker compose up -d
 ```
 
-Potom příkaz `docker run …` ze stránky [Docker](../docker/).
+Tím se aktualizují i pluginy, které provozujete. `IMAGE_TAG` a každé `<NÁZEV>_PLUGIN_TAG` v `.env` drží verzi.
 
 </TabItem>
 <TabItem label="NAS">
@@ -109,11 +111,13 @@ sudo tar czf ~/gleanvolt-backup.tar.gz /var/lib/gleanvolt /etc/gleanvolt
 </TabItem>
 <TabItem label="Docker">
 
-Složka je `/opt/gleanvolt/data`:
+Složky jsou `/opt/gleanvolt/data` a `/opt/gleanvolt/plugins`, vedle nich `.env`:
 
 ```bash
-sudo tar czf ~/gleanvolt-backup.tar.gz /opt/gleanvolt/data
+sudo tar czf ~/gleanvolt-backup.tar.gz /opt/gleanvolt/data /opt/gleanvolt/plugins /opt/gleanvolt/.env
 ```
+
+Ve `plugins` je přihlášení k autu: zálohu nikomu nedávejte.
 
 </TabItem>
 <TabItem label="NAS">
@@ -147,8 +151,8 @@ sudo apt purge gleanvolt    # odstraní všechno, včetně historie
 <TabItem label="Docker">
 
 ```bash
-docker rm -f gleanvolt-controller
-docker image rm ghcr.io/mpospisil/gleanvolt:latest
+cd /opt/gleanvolt
+sudo docker compose down --rmi all
 sudo rm -rf /opt/gleanvolt   # jen pokud už nastavení a historii nechcete
 ```
 

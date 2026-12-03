@@ -35,15 +35,16 @@ curl -fsSL https://github.com/mpospisil/gleanvolt/releases/latest/download/insta
 </TabItem>
 <TabItem label="Docker">
 
-Download the new version, remove the old container, and run the same `docker run` command as when you
-installed:
+In `/opt/gleanvolt`, take the newest compose file (your `.env` stays), then pull and restart:
 
 ```bash
-docker pull ghcr.io/mpospisil/gleanvolt:latest
-docker rm -f gleanvolt-controller
+cd /opt/gleanvolt
+sudo curl -fsSLO https://github.com/mpospisil/gleanvolt/releases/latest/download/docker-compose.yml
+sudo docker compose pull
+sudo docker compose up -d
 ```
 
-Then the `docker run …` command from [Docker](../docker/).
+This updates the plugins you run too. `IMAGE_TAG` and each `<NAME>_PLUGIN_TAG` in `.env` pin a version.
 
 </TabItem>
 <TabItem label="NAS">
@@ -110,11 +111,13 @@ sudo tar czf ~/gleanvolt-backup.tar.gz /var/lib/gleanvolt /etc/gleanvolt
 </TabItem>
 <TabItem label="Docker">
 
-The folder is `/opt/gleanvolt/data`:
+The folders are `/opt/gleanvolt/data` and `/opt/gleanvolt/plugins`, with `.env` beside them:
 
 ```bash
-sudo tar czf ~/gleanvolt-backup.tar.gz /opt/gleanvolt/data
+sudo tar czf ~/gleanvolt-backup.tar.gz /opt/gleanvolt/data /opt/gleanvolt/plugins /opt/gleanvolt/.env
 ```
+
+`plugins` holds the car's sign-in: keep the backup private.
 
 </TabItem>
 <TabItem label="NAS">
@@ -148,8 +151,8 @@ sudo apt purge gleanvolt    # removes everything, including the history
 <TabItem label="Docker">
 
 ```bash
-docker rm -f gleanvolt-controller
-docker image rm ghcr.io/mpospisil/gleanvolt:latest
+cd /opt/gleanvolt
+sudo docker compose down --rmi all
 sudo rm -rf /opt/gleanvolt   # only if you don't want your settings and history any more
 ```
 
