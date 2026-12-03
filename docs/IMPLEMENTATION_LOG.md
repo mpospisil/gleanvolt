@@ -4,6 +4,37 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-03 — The deploy doesn't start a Docker plugin beside its .deb (#499)
+
+**Why.** Suppose an owner installs a charger plugin from its `.deb` (gleanvolt-plugin-release) on a Pi that runs
+Gleanvolt from the deploy scripts. The next `./deploy/deploy.sh` brings the Docker charger plugin back. It does so
+either from `GLEANVOLT_PLUGINS`, or by itself when `EV_CHARGER_HOST` is set and no charger plugin is named. The two
+then fight over the port and over the charger's single Modbus connection. `install.sh` and the manual tell the owner
+to clear both settings, but nothing caught an owner who missed that.
+
+**What it does.**
+- `deploy_stack` asks the target which `gleanvolt-plugin-*` packages are installed
+  (`dpkg-query -W`, with package, status and Provides). On a target without dpkg it finds none.
+- A charger or car `.deb` replaces every Docker plugin of its kind, because one of each is supported. The `.deb`
+  says its kind in Provides (`gleanvolt-charger-plugin`, `gleanvolt-car-plugin`), which also covers a third-party
+  plugin name. A feed `.deb` replaces only the Docker plugin of its own name.
+- A replaced plugin is taken off the list to start, with one line per plugin and a single explanation. The deploy
+  goes on and doesn't fail: the controller update is still wanted.
+- If the replaced plugin's container runs, the existing removal loop after `up` takes it away, saying why. Its data
+  directory stays.
+- A package that was removed but kept its configuration (`deinstall ok config-files`) doesn't count.
+
+**Files changed.**
+- `deploy/_lib.sh`: `debs_replacing`, the check in `deploy_stack`, the removal message.
+- `docs/manual/src/content/docs/{en,cs}/setting-up/charger.mdx`: one sentence in the deploy-scripts note.
+
+**Checked.** `debs_replacing` was run on sample `dpkg-query` lines: a charger `.deb` against another brand in
+Docker, a car `.deb`, a feed `.deb`, a package removed with its configuration kept, a third-party charger and no
+packages. The remote command's quoting was checked through a nested shell. The Pi couldn't be reached from the dev
+machine for a live run.
+
+---
+
 ## 2026-12-02 — Design: plugin pages through Gleanvolt's port (#505)
 
 **Design only.** Implementation is postponed. No code changed.

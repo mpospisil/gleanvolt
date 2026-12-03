@@ -103,7 +103,8 @@ a požádá o vpuštění. Nezáleží na tom, co se spustí dřív.
 
 :::note[Raspberry Pi s nasazovacími skripty]
 Přidejte plugin do `GLEANVOLT_PLUGINS` v `/opt/gleanvolt/.env` (`GLEANVOLT_PLUGINS=solax`) a nasaďte.
-`EV_CHARGER_HOST` tam je adresa nabíječky, dokud neuložíte jinou na stránce pluginu.
+`EV_CHARGER_HOST` tam je adresa nabíječky, dokud neuložíte jinou na stránce pluginu. Pokud je na Pi
+plugin nabíječky nainstalovaný z balíčku `.deb`, nasazení vedle něj nespustí další v Dockeru a řekne to.
 :::
 
 ## Přijetí a nastavení
