@@ -7,7 +7,7 @@ import { Steps } from '@astrojs/starlight/components';
 
 Gleanvolt s nabíječkou elektromobilu nekomunikuje sám. Dělá to **plugin**: malý program pro značku vaší
 nabíječky, který běží vedle Gleanvoltu. Plugin komunikuje s nabíječkou a Gleanvolt říká pluginu, co má
-dělat. Plugin má vlastní stránku, kde zadáte adresu nabíječky.
+dělat. Plugin má vlastní stránku, kde zadáte IP adresu nabíječky.
 
 Nabíječku nenastavujete v průvodci. Plugin spusťte, kdy chcete, během nastavení nebo o měsíce později. Než
 se připojí, Gleanvolt ukazuje výkon slunce a domácí baterii, ale žádný režim nabíjení nelze spustit
@@ -42,7 +42,7 @@ a požádá o vpuštění. Nezáleží na tom, co se spustí dřív.
 
 :::note[Raspberry Pi s nasazovacími skripty]
 Přidejte plugin do `GLEANVOLT_PLUGINS` v `/opt/gleanvolt/.env` (`GLEANVOLT_PLUGINS=solax`) a nasaďte.
-`EV_CHARGER_HOST` tam je adresa nabíječky, dokud neuložíte jinou na stránce pluginu. Pokud je na Pi
+`EV_CHARGER_HOST` tam je IP adresa nabíječky, dokud neuložíte jinou na stránce pluginu. Pokud je na Pi
 plugin nabíječky nainstalovaný z balíčku `.deb`, nasazení vedle něj nespustí další v Dockeru a řekne to.
 :::
 
@@ -55,8 +55,8 @@ plugin nabíječky nainstalovaný z balíčku `.deb`, nasazení vedle něj nespu
    **Přijmout**. Plugin na jiném počítači ukáže kód, který je potřeba nejdřív zkontrolovat: viz
    [Přijetí pluginu](../plugins/#přijetí-pluginu).
 
-2. **Zadejte adresu nabíječky.** Sekce **Nabíječka** v **Nastavení** teď ukazuje připojený plugin a pod
-   ním jeho stránku. Zadejte tam adresu nabíječky, nebo ji nechte stránku vyhledat, a uložte. **Otevřít na
+2. **Zadejte IP adresu nabíječky.** Sekce **Nabíječka** v **Nastavení** teď ukazuje připojený plugin a pod
+   ním jeho stránku. Zadejte tam IP adresu nabíječky, nebo ji nechte stránku vyhledat, a uložte. **Otevřít na
    nové kartě** otevře stránku samostatně.
 
 3. **Zkontrolujte to.** Přehled ukazuje stav nabíječky. Režim nabíjení spustíte na stránce **Plán

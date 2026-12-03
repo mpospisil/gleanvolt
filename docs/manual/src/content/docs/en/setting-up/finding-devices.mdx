@@ -1,6 +1,6 @@
 ---
 title: Finding your devices
-description: How the device search works, what its results mean, and how to type the addresses yourself.
+description: How the device search works, what its results mean, and how to type the IP addresses yourself.
 ---
 
 Gleanvolt needs to know where on your home network your inverter is. The setup wizard's **Search** finds
@@ -9,7 +9,7 @@ up on its plugin's own page instead: see [Your charger](../charger/).
 
 ## The search
 
-In the wizard's **Inverter** step, press **Search**. Gleanvolt checks every address on your home network
+In the wizard's **Inverter** step, press **Search**. Gleanvolt checks every IP address on your home network
 for a device it knows. A home network takes a minute or two.
 
 ![The search results: an inverter at 192.168.1.10, a charger at 192.168.1.11 that isn't identified, each with a "Use as inverter" button, and a web page at 192.168.1.1.](../../../../assets/screenshots/wizard-search.png)
@@ -42,20 +42,20 @@ example after you replace a device.
 The range in **Network** is your home network's addresses, written like `192.168.1.0/24`. If your
 devices' addresses start with `192.168.1.`, that is the range to type.
 
-## Typing the address yourself
+## Typing the IP address yourself
 
-If you know the inverter's address, from your router's list of devices or from your installer, you don't
+If you know the inverter's IP address, from your router's list of devices or from your installer, you don't
 need the search. Fill in the form below it:
 
 | Field | Inverter |
 |---|---|
 | **Brand** | SolaX or Huawei |
-| **Host** | the inverter's address, such as `192.168.1.10` |
+| **Host** | the inverter's IP address, such as `192.168.1.10` |
 | **Port** | 502 |
 | **Unit id** | usually 1 |
 
 The brand fills in its usual port and unit id. A Huawei inverter behind an EMMA also needs
-**Connected through: EMMA**, and the EMMA's address as the host.
+**Connected through: EMMA**, and the EMMA's IP address as the host.
 
 ## When you save
 
@@ -63,11 +63,11 @@ Gleanvolt reads one value from the inverter, to check that the address answers a
 what you said:
 
 - If what answers doesn't look like an inverter of that brand, it warns you. A charger uses the same port,
-  so the charger's address would connect fine and then show a frozen battery and no sun.
+  so the charger's IP address would connect fine and then show a frozen battery and no sun.
 - If the inverter doesn't answer, it asks before it saves. Press **Save anyway** only if you are sure the
   address is right.
 
-## Give your devices fixed addresses
+## Give your devices fixed IP addresses
 
 Your router hands out addresses, and it can give a device a new one after a power cut. Gleanvolt would
 then lose it. In your router's settings, look for **DHCP reservation** or **static lease**, and reserve

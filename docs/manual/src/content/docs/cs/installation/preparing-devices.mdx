@@ -17,7 +17,7 @@ Co zkontrolovat, záleží na značce:
 | Střídač Huawei SUN2000 | Modbus TCP, **Enable (Unrestricted)** | Aplikace FusionSolar, jako instalační technik |
 | Huawei SCharger | Modbus TCP | Aplikace FusionSolar |
 | Nabíječka go-e | **Local HTTP API v2** | Aplikace go-e |
-| Shelly TopAC Portable | Pevná adresa; heslo, pokud je zapnuté ověřování | Router; aplikace Shelly |
+| Shelly TopAC Portable | Pevná IP adresa; heslo, pokud je zapnuté ověřování | Router; aplikace Shelly |
 
 Obě zařízení musí být také **připojená k domácí síti**, kabelem nebo přes Wi-Fi, a zapnutá.
 
@@ -81,11 +81,11 @@ Potřebujete go-e s hardwarem verze 3 nebo novější: Gemini, Gemini flex, HOME
 ## Nabíječka Shelly TopAC Portable
 
 TopAC se řídí přes **plugin**, malý program, který běží vedle Gleanvoltu a s nabíječkou mluví za něj.
-Gleanvolt sám adresu nabíječky nepotřebuje: zadáte ji pluginu.
+Gleanvolt sám IP adresu nabíječky nepotřebuje: zadáte ji pluginu.
 
 <Steps>
 
-1. Přidělte nabíječce v routeru **pevnou adresu**, aby ji plugin vždy našel.
+1. Přidělte nabíječce v routeru **pevnou IP adresu**, aby ji plugin vždy našel.
 
 2. Pokud je v aplikaci Shelly zapnuté **ověřování**, mějte po ruce jeho heslo: zadáte ho na stránce
    pluginu.

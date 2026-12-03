@@ -24,7 +24,7 @@ and your car's, in one line. This page takes you from nothing to the first charg
 
 - A 64-bit Linux computer with **Docker** and its **compose plugin** (`docker compose version` answers).
 - Your inverter and charger switched on, in your home network, with Modbus turned on where they need it:
-  see [Preparing your inverter and charger](../preparing-devices/). Knowing their addresses helps:
+  see [Preparing your inverter and charger](../preparing-devices/). Knowing their IP addresses helps:
   [Finding your devices](../../setting-up/finding-devices/).
 - Which charger and which car you have: the plugin names are in the tables below.
 
@@ -58,6 +58,9 @@ and your car's, in one line. This page takes you from nothing to the first charg
    COMPOSE_PROFILES=solax,volkswagen,openweather
    ```
 
+   Other examples: `COMPOSE_PROFILES=goe,skoda` for a go-e charger and a Škoda, or `COMPOSE_PROFILES=huawei`
+   for a Huawei charger with no car plugin and no weather.
+
    Nothing else in `.env` is needed: the setup wizard asks for the rest. Save and close the file.
 
 4. **Make the folders** where Gleanvolt and the plugins keep their settings, one per plugin you picked. Put
@@ -68,6 +71,8 @@ and your car's, in one line. This page takes you from nothing to the first charg
    sudo chown -R 1654:1654 data logs plugins
    sudo chmod 700 plugins/*
    ```
+
+   For `goe,skoda`, the first line is `sudo mkdir -p data logs plugins/goe plugins/skoda`.
 
    The containers run as user 1654, so it must own the folders. Without this, nothing can save its
    settings.
@@ -96,7 +101,7 @@ and your car's, in one line. This page takes you from nothing to the first charg
 
    <AcceptPlugin />
 
-9. **Give it the charger's address.**
+9. **Give it the charger's IP address.**
 
    <ChargerSetup />
 

@@ -24,7 +24,7 @@ postupujte podle stránky [NAS](../nas/); ta používá vlastní aplikaci NASu p
 
 - 64bitový počítač s Linuxem, **Dockerem** a jeho **pluginem compose** (`docker compose version` odpoví).
 - Zapnutý střídač a nabíječku v domácí síti, s Modbusem zapnutým tam, kde ho potřebují: viz
-  [Příprava střídače a nabíječky](../preparing-devices/). Hodí se znát jejich adresy:
+  [Příprava střídače a nabíječky](../preparing-devices/). Hodí se znát jejich IP adresy:
   [Vyhledání zařízení](../../setting-up/finding-devices/).
 - Vědět, jakou máte nabíječku a jaké auto: názvy pluginů jsou v tabulkách níže.
 
@@ -58,6 +58,9 @@ postupujte podle stránky [NAS](../nas/); ta používá vlastní aplikaci NASu p
    COMPOSE_PROFILES=solax,volkswagen,openweather
    ```
 
+   Další příklady: `COMPOSE_PROFILES=goe,skoda` pro nabíječku go-e a Škodu, nebo `COMPOSE_PROFILES=huawei`
+   pro nabíječku Huawei bez pluginu auta a bez počasí.
+
    Nic dalšího v `.env` není potřeba: na zbytek se zeptá průvodce nastavením. Soubor uložte a zavřete.
 
 4. **Vytvořte složky**, do kterých si Gleanvolt a pluginy ukládají nastavení, jednu pro každý vybraný plugin.
@@ -68,6 +71,8 @@ postupujte podle stránky [NAS](../nas/); ta používá vlastní aplikaci NASu p
    sudo chown -R 1654:1654 data logs plugins
    sudo chmod 700 plugins/*
    ```
+
+   Pro `goe,skoda` je první řádek `sudo mkdir -p data logs plugins/goe plugins/skoda`.
 
    Kontejnery běží jako uživatel 1654, takže složky musí patřit jemu. Bez toho si nic neuloží nastavení.
 
@@ -95,7 +100,7 @@ postupujte podle stránky [NAS](../nas/); ta používá vlastní aplikaci NASu p
 
    <AcceptPlugin />
 
-9. **Zadejte mu adresu nabíječky.**
+9. **Zadejte mu IP adresu nabíječky.**
 
    <ChargerSetup />
 

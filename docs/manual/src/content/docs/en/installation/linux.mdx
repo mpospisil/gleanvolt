@@ -27,7 +27,7 @@ else first. This page takes you from nothing to the first charge.
 - A way to type commands on it: a keyboard and screen, or a connection from another computer
   (on a Raspberry Pi, for example `ssh pi@raspberrypi.local`).
 - Your inverter and charger switched on, in your home network, with Modbus turned on where they need it:
-  see [Preparing your inverter and charger](../preparing-devices/). Knowing their addresses helps:
+  see [Preparing your inverter and charger](../preparing-devices/). Knowing their IP addresses helps:
   [Finding your devices](../../setting-up/finding-devices/).
 - Which charger and which car you have: the plugin names are in the tables below.
 
@@ -65,17 +65,29 @@ password and turn on SSH, so you can reach the Pi from your computer.
 
    <ChargerTable />
 
-   Type this command, all on one line, with your plugin's name at the end instead of `solax`:
+   Copy the command for your charger and paste it into the terminal. Run only one of them:
 
-   ```bash
+   ```bash title="SolaX"
    curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s solax
+   ```
+
+   ```bash title="Huawei"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s huawei
+   ```
+
+   ```bash title="go-e"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s goe
+   ```
+
+   ```bash title="Shelly"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s shelly
    ```
 
 5. **Accept it.**
 
    <AcceptPlugin />
 
-6. **Give it the charger's address.**
+6. **Give it the charger's IP address.**
 
    <ChargerSetup />
 
@@ -83,13 +95,30 @@ password and turn on SSH, so you can reach the Pi from your computer.
 
    <CarTable />
 
-   Install it with the same command, with its name at the end, such as `… | sudo sh -s volkswagen`. Accept it
-   under **Settings → Plugins** as in step 5.
+   Copy the command for your car. Run only one of them:
+
+   ```bash title="Volkswagen"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s volkswagen
+   ```
+
+   ```bash title="Škoda"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s skoda
+   ```
+
+   ```bash title="VW Group (EU Data Act)"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s vwgroup
+   ```
+
+   Accept it under **Settings → Plugins** as in step 5.
 
    <CarSetup />
 
 8. **Optional: the weather.** To record the weather in each charge's history, install the `openweather`
-   plugin the same way (`… | sudo sh -s openweather`) and accept it.
+   plugin and accept it:
+
+   ```bash title="OpenWeather"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s openweather
+   ```
 
    <WeatherSetup />
 

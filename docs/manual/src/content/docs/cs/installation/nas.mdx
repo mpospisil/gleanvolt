@@ -34,7 +34,7 @@ nabíječky a svého auta. Tato stránka vás provede od začátku až k prvním
   s 32bitovým procesorem ARM nefungují: procesor najdete v technické specifikaci NASu.
 - Asi 300 MB volné paměti, pro Gleanvolt a dva nebo tři pluginy.
 - Zapnutý střídač a nabíječku v domácí síti, s Modbusem zapnutým tam, kde ho potřebují: viz
-  [Příprava střídače a nabíječky](../preparing-devices/). Hodí se znát jejich adresy:
+  [Příprava střídače a nabíječky](../preparing-devices/). Hodí se znát jejich IP adresy:
   [Vyhledání zařízení](../../setting-up/finding-devices/).
 
 **OpenMediaVault 7 nebo novější?** Použijte raději návod pro [Linux](../linux/). Je jednodušší.
@@ -61,9 +61,20 @@ Každý NAS níže chce tento soubor. Zkopírujte ho celý tlačítkem v jeho pr
 
 2. **Před vložením soubor upravte.** V textovém editoru:
 
-   - **Zapněte své pluginy.** U každého vybraného pluginu najděte jeho službu, například
-     `gleanvolt-plugin-solax:`, a smažte její řádek `profiles: ["solax"]`. Plugin, kterému ten řádek zůstane,
-     se nespustí.
+   - **Zapněte své pluginy.** U každého vybraného pluginu najděte jeho službu a smažte její řádek
+     `profiles:`. Plugin, kterému ten řádek zůstane, se nespustí.
+
+     | Plugin | Jeho služba | Řádek ke smazání |
+     |---|---|---|
+     | `solax` | `gleanvolt-plugin-solax:` | `profiles: ["solax"]` |
+     | `huawei` | `gleanvolt-plugin-huawei:` | `profiles: ["huawei"]` |
+     | `goe` | `gleanvolt-plugin-goe:` | `profiles: ["goe"]` |
+     | `shelly` | `gleanvolt-plugin-shelly:` | `profiles: ["shelly"]` |
+     | `volkswagen` | `gleanvolt-plugin-volkswagen:` | `profiles: ["volkswagen"]` |
+     | `skoda` | `gleanvolt-plugin-skoda:` | `profiles: ["skoda"]` |
+     | `vwgroup` | `gleanvolt-plugin-vwgroup:` | `profiles: ["vwgroup"]` |
+     | `openweather` | `gleanvolt-plugin-openweather:` | `profiles: ["openweather"]` |
+
    - **Časové pásmo.** V `${TZ:-Europe/Prague}` napište za `:-` své, například `${TZ:-Europe/Berlin}`, aby
      historie každého dne začínala o vaší půlnoci. Tento řádek má každá služba.
    - **Složku** `${GLEANVOLT_DIR:-.}`, kam si Gleanvolt a pluginy ukládají nastavení: změňte ji tam, kde to
@@ -167,7 +178,7 @@ Každý NAS níže chce tento soubor. Zkopírujte ho celý tlačítkem v jeho pr
 
    <AcceptPlugin />
 
-7. **Zadejte mu adresu nabíječky.**
+7. **Zadejte mu IP adresu nabíječky.**
 
    <ChargerSetup />
 
