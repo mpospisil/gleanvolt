@@ -21,6 +21,8 @@ Design: `docs/superpowers/specs/2026-12-03-setup-guides-per-platform-design.md`.
   - `setting-up/setup-wizard.mdx` and `installation/choosing.mdx` point to the guides.
   - `installation/updating.mdx`: the Docker tabs (update, backup, uninstall) use compose, and the backup
     includes `plugins/` and `.env`.
+    A new "Updating the plugins" section covers every plugin: the `.deb` on Linux, `pull` on Docker and a NAS,
+    and copying `data` on Windows.
 - `.github/workflows/release.yml`: attaches `docker-compose.yml` and `env.example`.
 - `deploy/.env.example`: a `COMPOSE_PROFILES` block. The token is no longer described as required.
 - `deploy/docker-compose.yml`: the header names `COMPOSE_PROFILES` for plain compose.
