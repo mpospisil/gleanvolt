@@ -4,6 +4,32 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-03 — A taken web port is one line with the fix; the port never moves by itself (#509)
+
+**Found.** With another program on port 8090, Kestrel's bind fails with an `IOException` wrapping
+`AddressInUseException`. The .NET host logs it first, as "Hosting failed to start" with the whole stack
+trace, under `Microsoft.Extensions.Hosting.Internal.Host` at Error. The `Microsoft: Warning` override doesn't
+hide that, and `CannotStart` then logged the trace a second time. In a container both repeat on every
+restart. Only the NAS page said what to change.
+
+**Decided.**
+- `WebPortInUse` recognises the failure by `AddressInUseException`, or a `SocketException` with
+  `AddressAlreadyInUse`, anywhere in the inner exceptions.
+- `CannotStart` logs one Fatal line instead of the trace. It names the port, the setting for the way Gleanvolt
+  runs (`HostShutdown.CurrentSupervisor()`: the .deb's `Web__Port` in `/etc/gleanvolt/gleanvolt.env`, Docker's
+  `WEB_PORT`, otherwise `--Web:Port=`), and the command that shows the program (`ss -ltnp` or `netstat -ano`).
+- A Serilog filter drops the host's own event, but only when it comes from that category with an
+  address-in-use exception. Every other start failure keeps its trace.
+- The exit code stays 70, so systemd and Docker restart it as before.
+- **Gleanvolt never picks another port by itself.** A port that moves breaks bookmarks, `gleanvolt.local:8090`
+  and the plugins that look for 8090. The owner chooses.
+
+**Consequences accepted.**
+- The "Web UI enabled; listening on port …" line is still logged just before the failure. It is written before
+  the bind, and the Fatal line right after it corrects it.
+- `Urls` / `ASPNETCORE_URLS` need no handling of their own: `ListenAnyIP(Web:Port)` outranks them, so the web
+  port has exactly one source. The plugin ports are #505.
+
 ## 2026-12-02 — Plugins log Microsoft at Warning, switched by a name without a dot (#503)
 
 **Found.** On the second-Pi test of the 1.4 packages, about half of each plugin's journal was ASP.NET Core's

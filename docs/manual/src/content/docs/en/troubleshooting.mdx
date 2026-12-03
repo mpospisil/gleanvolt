@@ -16,6 +16,41 @@ list of connected devices shows it.
 **It's called `gleanvolt-2.local`.**
 Another device already uses `gleanvolt.local`, usually a second Gleanvolt. That is expected.
 
+**It doesn't start, and the log says "port 8090 is already in use".**
+Another program already uses Gleanvolt's port. The log line names the setting that changes it for your
+installation, and the command that shows which program it is. Stop that program, or give Gleanvolt a free
+port, such as 8091:
+
+<Tabs syncKey="platform">
+<TabItem label="Linux">
+
+Add `Web__Port=8091` to `/etc/gleanvolt/gleanvolt.env`, then:
+
+```bash
+sudo systemctl restart gleanvolt
+```
+
+</TabItem>
+<TabItem label="Docker">
+
+Set `WEB_PORT=8091` in the `.env` beside `docker-compose.yml` and start it again. With `docker run`, add
+`-e Web__Port=8091`.
+
+</TabItem>
+<TabItem label="NAS">
+
+Set `WEB_PORT` to `8091` in the project's file and start the project again.
+
+</TabItem>
+<TabItem label="Windows">
+
+Start it with the port: `gleanvolt --Web:Port=8091`.
+
+</TabItem>
+</Tabs>
+
+Then open it at the new port, such as `http://gleanvolt.local:8091`.
+
 **The page doesn't open at all, even by address.**
 Check that Gleanvolt is running: see [Is it running?](#is-it-running) below.
 

@@ -99,7 +99,7 @@ public sealed class HostShutdown : IServiceShutdown
     /// <c>dotnet run</c> or a debug session started from one took itself for a service and exited on
     /// a restart that nothing then carried out.
     /// </summary>
-    private static ServiceSupervisor CurrentSupervisor() =>
+    public static ServiceSupervisor CurrentSupervisor() =>
         Infrastructure.Secrets.SecretStoreSelection.RunningInContainer() ? ServiceSupervisor.Container
         : Microsoft.Extensions.Hosting.Systemd.SystemdHelpers.IsSystemdService() ? ServiceSupervisor.Systemd
         : ServiceSupervisor.None;

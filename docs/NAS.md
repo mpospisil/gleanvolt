@@ -94,8 +94,8 @@ does with it. In a bridge network the setup wizard's device search scans Docker'
 finds nothing, and the web UI is not on the NAS's port at all. If a UI offers a network choice, pick
 **host**. The search's own message says when it is looking at a container network.
 
-**The port is taken.** The log says `address already in use` and the container restarts in a loop. Set
-`WEB_PORT` to a free port. NAS admin pages usually sit on 80/443, 5000/5001 (Synology) or 8080 (QNAP),
+**The port is taken.** The log says `port 8090 is already in use by another program` and the container
+restarts in a loop. Set `WEB_PORT` to a free port. NAS admin pages usually sit on 80/443, 5000/5001 (Synology) or 8080 (QNAP),
 so 8090 is free on most of them.
 
 **The time zone.** Set `TZ`. A controller on UTC runs, but its days start at 01:00 or 02:00 local time,
