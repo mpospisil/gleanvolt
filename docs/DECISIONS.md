@@ -4,6 +4,25 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-03 — The Home Assistant integration gates a feature by Gleanvolt's version, not by a failing call (#394)
+
+**Found.** The integration supports Gleanvolt 1.2.0 and later. The runtime settings (*Minimum battery SOC*,
+*SOC resume margin*, *Min solar surplus*) exist only from 1.3.0 (#392). On 1.2, a `PUT /charging/settings`
+answers 404, and the integration already reads a 404 as "the API is switched off". Creating the entities and
+letting them fail would have shown three broken numbers, and the error would point at the wrong cause.
+
+**Decided.** `GleanvoltRuntime.has_settings` compares the `version` from `/health` with 1.3.0, using the
+version read at setup. Below it, the entities aren't created: they are absent, not unavailable. A reload reads
+the version again, so updating Gleanvolt and reloading adds them. The panel leaves out any key the device
+lacks, so its layout needs no version check of its own. Charger availability (#513, 1.3.2) gets the same kind
+of gate.
+
+**Accepted.** Updating Gleanvolt without reloading the integration doesn't add the entities until the next
+reload or Home Assistant restart. A downgrade below 1.3 also needs a reload. Until then, the three numbers
+fail with the controller's 404.
+
+---
+
 ## 2026-12-03 — One setup guide per platform, shared steps written once; COMPOSE_PROFILES for plain compose
 
 **Found.**
