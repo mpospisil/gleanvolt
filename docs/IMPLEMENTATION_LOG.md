@@ -4,6 +4,43 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-03 — Home Assistant integration, step 3: the runtime settings from Gleanvolt 1.3 (#394)
+
+**Why.** The 1.2 API couldn't change *Minimum battery SOC*, *SOC resume margin* or *Min solar surplus*, so the
+integration had no entities for them. MQTT discovery did. 1.3 added `GET/PUT /charging/settings` and
+`settings` on `/status` (#392).
+
+**What (gleanvolt-ha, [PR #7](https://github.com/mpospisil/gleanvolt-ha/pull/7), manifest 0.2.0).**
+- Three `number` entities read `settings.*` from `/status` and write `PUT /charging/settings` with **only their
+  own field**. The answer, which holds all three, goes into the status coordinator at once. The bounds come
+  from `RuntimeSettingLimits` and the steps from the MQTT numbers (5 %, 1 %, 100 W).
+- They are created only when `/health` gave 1.3.0 or later at setup (see DECISIONS). On 1.2 the entry
+  loads as before, without them.
+- **Quirk:** the status a control action answers with has `settings: null` (documented in the API).
+  `apply_action` used to push that status as it came, which would have made the numbers `unknown` until the
+  next poll after every start or stop. It now keeps the settings from the last poll.
+- A 400 from the settings route lists every problem in `detail`. It reaches the user through the existing
+  `refused` error. Home Assistant's own min/max catch most bad values first.
+- The panel puts them on the same tabs as the web UI: Forecasted, Targeted and SolarGrid.
+- The contract was already from 1.4 (gleanvolt-ha #6). I checked the three fields against the `v1.3.0`
+  tag's `ChargingSettingsRequest`/`Response`, so the contract wasn't regenerated from 1.3.0. Doing that
+  would have undone #6.
+- Translations en + cs use the web UI's Czech labels (`PlanText.cs.resx`).
+
+**Also in 1.3, reviewed.** Charger availability (`chargerAvailable`/`chargerState`/`chargerReason`/
+`suspendedSince`, 1.3.2) is filed as #513, for the integration and MQTT together. `vehicleSource` and the
+forecast origin are only informational, so they were left out.
+
+**Files (this repo).** `docs/HOME_ASSISTANT.md` (the integration's section and entity table),
+`docs/manual/src/content/docs/{en,cs}/setting-up/home-assistant.mdx`, `docs/DECISIONS.md`.
+
+**Checked.** gleanvolt-ha: ruff, format and pytest pass (156), including the new `tests/test_settings.py`
+(created on 1.3, absent on 1.2, reload after an upgrade adds them, partial body, 400 with the problems, an
+action keeps the settings). Manual: `npm run build` with the link check. No new screenshots: the manual's
+pictures are generated from Gleanvolt's own pages, and none of them changed.
+
+---
+
 ## 2026-12-03 — Manual: a ready command for every plugin, and "IP address"
 
 **Why.** The owner's review of the per-platform guides (#511): only the charger had a full install command on

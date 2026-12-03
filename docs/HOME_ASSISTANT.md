@@ -12,9 +12,7 @@ other**. With both on, it shows up in Home Assistant as two devices with the sam
   entity for the departure, and has service actions with typed fields.
 - **MQTT discovery**: Gleanvolt publishes itself to a broker as one device: a button per charge mode,
   switches and numbers for the settings you change day to day, and sensors for what it measures and
-  plans. It suits a home that already runs a broker, and it is the only way to change *Minimum battery
-  SOC*, *SOC resume margin* and *Min solar surplus* from Home Assistant until Gleanvolt 1.3. There are
-  two ways to set it up:
+  plans. It suits a home that already runs a broker. There are two ways to set it up:
   - **[To a Home Assistant you already run](#to-a-home-assistant-you-already-run)**: Gleanvolt is
     installed any way (the one-line Linux install, a NAS, Windows, Docker) and connects to your broker;
     you set the link in the web UI.
@@ -50,7 +48,10 @@ walks through the setup with pictures.
 
 Setup calls `GET /api/v1/health` with the key. A 401 means the key is wrong. No answer means the host
 can't be reached. A 404 means the API is switched off, and the form names the setting. A `version`
-older than 1.2.0 is refused, and the form names the version it found. Later, a 401 starts
+older than 1.2.0 is refused, and the form names the version it found. The same `version` decides
+whether the [runtime settings](#the-integrations-entities) are created: from 1.3.0 they are, and before
+that they are absent, not unavailable. It is read again on every reload, so after updating Gleanvolt,
+reload the integration to get them. Later, a 401 starts
 *re-authenticate*. *Reconfigure* changes the host or port, and *Configure* sets the poll interval.
 *Download diagnostics* redacts the key.
 
@@ -80,7 +81,9 @@ what is actually running, and picking a mode there starts it straight away.
 to the sidebar, with no setup. It shows a card per installation: Charge mode and the status, then
 *Mode to start*, and under it only the picked mode's controls and figures, with its *Start* button. In
 *Fast* and *Targeted*, the energy or SOC field follows the basis, and *Target rest SOC* appears only
-with *JustInTime*, as in the web forms. The same view is in the card picker as **Gleanvolt**, with no
+with *JustInTime*, as in the web forms. On 1.3 and later, the runtime settings sit on the same tabs as
+in the web UI: *Minimum battery SOC* and *SOC resume margin* under *Forecasted*, *Minimum battery SOC*
+under *Targeted*, and *Min solar surplus* under *SolarGrid*. The same view is in the card picker as **Gleanvolt**, with no
 configuration, for any dashboard. The card finds its entities by the integration's own keys, so
 renamed entities, an area in the entity id or a Home Assistant in Czech make no difference. The device
 page still lists every entity at once.
@@ -98,9 +101,14 @@ each only while its mode drives the charger, as MQTT does, and reports `unknown`
 - `gleanvolt.preview_targeted`: the targeted fields. It **returns the plan** as response data, the
   same answer as `POST /plans/targeted/preview`, and starts nothing.
 
-**Not in the integration yet:** *Minimum battery SOC*, *SOC resume margin* and *Min solar surplus*.
-The 1.2 API can't change them. 1.3 adds them to the API (#392), and the integration follows. Settings,
-the tariff table, Solcast, the setup wizard and **Stop service** stay in the web UI.
+**Runtime settings, from Gleanvolt 1.3.** *Minimum battery SOC*, *SOC resume margin* and *Min solar
+surplus* are read from `settings` on `/status` and written with `PUT /charging/settings`. Each number
+sends only its own field. A 400 lists the problems, and the person who changed the number sees them.
+A change applies from the next poll, also to a running mode. A change made in the web UI shows at the
+next refresh, because `/status` reads the settings when it is served.
+
+**Not in the integration:** Settings, the tariff table, Solcast, the setup wizard and **Stop service**
+stay in the web UI.
 
 ## To a Home Assistant you already run
 
@@ -484,6 +492,7 @@ read from or what it calls, and where it differs from MQTT.
 | **Battery discharge hold** | switch | `batteryHold.requested`; `PUT /battery-hold` | Unavailable while `BatteryHold:Enabled` is false (the API answers 409). |
 | **Fast low tariff only**, **SolarGrid low tariff only** | switch | `PUT /charging/low-tariff-only` | The same. |
 | **Forecasted until full** | switch | `PUT /charging/until-full` | The same. |
+| **Minimum battery SOC**, **SOC resume margin**, **Min solar surplus** | number | `settings` on `/status`; `PUT /charging/settings` | **Gleanvolt 1.3 and later**; absent before that. The same ranges and steps (0–100 % step 5, 0–50 % step 1, 0–20000 W step 100). |
 | **Fast basis**, **Fast energy**, **Fast target SOC** | select, number | held in Home Assistant | The same meaning. Restored across a Home Assistant restart. Sent when `FastNoBattery` is started by **Start** or **Charge mode**. |
 | **Fast departure** | datetime | held | A real date-time instead of text. It can't be emptied, so a time already past means *charge now*. |
 | **Target basis** | select | held | New: `Energy` sends **Target energy**, `Soc` sends **Target SOC**. |
@@ -497,10 +506,9 @@ read from or what it calls, and where it differs from MQTT.
 | **Low tariff**, **Tariff change**, **Grid price** | binary sensor, sensor | `/tariff` | The same. **Grid price** is the energy dashboard's *current price* entity. |
 | **Last poll age**, **Forecast available**, **Version** | diagnostic | `/health` | New. |
 
-Not in the integration: **Minimum battery SOC**, **SOC resume margin**, **Min solar surplus** and **Sun
-until** (not in the 1.2 API), **Car feed**, **Battery hold target**, **Charge window** and **Stop
+Not in the integration: **Sun until** (not in the API), **Car feed**, **Battery hold target**, **Charge window** and **Stop
 service**. **Charger** isn't in it yet either: the API has it as `chargerState` and `chargerReason` on
-`/status` since #441, and a start while the charger is unavailable answers `409`.
+`/status` since #441, and a start while the charger is unavailable answers `409` (#513).
 
 The device also carries the running build as its **software version** (`1.0.0 (31bf347)`), shown on
 HA's device page. That is device metadata rather than an entity, so it creates no row on any
