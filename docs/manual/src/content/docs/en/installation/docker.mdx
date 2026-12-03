@@ -80,7 +80,9 @@ and your car's, in one line. This page takes you from nothing to the first charg
    ```
 
    The list shows `gleanvolt-controller` and one `gleanvolt-plugin-…` for each plugin you picked, all
-   **running**. A plugin that is missing has its name misspelt in `COMPOSE_PROFILES`.
+   **running**. A plugin that is missing has its name misspelt in `COMPOSE_PROFILES`. Two charger plugins (or
+   two car plugins) both start, but Gleanvolt accepts only one: take the other out of `COMPOSE_PROFILES` and
+   remove it with `sudo docker compose rm -sf gleanvolt-plugin-<name>`.
 
 6. **Set a password.**
 
@@ -113,7 +115,7 @@ and your car's, in one line. This page takes you from nothing to the first charg
 </Steps>
 
 :::caution[The controller keeps restarting]
-If `docker compose ps` shows `gleanvolt-controller` as **Restarting**, and `docker logs gleanvolt-controller`
+If `docker compose ps` shows `gleanvolt-controller` as **Restarting**, and `sudo docker compose logs gleanvolt-controller`
 says `Access to the path '/app/data/keys' is denied`, step 4 was missed. A plugin's log says the same about
 `/data/keys`. Run step 4, then `sudo docker compose restart`.
 :::
@@ -128,6 +130,7 @@ To switch to another charger or car plugin, edit `COMPOSE_PROFILES` in `.env`, t
 start the new one. Here from `solax` to `goe`:
 
 ```bash
+cd /opt/gleanvolt
 sudo docker compose rm -sf gleanvolt-plugin-solax
 sudo mkdir -p plugins/goe && sudo chown 1654:1654 plugins/goe && sudo chmod 700 plugins/goe
 sudo docker compose up -d

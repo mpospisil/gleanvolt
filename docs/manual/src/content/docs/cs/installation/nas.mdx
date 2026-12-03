@@ -196,8 +196,10 @@ v pořádku: při každém spuštění jednou proběhne, předá Gleanvoltu jeho
 
 ## Výměna pluginu
 
-Chcete-li přejít na jiný plugin nabíječky nebo auta, vraťte starému pluginu řádek `profiles:`, novému ho smažte
-a projekt znovu spusťte (Synology: znovu sestavte). Pak v **Nastavení → Pluginy** klikněte vedle řádku
+Chcete-li přejít na jiný plugin nabíječky nebo auta, nejdřív projekt zastavte, nebo v aplikaci NASu pro
+kontejnery zastavte a smažte kontejner starého pluginu (`gleanvolt-plugin-<starý název>`): nové spuštění
+projektu ho neodstraní. Pak starému pluginu vraťte řádek `profiles:`, novému ho smažte a projekt znovu spusťte
+(Synology: znovu sestavte). Pak v **Nastavení → Pluginy** klikněte vedle řádku
 **Nabíječka** (nebo **Auto**) na **Zapomenout** a přijměte nový plugin.
 
 ## Když něco nejde

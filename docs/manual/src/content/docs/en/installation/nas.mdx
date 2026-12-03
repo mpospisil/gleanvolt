@@ -196,8 +196,10 @@ normal: it runs once at each start, to give Gleanvolt its folders, and then stop
 
 ## Changing a plugin
 
-To switch to another charger or car plugin, put the old plugin's `profiles:` line back, delete the new one's,
-and start the project again (Synology: rebuild it). Then press **Forget** beside the **Charger** (or **Car**)
+To switch to another charger or car plugin, first stop the project, or stop and delete the old plugin's
+container (`gleanvolt-plugin-<old name>`) in your NAS's container app: starting the project again doesn't
+remove it. Then put the old plugin's `profiles:` line back, delete the new one's, and start the project again
+(Synology: rebuild it). Then press **Forget** beside the **Charger** (or **Car**)
 row on **Settings → Plugins**, and accept the new plugin.
 
 ## If something goes wrong

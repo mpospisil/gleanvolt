@@ -79,7 +79,9 @@ postupujte podle stránky [NAS](../nas/); ta používá vlastní aplikaci NASu p
    ```
 
    Seznam ukazuje `gleanvolt-controller` a jeden `gleanvolt-plugin-…` pro každý vybraný plugin, všechny ve
-   stavu **running**. Chybějící plugin má v `COMPOSE_PROFILES` překlep v názvu.
+   stavu **running**. Chybějící plugin má v `COMPOSE_PROFILES` překlep v názvu. Dva pluginy nabíječky (nebo
+   dva pluginy auta) se spustí oba, ale Gleanvolt přijme jen jeden: druhý odeberte z `COMPOSE_PROFILES` a
+   odstraňte ho příkazem `sudo docker compose rm -sf gleanvolt-plugin-<název>`.
 
 6. **Nastavte heslo.**
 
@@ -112,7 +114,7 @@ postupujte podle stránky [NAS](../nas/); ta používá vlastní aplikaci NASu p
 </Steps>
 
 :::caution[Kontejner se pořád restartuje]
-Pokud `docker compose ps` ukazuje `gleanvolt-controller` jako **Restarting** a `docker logs gleanvolt-controller`
+Pokud `docker compose ps` ukazuje `gleanvolt-controller` jako **Restarting** a `sudo docker compose logs gleanvolt-controller`
 píše `Access to the path '/app/data/keys' is denied`, vynechali jste krok 4. Log pluginu píše totéž o
 `/data/keys`. Proveďte krok 4 a potom `sudo docker compose restart`.
 :::
@@ -127,6 +129,7 @@ Chcete-li přejít na jiný plugin nabíječky nebo auta, upravte `COMPOSE_PROFI
 nový spusťte. Tady ze `solax` na `goe`:
 
 ```bash
+cd /opt/gleanvolt
 sudo docker compose rm -sf gleanvolt-plugin-solax
 sudo mkdir -p plugins/goe && sudo chown 1654:1654 plugins/goe && sudo chmod 700 plugins/goe
 sudo docker compose up -d
