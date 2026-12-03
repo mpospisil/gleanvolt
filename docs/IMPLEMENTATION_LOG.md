@@ -4,6 +4,48 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-03 — Charger availability in the Home Assistant integration and over MQTT (#513)
+
+**Why.** Since #441, `/status` says whether Gleanvolt can control the charger. While it can't, a running mode
+is suspended and a start answers 409. The integration showed none of it, and MQTT had only the enum *Charger*
+sensor. An owner saw a mode that "runs" and a car that doesn't charge.
+
+**What (gleanvolt-ha, manifest 0.3.0).**
+- **Charger** (enum `available`/`no_plugin`/`needs_owner`/`error`, with `chargerReason` as the `reason`
+  attribute), **Charger unavailable** (problem binary sensor, on while `chargerAvailable` is false) and
+  **Suspended since** (timestamp).
+- Names follow MQTT's wherever the entity is the same, as the docs promise. So the enum is *Charger*, not
+  the issue's *Charger state*, which would have sat next to *Charger status*. The binary sensor is named
+  for the problem (*Charger unavailable*), as *Car reading stale* is: a problem sensor named "available"
+  reads ON as "problem".
+- Created only when the first `/status` carries `chargerState`, not by version (see DECISIONS). The issue
+  said 1.3.2. The fields are in 1.3.1.
+- **Fix found on the way:** *Control state*'s enum options lacked `suspended`, which #441 added to
+  `ChargeControlState`. Home Assistant rejects a state outside an enum sensor's options, so the entity
+  broke at exactly the moment this issue is about. It's not gated: an older Gleanvolt never sends it.
+- Panel: the charging section shows *Charger*, and *Suspended since* only while *Control state* is
+  `suspended`. *Charger unavailable* says the same as *Charger*, so it's left out of the panel. It's there
+  for automations.
+- Czech: *Nabíječka*, *Nabíječka nedostupná*, *Přerušeno od*. `suspended` is *Přerušeno*, the web UI's
+  word, because *Pozastaveno* is already `paused`. Enum state names stay English, as *Charger status*'s do.
+- The contract test now also checks the gated descriptions' paths and `chargerReason`.
+
+**What (this repo).** MQTT discovery gains **Charger unavailable** (`binary_sensor/charger_unavailable`,
+problem, from `charger_available` with `default(true)`) and **Suspended since** (`sensor/suspended_since`,
+timestamp, `Optional`, so `unknown` while nothing is suspended). The state payload already carried both
+fields, so nothing changed in `StateJson`. The existing *Charger* sensor is unchanged.
+
+**Files.** `src/Gleanvolt.Hosting/HomeAssistant/HaDiscovery.cs`, `tests/Gleanvolt.Hosting.Tests/HaDiscoveryTests.cs`,
+`docs/HOME_ASSISTANT.md` (two MQTT rows, one integration row, the "not yet" note removed),
+`docs/manual/src/content/docs/{en,cs}/setting-up/home-assistant.mdx`, `docs/DECISIONS.md`.
+
+**Checked.** `Gleanvolt.Hosting.Tests` `Ha*` in Release: 536 pass. gleanvolt-ha: ruff, format and pytest pass
+(165), with the new `tests/test_charger.py` (available, unavailable and suspended, absent on 1.3.0, present on
+a `1.3.0-dev` that serves the fields, reload after an upgrade). Manual: `npm run build` with the link and
+skills checks. No screenshots changed.
+
+---
+
 ## 2026-12-03 — Home Assistant integration, step 3: the runtime settings from Gleanvolt 1.3 (#394)
 
 **Why.** The 1.2 API couldn't change *Minimum battery SOC*, *SOC resume margin* or *Min solar surplus*, so the

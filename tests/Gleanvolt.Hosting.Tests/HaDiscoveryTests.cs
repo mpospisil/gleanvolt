@@ -356,6 +356,42 @@ public class HaDiscoveryTests
     }
 
     [Fact]
+    public void TheChargerUnavailableSensorIsAProblemThatIsOnWhileTheChargerCantBeControlled()
+    {
+        var message = Discovery.DiscoveryMessages()
+            .Single(m => m.Topic == "homeassistant/binary_sensor/solax_controller/charger_unavailable/config");
+
+        using var json = JsonDocument.Parse(message.Payload);
+        var config = json.RootElement;
+
+        Assert.Equal("Charger unavailable", config.GetProperty("name").GetString());
+        Assert.Equal("problem", config.GetProperty("device_class").GetString());
+        Assert.Equal(
+            "{{ 'OFF' if value_json.charger_available | default(true) else 'ON' }}",
+            config.GetProperty("value_template").GetString());
+    }
+
+    [Fact]
+    public void SuspendedSinceIsATimestampThatIsUnknownWhileNothingIsSuspended()
+    {
+        var message = Discovery.DiscoveryMessages()
+            .Single(m => m.Topic == "homeassistant/sensor/solax_controller/suspended_since/config");
+
+        using var json = JsonDocument.Parse(message.Payload);
+        var config = json.RootElement;
+        Assert.Equal("Suspended since", config.GetProperty("name").GetString());
+        Assert.Equal("timestamp", config.GetProperty("device_class").GetString());
+        Assert.Contains("| default(", config.GetProperty("value_template").GetString());
+
+        using var running = JsonDocument.Parse(Discovery.StateJson(Status()));
+        Assert.False(running.RootElement.TryGetProperty("suspended_since", out _));
+
+        var since = new DateTimeOffset(2026, 12, 3, 18, 5, 0, TimeSpan.FromHours(1));
+        using var suspended = JsonDocument.Parse(Discovery.StateJson(Status() with { SuspendedSince = since }));
+        Assert.Equal(since, suspended.RootElement.GetProperty("suspended_since").GetDateTimeOffset());
+    }
+
+    [Fact]
     public void TheStartButtonsAreUnavailableWhileTheChargerIs_ButChargeOffIsNot()
     {
         var messages = Discovery.DiscoveryMessages().ToList();
