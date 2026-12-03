@@ -651,6 +651,19 @@ public sealed class HaDiscovery
             ["icon"] = "mdi:ev-plug-type2",
         });
 
+        // The same fact as a problem sensor (#513), for an automation that only asks "is something wrong":
+        // ON while Gleanvolt can't control the charger. Named for the problem, as a problem sensor reads.
+        yield return Config("binary_sensor", "charger_unavailable", new Dictionary<string, object?>
+        {
+            ["name"] = "Charger unavailable",
+            ["state_topic"] = StateTopic,
+            ["value_template"] = "{{ 'OFF' if value_json.charger_available | default(true) else 'ON' }}",
+            ["device_class"] = "problem",
+        });
+
+        // When the running mode was suspended for the charger (#441, #513); unknown while nothing is.
+        yield return Sensor("suspended_since", "Suspended since", template: Optional("suspended_since"), deviceClass: "timestamp", icon: "mdi:pause-circle-outline");
+
         yield return Config("binary_sensor", "holding_control", new Dictionary<string, object?>
         {
             ["name"] = "Charging now",

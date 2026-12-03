@@ -4,6 +4,27 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-03 — Charger availability in the Home Assistant integration is gated by the field, not the version (#513)
+
+**Found.** The record below planned a version gate at 1.3.2 for charger availability. Two things were wrong
+with that. First, the fields shipped in **1.3.1**: PR #448 (#441) is an ancestor of `v1.3.1` and not of
+`v1.3.0`, and `v1.3.1`'s `StatusResponse` has all four. Second, a build from main reports the line's
+`<major.minor>.0-dev` (`Directory.Build.props`, `publish-image.yml`) until the next release. The Pi runs such a
+build, and it reports `1.3.0-dev` while serving the fields. A gate at 1.3.1 would hide the entities on the
+very installation that has them.
+
+**Decided.** `GleanvoltRuntime.has_charger_availability` checks whether the first `/status` (read before the
+platforms are set up) contains `chargerState`. For releases it draws the same line as "1.3.1 or later". For a
+dev build it follows what the build actually serves. The docs still state the requirement as a version
+(1.3.1), because that is what an owner can check. The 1.3.0 settings gate stays a version check: `x.y.0-dev`
+already passes it.
+
+**Accepted.** Two kinds of gate in one integration. A new gate on a patch release should check the field, as
+this one does. A gate on a minor version can stay a version check. As before, an upgrade adds the entities
+only after a reload.
+
+---
+
 ## 2026-12-03 — The Home Assistant integration gates a feature by Gleanvolt's version, not by a failing call (#394)
 
 **Found.** The integration supports Gleanvolt 1.2.0 and later. The runtime settings (*Minimum battery SOC*,
