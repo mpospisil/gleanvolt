@@ -130,64 +130,16 @@ stránce. Do té doby se nabíjení zaznamenává bez počasí.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="spuštění-pluginu-openweather">Spuštění pluginu OpenWeather</h2><a class="sl-anchor-link" href="#spuštění-pluginu-openweather"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Sekce “Spuštění pluginu OpenWeather”</span></a></div>
 <p>Plugin OpenWeather vychází samostatně, z
 <a href="https://github.com/mpospisil/gleanvolt-feeds/releases">gleanvolt-feeds</a>, jako kontejner i ke stažení.
-Nejnovější verze funguje s vaším Gleanvoltem; verze pluginu nemusí odpovídat verzi Gleanvoltu. Spusťte ho
-podle své instalace, jak ukazuje návod níže. Token nepotřebuje: požádá o připojení a vy ho přijmete
+Nejnovější verze funguje s vaším Gleanvoltem; verze pluginu nemusí odpovídat verzi Gleanvoltu. Token nepotřebuje: požádá o připojení a vy ho přijmete
 v <strong>Nastavení → Pluginy</strong>. V části <strong>Počasí</strong> vyberte <strong>Plugin</strong> a klikněte na
 <strong>Uložit</strong>; jakmile se plugin připojí, objeví se tam jeho stránka.</p>
-<script>
-	(() => {
-		class StarlightTabsRestore extends HTMLElement {
-			connectedCallback() {
-				const starlightTabs = this.closest('starlight-tabs');
-				if (!(starlightTabs instanceof HTMLElement) || typeof localStorage === 'undefined') return;
-				const syncKey = starlightTabs.dataset.syncKey;
-				if (!syncKey) return;
-				const label = localStorage.getItem(`starlight-synced-tabs__${syncKey}`);
-				if (!label) return;
-				const tabs = [...starlightTabs?.querySelectorAll('[role="tab"]')];
-				const tabIndexToRestore = tabs.findIndex(
-					(tab) => tab instanceof HTMLAnchorElement && tab.textContent?.trim() === label
-				);
-				const panels = starlightTabs?.querySelectorAll(':scope > [role="tabpanel"]');
-				const newTab = tabs[tabIndexToRestore];
-				const newPanel = panels[tabIndexToRestore];
-				if (tabIndexToRestore < 1 || !newTab || !newPanel) return;
-				tabs[0]?.setAttribute('aria-selected', 'false');
-				tabs[0]?.setAttribute('tabindex', '-1');
-				panels?.[0]?.setAttribute('hidden', 'true');
-				newTab.removeAttribute('tabindex');
-				newTab.setAttribute('aria-selected', 'true');
-				newPanel.removeAttribute('hidden');
-			}
-		}
-		customElements.define('starlight-tabs-restore', StarlightTabsRestore);
-	})();
-</script><starlight-tabs data-sync-key="install" class="astro-scn3uvmv"><div class="tablist-wrapper not-content astro-scn3uvmv"><ul role="tablist" class="astro-scn3uvmv"><li role="presentation" class="tab astro-scn3uvmv"><a role="tab" href="#tab-panel-0-0" id="tab-0-0" aria-selected="true" tabindex="0" class="astro-scn3uvmv">Docker</a></li><li role="presentation" class="tab astro-scn3uvmv"><a role="tab" href="#tab-panel-0-1" id="tab-0-1" aria-selected="false" tabindex="-1" class="astro-scn3uvmv">NAS</a></li><li role="presentation" class="tab astro-scn3uvmv"><a role="tab" href="#tab-panel-0-2" id="tab-0-2" aria-selected="false" tabindex="-1" class="astro-scn3uvmv">Windows</a></li><li role="presentation" class="tab astro-scn3uvmv"><a role="tab" href="#tab-panel-0-3" id="tab-0-3" aria-selected="false" tabindex="-1" class="astro-scn3uvmv">Linux</a></li></ul></div><div id="tab-panel-0-0" aria-labelledby="tab-0-0" role="tabpanel"><p>Vytvořte složku pro plugin a spusťte ho vedle Gleanvoltu:</p><div class="expressive-code"><link rel="stylesheet" href="/gleanvolt/next/_astro/ec.w36nc.css"><script type="module" src="/gleanvolt/next/_astro/ec.0vx5m.js"></script><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminál</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">sudo</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">mkdir</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-p</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">/opt/gleanvolt/plugins/openweather</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">sudo</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">chown</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">1654:1654</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">/opt/gleanvolt/plugins/openweather</span></div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">sudo</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">chmod</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#F78C6C;--1:#AA0982">700</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">/opt/gleanvolt/plugins/openweather</span></div></div><div class="ec-line"><div class="code">
-</div></div><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">docker</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">run</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">-d</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--name</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">gleanvolt-plugin-openweather</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--restart</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">unless-stopped</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--init</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#F78C6C;--1:#AA0982">\</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#82AAFF;--1:#3B61B0">--network</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">host</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#F78C6C;--1:#AA0982">\</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#82AAFF;--1:#3B61B0">-v</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#ECC48D;--1:#3B61B0">/opt/gleanvolt/plugins/openweather:/data</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#F78C6C;--1:#AA0982">\</span></div></div><div class="ec-line"><div class="code"><span class="indent">  </span><span style="--0:#ECC48D;--1:#3B61B0">ghcr.io/mpospisil/gleanvolt-plugin-openweather:latest</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Kopírovat do schránky" data-copied="Zkopírováno!" data-code="sudo mkdir -p /opt/gleanvolt/plugins/openweathersudo chown 1654:1654 /opt/gleanvolt/plugins/openweathersudo chmod 700 /opt/gleanvolt/plugins/openweatherdocker run -d --name gleanvolt-plugin-openweather --restart unless-stopped --init \  --network host \  -v /opt/gleanvolt/plugins/openweather:/data \  ghcr.io/mpospisil/gleanvolt-plugin-openweather:latest"><div></div></button></div></figure></div><p>Ve složce je uložený klíč OpenWeatherMap a token pluginu a číst je může jen plugin. Pokud Gleanvolt neběží na portu
-8090, přidejte <code dir="auto">-e Gleanvolt__Endpoint=http://localhost:&#x3C;jeho port></code>.</p></div><div id="tab-panel-0-1" aria-labelledby="tab-0-1" role="tabpanel" hidden><p>Soubor, který jste vložili podle návodu <a href="../../installation/nas/">NAS</a>, plugin už obsahuje, jen vypnutý.
-V aplikaci pro kontejnery na NAS upravte soubor projektu:</p><ol>
-<li>Smažte řádek <code dir="auto">profiles: ["openweather"]</code>.</li>
-<li>Uložte a projekt znovu spusťte.</li>
-</ol></div><div id="tab-panel-0-2" aria-labelledby="tab-0-2" role="tabpanel" hidden><ol role="list" class="sl-steps">
-<li>
-<p>Z <a href="https://github.com/mpospisil/gleanvolt-feeds/releases">vydání gleanvolt-feeds</a> stáhněte
-<code dir="auto">gleanvolt-plugin-openweather-&#x3C;verze>-win-x64.zip</code> a rozbalte ho.</p>
-</li>
-<li>
-<p>V novém terminálu přejděte do rozbalené složky a spusťte plugin:</p>
-<div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminál</span></figcaption><pre data-language="powershell"><code><div class="ec-line"><div class="code"><span style="--0:#D6DEEB;--1:#403F53">.\</span><span style="--0:#7FDBCA;--1:#096E72">Gleanvolt.Plugin.OpenWeather.exe</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Kopírovat do schránky" data-copied="Zkopírováno!" data-code=".\Gleanvolt.Plugin.OpenWeather.exe"><div></div></button></div></figure></div>
-</li>
-</ol><p>Stejně jako Gleanvolt se zastaví, když jeho okno zavřete. Klíč a svůj token si ukládá do složky <code dir="auto">data</code>
-ve složce, ze které ho spouštíte. Jeho stránka se otevře jen v prohlížeči na tomto počítači. Pokud ji chcete
-otevírat i z telefonu, přidejte <code dir="auto">--Urls=http://0.0.0.0:8096</code> a povolte plugin přes bránu firewall pro
-privátní sítě.</p><p><strong>Aktualizace:</strong> zavřete jeho okno, stáhněte a rozbalte nový zip a zkopírujte složku <code dir="auto">data</code> ze složky starého
-pluginu do nové. Pak ho spusťte z nové složky. Každá verze se rozbalí do vlastní složky, takže bez kopie se
-plugin spustí bez klíče a znovu požádá o připojení.</p></div><div id="tab-panel-0-3" aria-labelledby="tab-0-3" role="tabpanel" hidden><p>S balíčkem <code dir="auto">.deb</code> je nejjednodušší Docker: viz záložka <strong>Docker</strong>. Nebo z
-<a href="https://github.com/mpospisil/gleanvolt-feeds/releases">vydání gleanvolt-feeds</a> stáhněte
-<code dir="auto">gleanvolt-plugin-openweather-&#x3C;verze>-linux-arm64.zip</code> (na PC <code dir="auto">linux-x64</code>), rozbalte ho a v jeho složce
-spusťte:</p><div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only">Terminál</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#82AAFF;--1:#3B61B0">./Gleanvolt.Plugin.OpenWeather</span><span style="--0:#D6DEEB;--1:#403F53"> </span><span style="--0:#82AAFF;--1:#3B61B0">--Urls=http://0.0.0.0:8096</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Kopírovat do schránky" data-copied="Zkopírováno!" data-code="./Gleanvolt.Plugin.OpenWeather --Urls=http://0.0.0.0:8096"><div></div></button></div></figure></div><p>Běží, dokud ho nezastavíte, a po zapnutí počítače se sám nespustí. Klíč a svůj token si ukládá do složky
-<code dir="auto">data</code> ve složce, ze které ho spouštíte: při aktualizaci rozbalte nový zip, zkopírujte tuto složku <code dir="auto">data</code> do
-nové složky a spusťte ho odtud.</p></div><starlight-tabs-restore class="astro-scn3uvmv"></starlight-tabs-restore></starlight-tabs><script type="module">var e=class e extends HTMLElement{static#e=new Map;tabs;panels;#t;#n=`starlight-synced-tabs__`;constructor(){super();let t=this.querySelector(`[role="tablist"]`);if(this.tabs=[...t.querySelectorAll(`[role="tab"]`)],this.panels=[...this.querySelectorAll(`:scope > [role="tabpanel"]`)],this.#t=this.dataset.syncKey,this.#t){let t=e.#e.get(this.#t)??[];t.push(this),e.#e.set(this.#t,t)}this.tabs.forEach((e,n)=>{e.addEventListener(`click`,e=>{e.preventDefault();let r=t.querySelector(`[aria-selected="true"]`);e.currentTarget!==r&&this.switchTab(e.currentTarget,n)}),e.addEventListener(`keydown`,e=>{let t=this.tabs.indexOf(e.currentTarget),n=e.key===`ArrowLeft`?t-1:e.key===`ArrowRight`?t+1:e.key===`Home`?0:e.key===`End`?this.tabs.length-1:null;n!==null&&this.tabs[n]&&(e.preventDefault(),this.switchTab(this.tabs[n],n))})})}switchTab(t,n,r=!0){if(!t)return;let i=r?this.getBoundingClientRect().top:0;this.tabs.forEach(e=>{e.setAttribute(`aria-selected`,`false`),e.setAttribute(`tabindex`,`-1`)}),this.panels.forEach(e=>{e.hidden=!0});let a=this.panels[n];a&&(a.hidden=!1),t.removeAttribute(`tabindex`),t.setAttribute(`aria-selected`,`true`),r&&(t.focus(),e.#i(this,t),window.scrollTo({top:window.scrollY+(this.getBoundingClientRect().top-i),behavior:`instant`}))}#r(e){this.#t&&typeof localStorage<`u`&&localStorage.setItem(this.#n+this.#t,e)}static#i(t,n){let r=t.#t,i=e.#a(n);if(!r||!i)return;let a=e.#e.get(r);if(a){for(let n of a){if(n===t)continue;let r=n.tabs.findIndex(t=>e.#a(t)===i);r!==-1&&n.switchTab(n.tabs[r],r,!1)}t.#r(i)}}static#a(e){return e.textContent?.trim()}};customElements.define(`starlight-tabs`,e);</script>
+<p>Nainstalujte ho stejně jako Gleanvolt. Každý návod k nastavení ho má jako krok:</p>
+<ul>
+<li><a href="../../installation/linux/">Linux a Raspberry Pi</a>: <code dir="auto">install.sh</code> s názvem <code dir="auto">openweather</code></li>
+<li><a href="../../installation/windows/">Windows</a>: zip pluginu</li>
+<li><a href="../../installation/docker/">Docker</a>: <code dir="auto">openweather</code> v <code dir="auto">COMPOSE_PROFILES</code></li>
+<li><a href="../../installation/nas/">NAS</a>: smažte jeho řádek <code dir="auto">profiles:</code> ve vloženém souboru</li>
+</ul>
 <p>Stránka pluginu používá port 8096 na stejném počítači jako Gleanvolt. Otevřete ji v části <strong>Počasí</strong> nebo
 odkazem <strong>Otevřít</strong> v <strong>Nastavení → Pluginy</strong>: Gleanvolt ji otevře pod stejným názvem, pod jakým jste otevřeli
 Gleanvolt, takže funguje <code dir="auto">gleanvolt.local</code> i adresa. Otevře se i na vlastní adrese, například
