@@ -1,6 +1,6 @@
 # Running on a NAS
 
-> **Using Gleanvolt?** The user manual has this step by step: [NAS](https://mpospisil.github.io/gleanvolt/latest/en/installation/nas/). This page is the reference behind it.
+> **Setting Gleanvolt up?** The user manual's [NAS guide](https://mpospisil.github.io/gleanvolt/latest/en/installation/nas/) takes you from nothing to the first charge, plugins included. This page is the reference behind it.
 
 A NAS that is on all the time, on the same LAN as the inverter and the charger, is as good a host as the
 Pi. The controller uses about 75 MB of RAM, so any NAS that runs containers has room for it.
@@ -10,7 +10,7 @@ has no 32-bit build: **32-bit ARM (armv7) is not supported**, and on such a NAS 
 `no matching manifest for linux/arm/v7`. Older ARM models from Synology and QNAP, and most from before
 2020, are 32-bit; the vendor's spec sheet names the CPU.
 
-**What it runs:** the controller and its web UI, from its own compose file,
+**What it runs:** the controller, its web UI and the plugins you switch on, from its own compose file,
 [`docker-compose.nas.yml`](../deploy/docker-compose.nas.yml). `deploy.sh` and `deploy-controller-only.sh` are for
 the Pi: they work over ssh from a developer machine and assume `/opt/gleanvolt`. On a NAS the vendor's
 container UI does their job, and the compose file does the one step they did on the Pi, giving the data
@@ -21,11 +21,11 @@ directory to the controller's user.
 Copy [`docker-compose.nas.yml`](../deploy/docker-compose.nas.yml) into the NAS's container UI as it is. It differs
 from the Pi's `docker-compose.yml` in four ways:
 
-- **Only the controller**, and the [weather plugin](#the-weather-plugin) when you ask for it. No broker,
-  no Home Assistant. If you already run Home Assistant and a broker elsewhere, add their settings as in
+- **The controller and the plugins**: every charger, car and weather plugin, each switched off by its
+  `profiles:` line until you ask for it. No broker, no Home Assistant. If you already run Home Assistant and a broker elsewhere, add their settings as in
   [To a Home Assistant you already run](HOME_ASSISTANT.md#to-a-home-assistant-you-already-run).
 - **A one-shot `gleanvolt-init` container** runs before the controller, as root, and changes the owner
-  of `data/`, `logs/` and `plugins/openweather/` to uid 1654, the controller's user. It then exits, and a NAS UI shows it as
+  of `data/`, `logs/` and every `plugins/<name>/` to uid 1654, the user the images run as. It then exits, and a NAS UI shows it as
   *stopped* or *exited (0)*. That is its normal state, not a fault.
 - **`GLEANVOLT_DIR`** says where `data/` and `logs/` are. The default, `.`, is the folder the compose
   file is in.
