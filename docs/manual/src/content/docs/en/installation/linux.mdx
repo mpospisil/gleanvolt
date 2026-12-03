@@ -1,13 +1,24 @@
 ---
 title: Linux and Raspberry Pi
-description: Install Gleanvolt on a Raspberry Pi or a Debian or Ubuntu computer with one command.
+description: Set up Gleanvolt on a Raspberry Pi or a Debian or Ubuntu computer, from nothing to the first charge.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import Password from '../../../../partials/en/password.mdx';
+import Wizard from '../../../../partials/en/wizard.mdx';
+import ChargerTable from '../../../../partials/en/charger-table.mdx';
+import CarTable from '../../../../partials/en/car-table.mdx';
+import AcceptPlugin from '../../../../partials/en/accept-plugin.mdx';
+import ChargerSetup from '../../../../partials/en/charger-setup.mdx';
+import CarSetup from '../../../../partials/en/car-setup.mdx';
+import WeatherSetup from '../../../../partials/en/weather-setup.mdx';
+import FirstCharge from '../../../../partials/en/first-charge.mdx';
+import NextSteps from '../../../../partials/en/next-steps.mdx';
 
-On a Raspberry Pi, or any Debian or Ubuntu computer, one command installs Gleanvolt. It runs as a
-service: it starts by itself when the computer starts, and comes back by itself if it ever stops
-unexpectedly. You don't need to install Docker or anything else first.
+On a Raspberry Pi, or any Debian or Ubuntu computer, one command installs Gleanvolt, and one more installs
+each plugin: the charger's, the car's and the weather's. Each runs as a service: it starts by itself when the
+computer starts, and comes back by itself if it ever stops unexpectedly. You don't need Docker or anything
+else first. This page takes you from nothing to the first charge.
 
 ## What you need
 
@@ -15,6 +26,10 @@ unexpectedly. You don't need to install Docker or anything else first.
   newer** or **Ubuntu 22.04 or newer**, 64-bit. OpenMediaVault 7 works too.
 - A way to type commands on it: a keyboard and screen, or a connection from another computer
   (on a Raspberry Pi, for example `ssh pi@raspberrypi.local`).
+- Your inverter and charger switched on, in your home network, with Modbus turned on where they need it:
+  see [Preparing your inverter and charger](../preparing-devices/). Knowing their addresses helps:
+  [Finding your devices](../../setting-up/finding-devices/).
+- Which charger and which car you have: the plugin names are in the tables below.
 
 :::tip[Setting up a new Raspberry Pi]
 Use **Raspberry Pi Imager** on another computer to put Raspberry Pi OS on the memory card. Choose
@@ -22,30 +37,65 @@ Use **Raspberry Pi Imager** on another computer to put Raspberry Pi OS on the me
 password and turn on SSH, so you can reach the Pi from your computer.
 :::
 
-## Install
+## Set it up
 
 <Steps>
 
-1. Open a terminal on the computer, and type this command, all on one line:
+1. **Install Gleanvolt.** Open a terminal on the computer and type this command, all on one line:
 
    ```bash
    curl -fsSL https://github.com/mpospisil/gleanvolt/releases/latest/download/install.sh | sudo sh
    ```
 
-   Press **Enter**, and type your password if asked.
-
-2. Wait about a minute. When it is done, it shows where to open Gleanvolt:
+   Press **Enter**, and type your password if asked. After about a minute it shows where to open Gleanvolt:
 
    ```
      Web UI     http://gleanvolt.local:8090   or http://192.168.1.20:8090
-                (plain HTTP; a new install opens on the setup wizard)
    ```
 
-3. On your phone or computer, open that address in a web browser. You'll see the password page:
+2. **Set a password.**
 
-   ![The "Set a password" page.](../../../../assets/screenshots/setup-password.png)
+   <Password />
 
-4. Carry on with [the setup wizard](../../setting-up/setup-wizard/).
+3. **Run the setup wizard.**
+
+   <Wizard />
+
+4. **Install your charger's plugin.** Pick its name:
+
+   <ChargerTable />
+
+   Type this command, all on one line, with your plugin's name at the end instead of `solax`:
+
+   ```bash
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s solax
+   ```
+
+5. **Accept it.**
+
+   <AcceptPlugin />
+
+6. **Give it the charger's address.**
+
+   <ChargerSetup />
+
+7. **Optional: install your car's plugin.** Pick its name:
+
+   <CarTable />
+
+   Install it with the same command, with its name at the end, such as `… | sudo sh -s volkswagen`. Accept it
+   under **Settings → Plugins** as in step 5.
+
+   <CarSetup />
+
+8. **Optional: the weather.** To record the weather in each charge's history, install the `openweather`
+   plugin the same way (`… | sudo sh -s openweather`) and accept it.
+
+   <WeatherSetup />
+
+9. **Charge the car.**
+
+   <FirstCharge />
 
 </Steps>
 
@@ -54,64 +104,27 @@ Your Raspberry Pi runs the 32-bit Raspberry Pi OS. Put the 64-bit version on it 
 then run the command again.
 :::
 
+## What next
+
+<NextSteps />
+
 ## Starting and stopping
 
-Gleanvolt starts with the computer. To control it by hand:
+Gleanvolt and each plugin start with the computer. To control them by hand:
 
 ```bash
-systemctl status gleanvolt          # is it running?
-sudo systemctl stop gleanvolt       # stop it
-sudo systemctl start gleanvolt      # start it again
-sudo systemctl restart gleanvolt    # restart it
+systemctl status gleanvolt                # is it running?
+sudo systemctl restart gleanvolt          # restart it
+journalctl -u gleanvolt -n 50             # its last 50 log lines
+systemctl status gleanvolt-plugin-solax   # a plugin, by its name
+journalctl -u gleanvolt-plugin-solax -n 50
 ```
 
-If you stop it with **Stop service** in Gleanvolt itself, it stays stopped until you start it with the
-command above, or restart the computer.
+`stop` and `start` work the same way. If you stop Gleanvolt with **Stop service** in Gleanvolt itself, it
+stays stopped until you start it with the command above, or restart the computer.
+
+A plugin's settings are in `/etc/gleanvolt-plugin-<name>/plugin.env`. To upgrade a plugin, type its install
+command again. Only one charger plugin and one car plugin can be installed: installing another one replaces
+the first, and the new one is accepted and set up again.
 
 Updating, backing up and removing Gleanvolt are on [Updating, backup and uninstalling](../updating/).
-
-## The charger plugin
-
-Gleanvolt reaches your charger through a charger plugin: a small separate program that you install on the
-same computer, the same way. Pick the name from the table; the command below uses `solax`.
-
-| Your charger | Plugin name |
-|---|---|
-| SolaX X1/X3-HAC, X1/X3-EVC | `solax` |
-| Huawei SCharger | `huawei` |
-| go-e Charger (hardware V3 or later) | `goe` |
-| Shelly TopAC Portable EV Charger | `shelly` |
-
-<Steps>
-
-1. Prepare the charger first: see [Preparing your inverter and charger](../preparing-devices/).
-
-2. Type this command, all on one line, with your plugin's name at the end instead of `solax`:
-
-   ```bash
-   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s solax
-   ```
-
-   It installs the plugin as a service, starts it, and prints the address of the plugin's page.
-
-3. The plugin now asks to be paired. In Gleanvolt, accept it under **Settings → Plugins**, then enter the
-   charger's address on the plugin's page. [Your charger](../../setting-up/charger/#accept-it-and-set-it-up)
-   shows each step.
-
-</Steps>
-
-The service is called `gleanvolt-plugin-solax` (with your plugin's name), and controls like Gleanvolt's:
-`systemctl status gleanvolt-plugin-solax`. Its settings are in `/etc/gleanvolt-plugin-solax/plugin.env`. To
-upgrade it, type the same command again.
-
-Only one charger plugin runs at a time. Installing another one replaces the first.
-
-Moving from the charger plugin in Docker: remove it from `GLEANVOLT_PLUGINS` in `.env` (and clear
-`EV_CHARGER_HOST`) so the next deploy doesn't bring it back, then pair the new plugin and enter the charger's
-address again.
-
-## The weather plugin
-
-To record the weather from OpenWeatherMap through the OpenWeather plugin, see
-[Run the OpenWeather plugin](../../setting-up/weather/#run-the-openweather-plugin). The plugin is released on
-its own, from [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), not with Gleanvolt.

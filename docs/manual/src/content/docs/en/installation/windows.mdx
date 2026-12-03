@@ -1,107 +1,135 @@
 ---
 title: Windows
-description: Install Gleanvolt on Windows 10 or 11 with winget.
+description: Set up Gleanvolt on Windows 10 or 11, from nothing to the first charge.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import Password from '../../../../partials/en/password.mdx';
+import Wizard from '../../../../partials/en/wizard.mdx';
+import ChargerTable from '../../../../partials/en/charger-table.mdx';
+import CarTable from '../../../../partials/en/car-table.mdx';
+import AcceptPlugin from '../../../../partials/en/accept-plugin.mdx';
+import ChargerSetup from '../../../../partials/en/charger-setup.mdx';
+import CarSetup from '../../../../partials/en/car-setup.mdx';
+import WeatherSetup from '../../../../partials/en/weather-setup.mdx';
+import FirstCharge from '../../../../partials/en/first-charge.mdx';
+import NextSteps from '../../../../partials/en/next-steps.mdx';
 
 :::caution[Gleanvolt stops when its window closes]
-On Windows, Gleanvolt runs in a terminal window. It stops when you close that window, sign out, or
-Windows restarts for an update, and then nothing controls the charging. For a computer that runs day and
-night, a [Raspberry Pi](../linux/) is the better choice.
+On Windows, Gleanvolt and each plugin run in a terminal window. They stop when you close that window, sign
+out, or Windows restarts for an update, and then nothing controls the charging. For a computer that runs day
+and night, a [Raspberry Pi](../linux/) is the better choice.
 :::
 
-## Install
+This page takes you from nothing to the first charge: Gleanvolt from winget, then a plugin for your charger,
+and optionally for your car and the weather.
+
+## What you need
+
+- Windows 10 or 11, 64-bit, on a PC in the same home network as your inverter and charger.
+- Your inverter and charger switched on, with Modbus turned on where they need it: see
+  [Preparing your inverter and charger](../preparing-devices/). Knowing their addresses helps:
+  [Finding your devices](../../setting-up/finding-devices/).
+- Which charger and which car you have: the plugin names are in the tables below.
+
+## Set it up
 
 <Steps>
 
-1. Open **Terminal** (or **Command Prompt**): press the Windows key, type `terminal` and press **Enter**.
-
-2. Type this command and press **Enter**:
+1. **Install Gleanvolt.** Open **Terminal**: press the Windows key, type `terminal` and press **Enter**. Type
+   this command and press **Enter**, and accept the agreements if asked:
 
    ```powershell
    winget install MartinPospisil.Gleanvolt
    ```
 
-   Accept the agreements if asked.
-
-3. Close the terminal and open a new one, so Windows finds the new command. Then start Gleanvolt:
+2. **Start it.** Close the terminal and open a new one, so Windows finds the new command, then type:
 
    ```powershell
    gleanvolt
    ```
 
-4. When Windows asks whether to allow Gleanvolt through the firewall, allow it on **private networks**.
-   Without that, your phone can't reach it.
+   When Windows asks whether to allow Gleanvolt through the firewall, allow it on **private networks**.
+   Without that, your phone can't reach it. Leave this window open.
 
-5. In a browser on the same PC, open **`http://localhost:8090`**. From your phone, use
-   `http://gleanvolt.local:8090`. You'll see the password page:
+3. **Set a password.** On this PC, the address is **`http://localhost:8090`**.
 
-   ![The "Set a password" page.](../../../../assets/screenshots/setup-password.png)
+   <Password />
 
-6. Carry on with [the setup wizard](../../setting-up/setup-wizard/).
+4. **Run the setup wizard.**
+
+   <Wizard />
+
+   On Windows nothing restarts Gleanvolt for you: if the page doesn't come back after **Restart**, type
+   `gleanvolt` in its terminal again.
+
+5. **Download your charger's plugin.** Pick its name:
+
+   <ChargerTable />
+
+   From the [gleanvolt-chargers releases](https://github.com/mpospisil/gleanvolt-chargers/releases), download
+   the newest `gleanvolt-plugin-<name>-<version>-win-x64.zip`, such as `gleanvolt-plugin-solax-1.4.0-win-x64.zip`.
+   Unpack it somewhere it can stay, such as `Documents\Gleanvolt`.
+
+6. **Start it.** In the unpacked `win-x64` folder, double-click the plugin's program:
+   `Gleanvolt.Plugin.Solax.exe`, `Gleanvolt.Plugin.Huawei.exe`, `Gleanvolt.Plugin.GoE.exe` or
+   `Gleanvolt.Plugin.Shelly.exe`. It opens its own window: leave it open too. Nothing needs .NET installed.
+
+7. **Accept it.**
+
+   <AcceptPlugin />
+
+8. **Give it the charger's address.**
+
+   <ChargerSetup />
+
+9. **Optional: your car's plugin.** Pick its name:
+
+   <CarTable />
+
+   Download its `win-x64.zip` from the [gleanvolt-cars releases](https://github.com/mpospisil/gleanvolt-cars/releases),
+   unpack it, start `Gleanvolt.Plugin.Volkswagen.exe`, `Gleanvolt.Plugin.Skoda.exe` or
+   `Gleanvolt.Plugin.VwGroup.exe`, and accept it under **Settings → Plugins** as in step 7.
+
+   <CarSetup />
+
+10. **Optional: the weather.** To record the weather in each charge's history, download the `openweather`
+    zip from the [gleanvolt-feeds releases](https://github.com/mpospisil/gleanvolt-feeds/releases), start
+    `Gleanvolt.Plugin.OpenWeather.exe`, and accept it.
+
+    <WeatherSetup />
+
+11. **Charge the car.**
+
+    <FirstCharge />
 
 </Steps>
 
-Leave the terminal window open. To stop Gleanvolt, press **Ctrl+C** in it, or close it.
+## What next
 
-:::note[After the wizard's Restart]
-On Windows nothing restarts Gleanvolt for you. If the page doesn't come back after **Restart** in the
-wizard or on Settings, type `gleanvolt` in the terminal again.
-:::
+<NextSteps />
+
+## Every day
+
+- **After Windows restarts**, start Gleanvolt (`gleanvolt` in a terminal) and each plugin's program again.
+  Until the charger plugin runs, nothing controls the charging.
+- **To stop** Gleanvolt or a plugin, press **Ctrl+C** in its window, or close it.
+- **Plugin pages open only on this PC.** To open a plugin's page from your phone too, start the plugin with
+  `--Urls=http://0.0.0.0:<its port>`, the port in the address it prints when it starts, and allow it through
+  the firewall on private networks.
+- **Winget packages for the plugins** are on their way. Until they are listed, the zip is the way to install
+  them.
 
 ## Without winget
 
 Download `gleanvolt-<version>-win-x64.zip` from the
 [releases page](https://github.com/mpospisil/gleanvolt/releases), unzip it, and run
-`Gleanvolt.Worker.exe` in the `win-x64` folder.
+`Gleanvolt.Worker.exe` in the `win-x64` folder, in place of steps 1 and 2.
 
 ## Where your data is
 
 Gleanvolt keeps its settings and history in a `data` folder next to the program. With winget, that is in
 `%LOCALAPPDATA%\Microsoft\WinGet\Packages\`, in the folder whose name starts with
-`MartinPospisil.Gleanvolt`. Keep a copy of it before you update: see
+`MartinPospisil.Gleanvolt`. Each plugin keeps its settings in a `data` folder beside its program, in its
+`win-x64` folder. Keep a copy of both before you update: see
 [Updating, backup and uninstalling](../updating/).
-
-## The charger plugin
-
-Gleanvolt reaches your charger through a charger plugin: a small separate program. Pick the name from the
-table.
-
-| Your charger | Plugin name |
-|---|---|
-| SolaX X1/X3-HAC, X1/X3-EVC | `solax` |
-| Huawei SCharger | `huawei` |
-| go-e Charger (hardware V3 or later) | `goe` |
-| Shelly TopAC Portable EV Charger | `shelly` |
-
-<Steps>
-
-1. Prepare the charger first: see [Preparing your inverter and charger](../preparing-devices/).
-
-2. From the plugin's [releases](https://github.com/mpospisil/gleanvolt-chargers/releases), download
-   `gleanvolt-plugin-<name>-<version>-win-x64.zip`: for a SolaX charger, the newest
-   `gleanvolt-plugin-solax-…-win-x64.zip`. Unpack it somewhere it can stay, such as `Documents\Gleanvolt`.
-
-3. Open the `win-x64` folder it unpacked, and start `Gleanvolt.Plugin.Solax.exe` (for the others
-   `Gleanvolt.Plugin.Huawei.exe`, `Gleanvolt.Plugin.GoE.exe` or `Gleanvolt.Plugin.Shelly.exe`). Nothing needs .NET
-   installed.
-
-4. The plugin now asks to be paired. In Gleanvolt, accept it under **Settings → Plugins**, then enter the
-   charger's address on the plugin's page. [Your charger](../../setting-up/charger/#accept-it-and-set-it-up)
-   shows each step.
-
-</Steps>
-
-Like Gleanvolt, the plugin stops when its terminal window closes, and then nothing controls the charging.
-It keeps its settings in a `data` folder beside the program, in the `win-x64` folder.
-
-A winget package for each plugin is on its way. Until it is listed, the zip is the way to install it.
-
-Only one charger plugin runs at a time.
-
-## The weather plugin
-
-To record the weather from OpenWeatherMap through the OpenWeather plugin, see
-[Run the OpenWeather plugin](../../setting-up/weather/#run-the-openweather-plugin). The plugin is released on
-its own, from [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), not with Gleanvolt.
