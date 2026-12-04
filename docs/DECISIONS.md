@@ -4,6 +4,29 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-04 — The agent skills carry their own version, and are written to outlast a release
+
+**Found.** `metadata.version` was the Gleanvolt release a skill had been checked against. When 1.4.0 came
+out, that read as "re-create the skill for every patch". Yet the install commands already followed
+`releases/latest` and looked the plugins' versions up when the skill runs, so a patch release changed
+nothing the skill does. What actually made the skills stale was a change in how Gleanvolt installs and
+sets up: the charger becoming a plugin (#445), the compose stack, the wizard losing its charger step.
+
+**Decided.** `metadata.version` is the skill's own version, raised when the skill changes.
+`metadata.gleanvolt-min` (a line, `"1.4"`) is the oldest Gleanvolt it works with; it replaces
+`gleanvolt-checked-against`, and `check-skills.mjs` lints its form. The skills are written so that a
+release doesn't stale them: commands take `latest`, versions appear only in examples, the setup file is
+checked against `setup --print-schema` when the skill runs, and UI wording that changes often is a link
+to the manual's page with a short summary.
+
+**Consequences.** A Gleanvolt release no longer touches the skills. RELEASING lists what does: an install
+path, the setup file or commands, the wizard's steps, a moved manual page. A skill that has gone stale
+without one of those changing is not caught by any check; the manual's link check and the schema check
+at run time are the only guards. The cost is a little less concreteness: an agent following a skill
+reads the linked page for exact button names.
+
+---
+
 ## 2026-12-03 — Charger availability in the Home Assistant integration is gated by the field, not the version (#513)
 
 **Found.** The record below planned a version gate at 1.3.2 for charger availability. Two things were wrong

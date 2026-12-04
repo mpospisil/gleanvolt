@@ -101,19 +101,22 @@ This is the half a workflow cannot do for you, and it is the half a stranger mee
 ## Agent skills
 
 The two skills in [`skills/`](../skills/) (#390) are listed on [Agensi](https://www.agensi.io) under the
-project's creator account. They are published by hand, and not on every release, only when something
-they describe changed:
+project's creator account. They are published by hand, and not on every release: a release that only bumps
+Gleanvolt's version needs nothing. Only when something they describe changed:
 
-- an install path: the `.deb` or `SHA256SUMS` names, the `docker run` options, the compose file, winget;
-- the setup wizard's steps, buttons or messages, or the manual pages the skills link to;
+- an install path: the `.deb` or `SHA256SUMS` names, the compose file or its profiles, the plugin
+  installers, winget;
+- the setup file's keys, the `setup`/`discover` commands, or the wizard's steps;
+- a manual page the skills link to moved (the manual's build catches that);
 - a new pitfall in the troubleshooting page that belongs in `gleanvolt-setup`.
 
 Then, for each skill that changed:
 
 1. Follow it once in a fresh agent session against the new release: `gleanvolt-install` on a clean VM
    or Pi, `gleanvolt-setup` up to a populated Overview.
-2. Set `metadata.version` in its `SKILL.md` to that release, e.g. `"1.4.0"`, and
-   `gleanvolt-checked-against` to its line. The manual's build lints the folder.
+2. Raise `metadata.version` in its `SKILL.md`, the skill's own version: minor for new or changed
+   steps, patch for wording. Raise `metadata.gleanvolt-min` only if the skill no longer works with the
+   older line. The manual's build lints the folder.
 3. Zip it as one top-level folder, without hidden files:
 
    ```bash
