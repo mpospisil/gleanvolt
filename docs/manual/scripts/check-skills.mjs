@@ -112,7 +112,10 @@ for (const folder of folders) {
         }
       }
       if (typeof front.metadata.version !== 'string' || !/^\d+\.\d+\.\d+$/.test(front.metadata.version)) {
-        report('metadata.version must be a version like "1.3.0", the Gleanvolt release it was checked against');
+        report('metadata.version must be a version like "1.4.0", the skill\'s own version');
+      }
+      if (typeof front.metadata['gleanvolt-min'] !== 'string' || !/^\d+\.\d+$/.test(front.metadata['gleanvolt-min'])) {
+        report('metadata.gleanvolt-min must be a Gleanvolt line like "1.4", the oldest the skill works with');
       }
     }
   }

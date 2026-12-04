@@ -4,7 +4,7 @@ description: Install, update or reinstall Gleanvolt, the solar EV-charging contr
 compatibility: Runs shell commands on the machine Gleanvolt goes on (bash on Linux, PowerShell on Windows), or over ssh to it. Needs internet access to github.com, api.github.com and ghcr.io.
 metadata:
   version: "1.4.0"
-  gleanvolt-checked-against: "1.4"
+  gleanvolt-min: "1.4"
   homepage: https://github.com/mpospisil/gleanvolt
   manual: https://mpospisil.github.io/gleanvolt/latest/en/
 ---

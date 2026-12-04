@@ -4,6 +4,38 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-04 — `gleanvolt-setup` skill for 1.4's plugins; both skills versioned on their own
+
+**Why.** The setup skill was written for 1.3: the charger's plugin started with a token made on the
+wizard's Finish step, from **Settings → External providers**. In 1.4 a plugin asks to connect and is
+accepted under **Settings → Plugins**, with no token, and the charger's IP address goes on the plugin's
+page. The Docker commands used a bare `docker run` beside a container the install skill no longer makes.
+Separately, the user asked that a skill not need re-doing for every Gleanvolt patch.
+
+**What (`gleanvolt-setup`).**
+- Section 0 also lists the installed plugins; no charger plugin → the install skill.
+- The setup file can now carry the car (`Ev:Vehicles`: phases, usable kWh, currents), which the
+  1.4.0 schema allows; this saves the restart the car page asks for. The agent prints `setup --print-schema` first and follows it rather than the example.
+- Docker: `docker compose run --rm --no-deps gleanvolt-controller` for `discover`, `setup --file` and
+  `set-password`, the form Gleanvolt's own usage text gives; `docker compose restart`.
+- A new section 7, the plugins in the browser: accept (This machine, or the six-digit code), then the
+  charger's IP address, the car's sign-in and the OpenWeatherMap key on each plugin's page; turned-away
+  charger plugin; a plugin that never asks.
+- Browser wizard reduced to Inverter → Site → Finish; the Overview check moved to the end, with a row
+  for the charger headline, and **Settings → System → Last poll** (was Health).
+- Checked against the 1.4.0 linux-x64 binary: `--print-schema`, a valid file with and without the car,
+  and a `Chargers` key refused by name.
+
+**What (both skills, conventions).** `metadata.version` is the skill's own version; `gleanvolt-min`
+replaces `gleanvolt-checked-against` and is linted. README and RELEASING say what changes a skill and
+what doesn't (see DECISIONS).
+
+**Files.** `skills/gleanvolt-setup/SKILL.md`, `skills/gleanvolt-install/SKILL.md` (metadata),
+`skills/README.md`, `docs/RELEASING.md`, `docs/manual/scripts/check-skills.mjs`, `docs/DECISIONS.md`,
+`docs/IMPLEMENTATION_LOG.md`.
+
+---
+
 ## 2026-12-04 — `gleanvolt-install` skill brought up to Gleanvolt 1.4
 
 **Why.** The skill was last checked against 1.2. Since 1.4 Gleanvolt drives the charger only through a
