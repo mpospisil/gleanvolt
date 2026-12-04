@@ -4,6 +4,40 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-04 — `gleanvolt-install` skill brought up to Gleanvolt 1.4
+
+**Why.** The skill was last checked against 1.2. Since 1.4 Gleanvolt drives the charger only through a
+plugin (#445), and the manual's install pages (#511, #512) now go from nothing to the first charge,
+plugins included. An agent following the old skill left the user with a working web UI and nothing to
+drive the charger. Its Docker path (one `docker run`) couldn't start plugins, and it said an update
+always leaves charging Off, which hasn't been true since the mode carries on after a restart.
+
+**What.**
+- Step 1 also asks for the charger and car, with the manual's plugin tables, and `openweather`.
+- **Linux:** each plugin is installed the way Gleanvolt already was: by hand, not by piping
+  `gleanvolt-plugin-release`'s `install.sh` into `sudo sh`, because the skill's rules forbid that. The
+  newest `<name>-v*` tag that isn't a prerelease comes from the GitHub releases API with
+  `grep | paste` (a clean Pi has no `jq`). After that the steps are the same: `SHA256SUMS`, `sha256sum -c`,
+  apt. Plugin ports and repositories are listed. `--force-confdef` added to match both installers.
+- **Docker:** the release's `docker-compose.yml` + `env.example` as `.env`, `TZ` and `COMPOSE_PROFILES`,
+  `plugins/<name>` folders (1654, 700), `docker compose up -d`. Update is fetch, pull, up. A pre-1.4
+  `docker run` install is moved to the stack.
+- **NAS:** delete each chosen plugin's `profiles:` line; a file pasted before 1.4 must be replaced.
+- **Windows:** plugin zips per repository (no winget packages yet), each started by the user.
+- A new hand-over step: password, wizard (Inverter → Site → Finish), accept the plugin, the charger's
+  IP address on its page, then the first charge.
+- Updating: the mode carries on; backups include `plugins/` and `.env`; plugins are updated too; 1.3
+  users get a charger plugin.
+- Troubleshooting strings now match the manual (`'/app/data/keys' is denied`, "port 8090 is already
+  in use"). The "session store" message the skill cited is no longer in the manual.
+- `metadata.version` 1.4.0. The download and checksum commands were run against the 1.4.0 and
+  `solax-v1.4.0` releases (both `OK`). RELEASING's full run in a fresh agent session on a clean host
+  is still to do before it is re-published to Agensi.
+
+**Files.** `skills/gleanvolt-install/SKILL.md`, `skills/README.md`, `docs/IMPLEMENTATION_LOG.md`.
+
+---
+
 ## 2026-12-03 — Charger availability in the Home Assistant integration and over MQTT (#513)
 
 **Why.** Since #441, `/status` says whether Gleanvolt can control the charger. While it can't, a running mode
