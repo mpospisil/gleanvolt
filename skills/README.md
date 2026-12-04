@@ -5,7 +5,7 @@ Cursor, Gemini CLI and others). They are also listed on [Agensi](https://www.age
 
 | Skill | What it does |
 |---|---|
-| [`gleanvolt-install`](gleanvolt-install/SKILL.md) | Picks the install path for the host (Linux package, Docker, NAS, Windows), checks the prerequisites, installs or updates, and checks that the web UI answers on port 8090 |
+| [`gleanvolt-install`](gleanvolt-install/SKILL.md) | Picks the install path for the host (Linux package, Docker, NAS, Windows), checks the prerequisites, installs or updates Gleanvolt and the plugins for the charger, car and weather, and checks that the web UI answers on port 8090 |
 | [`gleanvolt-setup`](gleanvolt-setup/SKILL.md) | Prepares the inverter and charger, finds them with Gleanvolt's device search, writes a setup file and applies it with `setup --file`, and ends with a health check on the Overview. On a NAS, the browser wizard instead |
 
 The [user manual](https://mpospisil.github.io/gleanvolt/latest/en/) is the source of truth. The
