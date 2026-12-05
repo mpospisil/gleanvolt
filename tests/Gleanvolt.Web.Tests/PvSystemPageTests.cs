@@ -196,6 +196,7 @@ public class PvSystemPageTests : BunitContext
         Assert.NotEmpty(page.FindAll("#solcast-editor"));
         Assert.NotEmpty(page.FindAll("#weather-editor"));
         Assert.NotEmpty(page.FindAll("#tariff-editor"));
+        Assert.NotEmpty(page.FindAll("#export-price-editor"));
         Assert.Empty(page.FindAll("#pv-editor"));
     }
 

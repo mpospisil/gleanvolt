@@ -214,4 +214,33 @@ public class ExternalProvidersFormTests : BunitContext
         // The address and the hub paths are what a provider is configured with, not text.
         PseudoLocale.AssertTranslated(form.Markup, "http", "localhost", "providers", "tariff", "solar", "forecast");
     }
+
+    [Fact]
+    public void The_export_price_kind_opens_its_section()
+    {
+        Assert.Equal("/settings/forecast-prices#export-price-editor", ProviderSections.SettingsPath("export-price"));
+        Assert.Equal("/settings/forecast-prices", ProviderSections.PathOnly("export-price"));
+    }
+
+    [Theory]
+    [InlineData("en", "Export price")]
+    [InlineData("cs", "Cena exportu")]
+    public void The_plugins_list_names_the_export_price_kind(string language, string name)
+    {
+        _providers.Set(new ExternalProviderStatus("export-price", "Export price", "/providers/export-price", HasToken: false, ExternalProviderState.Waiting));
+        var ui = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(language);
+
+        try
+        {
+            var link = RenderForm().Find("#external-providers-export-price a");
+
+            Assert.Equal(name, link.TextContent);
+            Assert.Equal("/settings/forecast-prices#export-price-editor", link.GetAttribute("href"));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = ui;
+        }
+    }
 }
