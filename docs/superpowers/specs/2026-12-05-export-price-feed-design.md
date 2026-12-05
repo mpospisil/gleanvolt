@@ -185,6 +185,8 @@ English, as for the tariff):
   history intact.
 - **Polling**: on each refresh request; every 15 minutes from 13:00 to 15:30 Prague time until tomorrow
   is `complete`; once more after 15:00 for the final ČNB rate (the publish replaces future slots only).
+  Known limitation, accepted: spotovky.cz also re-converts **today's** CZK prices at 15:00, and slots
+  that ended before then keep the earlier rate (a small difference).
 - **Currency**: CZK uses `slots[].czk` (CZK/kWh); EUR uses `slots[].eur / 1000` (EUR/kWh). Any other
   currency in the welcome → `NeedsOwner(..., NotSetUp)` with a message that spotovky.cz prices only CZK
   and EUR.
@@ -227,6 +229,13 @@ against **1.4.x-preview** packages packed from Gleanvolt's source into
 - An interval's price is the time-weighted average of its overlapping slots; partly uncovered → none.
 - `IExportPriceSource` in `Providers.Client`, non-nullable, as `ITariffSource`.
 - The kind's Settings section on the Forecast & prices tab.
+
+## Deferred
+
+- **Provisional prices.** A per-slot flag letting a source replace an estimate after its slot ends (US
+  real-time markets that settle late; spotovky.cz's 15:00 re-conversion). The owner decided on
+  2026-12-05 to leave it out of phase 1 and add it if needed; it would be a contract minor version
+  (an optional field older providers omit).
 
 ## Left to the builder
 
