@@ -1,6 +1,7 @@
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Gleanvolt.Core.Interfaces;
+using Gleanvolt.Core.Models;
 using Gleanvolt.Web.Components;
 using Gleanvolt.Web.Components.Pages;
 
@@ -21,11 +22,13 @@ public class EnergyPageTests : PageTest
     // 2026-08-12 18:00 UTC is 20:00 in Prague, so "today" is unambiguously the 12th locally.
     private readonly FixedTimeProvider _time = new(new DateTimeOffset(2026, 8, 12, 18, 0, 0, TimeSpan.Zero), Prague);
     private readonly FakeEnergyIntervalStore _store = new();
+    private readonly FakeExportPriceStore _prices = new();
 
     public EnergyPageTests()
     {
         Services.AddSingleton<TimeProvider>(_time);
         Services.AddSingleton<IEnergyIntervalStore>(_store);
+        Services.AddSingleton<IExportPriceStore>(_prices);
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
@@ -267,5 +270,50 @@ public class EnergyPageTests : PageTest
         var page = PseudoLocale.Render(() => Render<Energy>());
 
         page.WaitForAssertion(() => PseudoLocale.AssertTranslated(page.Markup, "Europe/Prague"));
+    }
+
+    [Fact]
+    public void Shows_export_price_and_earnings_when_the_day_has_prices()
+    {
+        _store.Intervals.Add(TestIntervals.Sample(PragueMorning(), gridExportKwh: 0.80));
+        _prices.Slots.Add(new ExportPrice(PragueMorning(), PragueMorning().AddHours(1), 2.5m, "CZK"));
+
+        var page = Render<Energy>();
+
+        page.WaitForAssertion(() =>
+        {
+            Assert.Contains("Export price (CZK/kWh)", page.Markup);
+            Assert.Contains("Earnings (CZK)", page.Markup);
+            Assert.Contains("Earned from export: 2.00 CZK", page.Markup);
+            Assert.Contains("Earnings are an estimate", page.Markup);
+            var row = page.Find("tbody tr").TextContent;
+            Assert.Contains("2.50", row);
+            Assert.Contains("2.00", row);
+        });
+    }
+
+    [Fact]
+    public void Looks_as_before_without_prices()
+    {
+        _store.Intervals.Add(TestIntervals.Sample(PragueMorning()));
+
+        var page = Render<Energy>();
+
+        page.WaitForAssertion(() => Assert.Contains("10:00", page.Markup));
+        Assert.DoesNotContain("Export price", page.Markup);
+        Assert.DoesNotContain("Earnings", page.Markup);
+    }
+
+    [Fact]
+    public void A_failing_price_store_leaves_the_energy_table()
+    {
+        _store.Intervals.Add(TestIntervals.Sample(PragueMorning(), solarKwh: 1.42));
+        _prices.Unavailable = true;
+
+        var page = Render<Energy>();
+
+        page.WaitForAssertion(() => Assert.Contains("1.42", page.Markup));
+        Assert.DoesNotContain("Export price", page.Markup);
+        Assert.DoesNotContain("isn't available right now", page.Markup);
     }
 }

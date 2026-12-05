@@ -380,4 +380,19 @@
   <data name="MarkRearmed" xml:space="preserve">
     <value>Charger switched back to Fast</value>
   </data>
+  <data name="ColExportPrice" xml:space="preserve">
+    <value>Export price ({0}/kWh)</value>
+  </data>
+  <data name="ColEarnings" xml:space="preserve">
+    <value>Earnings ({0})</value>
+  </data>
+  <data name="SeriesExportPrice" xml:space="preserve">
+    <value>Export price</value>
+  </data>
+  <data name="EarningsNote" xml:space="preserve">
+    <value>Earnings are an estimate: exported energy as the grid meter read it, times the export price.</value>
+  </data>
+  <data name="DayEarnings" xml:space="preserve">
+    <value>Earned from export: {0}</value>
+  </data>
 </root>

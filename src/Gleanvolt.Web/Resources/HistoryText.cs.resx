@@ -372,4 +372,19 @@
   <data name="MarkRearmed" xml:space="preserve">
     <value>Nabíječka přepnuta zpět do Fast</value>
   </data>
+  <data name="ColExportPrice" xml:space="preserve">
+    <value>Cena exportu ({0}/kWh)</value>
+  </data>
+  <data name="ColEarnings" xml:space="preserve">
+    <value>Výdělek ({0})</value>
+  </data>
+  <data name="SeriesExportPrice" xml:space="preserve">
+    <value>Cena exportu</value>
+  </data>
+  <data name="EarningsNote" xml:space="preserve">
+    <value>Výdělek je odhad: exportovaná energie podle elektroměru krát cena exportu.</value>
+  </data>
+  <data name="DayEarnings" xml:space="preserve">
+    <value>Výdělek z exportu: {0}</value>
+  </data>
 </root>

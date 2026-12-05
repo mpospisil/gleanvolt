@@ -71,6 +71,10 @@ internal static class Units
     public static string Kwh(double? wattHours, int decimals = 1, bool unit = true) =>
         wattHours is { } value ? Fixed(value / Kilo, decimals, unit ? "kWh" : null) : Missing;
 
+    /// <summary>A money amount or unit price to two decimals, no currency (the column header names it): "1.25", "-0.40".</summary>
+    public static string Money(decimal? amount) =>
+        amount is { } value ? Fixed((double)value, 2, null) : Missing;
+
     /// <summary>
     /// A battery's size, in kWh to as many decimals as it was given (up to two): "77 kWh", "52.5 kWh".
     /// A capacity is a specification, not a measurement, so it is not padded to a fixed precision.

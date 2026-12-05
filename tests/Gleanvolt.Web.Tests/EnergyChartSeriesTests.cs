@@ -224,4 +224,53 @@ public class EnergyChartSeriesTests
         Assert.False(series.HasForecast);
         Assert.Equal(DayStart.ToUnixTimeSeconds(), series.DayStart);
     }
+
+    [Fact]
+    public void Export_price_is_carried_per_interval_and_null_where_missing()
+    {
+        var series = EnergyChartSeries.From(
+            [TestIntervals.Sample(At(10)), TestIntervals.Sample(At(10, 15))],
+            DayStart, DayEnd, Prague,
+            [new ExportPrice(At(10), At(10, 15), 1.5m, "CZK")]);
+
+        Assert.True(series.HasExportPrice);
+        Assert.Equal("CZK/kWh", series.ExportPriceUnit);
+        Assert.Equal(1.5, series.ExportPrice[0]!.Value, 6);
+        Assert.Null(series.ExportPrice[1]);
+    }
+
+    [Fact]
+    public void HasExportPrice_is_false_without_slots()
+    {
+        var series = Build(TestIntervals.Sample(At(10)));
+
+        Assert.False(series.HasExportPrice);
+        Assert.All(series.ExportPrice, p => Assert.Null(p));
+    }
+
+    [Fact]
+    public void The_DST_day_matches_by_instant()
+    {
+        // 2026-10-25: Prague falls back at 03:00 local, so 02:00 happens twice (+02:00 then +01:00).
+        var start = new DateTimeOffset(2026, 10, 25, 0, 0, 0, TimeSpan.FromHours(2));
+        var end = new DateTimeOffset(2026, 10, 26, 0, 0, 0, TimeSpan.FromHours(1));
+        var intervals = Enumerable.Range(0, 100)
+            .Select(i => TestIntervals.Sample(start.AddMinutes(15 * i)))
+            .ToList();
+        var first = new DateTimeOffset(2026, 10, 25, 2, 0, 0, TimeSpan.FromHours(2));
+        var second = new DateTimeOffset(2026, 10, 25, 2, 0, 0, TimeSpan.FromHours(1));
+
+        var series = EnergyChartSeries.From(
+            intervals, start, end, Prague,
+            [
+                new ExportPrice(first, first.AddMinutes(15), 4.07m, "CZK"),
+                new ExportPrice(second, second.AddMinutes(15), 3.95m, "CZK"),
+            ]);
+
+        // Contiguous intervals plot one point each, then the closing point of the last.
+        var at = (DateTimeOffset t) => Array.IndexOf(series.Timestamps, t.ToUnixTimeSeconds());
+        Assert.Equal(4.07, series.ExportPrice[at(first)]!.Value, 6);
+        Assert.Equal(3.95, series.ExportPrice[at(second)]!.Value, 6);
+        Assert.Equal(2, series.ExportPrice.Count(p => p is not null));
+    }
 }
