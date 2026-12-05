@@ -316,4 +316,28 @@ public class EnergyPageTests : PageTest
         Assert.DoesNotContain("Export price", page.Markup);
         Assert.DoesNotContain("isn't available right now", page.Markup);
     }
+
+    [Fact]
+    public void Says_how_many_intervals_had_no_price()
+    {
+        _store.Intervals.Add(TestIntervals.Sample(PragueMorning()));
+        _store.Intervals.Add(TestIntervals.Sample(PragueMorning().AddMinutes(15)));
+        _prices.Slots.Add(new ExportPrice(PragueMorning(), PragueMorning().AddMinutes(15), 2.5m, "CZK"));
+
+        var page = Render<Energy>();
+
+        page.WaitForAssertion(() => Assert.Contains("1 interval without a price", page.Find(".day-earnings").TextContent));
+    }
+
+    [Fact]
+    public void A_fully_priced_day_says_nothing_about_missing_prices()
+    {
+        _store.Intervals.Add(TestIntervals.Sample(PragueMorning()));
+        _prices.Slots.Add(new ExportPrice(PragueMorning(), PragueMorning().AddHours(1), 2.5m, "CZK"));
+
+        var page = Render<Energy>();
+
+        page.WaitForAssertion(() => Assert.Contains("Earned from export", page.Markup));
+        Assert.DoesNotContain("without a price", page.Markup);
+    }
 }

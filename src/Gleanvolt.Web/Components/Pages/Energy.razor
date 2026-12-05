@@ -59,7 +59,14 @@ else
 
     @if (_hasPrices)
     {
-        <p class="day-earnings">@Localized.Format(HistoryText.DayEarnings, DayEarningsText())</p>
+        var unpriced = _intervals.Count(i => PriceOf(i) is null);
+        <p class="day-earnings">
+            @Localized.Format(HistoryText.DayEarnings, DayEarningsText())
+            @if (unpriced > 0)
+            {
+                <text> (@Localized.Format(Localized.Plural(unpriced, HistoryText.UnpricedIntervals_One, HistoryText.UnpricedIntervals_Few, HistoryText.UnpricedIntervals_Other), unpriced))</text>
+            }
+        </p>
     }
 
     <table class="sessions energy">

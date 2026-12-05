@@ -395,4 +395,13 @@
   <data name="DayEarnings" xml:space="preserve">
     <value>Earned from export: {0}</value>
   </data>
+  <data name="UnpricedIntervals_One" xml:space="preserve">
+    <value>{0} interval without a price</value>
+  </data>
+  <data name="UnpricedIntervals_Few" xml:space="preserve">
+    <value>{0} intervals without a price</value>
+  </data>
+  <data name="UnpricedIntervals_Other" xml:space="preserve">
+    <value>{0} intervals without a price</value>
+  </data>
 </root>

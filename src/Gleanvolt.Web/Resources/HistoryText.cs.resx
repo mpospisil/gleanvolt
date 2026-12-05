@@ -387,4 +387,13 @@
   <data name="DayEarnings" xml:space="preserve">
     <value>Výdělek z exportu: {0}</value>
   </data>
+  <data name="UnpricedIntervals_One" xml:space="preserve">
+    <value>{0} interval bez ceny</value>
+  </data>
+  <data name="UnpricedIntervals_Few" xml:space="preserve">
+    <value>{0} intervaly bez ceny</value>
+  </data>
+  <data name="UnpricedIntervals_Other" xml:space="preserve">
+    <value>{0} intervalů bez ceny</value>
+  </data>
 </root>
