@@ -458,6 +458,9 @@
     <value>Slot {0} starts more than {1} ago.</value>
     <comment>{1} a duration.</comment>
   </data>
+  <data name="ExportPrice_Store" xml:space="preserve">
+    <value>Gleanvolt could not store the prices.</value>
+  </data>
   <data name="SolarForecast_Empty" xml:space="preserve">
     <value>There are no periods.</value>
   </data>

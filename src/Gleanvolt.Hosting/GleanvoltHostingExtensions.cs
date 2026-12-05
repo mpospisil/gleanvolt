@@ -7,6 +7,7 @@ using Gleanvolt.Core.Models;
 using Gleanvolt.Core.Strategies;
 using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Hosting.Fast;
+using Gleanvolt.Hosting.ExportPrice;
 using Gleanvolt.Hosting.Forecasting;
 using Gleanvolt.Hosting.Forecasting.External;
 using Gleanvolt.Hosting.HomeAssistant;
@@ -385,6 +386,11 @@ public static class GleanvoltHostingExtensions
         services.AddSingleton<IWeatherService, SelectedWeatherService>();
         services.AddExternalProvider<WeatherHub>(WeatherHub.Kind);
         services.AddHostedService<ExternalWeatherSelectionWatcher>();
+
+        // What the grid pays for exported energy: an external provider publishes it hourly, and it is
+        // stored beside the energy intervals. Always on; a provider is asked once its hello is accepted.
+        services.AddExternalProvider<ExportPriceHub>(ExportPriceHub.Kind);
+        services.AddHostedService<ExportPriceRefreshWorker>();
 
         // Forecast-driven EV charge control (issue #10). It commands the charger, through its plugin, only once a
         // mode is chosen.

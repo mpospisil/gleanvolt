@@ -428,6 +428,9 @@
   <data name="ExportPrice_TooFarBack" xml:space="preserve">
     <value>Úsek {0} začíná víc než {1} v minulosti.</value>
   </data>
+  <data name="ExportPrice_Store" xml:space="preserve">
+    <value>Gleanvolt nemohl ceny uložit.</value>
+  </data>
   <data name="SolarForecast_Empty" xml:space="preserve">
     <value>Předpověď neobsahuje žádné úseky.</value>
   </data>

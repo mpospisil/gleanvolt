@@ -1,6 +1,7 @@
 using System.Net;
 using Gleanvolt.Core.Interfaces;
 using Gleanvolt.Core.Models;
+using Gleanvolt.Providers.Contracts.ExportPrice;
 using Gleanvolt.Providers.Contracts.SolarForecast;
 using Gleanvolt.Providers.Contracts.Weather;
 using Gleanvolt.Providers.Contracts.Tariff;
@@ -116,6 +117,7 @@ public sealed class ProviderHubRegistrationTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, await NegotiateAsync(app, old, TariffContract.HubPath));
         Assert.Equal(HttpStatusCode.OK, await NegotiateAsync(app, old, SolarForecastContract.HubPath));
         Assert.Equal(HttpStatusCode.OK, await NegotiateAsync(app, old, WeatherContract.HubPath));
+        Assert.Equal(HttpStatusCode.OK, await NegotiateAsync(app, old, ExportPriceContract.HubPath));
 
         var token = await providers.CreateTokenAsync();
 
@@ -123,6 +125,7 @@ public sealed class ProviderHubRegistrationTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, await NegotiateAsync(app, old, SolarForecastContract.HubPath));
         Assert.Equal(HttpStatusCode.OK, await NegotiateAsync(app, token, SolarForecastContract.HubPath));
         Assert.Equal(HttpStatusCode.Unauthorized, await NegotiateAsync(app, old, WeatherContract.HubPath));
+        Assert.Equal(HttpStatusCode.Unauthorized, await NegotiateAsync(app, old, ExportPriceContract.HubPath));
     }
 
     [Fact]
