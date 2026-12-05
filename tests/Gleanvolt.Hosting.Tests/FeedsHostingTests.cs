@@ -9,10 +9,12 @@ using Gleanvolt.Hosting.Tariff.External;
 using Gleanvolt.Hosting.Weather;
 using Gleanvolt.Plugins;
 using Gleanvolt.Providers.Client;
+using Gleanvolt.Providers.Client.ExportPrice;
 using Gleanvolt.Providers.Client.SolarForecast;
 using Gleanvolt.Providers.Client.Tariff;
 using Gleanvolt.Providers.Client.Weather;
 using Gleanvolt.Providers.Contracts;
+using Gleanvolt.Providers.Contracts.ExportPrice;
 using Gleanvolt.Providers.Contracts.SolarForecast;
 using Gleanvolt.Providers.Contracts.Tariff;
 using Gleanvolt.Providers.Contracts.Weather;
@@ -145,6 +147,16 @@ public sealed class FeedsHostingTests : IAsyncLifetime
         Assert.Equal(kind, plugin.Services.GetRequiredService<IOptions<ProviderPageOptions>>().Value.Kind);
     }
 
+    // Gleanvolt's own export-price hub arrives with its server side, so only the plugin's half is built here.
+    [Fact]
+    public void An_export_price_feed_builds_with_its_kind()
+    {
+        var plugin = Build(ExportPriceContract.Kind);
+
+        Assert.NotNull(plugin.Services.GetRequiredService<ExportPriceProviderConnection>());
+        Assert.Equal("export-price", plugin.Services.GetRequiredService<IOptions<ProviderPageOptions>>().Value.Kind);
+    }
+
     // A feed plugin's whole app, as FeedPluginHost builds it, on a test server, with the token for Gleanvolt's hubs.
     private WebApplication Build(string kind)
     {
@@ -163,6 +175,7 @@ public sealed class FeedsHostingTests : IAsyncLifetime
             WeatherContract.Kind => FeedPluginHost.CreateWeatherBuilder<WeatherFeed>(args, plugin),
             SolarForecastContract.Kind => FeedPluginHost.CreateSolarForecastBuilder<SolarForecastFeed>(args, plugin),
             TariffContract.Kind => FeedPluginHost.CreateTariffBuilder<TariffFeed>(args, plugin),
+            ExportPriceContract.Kind => FeedPluginHost.CreateExportPriceBuilder<ExportPriceFeed>(args, plugin),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -241,5 +254,11 @@ public sealed class FeedsHostingTests : IAsyncLifetime
     {
         public Task<TariffData> GetTariffAsync(TariffWelcome site, CancellationToken cancellationToken) =>
             Task.FromResult(new TariffData(DateTimeOffset.UtcNow, null, "CZK", []));
+    }
+
+    public sealed class ExportPriceFeed : TestFeed, IExportPriceSource
+    {
+        public Task<ExportPriceData> GetPricesAsync(ExportPriceWelcome site, CancellationToken cancellationToken) =>
+            Task.FromResult(new ExportPriceData(DateTimeOffset.UtcNow, null, "CZK", []));
     }
 }

@@ -1,8 +1,8 @@
 # Gleanvolt.Feeds.Hosting
 
-Write a weather, solar-forecast or tariff plugin for [Gleanvolt](https://github.com/mpospisil/gleanvolt) in your own
+Write a weather, solar-forecast, tariff or export-price plugin for [Gleanvolt](https://github.com/mpospisil/gleanvolt) in your own
 repository. Gleanvolt asks for the data when it needs it (the weather when it records a charging session, the forecast
-and the tariff when it plans); your plugin reads it from its service. This package is everything else: the host on
+the tariff and the export price when it plans); your plugin reads it from its service. This package is everything else: the host on
 [`Gleanvolt.Plugins.Hosting`](https://www.nuget.org/packages/Gleanvolt.Plugins.Hosting) (it starts before Gleanvolt,
 finds it, and waits for the owner to accept it on Settings → Plugins), the page Gleanvolt frames, in English and Czech,
 saved settings, and the feed's base with the status Gleanvolt shows.
@@ -36,7 +36,7 @@ builder.Services.AddHttpClient();
 FeedPluginHost.Build(builder).Run();
 ```
 
-`CreateSolarForecastBuilder` and `CreateTariffBuilder` are the same for the other two kinds.
+`CreateSolarForecastBuilder`, `CreateTariffBuilder` and `CreateExportPriceBuilder` are the same for the other three kinds.
 
 `MyWeather.cs`: the feed, read from its service when Gleanvolt asks.
 

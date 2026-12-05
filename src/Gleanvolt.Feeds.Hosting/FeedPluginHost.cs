@@ -1,8 +1,10 @@
 using Gleanvolt.Providers.Client;
+using Gleanvolt.Providers.Client.ExportPrice;
 using Gleanvolt.Providers.Client.SolarForecast;
 using Gleanvolt.Providers.Client.Tariff;
 using Gleanvolt.Providers.Client.Weather;
 using Gleanvolt.Providers.Contracts;
+using Gleanvolt.Providers.Contracts.ExportPrice;
 using Gleanvolt.Providers.Contracts.SolarForecast;
 using Gleanvolt.Providers.Contracts.Tariff;
 using Gleanvolt.Providers.Contracts.Weather;
@@ -39,6 +41,12 @@ public static class FeedPluginHost
         where TFeed : PluginFeed, ITariffSource =>
         CreateBuilder<TFeed, ITariffSource, TariffProviderConnection, TariffWelcome>(
             args, plugin, (services, configure) => services.AddGleanvoltTariffProvider<TFeed>(configure));
+
+    /// <summary>A builder for the export-price plugin <paramref name="plugin"/>, as <see cref="CreateWeatherBuilder"/>.</summary>
+    public static WebApplicationBuilder CreateExportPriceBuilder<TFeed>(string[] args, PluginInfo plugin)
+        where TFeed : PluginFeed, IExportPriceSource =>
+        CreateBuilder<TFeed, IExportPriceSource, ExportPriceProviderConnection, ExportPriceWelcome>(
+            args, plugin, (services, configure) => services.AddGleanvoltExportPriceProvider<TFeed>(configure));
 
     /// <summary>The plugin's application: the page, guarded by Gleanvolt's ticket.</summary>
     public static WebApplication Build(WebApplicationBuilder builder) => PluginWebHost.Build(builder);
