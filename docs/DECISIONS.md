@@ -19,7 +19,9 @@ bend around data that is not a tariff. A plugin keeping its own history would ne
 - Slots may have gaps (a missing hour is "no price", shown as a dash, never 0), last 5 to 60 minutes, and lie
   within 7 days either way of now.
 - A slot that has ended is frozen: a later publish may fill a gap but never rewrites a stored price, so
-  editing the terms changes the future only.
+  editing the terms changes the future only. The implemented rule is stricter than that wording: a slot is
+  skipped when any stored slot it overlaps has ended, so overlapping rows never remain when a source changes
+  resolution. This is deliberate.
 - One provider is remembered (`RemembersProvider`), as for the charger and car: two feeds writing the same
   slots would make history depend on who published last.
 - Storage is the `export_prices` table in the energy database, as schema migration 2, pruned with the energy

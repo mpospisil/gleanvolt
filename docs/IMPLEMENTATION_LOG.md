@@ -19,12 +19,11 @@ slots. Gleanvolt knew how much it exported in each interval but not what that wa
   in order and not overlapping, **gaps allowed**, none ending more than 7 days ahead or starting more than 7
   days back, price within 1 000 000. Any failure stores nothing and returns every problem as a `Phrase`.
 - **Hub and kind** (`Hosting/ExportPrice/`): on once a provider is accepted, no built-in source,
-  `RemembersProvider` so one provider owns the history. A refresh worker asks after each hello and then
+  `RemembersProvider` so one provider owns the history. The SDK's connection publishes after each accepted hello and a refresh worker asks
   hourly; the plugin also publishes unprompted.
 - **Storage**: table `export_prices` in the energy database, schema **migration 2** in
-  `SqliteEnergyIntervalStore`, pruned with the energy rows. **Frozen history:** a slot that has not ended is
-  inserted or replaced (and a not-ended slot it overlaps without the same start is removed first); a slot
-  that has ended is inserted only if nothing is stored for its start. A late publish fills gaps and never
+  `SqliteEnergyIntervalStore`, pruned with the energy rows. **Frozen history:** a slot is skipped when any
+  stored slot it overlaps has already ended; otherwise every stored slot it overlaps is replaced by it. A late publish fills gaps and never
   rewrites a price, so changing the owner's terms changes the future only.
 - **Energy page**: an interval's price is the time-weighted average of the slots overlapping it, and an
   interval any part of which no slot covers has **no price and no earnings** (a dash, never 0). **Partial

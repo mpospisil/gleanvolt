@@ -41,6 +41,8 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
     // One writer at a time, exactly as in the session store: the monitor worker is the only writer,
     // so taking the lock in-process turns a retry-and-hope into a wait.
     private readonly SemaphoreSlim _writeLock = new(1, 1);
+    private readonly SemaphoreSlim _initLock = new(1, 1);
+    private volatile bool _initialized;
     private readonly string _connectionString;
     private readonly string _databasePath;
     private readonly ILogger<SqliteEnergyIntervalStore> _logger;
@@ -71,7 +73,31 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
         await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
         await MigrateAsync(connection, cancellationToken).ConfigureAwait(false);
 
+        _initialized = true;
         _logger.LogInformation("Energy interval store ready at {Path} (schema v{Version}).", _databasePath, SchemaVersion);
+    }
+
+    // The export-price hub can publish before (or without) EnergyMonitorWorker, the only caller of
+    // InitializeAsync, so its members make sure the schema exists first. InitializeAsync is idempotent.
+    private async Task EnsureInitializedAsync(CancellationToken cancellationToken)
+    {
+        if (_initialized)
+        {
+            return;
+        }
+
+        await _initLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (!_initialized)
+            {
+                await InitializeAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            _initLock.Release();
+        }
     }
 
     public async Task AppendAsync(IReadOnlyList<EnergyInterval> intervals, CancellationToken cancellationToken)
@@ -209,6 +235,7 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
             return 0;
         }
 
+        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
         await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -279,6 +306,7 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
         DateTimeOffset to,
         CancellationToken cancellationToken)
     {
+        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
         await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
         command.CommandText = """
@@ -310,6 +338,7 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
             return 0;
         }
 
+        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
         await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {

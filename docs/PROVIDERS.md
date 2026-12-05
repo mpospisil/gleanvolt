@@ -619,7 +619,7 @@ The data must meet these rules:
 - A price's absolute value is at most 1 000 000.
 
 **`RefreshRequested(request)`**, from Gleanvolt, asks for fresh prices: answer with `Publish`, with
-`inReplyTo` set to `request.id`. Gleanvolt asks after each hello and then once an hour. Publish unprompted
+`inReplyTo` set to `request.id`. Publish after each accepted hello (the SDK's connection does this); Gleanvolt also asks once an hour. Publish unprompted
 whenever your prices change, for example when the owner edits the export terms.
 
 **One provider at a time.** Like the charger and the car, the first provider of this kind to be accepted
@@ -628,11 +628,9 @@ feeds writing the same slots would make the history depend on who published last
 
 **The merge rule.** Gleanvolt stores slots by their start time:
 
-- A slot that has **not ended** is inserted, or replaces the stored slot. A stored slot that has not ended
-  and that a new slot overlaps without the same start (hourly replacing quarter-hourly) is removed first.
-- A slot that **has ended** is stored only if nothing is stored for its start. A later publish can fill a
-  gap, but it never rewrites a price that was already recorded. Editing the export terms therefore changes
-  the future, not the past.
+A slot is skipped when any stored slot it overlaps has already ended; otherwise every stored slot it
+overlaps is replaced by it. A later publish can therefore fill a gap, but it never rewrites a price that was
+already recorded, and editing the export terms changes the future, not the past.
 
 So send everything you have, past and future: the merge rule keeps the history safe.
 

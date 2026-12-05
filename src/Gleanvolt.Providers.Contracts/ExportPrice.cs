@@ -18,13 +18,15 @@ public static class ExportPriceContract
 
 /// <summary>
 /// The export-price hub: a provider publishes what the grid pays for each kWh sent into it. Gleanvolt
-/// keeps the last accepted data and acts on it until its last slot ends, connected or not.
+/// merges what it accepts into a stored price history, connected or not. In this first phase the prices
+/// are stored and shown on the Energy page; nothing in charge control acts on them.
 /// </summary>
 public interface IExportPriceHub : IProviderHub<ExportPriceWelcome>
 {
     /// <summary>
-    /// Replaces the data Gleanvolt holds, after it passes every check; on any problem nothing changes
-    /// and the problems come back.
+    /// Merges the slots into the stored price history, after they pass every check; on any problem
+    /// nothing changes and the problems come back. A slot is skipped when any stored slot it overlaps
+    /// has already ended; otherwise every stored slot it overlaps is replaced by it.
     /// </summary>
     Task<PublishResult> Publish(ExportPriceData data);
 }

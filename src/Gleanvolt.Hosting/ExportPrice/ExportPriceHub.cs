@@ -60,7 +60,7 @@ public sealed class ExportPriceHub(
 
         try
         {
-            var origin = new ExportPriceOrigin(Sessions.Status.ProviderName ?? Sessions.Status.ProviderId ?? "?", data!.IssuedAt);
+            var origin = new ExportPriceOrigin(Sessions.Status.ProviderId ?? "?", data!.IssuedAt);
             await store.UpsertAsync(slots, origin, now, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex)

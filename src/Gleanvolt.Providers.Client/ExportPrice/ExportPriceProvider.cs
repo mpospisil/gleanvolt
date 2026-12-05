@@ -13,7 +13,8 @@ namespace Gleanvolt.Providers.Client.ExportPrice;
 public interface IExportPriceSource
 {
     /// <summary>
-    /// The prices from now on, in UTC slots, in <see cref="ExportPriceWelcome.Currency"/>.
+    /// Every price slot the source has, past (up to 7 days back) and future (up to 7 days ahead), in UTC
+    /// slots, in <see cref="ExportPriceWelcome.Currency"/>.
     /// <see cref="ExportPriceData.InReplyTo"/> is filled in by the SDK.
     /// </summary>
     /// <param name="site">The installation's time zone and currency.</param>

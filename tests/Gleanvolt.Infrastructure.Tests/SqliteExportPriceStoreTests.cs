@@ -59,6 +59,18 @@ public sealed class SqliteExportPriceStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task Upsert_before_initialize_creates_the_table()
+    {
+        using var store = NewStore();
+        var prices = (IExportPriceStore)store;
+
+        var written = await prices.UpsertAsync([Slot(12, 0, 15, 1.5m)], Origin, Day.AddHours(10), Ct);
+
+        Assert.Equal(1, written);
+        Assert.Single(await prices.GetSlotsAsync(Day, Day.AddDays(1), Ct));
+    }
+
+    [Fact]
     public async Task Stores_and_reads_back_slots_in_order()
     {
         using var store = await OpenAsync();
