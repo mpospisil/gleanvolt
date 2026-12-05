@@ -4,6 +4,34 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-05 — Both agent skills followed end to end against Gleanvolt 1.4.0
+
+**What.** The full run RELEASING asks for before the skills go back on Agensi, for
+`gleanvolt-install` and `gleanvolt-setup` as merged in #517 and #518 (both `version` 1.4.0,
+`gleanvolt-min` 1.4). It went smoothly: the operator reported nothing to fix.
+
+- **Session.** A fresh Claude Code session started in an empty folder outside the repository, with the
+  two skills from `main` in its `.claude/skills`. No `CLAUDE.md`, no project memory, no earlier
+  conversation.
+- **Host.** A Raspberry Pi with Raspberry Pi OS (Debian 13, arm64), purged of every Gleanvolt package,
+  user and folder beforehand, reached over ssh. sudo stayed with the operator, as the skills' rules say.
+- **Install.** Gleanvolt 1.4.0 and the `solax` charger plugin 1.4.0 from their `.deb` packages, by
+  the skill's checksum steps.
+- **Setup.** Gleanvolt read the inverter (live SOC, grid), and the `solax` plugin was accepted and
+  connected to the charger (`EvCharger=Available`).
+
+**Found on the way, about the test rather than the skills.** The test Pi shares the site's inverter and
+charger with the production Pi, and the charger takes one Modbus client. Production was stopped with
+**Stop service** for the test. That exits with 0, so the `on-failure` policy left the controller down
+even through a reboot of the production Pi, until `docker compose start gleanvolt-controller`. RELEASING
+step 1 now says so, and what a fresh session means.
+
+**Next.** Zip and upload both skills to Agensi (RELEASING steps 3–4), by hand.
+
+**Files.** `docs/RELEASING.md`, `docs/IMPLEMENTATION_LOG.md`.
+
+---
+
 ## 2026-12-04 — `gleanvolt-setup` skill for 1.4's plugins; both skills versioned on their own
 
 **Why.** The setup skill was written for 1.3: the charger's plugin started with a token made on the

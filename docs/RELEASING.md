@@ -113,7 +113,13 @@ Gleanvolt's version needs nothing. Only when something they describe changed:
 Then, for each skill that changed:
 
 1. Follow it once in a fresh agent session against the new release: `gleanvolt-install` on a clean VM
-   or Pi, `gleanvolt-setup` up to a populated Overview.
+   or Pi, `gleanvolt-setup` up to a populated Overview. Fresh means started in an empty folder outside
+   this repository, with only the skills in its `.claude/skills`, so it sees neither `CLAUDE.md` nor
+   the project's memory. On a site that already runs Gleanvolt, the test install reaches the same
+   inverter and charger, and a charger takes one Modbus client: press **Stop service** on the
+   production Gleanvolt first, and afterwards start it again (`docker compose start
+   gleanvolt-controller`). A Stop service exits with 0, which the `on-failure` policy doesn't restart,
+   not even after a reboot. Record the run in the implementation log.
 2. Raise `metadata.version` in its `SKILL.md`, the skill's own version: minor for new or changed
    steps, patch for wording. Raise `metadata.gleanvolt-min` only if the skill no longer works with the
    older line. The manual's build lints the folder.
