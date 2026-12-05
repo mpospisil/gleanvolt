@@ -50,6 +50,7 @@ public sealed class EnergyMonitorWorker : BackgroundService
 
     private readonly EnergyMonitorOptions _options;
     private readonly IEnergyIntervalStore _store;
+    private readonly IExportPriceStore? _exportPrices;
     private readonly ChargeControlStatusHolder _statusHolder;
     private readonly ISolarForecastService _forecast;
     private readonly DayPlanProvider? _dayPlan;
@@ -68,9 +69,11 @@ public sealed class EnergyMonitorWorker : BackgroundService
         ISolarForecastService forecast,
         ILogger<EnergyMonitorWorker> logger,
         DayPlanProvider? dayPlan = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        IExportPriceStore? exportPrices = null)
     {
         _options = options.Value;
+        _exportPrices = exportPrices;
         _store = store;
         _statusHolder = statusHolder;
         _forecast = forecast;
@@ -106,7 +109,22 @@ public sealed class EnergyMonitorWorker : BackgroundService
 
             if (_options.RetentionDays > 0)
             {
-                await _store.PruneAsync(TimeSpan.FromDays(_options.RetentionDays), stoppingToken).ConfigureAwait(false);
+                var retention = TimeSpan.FromDays(_options.RetentionDays);
+                await _store.PruneAsync(retention, stoppingToken).ConfigureAwait(false);
+
+                // Export prices share the file and the retention, but their failure is no reason to
+                // call the energy store broken.
+                if (_exportPrices is not null)
+                {
+                    try
+                    {
+                        await _exportPrices.PruneAsync(retention, stoppingToken).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        _logger.LogWarning(ex, "Could not prune the export prices; they will be pruned on the next start.");
+                    }
+                }
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

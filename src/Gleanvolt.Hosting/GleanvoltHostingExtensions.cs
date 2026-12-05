@@ -750,7 +750,7 @@ public static class GleanvoltHostingExtensions
         // its file disables this feature alone.
         services.Configure<EnergyMonitorOptions>(configuration.GetSection(EnergyMonitorOptions.SectionName));
 
-        services.AddSingleton<IEnergyIntervalStore>(provider =>
+        services.AddSingleton<SqliteEnergyIntervalStore>(provider =>
         {
             var options = provider.GetRequiredService<IOptions<EnergyMonitorOptions>>().Value;
             var environment = provider.GetRequiredService<IHostEnvironment>();
@@ -763,6 +763,11 @@ public static class GleanvoltHostingExtensions
 
             return new SqliteEnergyIntervalStore(path, provider.GetRequiredService<ILogger<SqliteEnergyIntervalStore>>());
         });
+
+        // One file, one write lock, one InitializeAsync: the interval and export-price stores are the
+        // same instance.
+        services.AddSingleton<IEnergyIntervalStore>(provider => provider.GetRequiredService<SqliteEnergyIntervalStore>());
+        services.AddSingleton<IExportPriceStore>(provider => provider.GetRequiredService<SqliteEnergyIntervalStore>());
 
         services.AddHostedService<EnergyMonitorWorker>();
 
