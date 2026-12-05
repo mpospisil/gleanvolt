@@ -419,6 +419,45 @@
     <value>The windows reach more than {0} ahead.</value>
     <comment>{0} a duration.</comment>
   </data>
+  <!-- An export-price provider's refused data -->
+  <data name="ExportPrice_Currency" xml:space="preserve">
+    <value>The prices are in {0}, and Gleanvolt's are in {1}.</value>
+    <comment>{0} and {1} are currency codes.</comment>
+  </data>
+  <data name="ExportPrice_Empty" xml:space="preserve">
+    <value>There are no slots.</value>
+  </data>
+  <data name="ExportPrice_TooMany" xml:space="preserve">
+    <value>There are {0} slots; at most {1} are accepted.</value>
+  </data>
+  <data name="ExportPrice_NotUtc" xml:space="preserve">
+    <value>Slot {0} is not in UTC.</value>
+  </data>
+  <data name="ExportPrice_TooShort" xml:space="preserve">
+    <value>Slot {0} is shorter than {1}.</value>
+    <comment>{1} a duration.</comment>
+  </data>
+  <data name="ExportPrice_TooLong" xml:space="preserve">
+    <value>Slot {0} is longer than {1}.</value>
+    <comment>{1} a duration.</comment>
+  </data>
+  <data name="ExportPrice_Price" xml:space="preserve">
+    <value>Slot {0} has a price that cannot be right.</value>
+  </data>
+  <data name="ExportPrice_Overlap" xml:space="preserve">
+    <value>Slot {0} overlaps the one before.</value>
+  </data>
+  <data name="ExportPrice_Order" xml:space="preserve">
+    <value>Slot {0} is out of order.</value>
+  </data>
+  <data name="ExportPrice_TooFarAhead" xml:space="preserve">
+    <value>Slot {0} ends more than {1} ahead.</value>
+    <comment>{1} a duration.</comment>
+  </data>
+  <data name="ExportPrice_TooFarBack" xml:space="preserve">
+    <value>Slot {0} starts more than {1} ago.</value>
+    <comment>{1} a duration.</comment>
+  </data>
   <data name="SolarForecast_Empty" xml:space="preserve">
     <value>There are no periods.</value>
   </data>

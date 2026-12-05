@@ -394,6 +394,40 @@
   <data name="ExternalTariff_TooFar" xml:space="preserve">
     <value>Okna sahají dál než {0} dopředu.</value>
   </data>
+  <!-- An export-price provider's refused data -->
+  <data name="ExportPrice_Currency" xml:space="preserve">
+    <value>Ceny jsou v {0}, ale Gleanvolt počítá v {1}.</value>
+  </data>
+  <data name="ExportPrice_Empty" xml:space="preserve">
+    <value>Nejsou tu žádné úseky.</value>
+  </data>
+  <data name="ExportPrice_TooMany" xml:space="preserve">
+    <value>Úseků je {0}, přijme se nejvýš {1}.</value>
+  </data>
+  <data name="ExportPrice_NotUtc" xml:space="preserve">
+    <value>Úsek {0} není v UTC.</value>
+  </data>
+  <data name="ExportPrice_TooShort" xml:space="preserve">
+    <value>Úsek {0} je kratší než {1}.</value>
+  </data>
+  <data name="ExportPrice_TooLong" xml:space="preserve">
+    <value>Úsek {0} je delší než {1}.</value>
+  </data>
+  <data name="ExportPrice_Price" xml:space="preserve">
+    <value>Úsek {0} má cenu, která nemůže být správná.</value>
+  </data>
+  <data name="ExportPrice_Overlap" xml:space="preserve">
+    <value>Úsek {0} se překrývá s předchozím.</value>
+  </data>
+  <data name="ExportPrice_Order" xml:space="preserve">
+    <value>Úsek {0} je mimo pořadí.</value>
+  </data>
+  <data name="ExportPrice_TooFarAhead" xml:space="preserve">
+    <value>Úsek {0} končí dál než {1} dopředu.</value>
+  </data>
+  <data name="ExportPrice_TooFarBack" xml:space="preserve">
+    <value>Úsek {0} začíná víc než {1} v minulosti.</value>
+  </data>
   <data name="SolarForecast_Empty" xml:space="preserve">
     <value>Předpověď neobsahuje žádné úseky.</value>
   </data>
