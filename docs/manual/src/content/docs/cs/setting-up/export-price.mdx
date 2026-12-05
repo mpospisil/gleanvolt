@@ -1,0 +1,43 @@
+---
+title: Cena exportu
+description: Přineste do Gleanvoltu, kolik dostáváte za energii prodanou do sítě, a podívejte se, kolik vynesla.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Pokud přebytky ze slunce prodáváte do sítě za cenu, která se během dne mění, Gleanvolt umí ukázat tu cenu
+i to, kolik vynesl export v každé čtvrthodině. Cenu přináší plugin: čte ji z nějakého zdroje cen, třeba
+z pluginu pro spotovky.cz, a uplatní vaše podmínky. Gleanvolt ceny uchovává, takže se na stránce
+[Energie](../../using/energy/) můžete podívat na kterýkoli den zpět.
+
+Je to nepovinné a na samotném nabíjení to nic nemění. Bez pluginu nemá stránka Energie sloupce s cenou.
+
+## Připojení pluginu s cenou exportu
+
+<Steps>
+
+1. Spusťte plugin. Jak, říká návod ke každému pluginu.
+
+2. Vpusťte ho v **Nastavení → Pluginy**, když požádá o připojení. Viz [Pluginy](../plugins/).
+
+3. Otevřete **Nastavení → Předpověď a ceny** a najděte **Cena exportu**. Jakmile se plugin připojí,
+   objeví se tam jeho vlastní stránka. Zadejte na ní své podmínky exportu, například pevný poplatek za
+   kWh, a uložte.
+
+</Steps>
+
+![Sekce Cena exportu v Nastavení, čeká na připojení pluginu.](../../../../assets/screenshots/settings-export-price.png)
+
+V této sekci se nic nevybírá: cena vždy pochází z pluginu. Gleanvolt používá jen první plugin s cenou
+exportu, který jste vpustili, aby si dva nepřepisovaly ceny. Chcete-li použít jiný, první **Zapomeňte** v
+**Nastavení → Pluginy**.
+
+## Co Gleanvolt s cenami dělá
+
+- O ceny se žádá při připojení pluginu a pak každou hodinu a plugin je posílá i sám, kdykoli se změní.
+- Cena, jejíž čtvrthodina už skončila, se později nemění. Změníte-li podmínky exportu, platí nové od této
+  chvíle a dřívější čtvrthodiny si ponechají cenu, kterou měly.
+- Když se plugin zastaví, už přijaté ceny zůstanou. Čtvrthodiny, pro které plugin cenu neposlal, mají
+  pomlčku, nikdy nulu.
+
+Ceny jsou v měně vaší instalace. Plugin, který tuto měnu neumí, to řekne na své stránce.

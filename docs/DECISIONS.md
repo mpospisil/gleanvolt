@@ -4,6 +4,42 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-05 — Export prices are their own provider kind, stored beside the energy intervals
+
+**Found.** The owner sells surplus solar at a price that follows the Czech day-ahead spot market in
+15-minute slots, and Gleanvolt knows how much was exported in each interval (`grid_export_kwh`) but not what
+it was worth. The tariff kind could not carry it: the tariff is one selected source (an owner with a Table
+tariff could not also have a spot export feed), and its Low/High rule and its no-gaps rule would have had to
+bend around data that is not a tariff. A plugin keeping its own history would never reach the Energy page.
+
+**Decided.**
+- A separate kind, `export-price` (hub `/providers/export-price`, contract 1.0). The plugin applies the
+  owner's export terms (spotovky: spot minus a fixed fee) and publishes the final price the owner is paid,
+  which may be negative. Each future source plugin carries its own terms setting.
+- Slots may have gaps (a missing hour is "no price", shown as a dash, never 0), last 5 to 60 minutes, and lie
+  within 7 days either way of now.
+- A slot that has ended is frozen: a later publish may fill a gap but never rewrites a stored price, so
+  editing the terms changes the future only.
+- One provider is remembered (`RemembersProvider`), as for the charger and car: two feeds writing the same
+  slots would make history depend on who published last.
+- Storage is the `export_prices` table in the energy database, as schema migration 2, pruned with the energy
+  rows. An interval's price is the time-weighted average of the slots that overlap it; an interval any part of
+  which no slot covers has no price and no earnings.
+- Phase 1 shows the price, the earnings and the price on the Energy chart only. No REST API, MQTT or Home
+  Assistant exposure, and no charge control reading the price. The product line stays 1.4: no version bump,
+  release or package push until the owner says so.
+- **Provisional prices are deferred.** A per-slot flag letting a source replace an estimate after its slot
+  ended (late-settling markets, spotovky.cz's 15:00 re-conversion) was left out on the owner's call; it would
+  be a contract minor (an optional field older providers omit).
+
+**Consequences.** Earnings are an estimate: `grid_export_kwh` is the grid meter's reading, and a meter that
+misses a phase (the owner's misses L3) under-reads export by about a third; the page says so and does not
+correct it. spotovky.cz re-converts today's CZK prices at 15:00 with the final ČNB rate, and slots that ended
+before that keep the earlier rate (a small difference, accepted until Provisional exists). A new kind means a
+new minor of the public SDK packages, shipped with the next Gleanvolt release.
+
+---
+
 ## 2026-12-04 — The agent skills carry their own version, and are written to outlast a release
 
 **Found.** `metadata.version` was the Gleanvolt release a skill had been checked against. When 1.4.0 came

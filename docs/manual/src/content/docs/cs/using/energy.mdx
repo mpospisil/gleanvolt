@@ -20,7 +20,7 @@ Graf ukazuje průměrný výkon v každé čtvrthodině ve wattech:
 - **Síť**: import nad nulou, export pod ní.
 - **Baterie**: nabíjení nad nulou, vybíjení pod ní. Stav baterie je tečkovaná čára na pravé ose.
 - **Nabíječka**: co bralo auto.
-- **Dům**: co spotřeboval dům, bez auta.
+- **Cena exportu**: kolik dostáváte za exportovanou kWh, jako stupňovitá čára na vlastní ose zcela vpravo. Je tam, jen když [plugin s cenou exportu](../../setting-up/export-price/) poslal ceny. Kde cena chybí, má čára mezeru.
 
 Den se kreslí v časovém pásmu vaší instalace. Kliknutím na název v legendě čáru skryjete.
 
@@ -41,5 +41,21 @@ Jeden řádek na čtvrthodinu, v kWh, se součty za den dole:
 | **Dům** | Co spotřeboval dům, dopočítané z ostatních údajů |
 | **SOC** | Stav domácí baterie na začátku a na konci čtvrthodiny |
 
-Čtvrthodina zaznamenaná jen zčásti je *kurzívou*. Kde žádná předpověď nebyla, je v tabulce pomlčka, ne
-nula.
+S pluginem s cenou exportu přibudou dva sloupce:
+
+| Sloupec | Co to je |
+|---|---|
+| **Cena exportu** | Kolik jste dostali za kWh v dané čtvrthodině |
+| **Výdělek** | **Export** krát cena |
+
+Řádek nad tabulkou uvádí výdělek za den a kolik čtvrthodin nemělo cenu. Tabulka je širší než stránka,
+takže na tyto sloupce ji posuňte do strany.
+
+Čtvrthodina zaznamenaná jen zčásti je *kurzívou*. Kde nebyla předpověď nebo cena, je v tabulce pomlčka,
+ne nula.
+
+:::note[Výdělek je odhad]
+Export je to, co přečetl měřič sítě. Pokud váš měřič vynechává fázi (viz
+[Když elektroměr jednu fázi neměří](../../how-it-works/unmetered-phase/)), čte méně, než jste skutečně poslali, a výdělek je
+nižší než skutečný. Ceny jsou ty, které poslal plugin, přesnou částku proto hledejte na vyúčtování.
+:::

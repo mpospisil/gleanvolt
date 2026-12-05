@@ -7,8 +7,8 @@
 
     <IsPackable>true</IsPackable>
     <PackageId>Gleanvolt.Providers.Testing</PackageId>
-    <Description>Test a Gleanvolt charger plugin without Gleanvolt (#439): a charger hub on a loopback port that the plugin connects to with the ordinary SDK. Read the charger, send it commands, and check every reading by the contract's rules. For a plugin on Gleanvolt.Chargers.Hosting, a harness and a fake Modbus TCP charger. MIT.</Description>
-    <PackageTags>gleanvolt;signalr;provider;charger;testing</PackageTags>
+    <Description>Test a Gleanvolt charger plugin without Gleanvolt (#439): a charger hub on a loopback port that the plugin connects to with the ordinary SDK. Read the charger, send it commands, and check every reading by the contract's rules. For an export-price plugin, the publish rules as a check. For a plugin on Gleanvolt.Chargers.Hosting, a harness and a fake Modbus TCP charger. MIT.</Description>
+    <PackageTags>gleanvolt;signalr;provider;charger;export-price;testing</PackageTags>
 
     <!-- MIT, like the contracts: see Gleanvolt.Providers.Contracts.csproj. -->
     <GleanvoltMitPackage>true</GleanvoltMitPackage>
