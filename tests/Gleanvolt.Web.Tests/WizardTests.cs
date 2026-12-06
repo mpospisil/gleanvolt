@@ -343,7 +343,7 @@ public class WizardTests : PageTest
         // The fixture's own data: addresses, models, file names.
         PseudoLocale.AssertTranslated(
             page.Markup, "192.168.1.10", "192.168.1.11", "192.168.1.0/24", "X3-HYB-G4 PRO", "Not an inverter Gleanvolt knows.", ".env", "README", "SolaX Acme", "SolaX Wallco",
-            "502", "Home Roof", "home-roof", "SolaX X3-HYB-G4 PRO", "wallbox", "Home Assistant");
+            "502", "Home Roof", "home-roof", "SolaX X3-HYB-G4 PRO", "wallbox", "Home Assistant", "CZK EUR PLN");
     }
 
     private static readonly FoundDevice Inverter =

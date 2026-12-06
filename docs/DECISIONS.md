@@ -4,6 +4,30 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-06 — The site's currency is the owner's choice, suggested from the time zone
+
+**Found.** `Tariff:Currency` was configuration, not a Settings field (#265, 2026-10-20): it defaulted to CZK in
+`appsettings.json`, nothing in setup asked for it, and no user doc said how to change it. With export prices
+(2026-12-05) and the Spotovky plugin, which sends CZK or EUR prices depending on it, a euro-area owner would have
+every price labelled CZK, and stored export prices keep the currency they were stored with.
+
+**Decided.**
+- The currency is a site fact like the time zone: `Tariff:Currency` (same key, so `Tariff__Currency` still works)
+  is one of the settings in `pv-system.json`, chosen in the wizard's Site step, on Settings → PV system next to the
+  time zone, and by the CLI `setup`. A restart applies it, as it does the zone.
+- Unset, it is what the site's time zone suggests: zone → country from tzdata's `zone.tab` (which keeps a row per
+  country even for alias zones such as `Europe/Bratislava`) → ICU's `RegionInfo` currency; a small table of European
+  zones where there is no `zone.tab` (Windows); **EUR** when nothing answers. `appsettings.json` no longer ships CZK.
+- Any ISO 4217 code ICU knows is accepted; anything else is refused by the editor, the setup document and the CLI.
+- A change later is allowed. Nothing is converted: the field warns that entered prices (the tariff's, an external
+  tariff, a plugin's fee) are not, and stored export prices keep their own currency.
+
+**Consequences accepted.** An installation that relied on the implicit CZK under a zone outside the Czech Republic
+switches to that zone's currency on upgrade; the release notes say so. The owner, not Gleanvolt, re-enters prices
+after a switch.
+
+---
+
 ## 2026-12-05 — Export prices are their own provider kind, stored beside the energy intervals
 
 **Found.** The owner sells surplus solar at a price that follows the Czech day-ahead spot market in

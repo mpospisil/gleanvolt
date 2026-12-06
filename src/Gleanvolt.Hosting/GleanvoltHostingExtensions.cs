@@ -158,7 +158,7 @@ public static class GleanvoltHostingExtensions
             new ExternalTariffFile(
                     Path.Combine(Path.GetDirectoryName(tariffPath)!, "external-tariff.json"),
                     provider.GetRequiredService<ILogger<ExternalTariffFile>>())
-                .Attach(tariff, TariffCurrency(options), time.GetUtcNow());
+                .Attach(tariff, TariffCurrency(options, time.LocalTimeZone), time.GetUtcNow());
             return tariff;
         });
         services.AddSingleton<ITariffProvider>(provider => provider.GetRequiredService<ExternalTariffProvider>());
@@ -178,7 +178,7 @@ public static class GleanvoltHostingExtensions
 
             return new TariffSettingsFile(
                 Path.GetFullPath(path),
-                TariffCurrency(options),
+                TariffCurrency(options, provider.GetRequiredService<TimeProvider>().LocalTimeZone),
                 provider.GetServices<ITariffProvider>(),
                 provider.GetRequiredService<ILogger<TariffSettingsFile>>());
         });
@@ -1367,7 +1367,7 @@ public static class GleanvoltHostingExtensions
             ? client
             : new ReadOnlyModbusClient(client, services.GetRequiredService<ILogger<ReadOnlyModbusClient>>());
 
-    // Tariff:Currency as every price is labelled with it: upper case, CZK when unset.
-    private static string TariffCurrency(TariffOptions options) =>
-        string.IsNullOrWhiteSpace(options.Currency) ? "CZK" : options.Currency.Trim().ToUpperInvariant();
+    // Tariff:Currency as every price is labelled with it: upper case, and what the site's zone suggests when unset.
+    private static string TariffCurrency(TariffOptions options, TimeZoneInfo zone) =>
+        SiteCurrency.Resolve(options.Currency, zone);
 }

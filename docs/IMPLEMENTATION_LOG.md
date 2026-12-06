@@ -4,6 +4,52 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-06 — The site's currency is the owner's choice, suggested from the time zone
+
+**Why.** `Tariff:Currency` was configuration only: a clean install silently got CZK from `appsettings.json`, and no
+page or wizard step asked. With export prices (#520, Spotovky) a euro-area owner would see every price labelled CZK.
+Revisits the #265 decision; the new record is in DECISIONS.md.
+
+**What.**
+- `SiteCurrency` (Hosting/Configuration): the known codes (ICU, every specific culture's `RegionInfo`), the
+  suggestion zone → country → currency, and the running value (configured, else suggested). Country from tzdata's
+  `zone.tab` (keeps a row per country even for alias zones, so `Europe/Bratislava` is SK/EUR); where it is missing
+  (Windows) a small built-in table of European zones; with no answer, **EUR**.
+- `Tariff:Currency` joins `PvSystemSettingKeys` (Site, All): stored in `pv-system.json`, shown in Settings → PV system's
+  Location group after the time zone, asked by the wizard's Site step and by `gleanvolt setup`. A restart applies it,
+  as with the time zone. The key is unchanged, so an existing `Tariff__Currency` keeps working.
+- The field is a list of known codes; choosing what already runs is not an edit. When the choice differs from the
+  running currency a note says prices already entered (Settings → Tariff, an external tariff, plugin fees) are not
+  converted.
+- Validation (`Config.BadCurrency`) in the editor, the setup document and the CLI. The editor judges only a currency
+  set on the page, so an odd `Tariff__Currency` in the environment does not block unrelated saves.
+- `appsettings.json` no longer ships `"CZK"`; `TariffOptions.Currency` defaults to empty and resolves at startup.
+
+**Quirks.**
+- On Linux `TimeZoneInfo.FindSystemTimeZoneById("Europe/")` throws `SecurityException` (it is a tzdata directory),
+  not "not found". The suggestion runs on every keystroke of the zone field, so `SuggestFor` catches it; uncaught it
+  ended the Blazor circuit.
+- A Windows zone id has to be converted with a region: CLDR maps "Central Europe Standard Time" to Budapest (HUF)
+  without one, Prague with CZ. The host's region is used.
+- `zone.tab`, not `zone1970.tab`: the latter merges countries that share a clock.
+
+**Upgrade.** An installation on `Europe/Prague` stays CZK. One outside Czechia that relied on the implicit CZK switches
+to its own zone's currency; release notes must say so. Nothing converts stored numbers.
+
+**Files.** `src/Gleanvolt.Hosting/Configuration/SiteCurrency.cs` (new), `PvSystemEditor.cs`, `TariffOptions.cs`,
+`src/Gleanvolt.Hosting/GleanvoltHostingExtensions.cs`, `Setup/SetupDocument.cs`, `Cli/GleanvoltCli.cs`,
+`src/Gleanvolt.Core/Models/PvSystemSettings.cs`, `Interfaces/IPvSystemEditor.cs`,
+`src/Gleanvolt.Web/Components/PvSystemEditorForm.razor`, Settings/Service/Setup text resources (en + cs),
+`src/Gleanvolt.Worker/appsettings.json`, `.env.example`, `docs/CONFIGURATION.md`, `docs/DECISIONS.md`, manual pages
+(settings, setup-wizard; en + cs) and two screenshots; tests `SiteCurrencyTests.cs` (new), `PvSystemEditorTests`,
+`SetupDocumentTests`, `TariffRegistrationTests`, `TariffSettingsFileTests`, `CliTests`, `PvSystemEditorFormTests`,
+`PvSystemPageTests`, `WizardTests`.
+
+**Left as is.** Old alias names (`Europe/Kiev`) suggest EUR, since `zone.tab` lists only current names. Three older
+time-zone checks still fail on a bare `Europe` rather than refusing it; they predate this change.
+
+**Checked.** Full Release suite passes (12 test projects); `npm run screenshots:check` clean.
+
 ## 2026-12-06 — A car provider keeps a session that opened before its welcome arrived
 
 **Why.** `ExternalVehicleHubTests.TheSdkKeepsTheSessionAndSaysWhenItChanges` failed on main twice in a row (after

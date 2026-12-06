@@ -231,6 +231,7 @@ public sealed class TariffSettingsFileTests : IDisposable
         var options = new TariffOptions();
 
         Assert.Equal("data/tariff.json", options.Path);
-        Assert.Equal("CZK", options.Currency);
+        // Unset: the site's time zone suggests it (SiteCurrency).
+        Assert.Equal(string.Empty, options.Currency);
     }
 }

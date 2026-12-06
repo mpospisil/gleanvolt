@@ -65,6 +65,10 @@ public sealed class PvSystemEditor : IPvSystemEditor
 
     public IReadOnlyList<InverterDriverInfo> InverterDrivers { get; }
 
+    public IReadOnlyList<string> Currencies => SiteCurrency.Known;
+
+    public string SuggestCurrency(string? timeZone) => SiteCurrency.SuggestFor(timeZone);
+
     public PvSystemSettings Read()
     {
         if (_configuration is null || _overrides is null)
@@ -309,8 +313,8 @@ public sealed class PvSystemEditor : IPvSystemEditor
     }
 
     // The keys outside the Pv section (#301), judged as the next start would read them: the zone must be
-    // one this host knows, the pack a positive size, the efficiency a fraction. Empty is fine for all
-    // three -- unset is what setup mode and the forecast modes already know how to say.
+    // one this host knows, the currency a code ICU knows, the pack a positive size, the efficiency a fraction. Empty is fine for all
+    // of them -- unset is what setup mode and the forecast modes already know how to say.
     private ConfigurationProblems CheckSite(IReadOnlyDictionary<string, string> stored)
     {
         var problems = new ConfigurationProblems();
@@ -327,6 +331,16 @@ public sealed class PvSystemEditor : IPvSystemEditor
                     $"Controller:TimeZone ('{zone}') is not a time zone this host knows.",
                     Phrase.Of("Config.SetupBadTimeZone", new PhraseArg.Text(zone)));
             }
+        }
+
+        // Judged only when set on this page: a code from the environment was accepted at startup, and refusing it here
+        // would block every save of anything else with nothing on the page to fix it.
+        if (stored.TryGetValue(PvSystemSettingKeys.Currency, out var saved) && saved.Trim() is { Length: > 0 } currency
+            && !SiteCurrency.IsKnown(currency))
+        {
+            problems.Add(
+                $"{PvSystemSettingKeys.Currency} ('{currency}') is not a currency code (ISO 4217, such as EUR or CZK).",
+                Phrase.Of("Config.BadCurrency", new PhraseArg.Text(currency)));
         }
 
         if (Next(PvSystemSettingKeys.HomeBatteryCapacityKWh, stored)?.Value?.Trim() is { Length: > 0 } capacity

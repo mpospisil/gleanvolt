@@ -246,7 +246,7 @@ public sealed class CliTests : IDisposable
         // Password twice; search yes; take the inverter's suggestion; the site; skip the optional ones; save.
         // No charger prompt (#442): the charger is a plugin, and the setup says so.
         var input = string.Join('\n',
-            "correct horse", "correct horse", "y", "", "50.0755", "14.4378", "Europe/Prague", "9", "", "", "y") + "\n";
+            "correct horse", "correct horse", "y", "", "50.0755", "14.4378", "Europe/Prague", "", "9", "", "", "y") + "\n";
 
         Assert.Equal(0, await Run(Context(input), "setup"));
 
@@ -263,12 +263,26 @@ public sealed class CliTests : IDisposable
     public async Task An_external_weather_source_asks_for_no_key()
     {
         var external = string.Join('\n',
-            "n", "192.168.1.10", "50", "14", "Europe/Prague", "", "", "External", "y") + "\n";
+            "n", "192.168.1.10", "50", "14", "Europe/Prague", "", "", "", "External", "y") + "\n";
 
         Assert.Equal(0, await Run(Context(external, current: (WebPasswordStore.Key, "hash")), "setup"));
 
         Assert.Equal("External", PvSystemOverrides.Read(OverridesPath)["Weather:Source"]);
         Assert.DoesNotContain("OpenWeatherMap", _out.ToString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("", "CZK")]
+    [InlineData("eur", "EUR")]
+    public async Task The_setup_asks_for_the_currency_the_zone_suggests(string answer, string stored)
+    {
+        var input = string.Join('\n',
+            "n", "192.168.1.10", "50", "14", "Europe/Prague", answer, "", "", "External", "y") + "\n";
+
+        Assert.Equal(0, await Run(Context(input, current: (WebPasswordStore.Key, "hash")), "setup"));
+
+        Assert.Contains("Currency (ISO 4217, e.g. EUR) [CZK]: ", _out.ToString(), StringComparison.Ordinal);
+        Assert.Equal(stored, PvSystemOverrides.Read(OverridesPath)["Tariff:Currency"]);
     }
 
     [Fact]

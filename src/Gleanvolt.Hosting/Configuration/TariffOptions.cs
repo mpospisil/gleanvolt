@@ -15,8 +15,9 @@ public sealed class TariffOptions
     public string Path { get; init; } = "data/tariff.json";
 
     /// <summary>
-    /// What every price is in, as an ISO 4217 code. Configuration rather than a field on Settings: it
-    /// labels the price fields and every price shown, and an installation's currency does not change.
+    /// What every price is in, as an ISO 4217 code: a site setting, chosen in the setup wizard or on Settings → PV
+    /// system and applied on restart. Empty means the one the site's time zone suggests (<see cref="SiteCurrency"/>).
+    /// It labels prices and converts nothing.
     /// </summary>
-    public string Currency { get; init; } = "CZK";
+    public string Currency { get; init; } = string.Empty;
 }

@@ -31,7 +31,7 @@
     <value>Next</value>
   </data>
   <data name="SiteIntro" xml:space="preserve">
-    <value>Where the installation is, its time zone, and the home battery the forecast modes plan around. Gleanvolt starts without the location and the time zone, but asks for them: without the location there is no weather, and without the time zone a Windows host counts its days in UTC; without the home battery, Forecasted charges from live surplus only.</value>
+    <value>Where the installation is, its time zone and currency, and the home battery the forecast modes plan around. Gleanvolt starts without the location and the time zone, but asks for them: without the location there is no weather, and without the time zone a Windows host counts its days in UTC; without the home battery, Forecasted charges from live surplus only.</value>
   </data>
   <data name="FinishReady" xml:space="preserve">
     <value>Everything required is set.</value>

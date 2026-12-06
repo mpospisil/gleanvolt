@@ -288,6 +288,59 @@ public class PvSystemEditorFormTests : BunitContext
         Assert.True(form.Find("#pv-save").HasAttribute("disabled"));
     }
 
+    // -- The currency: a site setting like the zone, suggested from it, and never converted.
+
+    [Fact]
+    public void The_currency_is_a_list_in_the_location_group_after_the_time_zone()
+    {
+        var form = Render<PvSystemEditorForm>();
+
+        var select = form.Find(Field(PvSystemSettingKeys.Currency));
+        Assert.Equal("SELECT", select.TagName);
+        Assert.Equal(["CZK", "EUR", "PLN"], select.QuerySelectorAll("option").Select(option => option.GetAttribute("value")));
+
+        var fields = form.FindAll(".pv-field select, .pv-field input").Select(field => field.Id).ToList();
+        Assert.Equal(fields.IndexOf("pv-Controller-TimeZone") + 1, fields.IndexOf("pv-Tariff-Currency"));
+    }
+
+    [Fact]
+    public void An_unset_currency_shows_the_suggestion_for_the_zone_being_edited()
+    {
+        var form = Render<PvSystemEditorForm>();
+
+        Assert.Equal("CZK", form.Find(Field(PvSystemSettingKeys.Currency)).GetAttribute("value"));
+
+        form.Find(Field(PvSystemSettingKeys.TimeZone)).Input("Europe/Berlin");
+        Assert.Equal("EUR", form.Find(Field(PvSystemSettingKeys.Currency)).GetAttribute("value"));
+    }
+
+    [Fact]
+    public void Choosing_the_suggested_currency_is_not_an_edit()
+    {
+        var form = Render<PvSystemEditorForm>();
+
+        form.Find(Field(PvSystemSettingKeys.Currency)).Change("EUR");
+        form.Find(Field(PvSystemSettingKeys.Currency)).Change("CZK");
+
+        Assert.True(form.Find("#pv-save").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void Changing_the_currency_warns_that_prices_are_not_converted()
+    {
+        var form = Render<PvSystemEditorForm>();
+        Assert.Empty(form.FindAll("#pv-currency-not-converted"));
+
+        form.Find(Field(PvSystemSettingKeys.Currency)).Change("EUR");
+        Assert.Equal(SettingsText.NoteCurrencyNotConverted, form.Find("#pv-currency-not-converted").TextContent);
+
+        form.Find("#pv-save").Click();
+        Assert.Equal(new Dictionary<string, string> { [PvSystemSettingKeys.Currency] = "EUR" }, Assert.Single(_editor.Saves));
+
+        form.Find(Field(PvSystemSettingKeys.Currency)).Change("CZK");
+        Assert.Empty(form.FindAll("#pv-currency-not-converted"));
+    }
+
     [Fact]
     public void An_id_this_host_does_not_have_is_shown_as_configured()
     {
@@ -497,9 +550,9 @@ public class PvSystemEditorFormTests : BunitContext
     {
         var form = PseudoLocale.Render(() => Render<PvSystemEditorForm>());
 
-        // The brands in the drop-down are names, and stay as they are in every language.
+        // The brands in the drop-down are names, and the currencies ISO codes: both stay as they are in every language.
         PseudoLocale.AssertTranslated(form.Markup,
-            [.. _editor.InverterDrivers.Select(driver => driver.DisplayName)]);
+            [.. _editor.InverterDrivers.Select(driver => driver.DisplayName), .. _editor.Currencies]);
     }
 
     [Fact]

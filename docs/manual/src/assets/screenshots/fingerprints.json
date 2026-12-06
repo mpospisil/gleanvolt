@@ -15,10 +15,10 @@
   "session-detail": "d4cc52c464e1a452a22679fbd6f392501c679e4e8c26dbf1fc34eb874f6b47b0",
   "sessions": "8f236bd5c70ac45f5c812ebf990f116eb719b209d40cf124af20dc7a7cf20856",
   "settings-api": "d21702cd0b375da72941cf4799a118bf95d7abf62d08c470fe5de2b8771e2019",
-  "settings-charger": "7832c63e809a7a64e73f3a94dc610eed9ec090d3ed66db8613513bbc7c38b73e",
+  "settings-charger": "4f2f005a5fe8b41c47fd72cf0e59b34c19a5959c54ec4724aa6a5a5175fd32e6",
   "settings-export-price": "d22af34e092cdc477d4c2772ffddceb9c0a517fea6d21b68a6d7aad74b3d9fea",
   "settings-external-providers": "a8b0186f1fa65e0735eccd4061bddf7bbcde45e2b6f934387eb1a2d1f6e96f39",
-  "settings-installation": "81849df95e2eb31e7341d05b87d82864641b0ad96c0185472545521626eed85d",
+  "settings-installation": "830e9032055d6abaa64c230085daf215c1e9449c241b4b6f2855ad0d20b9b67c",
   "settings-integrations": "02fcbe466147ac30ee0663977d1f8ae9476f35c10f4fff4f0754d68e53fa628c",
   "settings-solar-forecast-external": "dc8fbf93385c0cfee5bdc517097d80f41b081ad81e594e146e9dc6b37f9ae811",
   "settings-solcast": "ef0eec42081ae302bcc931d4ae1b330561f30e2187372aa8d4aa6d71e5165220",
@@ -32,5 +32,5 @@
   "wizard-finish": "4aa63680f7640bc6edcb7050f7855f04b48f927bbe69a22b3cdee1d7970added",
   "wizard-inverter": "611a6a7d0f903b296908c46336ba9d17ef6adc48dedd98a8934e49226f15d0d8",
   "wizard-search": "402c2a5be77136ca58e61a9d454477b53ac02c408e6cb08400a6aec50bfdf56e",
-  "wizard-site": "4bde9af2dce1af3a7e48de780f998a0b790452d92d041a2501e5c8434e53a322"
+  "wizard-site": "ea722f1761bc4d6a63861273e070430c050f5b7f36528c211ded47849ad00146"
 }
