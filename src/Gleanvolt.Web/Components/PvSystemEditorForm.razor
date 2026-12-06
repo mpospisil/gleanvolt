@@ -355,9 +355,20 @@
             {
                 <input id="@id" type="text" spellcheck="false" autocomplete="off"
                        placeholder="@Hint(key)"
+                       list="@(key == PvSystemSettingKeys.TimeZone ? TimeZoneList : null)"
                        disabled="@(!Editable || _busy)"
                        value="@_values[key]"
                        @oninput="e => _values[key] = e.Value?.ToString() ?? string.Empty" />
+                @if (key == PvSystemSettingKeys.TimeZone)
+                {
+                    @* Suggestions only: a name not listed (a Windows id, an alias) can still be typed; the save checks it. *@
+                    <datalist id="@TimeZoneList">
+                        @foreach (var zone in Editor.TimeZones)
+                        {
+                            <option value="@zone.Id">@Offset(zone.StandardOffset)</option>
+                        }
+                    </datalist>
+                }
             }
             @if (Note(key, _values[key]) is { } note)
             {
@@ -426,6 +437,12 @@
     // gets the warning that entered prices are not converted.
     private string RunningCurrency =>
         NormaliseCurrency(_settings[PvSystemSettingKeys.Currency].Running, _settings[PvSystemSettingKeys.TimeZone].Running);
+
+    private const string TimeZoneList = "pv-time-zones";
+
+    // A zone's standard offset as the list shows it: UTC+01:00, UTC-05:00, UTC+05:30.
+    private static string Offset(TimeSpan offset) =>
+        "UTC" + (offset < TimeSpan.Zero ? "-" : "+") + offset.Duration().ToString(@"hh\:mm", System.Globalization.CultureInfo.InvariantCulture);
 
     private string NormaliseCurrency(string? value, string? timeZone) =>
         string.IsNullOrWhiteSpace(value) ? Editor.SuggestCurrency(timeZone) : value.Trim().ToUpperInvariant();

@@ -804,7 +804,7 @@
     <value>What every price is in: the tariff, export prices and Home Assistant's Grid price. Gleanvolt only labels prices with it and never converts them. Suggested from the time zone.</value>
   </data>
   <data name="HelpTimeZone" xml:space="preserve">
-    <value>The installation's time zone, as a name such as Europe/Prague. It decides when a day starts and ends, so daily plans, tariff times and the history all follow it.</value>
+    <value>The installation's time zone, as a name such as Europe/Prague. It decides when a day starts and ends, so daily plans, tariff times and the history all follow it. Start typing to pick a name from the list.</value>
   </data>
   <data name="HelpAzimuth" xml:space="preserve">
     <value>The direction the panels face, in degrees from north: 90 = east, 180 = south, 270 = west. For reference only: the forecast takes the orientation from your Solcast site.</value>

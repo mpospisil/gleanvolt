@@ -288,6 +288,33 @@ public class PvSystemEditorFormTests : BunitContext
         Assert.True(form.Find("#pv-save").HasAttribute("disabled"));
     }
 
+    // -- The time zone: free text, with the host's zones suggested as it is typed.
+
+    [Fact]
+    public void The_time_zone_field_suggests_the_hosts_zones()
+    {
+        var form = Render<PvSystemEditorForm>();
+
+        var input = form.Find(Field(PvSystemSettingKeys.TimeZone));
+        Assert.Equal("INPUT", input.TagName);
+        var options = form.FindAll($"datalist#{input.GetAttribute("list")} option");
+        Assert.Equal(["America/New_York", "Asia/Kolkata", "Europe/Prague"], options.Select(option => option.GetAttribute("value")));
+        Assert.Equal(["UTC-05:00", "UTC+05:30", "UTC+01:00"], options.Select(option => option.TextContent));
+    }
+
+    [Fact]
+    public void A_time_zone_not_on_the_list_stays_in_the_field()
+    {
+        _editor.Stored[PvSystemSettingKeys.TimeZone] = "Central Europe Standard Time";
+        var form = Render<PvSystemEditorForm>();
+
+        Assert.Equal("Central Europe Standard Time", form.Find(Field(PvSystemSettingKeys.TimeZone)).GetAttribute("value"));
+
+        form.Find(Field(PvSystemSettingKeys.Latitude)).Input("49.5");
+        form.Find("#pv-save").Click();
+        Assert.Equal(new Dictionary<string, string> { [PvSystemSettingKeys.Latitude] = "49.5" }, Assert.Single(_editor.Saves));
+    }
+
     // -- The currency: a site setting like the zone, suggested from it, and never converted.
 
     [Fact]
@@ -550,9 +577,11 @@ public class PvSystemEditorFormTests : BunitContext
     {
         var form = PseudoLocale.Render(() => Render<PvSystemEditorForm>());
 
-        // The brands in the drop-down are names, and the currencies ISO codes: both stay as they are in every language.
+        // The brands in the drop-down are names, the currencies ISO codes, the zones tzdata names with their offsets:
+        // all stay as they are in every language.
         PseudoLocale.AssertTranslated(form.Markup,
-            [.. _editor.InverterDrivers.Select(driver => driver.DisplayName), .. _editor.Currencies]);
+            [.. _editor.InverterDrivers.Select(driver => driver.DisplayName), .. _editor.Currencies,
+             .. _editor.TimeZones.Select(zone => zone.Id), "UTC-05:00", "UTC+05:30", "UTC+01:00"]);
     }
 
     [Fact]

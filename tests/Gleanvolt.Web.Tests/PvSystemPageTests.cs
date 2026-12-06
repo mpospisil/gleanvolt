@@ -600,7 +600,8 @@ public class PvSystemPageTests : BunitContext
         PseudoLocale.AssertTranslated(
             page.Markup,
             "SolaX Acme", "SolaX Wallco", // the brands in the inverter and charger drop-downs: names, never translated
-            "CZK EUR PLN"); // the currencies: ISO codes, never translated
+            "CZK EUR PLN", // the currencies: ISO codes, never translated
+            "America/New_York UTC-05:00 Asia/Kolkata UTC+05:30 Europe/Prague UTC+01:00"); // the zones: tzdata names and offsets
     }
 
     [Fact]
