@@ -4,6 +4,32 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-06 — A car provider keeps a session that opened before its welcome arrived
+
+**Why.** `ExternalVehicleHubTests.TheSdkKeepsTheSessionAndSaysWhenItChanges` failed on main twice in a row (after
+#520 and #521) and once before. It was not flaky in the harmless sense: it hit a real ordering bug in the car SDK.
+
+**What was wrong.** `ProviderHub.Hello` builds the welcome (with the session as it is then), then attaches the
+provider, and attaching makes `ChargingSessionNotifier` send the session state at once. A session that opens in
+between reaches the provider as `ChargingSessionChanged` **before** the hello's answer is handled. The SDK then applied
+the welcome's older "no session" on top, and Gleanvolt never sends the newer state again (it already did). The car
+plugin was left believing no session was open, reading the car on its slow schedule for the whole session.
+
+**What.** `VehicleProviderConnection` remembers whether Gleanvolt has said the session on the current connection
+(reset in `OnConfigure`, which runs for every new connection). Once it has, the welcome's session is ignored: anything
+said on the connection is at least as new as the welcome. Otherwise the welcome applies as before.
+
+**Quirks.** The message and the hello's answer are handled on different threads, in either order; the test's hub waits
+150 ms after sending the session before it answers, which pins the order that failed in CI. The car plugins stay on SDK
+1.4.0 until 1.5.0 is released (the owner's decision), so they get this fix with the release.
+
+**Files.** `src/Gleanvolt.Providers.Client/Vehicle/VehicleProvider.cs`; test
+`tests/Gleanvolt.Providers.Tests/VehicleSessionOrderTests.cs` (failed 3/3 without the fix, passed 5/5 with it).
+
+**Checked.** Full Release suite: all projects pass (Providers 293, Hosting 1149).
+
+---
+
 ## 2026-12-06 — The SDK keeps a feed's own status when its source throws (1.5.0-preview.2)
 
 **Why.** Found in the final review of the Spotovky plugin (gleanvolt-feeds#6). A source that has nothing to send sets
