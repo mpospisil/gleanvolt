@@ -330,8 +330,9 @@ public static class GleanvoltCli
             console.Out.WriteLine("Site");
             Ask(console, configuration, values, PvSystemSettingKeys.Latitude, "Latitude, in decimal degrees (e.g. 50.0755)");
             Ask(console, configuration, values, PvSystemSettingKeys.Longitude, "Longitude, in decimal degrees (e.g. 14.4378)");
-            Ask(console, configuration, values, PvSystemSettingKeys.TimeZone, "Time zone (e.g. Europe/Prague)",
+            var zone = Ask(console, configuration, values, PvSystemSettingKeys.TimeZone, "Time zone (e.g. Europe/Prague)",
                 fallback: OperatingSystem.IsWindows() ? null : TimeZoneInfo.Local.Id is not ("UTC" or "Etc/UTC") ? TimeZoneInfo.Local.Id : null);
+            AskCurrency(console, configuration, values, zone);
             Ask(console, configuration, values, PvSystemSettingKeys.HomeBatteryCapacityKWh, "Home battery usable capacity, kWh (optional)");
             console.Out.WriteLine();
 
@@ -428,6 +429,27 @@ public static class GleanvoltCli
         }
 
         return value;
+    }
+
+    // The currency, suggested from the zone just answered (the host's when none was), stored upper case. An unknown
+    // code is refused with the rest of the document when it is checked.
+    private static void AskCurrency(CliConsole console, IConfiguration configuration, Dictionary<string, string> values, string? zone)
+    {
+        string suggested;
+        try
+        {
+            suggested = SiteCurrency.Suggest(ZonedTimeProvider.Resolve(zone).LocalTimeZone);
+        }
+        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
+        {
+            suggested = SiteCurrency.Fallback;
+        }
+
+        Ask(console, configuration, values, PvSystemSettingKeys.Currency, "Currency (ISO 4217, e.g. EUR)", fallback: suggested);
+        if (values.TryGetValue(PvSystemSettingKeys.Currency, out var currency))
+        {
+            values[PvSystemSettingKeys.Currency] = currency.ToUpperInvariant();
+        }
     }
 
     private static void AskSecret(CliConsole console, Dictionary<string, string> values, string key, string label)
