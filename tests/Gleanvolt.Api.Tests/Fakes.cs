@@ -249,6 +249,9 @@ internal sealed class FakeExportPriceStore : IExportPriceStore
 
     internal bool Fails { get; set; }
 
+    /// <summary>The store gives up on its own (a timeout inside it) while the request is still alive.</summary>
+    internal bool TimesOut { get; set; }
+
     public Task<int> UpsertAsync(
         IReadOnlyList<ExportPrice> slots, ExportPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -261,6 +264,11 @@ internal sealed class FakeExportPriceStore : IExportPriceStore
         if (Fails)
         {
             throw new InvalidOperationException("price store unavailable");
+        }
+
+        if (TimesOut)
+        {
+            throw new OperationCanceledException("price store timed out");
         }
 
         return Task.FromResult<IReadOnlyList<ExportPrice>>(

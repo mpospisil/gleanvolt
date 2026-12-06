@@ -112,7 +112,9 @@ internal static class EnergyEndpoints
         {
             return await prices.GetSlotsAsync(from, to, cancellationToken);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        // Only the caller's own cancellation passes: a store that gives up by itself (a timeout inside it) is
+        // a failing store like any other, and must not turn the energy answer into a 503.
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
             loggers.CreateLogger("Gleanvolt.Api.Energy").LogWarning(
                 "Could not read the export prices ({Reason}); answering without them.", ex.Message);

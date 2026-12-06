@@ -22,7 +22,8 @@ rejected: a price published after the interval was recorded would never land on 
 schema it did not know. The new `ValueFor` adds the currency rule: an interval is priced only when the slots cover all of
 it in one currency; a day with priced windows in two currencies has no total.
 
-**Quirks.** A failing price store does not fail `/energy/*`: the export fields come back null and a warning is logged,
+**Quirks.** A failing price store does not fail `/energy/*`, nor does one that gives up on its own (a timeout inside it):
+the export fields come back null and a warning is logged,
 as the Energy page already did. "No price" is always `null`, never 0, because a 0 would read as "exported for free".
 
 **Files.** `src/Gleanvolt.Core/Models/EnergyExportPrices.cs` (moved, `ValueFor`, `ExportValue`);

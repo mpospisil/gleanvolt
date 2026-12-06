@@ -305,6 +305,20 @@ public sealed class ReadEndpointTests : IAsyncDisposable
         Assert.Equal("Europe/Prague", body.Text("timeZoneId"));
     }
 
+    [Fact]
+    public async Task Energy_intervals_survive_a_price_store_that_times_out()
+    {
+        var client = await _host.StartAsync();
+        _host.Energy.Intervals.Add(Fixtures.Interval(Fixtures.Now.AddHours(-1), solarKwh: 1));
+        _host.Prices.TimesOut = true;
+
+        var response = await client.GetAsync("/api/v1/energy/intervals");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(JsonValueKind.Null,
+            (await response.ReadAsync()).GetProperty("intervals")[0].GetProperty("exportEarnings").ValueKind);
+    }
+
     private static readonly DateTimeOffset DayStart = new(2026, 1, 15, 0, 0, 0, TimeSpan.FromHours(1));
 
     private void TwoExportingIntervals()
