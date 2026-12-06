@@ -141,6 +141,21 @@
         ]
       }
     },
+    "/api/v1/export-prices": {
+      "get": {
+        "operationId": "getExportPrices",
+        "parameters": [
+          "query:from string(date-time)",
+          "query:to string(date-time)"
+        ],
+        "requestBody": null,
+        "responses": [
+          "200 application/json $ExportPriceSeriesResponse",
+          "400 application/problem\u002Bjson $ProblemDetails",
+          "503 application/problem\u002Bjson $ProblemDetails"
+        ]
+      }
+    },
     "/api/v1/forecast": {
       "get": {
         "operationId": "getForecast",
@@ -346,6 +361,8 @@
       "coverage": "number|string(double) (required)",
       "date": "string(date) (required)",
       "evWh": "number|string(double) (required)",
+      "exportCurrency": "string?",
+      "exportEarnings": "number|string(double)?",
       "forecastSolarWh": "number|string(double)? (required)",
       "from": "string(date-time) (required)",
       "gridExportWh": "number|string(double) (required)",
@@ -359,13 +376,17 @@
       "socStartPercent": "number|string(double)? (required)",
       "solarWh": "number|string(double) (required)",
       "timeZoneId": "string (required)",
-      "to": "string(date-time) (required)"
+      "to": "string(date-time) (required)",
+      "unpricedExportIntervals": "integer|string(int32)"
     },
     "EnergyIntervalResponse": {
       "batteryChargeWh": "number|string(double) (required)",
       "batteryDischargeWh": "number|string(double) (required)",
       "coverage": "number|string(double) (required)",
       "evWh": "number|string(double) (required)",
+      "exportCurrency": "string?",
+      "exportEarnings": "number|string(double)?",
+      "exportPricePerKwh": "number|string(double)?",
       "forecastSolarWh": "number|string(double)? (required)",
       "gridExportWh": "number|string(double) (required)",
       "gridImportWh": "number|string(double) (required)",
@@ -400,6 +421,18 @@
       "model": "string (required)",
       "name": "string (required)",
       "phases": "integer|string(int32)? (required)"
+    },
+    "ExportPriceSeriesResponse": {
+      "count": "integer|string(int32) (required)",
+      "from": "string(date-time) (required)",
+      "slots": "array\u003C$ExportPriceSlotResponse\u003E (required)",
+      "to": "string(date-time) (required)"
+    },
+    "ExportPriceSlotResponse": {
+      "currency": "string (required)",
+      "end": "string(date-time) (required)",
+      "pricePerKwh": "number|string(double) (required)",
+      "start": "string(date-time) (required)"
     },
     "ExternalProviderRefusalResponse": {
       "at": "string(date-time) (required)",

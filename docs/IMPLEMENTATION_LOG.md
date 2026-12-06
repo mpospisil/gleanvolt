@@ -4,6 +4,38 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-06 — The export price in the REST API
+
+**Why.** Since #520 the export price reaches the Energy page, but not the API: `/energy/*` carried no price or
+earnings and the published slots could not be read. The MCP server, Home Assistant and the owner's scripts should see
+the figures the Energy page shows, and tomorrow's prices once spotovky has them.
+
+**What.** `EnergyIntervalResponse` gains `exportPricePerKwh`, `exportEarnings` and `exportCurrency`; `EnergyDayResponse`
+gains `exportEarnings`, `exportCurrency` and `unpricedExportIntervals` (exporting windows with no price). New
+`GET /api/v1/export-prices?from=&to=` lists the slots that overlap the range; the default is today and tomorrow in local
+time (49 hours on the autumn clocks-change day), and a lone `from` runs two days on, since prices look forward and the
+history endpoints' default `to` (now) would refuse it. All additive.
+
+**How.** Priced on read, not stored: the helper `EnergyExportPrices` moved from Gleanvolt.Web to Gleanvolt.Core and both
+the Energy page and the API call it, so the two cannot disagree. Storing price and earnings on `energy_intervals` was
+rejected: a price published after the interval was recorded would never land on it, and 1.4.0 would roll back over a
+schema it did not know. The new `ValueFor` adds the currency rule: an interval is priced only when the slots cover all of
+it in one currency; a day with priced windows in two currencies has no total.
+
+**Quirks.** A failing price store does not fail `/energy/*`: the export fields come back null and a warning is logged,
+as the Energy page already did. "No price" is always `null`, never 0, because a 0 would read as "exported for free".
+
+**Files.** `src/Gleanvolt.Core/Models/EnergyExportPrices.cs` (moved, `ValueFor`, `ExportValue`);
+`src/Gleanvolt.Api/Contracts/EnergyContracts.cs`, `Contracts/ExportPriceContracts.cs` (new),
+`Endpoints/EnergyEndpoints.cs`, `Endpoints/ExportPriceEndpoints.cs` (new), `GleanvoltApi.cs`; tests in
+`tests/Gleanvolt.Core.Tests/Models/EnergyExportPricesTests.cs` (moved), `tests/Gleanvolt.Api.Tests/ReadEndpointTests.cs`,
+`ExportPriceEndpointTests.cs` (new), `Fakes.cs`, `ApiTestHost.cs` (settable clock), `OpenApiContract.json`;
+`docs/HTTP_API.md`.
+
+**Follow-up.** The OpenAPI copy in gleanvolt-mcp needs a refresh to offer the new fields and endpoint.
+
+---
+
 ## 2026-12-06 — A car provider keeps a session that opened before its welcome arrived
 
 **Why.** `ExternalVehicleHubTests.TheSdkKeepsTheSessionAndSaysWhenItChanges` failed on main twice in a row (after
