@@ -1,8 +1,10 @@
 using Gleanvolt.Api.Contracts;
 using Gleanvolt.Core.Interfaces;
+using Gleanvolt.Core.Models;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Gleanvolt.Api.Endpoints;
@@ -19,6 +21,8 @@ internal static class EnergyEndpoints
             DateTimeOffset? from,
             DateTimeOffset? to,
             IEnergyIntervalStore store,
+            IExportPriceStore prices,
+            ILoggerFactory loggers,
             IOptions<ApiOptions> options,
             TimeProvider time,
             CancellationToken cancellationToken) =>
@@ -33,9 +37,10 @@ internal static class EnergyEndpoints
             try
             {
                 var intervals = await store.GetIntervalsAsync(start, end, cancellationToken);
+                var slots = await SlotsOrNoneAsync(prices, start, end, loggers, cancellationToken);
 
                 return Results.Ok(new EnergySeriesResponse(
-                    start, end, intervals.Count, [.. intervals.Select(EnergyIntervalResponse.From)]));
+                    start, end, intervals.Count, [.. intervals.Select(i => EnergyIntervalResponse.From(i, slots))]));
             }
             catch (Exception)
             {
@@ -48,8 +53,9 @@ internal static class EnergyEndpoints
                 "Every recorded window that starts inside [from, to), oldest first — a quarter hour "
                 + "each by default. Defaults to the last 24 hours. Read each row's 'coverage' before "
                 + "trusting it: a window the service was not running for all of is short by the same "
-                + "fraction, and a restart is not the sun going out. The range is bounded; ask for a "
-                + "long history in several calls.")
+                + "fraction, and a restart is not the sun going out. Each row carries the export price "
+                + "and what its export earned, null where no price covers the whole window. The range is "
+                + "bounded; ask for a long history in several calls.")
             .Produces<EnergySeriesResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
@@ -57,6 +63,8 @@ internal static class EnergyEndpoints
         api.MapGet("/energy/days/{date}", async (
             DateOnly date,
             IEnergyIntervalStore store,
+            IExportPriceStore prices,
+            ILoggerFactory loggers,
             TimeProvider time,
             CancellationToken cancellationToken) =>
         {
@@ -72,8 +80,9 @@ internal static class EnergyEndpoints
             try
             {
                 var intervals = await store.GetIntervalsAsync(start, end, cancellationToken);
+                var slots = await SlotsOrNoneAsync(prices, start, end, loggers, cancellationToken);
 
-                return Results.Ok(EnergyDayResponse.Aggregate(date, zone.Id, start, end, intervals));
+                return Results.Ok(EnergyDayResponse.Aggregate(date, zone.Id, start, end, intervals, slots));
             }
             catch (Exception)
             {
@@ -86,8 +95,31 @@ internal static class EnergyEndpoints
                 "The same columns as an interval, summed over one local day in the site's own zone — "
                 + "so 'how was Tuesday?' is one call rather than ninety-six rows to add up. A day with "
                 + "nothing recorded comes back with zeroes and an interval count of 0, which is the "
-                + "answer, not an error.")
+                + "answer, not an error. 'exportEarnings' sums the windows that have an export price; "
+                + "'unpricedExportIntervals' counts the exporting windows it had to leave out.")
             .Produces<EnergyDayResponse>()
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
     }
+
+    /// <summary>
+    /// The export price slots over the range, or none when the price store cannot be read: the energy
+    /// figures are still right without prices, so the request answers and only the export fields are null.
+    /// </summary>
+    private static async Task<IReadOnlyList<ExportPrice>> SlotsOrNoneAsync(
+        IExportPriceStore prices, DateTimeOffset from, DateTimeOffset to, ILoggerFactory loggers, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await prices.GetSlotsAsync(from, to, cancellationToken);
+        }
+        // Only the caller's own cancellation passes: a store that gives up by itself (a timeout inside it) is
+        // a failing store like any other, and must not turn the energy answer into a 503.
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            loggers.CreateLogger("Gleanvolt.Api.Energy").LogWarning(
+                "Could not read the export prices ({Reason}); answering without them.", ex.Message);
+            return [];
+        }
+    }
+
 }

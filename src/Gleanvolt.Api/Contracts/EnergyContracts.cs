@@ -34,6 +34,16 @@ namespace Gleanvolt.Api.Contracts;
 /// short by the same fraction — a restart at 09:07 is not the sun going out for seven minutes.
 /// </param>
 /// <param name="SampleCount">How many poll snapshots fed the window. Diagnostic only.</param>
+/// <param name="ExportPricePerKwh">
+/// What the grid paid per exported kWh over the window, the time-weighted mean of the export price
+/// slots, in <paramref name="ExportCurrency"/>; may be negative. Null when the slots do not cover the
+/// whole window, or cover it in more than one currency: no price, which is not a price of 0.
+/// </param>
+/// <param name="ExportEarnings">
+/// What the window's export earned: its export in kWh times the price, in <paramref name="ExportCurrency"/>.
+/// Negative when the price is; null with the price.
+/// </param>
+/// <param name="ExportCurrency">ISO 4217 code of the two above; null with them.</param>
 public sealed record EnergyIntervalResponse(
     DateTimeOffset PeriodStart,
     DateTimeOffset PeriodEnd,
@@ -54,9 +64,15 @@ public sealed record EnergyIntervalResponse(
     double SocMaxPercent,
     double SocMeanPercent,
     double Coverage,
-    int SampleCount)
+    int SampleCount,
+    decimal? ExportPricePerKwh = null,
+    decimal? ExportEarnings = null,
+    string? ExportCurrency = null)
 {
-    internal static EnergyIntervalResponse From(EnergyInterval interval) => new(
+    internal static EnergyIntervalResponse From(EnergyInterval interval, IReadOnlyList<ExportPrice> exportPrices) =>
+        From(interval, EnergyExportPrices.ValueFor(interval, exportPrices));
+
+    private static EnergyIntervalResponse From(EnergyInterval interval, ExportValue? export) => new(
         interval.PeriodStart,
         interval.PeriodEnd,
         interval.LocalDate,
@@ -76,7 +92,10 @@ public sealed record EnergyIntervalResponse(
         interval.SocMaxPercent,
         interval.SocMeanPercent,
         interval.Coverage,
-        interval.SampleCount);
+        interval.SampleCount,
+        export?.PricePerKwh,
+        export?.Earnings,
+        export?.Currency);
 }
 
 /// <summary>The interval series for a requested range, oldest first.</summary>
@@ -117,6 +136,16 @@ public sealed record EnergySeriesResponse(
 /// The mean observed fraction across the day's windows, 0 to 1. Below 1 the totals above are short by
 /// roughly that much — the service was not running for all of it.
 /// </param>
+/// <param name="ExportEarnings">
+/// What the day's export earned, summed over the windows that have an export price, in
+/// <paramref name="ExportCurrency"/>; may be negative. Null when no window has a price, and when the
+/// priced windows are in more than one currency, since a sum across currencies is not a number.
+/// </param>
+/// <param name="ExportCurrency">ISO 4217 code of <paramref name="ExportEarnings"/>; null with it.</param>
+/// <param name="UnpricedExportIntervals">
+/// Windows that exported energy but have no price, so <paramref name="ExportEarnings"/> leaves them out.
+/// Above 0, the day's earnings are short of what the export was really worth.
+/// </param>
 public sealed record EnergyDayResponse(
     DateOnly Date,
     string TimeZoneId,
@@ -136,16 +165,24 @@ public sealed record EnergyDayResponse(
     double? SocMinPercent,
     double? SocMaxPercent,
     int IntervalCount,
-    double Coverage)
+    double Coverage,
+    decimal? ExportEarnings = null,
+    string? ExportCurrency = null,
+    int UnpricedExportIntervals = 0)
 {
     internal static EnergyDayResponse Aggregate(
         DateOnly date,
         string timeZoneId,
         DateTimeOffset from,
         DateTimeOffset to,
-        IReadOnlyList<EnergyInterval> intervals)
+        IReadOnlyList<EnergyInterval> intervals,
+        IReadOnlyList<ExportPrice> exportPrices)
     {
         var ordered = intervals.OrderBy(i => i.PeriodStart).ToList();
+        var values = ordered.Select(i => (Interval: i, Value: EnergyExportPrices.ValueFor(i, exportPrices))).ToList();
+        var priced = values.Where(v => v.Value is not null).Select(v => v.Value!).ToList();
+        var currencies = priced.Select(v => v.Currency).Distinct(StringComparer.Ordinal).ToList();
+        var oneCurrency = currencies.Count == 1;
 
         return new EnergyDayResponse(
             date,
@@ -168,6 +205,9 @@ public sealed record EnergyDayResponse(
             ordered.Count > 0 ? ordered.Min(i => i.SocMinPercent) : null,
             ordered.Count > 0 ? ordered.Max(i => i.SocMaxPercent) : null,
             ordered.Count,
-            ordered.Count > 0 ? ordered.Average(i => i.Coverage) : 0);
+            ordered.Count > 0 ? ordered.Average(i => i.Coverage) : 0,
+            oneCurrency ? priced.Sum(v => v.Earnings) : null,
+            oneCurrency ? currencies[0] : null,
+            values.Count(v => v.Value is null && v.Interval.GridExportKwh > 0));
     }
 }

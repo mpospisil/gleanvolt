@@ -230,6 +230,49 @@ public sealed class ReadEndpointTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Energy_intervals_carry_the_export_price_and_earnings()
+    {
+        var client = await _host.StartAsync();
+        var start = Fixtures.Now.AddHours(-1);
+        _host.Energy.Intervals.Add(Fixtures.Interval(start, solarKwh: 1));
+        _host.Prices.Slots.Add(new ExportPrice(start, start.AddHours(1), 2.5m, "CZK"));
+
+        var row = (await (await client.GetAsync("/api/v1/energy/intervals")).ReadAsync()).GetProperty("intervals")[0];
+
+        Assert.Equal(2.5, row.Number("exportPricePerKwh"));
+        Assert.Equal(0.5, row.Number("exportEarnings"), 6);
+        Assert.Equal("CZK", row.Text("exportCurrency"));
+    }
+
+    [Fact]
+    public async Task Energy_intervals_without_a_price_say_null_not_zero()
+    {
+        var client = await _host.StartAsync();
+        _host.Energy.Intervals.Add(Fixtures.Interval(Fixtures.Now.AddHours(-1), solarKwh: 1));
+
+        var row = (await (await client.GetAsync("/api/v1/energy/intervals")).ReadAsync()).GetProperty("intervals")[0];
+
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("exportPricePerKwh").ValueKind);
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("exportEarnings").ValueKind);
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("exportCurrency").ValueKind);
+    }
+
+    [Fact]
+    public async Task Energy_intervals_survive_a_failing_price_store()
+    {
+        var client = await _host.StartAsync();
+        _host.Energy.Intervals.Add(Fixtures.Interval(Fixtures.Now.AddHours(-1), solarKwh: 1));
+        _host.Prices.Fails = true;
+
+        var response = await client.GetAsync("/api/v1/energy/intervals");
+        var row = (await response.ReadAsync()).GetProperty("intervals")[0];
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(1_000, row.Number("solarWh"));
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("exportEarnings").ValueKind);
+    }
+
+    [Fact]
     public async Task Energy_intervals_refuse_a_range_wider_than_the_cap()
     {
         var client = await _host.StartAsync();
@@ -260,6 +303,101 @@ public sealed class ReadEndpointTests : IAsyncDisposable
         Assert.Equal(3_000, body.Number("evWh"));
         Assert.Equal(2, body.Number("intervalCount"));
         Assert.Equal("Europe/Prague", body.Text("timeZoneId"));
+    }
+
+    [Fact]
+    public async Task Energy_intervals_survive_a_price_store_that_times_out()
+    {
+        var client = await _host.StartAsync();
+        _host.Energy.Intervals.Add(Fixtures.Interval(Fixtures.Now.AddHours(-1), solarKwh: 1));
+        _host.Prices.TimesOut = true;
+
+        var response = await client.GetAsync("/api/v1/energy/intervals");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(JsonValueKind.Null,
+            (await response.ReadAsync()).GetProperty("intervals")[0].GetProperty("exportEarnings").ValueKind);
+    }
+
+    private static readonly DateTimeOffset DayStart = new(2026, 1, 15, 0, 0, 0, TimeSpan.FromHours(1));
+
+    private void TwoExportingIntervals()
+    {
+        _host.Energy.Intervals.Add(Fixtures.Interval(DayStart.AddHours(10), solarKwh: 2));
+        _host.Energy.Intervals.Add(Fixtures.Interval(DayStart.AddHours(11), solarKwh: 3));
+    }
+
+    private ExportPrice Slot(double fromHour, double toHour, decimal price, string currency = "CZK") =>
+        new(DayStart.AddHours(fromHour), DayStart.AddHours(toHour), price, currency);
+
+    [Fact]
+    public async Task Energy_day_sums_the_export_earnings()
+    {
+        var client = await _host.StartAsync();
+        TwoExportingIntervals();
+        _host.Prices.Slots.Add(Slot(10, 12, 2.5m));
+
+        var body = await (await client.GetAsync("/api/v1/energy/days/2026-01-15")).ReadAsync();
+
+        Assert.Equal(1.0, body.Number("exportEarnings"), 6);
+        Assert.Equal("CZK", body.Text("exportCurrency"));
+        Assert.Equal(0, body.Number("unpricedExportIntervals"));
+    }
+
+    [Fact]
+    public async Task Energy_day_counts_exporting_intervals_without_a_price()
+    {
+        var client = await _host.StartAsync();
+        TwoExportingIntervals();
+        _host.Prices.Slots.Add(Slot(10, 10.25, 2.5m));
+
+        var body = await (await client.GetAsync("/api/v1/energy/days/2026-01-15")).ReadAsync();
+
+        Assert.Equal(0.5, body.Number("exportEarnings"), 6);
+        Assert.Equal(1, body.Number("unpricedExportIntervals"));
+    }
+
+    [Fact]
+    public async Task Energy_day_ignores_unpriced_intervals_that_did_not_export()
+    {
+        var client = await _host.StartAsync();
+        TwoExportingIntervals();
+        _host.Energy.Intervals.Add(Fixtures.Interval(DayStart.AddHours(12), solarKwh: 1) with { GridExportKwh = 0 });
+        _host.Prices.Slots.Add(Slot(10, 12, 2.5m));
+
+        var body = await (await client.GetAsync("/api/v1/energy/days/2026-01-15")).ReadAsync();
+
+        Assert.Equal(0, body.Number("unpricedExportIntervals"));
+    }
+
+    [Fact]
+    public async Task Energy_day_in_two_currencies_has_no_total()
+    {
+        var client = await _host.StartAsync();
+        TwoExportingIntervals();
+        _host.Prices.Slots.Add(Slot(10, 11, 2.5m));
+        _host.Prices.Slots.Add(Slot(11, 12, 0.1m, "EUR"));
+
+        var body = await (await client.GetAsync("/api/v1/energy/days/2026-01-15")).ReadAsync();
+
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("exportEarnings").ValueKind);
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("exportCurrency").ValueKind);
+    }
+
+    [Fact]
+    public async Task Energy_day_survives_a_failing_price_store()
+    {
+        var client = await _host.StartAsync();
+        TwoExportingIntervals();
+        _host.Prices.Fails = true;
+
+        var response = await client.GetAsync("/api/v1/energy/days/2026-01-15");
+        var body = await response.ReadAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(5_000, body.Number("solarWh"));
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("exportEarnings").ValueKind);
+        Assert.Equal(2, body.Number("unpricedExportIntervals"));
     }
 
     [Fact]
