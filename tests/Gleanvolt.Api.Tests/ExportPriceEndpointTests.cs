@@ -67,6 +67,20 @@ public sealed class ExportPriceEndpointTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Export_prices_from_alone_runs_two_days_forward()
+    {
+        var client = await _host.StartAsync();
+        _host.Prices.Slots.Add(Slot(Today.AddDays(1).AddHours(10)));
+
+        var response = await client.GetAsync($"/api/v1/export-prices?from={Q(Today.AddDays(1))}");
+        var body = await response.ReadAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(Today.AddDays(3), body.GetProperty("to").GetDateTimeOffset());
+        Assert.Equal(1, body.Number("count"));
+    }
+
+    [Fact]
     public async Task Export_prices_refuse_a_range_wider_than_the_cap()
     {
         var client = await _host.StartAsync();

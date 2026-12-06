@@ -26,8 +26,10 @@ internal static class ExportPriceEndpoints
             {
                 (start, end) = TodayAndTomorrow(time);
             }
+            // Prices look forward: a lone 'from' runs two days on from it, where the history endpoints'
+            // 'to' would default to now and refuse a 'from' in the future.
             else if (!ApiResults.TryResolveRange(
-                from, to, TimeSpan.FromDays(2), options.Value.MaxQueryRange, time.GetUtcNow(),
+                from, to ?? from!.Value.AddDays(2), TimeSpan.FromDays(2), options.Value.MaxQueryRange, time.GetUtcNow(),
                 out start, out end, out var error))
             {
                 return error!;
@@ -50,7 +52,7 @@ internal static class ExportPriceEndpoints
             .WithDescription(
                 "What the grid pays per exported kWh, slot by slot, as the export-price provider published "
                 + "it: every slot that overlaps [from, to), oldest first, tomorrow's once they are out. "
-                + "Defaults to today and tomorrow in the site's own zone. Prices are per kWh in each slot's "
+                + "Defaults to today and tomorrow in the site's own zone; 'from' alone runs two days on from it. Prices are per kWh in each slot's "
                 + "currency and may be negative. No slots is an empty list: no provider, or nothing "
                 + "published for the range yet. The range is bounded; ask for a long history in several calls.")
             .Produces<ExportPriceSeriesResponse>()
