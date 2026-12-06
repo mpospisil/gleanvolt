@@ -435,17 +435,8 @@ public static class GleanvoltCli
     // code is refused with the rest of the document when it is checked.
     private static void AskCurrency(CliConsole console, IConfiguration configuration, Dictionary<string, string> values, string? zone)
     {
-        string suggested;
-        try
-        {
-            suggested = SiteCurrency.Suggest(ZonedTimeProvider.Resolve(zone).LocalTimeZone);
-        }
-        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
-        {
-            suggested = SiteCurrency.Fallback;
-        }
-
-        Ask(console, configuration, values, PvSystemSettingKeys.Currency, "Currency (ISO 4217, e.g. EUR)", fallback: suggested);
+        Ask(console, configuration, values, PvSystemSettingKeys.Currency, "Currency (ISO 4217, e.g. EUR)",
+            fallback: SiteCurrency.SuggestFor(zone));
         if (values.TryGetValue(PvSystemSettingKeys.Currency, out var currency))
         {
             values[PvSystemSettingKeys.Currency] = currency.ToUpperInvariant();

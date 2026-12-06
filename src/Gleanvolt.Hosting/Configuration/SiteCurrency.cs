@@ -51,10 +51,17 @@ public static class SiteCurrency
         code?.Trim().ToUpperInvariant() is { Length: > 0 } upper && Known.Contains(upper, StringComparer.Ordinal);
 
     /// <summary>The currency <paramref name="zone"/> suggests; <see cref="Fallback"/> when it suggests none.</summary>
-    public static string Suggest(TimeZoneInfo zone, string zoneTabPath = DefaultZoneTab)
+    /// <param name="zone">The site's zone.</param>
+    /// <param name="zoneTabPath">tzdata's zone-to-country table.</param>
+    /// <param name="region">
+    /// For a Windows zone id, the country to read it for (CLDR maps "Central Europe Standard Time" to Prague for CZ,
+    /// to Budapest when no country is given); the host's own region when null.
+    /// </param>
+    public static string Suggest(TimeZoneInfo zone, string zoneTabPath = DefaultZoneTab, string? region = null)
     {
         var id = zone.Id;
-        if (!id.Contains('/', StringComparison.Ordinal) && TimeZoneInfo.TryConvertWindowsIdToIanaId(id, out var iana))
+        if (!id.Contains('/', StringComparison.Ordinal)
+            && TimeZoneInfo.TryConvertWindowsIdToIanaId(id, region ?? HostRegion(), out var iana))
         {
             id = iana;
         }
@@ -67,11 +74,41 @@ public static class SiteCurrency
     }
 
     /// <summary>
+    /// The currency the zone named <paramref name="timeZone"/> suggests, as typed: blank is the host's zone, and a name
+    /// that does not resolve suggests <see cref="Fallback"/>. Never throws: it runs on every keystroke of the zone field.
+    /// </summary>
+    public static string SuggestFor(string? timeZone)
+    {
+        try
+        {
+            return Suggest(ZonedTimeProvider.Resolve(timeZone).LocalTimeZone);
+        }
+        // On Linux a name that is a directory of tzdata ("Europe/") is a SecurityException, not "not found".
+        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException or System.Security.SecurityException
+            or ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            return Fallback;
+        }
+    }
+
+    /// <summary>
     /// The currency that runs: <paramref name="configured"/> trimmed and upper-cased when it is set, otherwise what
     /// <paramref name="zone"/> suggests.
     /// </summary>
     public static string Resolve(string? configured, TimeZoneInfo zone) =>
         string.IsNullOrWhiteSpace(configured) ? Suggest(zone) : configured.Trim().ToUpperInvariant();
+
+    private static string? HostRegion()
+    {
+        try
+        {
+            return RegionInfo.CurrentRegion.TwoLetterISORegionName;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
 
     private static string? CurrencyOf(string regionOrCulture)
     {

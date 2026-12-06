@@ -311,17 +311,19 @@ it; if you do:
 A missing or unreadable file, or a table that breaks a rule, is read as no tariff (with a warning in
 the log); Settings still shows it for fixing.
 
-**Configuration.** Two keys, neither on Settings:
+**Configuration.** Two keys:
 
 ```jsonc
 "Tariff": {
   "Path": "data/tariff.json",  // relative to the content root unless absolute
-  "Currency": "CZK"            // ISO 4217; labels the price fields and every price shown
+  "Currency": "EUR"            // ISO 4217; labels the price fields and every price shown
 }
 ```
 
-The `.deb` sets `Tariff__Path` to `/var/lib/gleanvolt/tariff.json`. `Currency` is a label; it converts
-nothing.
+The `.deb` sets `Tariff__Path` to `/var/lib/gleanvolt/tariff.json`. `Currency` is a site setting like the time
+zone: the setup wizard and Settings → PV system set it (in `pv-system.json`), and a restart applies it. Unset, it is
+the currency of the site's time zone (CZK for `Europe/Prague`), or EUR when the zone says nothing. It is a label; it
+converts nothing, and changing it leaves the prices you entered as they were.
 
 **Where it shows.** The Overview has a line under its headline — *"High tariff, 4.80 CZK/kWh, until
 22:00"* — and shades low tariff along the bottom of today's plan chart. Home Assistant gets **Low

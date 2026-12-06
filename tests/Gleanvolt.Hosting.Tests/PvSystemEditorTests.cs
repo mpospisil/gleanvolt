@@ -468,6 +468,18 @@ public sealed class PvSystemEditorTests : IDisposable
         Assert.False(File.Exists(OverridesPath));
     }
 
+    // A code from outside the page (the environment, which accepted it at startup) is not the page's to judge: it
+    // must not block a save of something else.
+    [Fact]
+    public void A_currency_from_the_environment_does_not_block_other_saves()
+    {
+        SetEnvironment(PvSystemSettingKeys.Currency, "Kč");
+
+        var result = Editor(Configuration()).Save(new Dictionary<string, string> { [PvSystemSettingKeys.TiltDegrees] = "30" });
+
+        Assert.True(result.Saved, string.Join("; ", result.Problems));
+    }
+
     [Fact]
     public void The_currency_is_saved_like_the_time_zone()
     {
@@ -483,6 +495,7 @@ public sealed class PvSystemEditorTests : IDisposable
     [Theory]
     [InlineData("Europe/Prague", "CZK")]
     [InlineData("Europe/Prag", "EUR")]
+    [InlineData("Europe/", "EUR")]
     [InlineData("not a zone at all", "EUR")]
     public void The_currency_suggestion_follows_the_zone_and_never_throws(string zone, string expected) =>
         Assert.Equal(expected, Editor(Configuration()).SuggestCurrency(zone));

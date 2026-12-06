@@ -41,6 +41,23 @@ public sealed class SiteCurrencyTests : IDisposable
             TimeZoneInfo.CreateCustomTimeZone("Mars/Base", TimeSpan.Zero, "Mars", "Mars"), _zoneTab));
     }
 
+    // On Linux a zone name that is a directory of tzdata ("Europe/") throws SecurityException: typed on the way to
+    // "Europe/Prague", it must not take the page down.
+    [Theory]
+    [InlineData("Europe/Prague", "CZK")]
+    [InlineData("Europe/", "EUR")]
+    [InlineData("Europe", "EUR")]
+    [InlineData("Europe/Prag", "EUR")]
+    [InlineData("not a zone at all", "EUR")]
+    public void SuggestForAZoneNameNeverThrows(string zone, string expected) =>
+        Assert.Equal(expected, SiteCurrency.SuggestFor(zone));
+
+    // A Windows host reports a Windows id; without the region, "Central Europe Standard Time" is Budapest's.
+    [Fact]
+    public void AWindowsIdIsReadWithTheHostsRegion() =>
+        Assert.Equal("CZK", SiteCurrency.Suggest(
+            TimeZoneInfo.CreateCustomTimeZone("Central Europe Standard Time", TimeSpan.FromHours(1), "CET", "CET"), _zoneTab, region: "CZ"));
+
     [Fact]
     public void ResolvePrefersTheConfiguredCode()
     {

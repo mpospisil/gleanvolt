@@ -67,17 +67,7 @@ public sealed class PvSystemEditor : IPvSystemEditor
 
     public IReadOnlyList<string> Currencies => SiteCurrency.Known;
 
-    public string SuggestCurrency(string? timeZone)
-    {
-        try
-        {
-            return SiteCurrency.Suggest(ZonedTimeProvider.Resolve(timeZone).LocalTimeZone);
-        }
-        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
-        {
-            return SiteCurrency.Fallback;
-        }
-    }
+    public string SuggestCurrency(string? timeZone) => SiteCurrency.SuggestFor(timeZone);
 
     public PvSystemSettings Read()
     {
@@ -343,7 +333,9 @@ public sealed class PvSystemEditor : IPvSystemEditor
             }
         }
 
-        if (Next(PvSystemSettingKeys.Currency, stored)?.Value?.Trim() is { Length: > 0 } currency
+        // Judged only when set on this page: a code from the environment was accepted at startup, and refusing it here
+        // would block every save of anything else with nothing on the page to fix it.
+        if (stored.TryGetValue(PvSystemSettingKeys.Currency, out var saved) && saved.Trim() is { Length: > 0 } currency
             && !SiteCurrency.IsKnown(currency))
         {
             problems.Add(
