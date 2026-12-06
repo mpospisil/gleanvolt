@@ -94,4 +94,8 @@ or `Unhealthy(words, code)` when the next request may heal it. Gleanvolt is told
 changes, in both languages, and the page shows it in the viewer's. `Published(at)`, with the time it answered (the
 clock's now, not the data's own time), puts Last sent on the page.
 
+A kind whose answer cannot be empty (the solar forecast, the tariff, the export price) throws when it has nothing to
+send. Set the status first: when it already says something is wrong, Gleanvolt keeps it, "needs the owner" and its code
+included, rather than the exception's bare message. A source that throws while healthy is reported with the message.
+
 MIT.

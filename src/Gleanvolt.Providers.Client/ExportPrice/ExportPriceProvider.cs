@@ -80,7 +80,7 @@ public sealed class ExportPriceProviderConnection : ProviderConnection<ExportPri
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.LogWarning("Could not publish the export prices ({Reason}).", ex.Message);
-            await ReportStatusAsync(new ProviderStatus(false, ex.Message), CancellationToken.None).ConfigureAwait(false);
+            await ReportSourceFailureAsync(_source, ex).ConfigureAwait(false);
             return null;
         }
     }

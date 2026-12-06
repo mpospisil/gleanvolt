@@ -6,11 +6,8 @@ using Microsoft.Extensions.Logging;
 namespace Gleanvolt.Plugins;
 
 /// <summary>What a plugin says about itself: its status now, and when that changes.</summary>
-public interface IPluginStatus
+public interface IPluginStatus : IProviderStatusSource
 {
-    /// <summary>The status to report, or null before there is one.</summary>
-    ProviderStatus? Status { get; }
-
     /// <summary>Anything about the plugin changed; the status may have.</summary>
     event Action? Changed;
 }

@@ -79,7 +79,7 @@ public sealed class TariffProviderConnection : ProviderConnection<TariffWelcome>
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.LogWarning("Could not publish the tariff ({Reason}).", ex.Message);
-            await ReportStatusAsync(new ProviderStatus(false, ex.Message), CancellationToken.None).ConfigureAwait(false);
+            await ReportSourceFailureAsync(_source, ex).ConfigureAwait(false);
             return null;
         }
     }

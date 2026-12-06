@@ -3,7 +3,10 @@ using Gleanvolt.Core.Interfaces;
 using Gleanvolt.Core.Models;
 using Gleanvolt.Core.Strategies;
 using Gleanvolt.Feeds;
+using Gleanvolt.Hosting.Chargers;
+using Gleanvolt.Hosting.ExportPrice;
 using Gleanvolt.Hosting.Forecasting.External;
+using Gleanvolt.Infrastructure.Monitoring;
 using Gleanvolt.Hosting.Tariff;
 using Gleanvolt.Hosting.Tariff.External;
 using Gleanvolt.Hosting.Weather;
@@ -43,6 +46,7 @@ public sealed class FeedsHostingTests : IAsyncLifetime
     private readonly List<WebApplication> _plugins = [];
 
     private WebApplication? _gleanvolt;
+    private SqliteEnergyIntervalStore? _prices;
     private string _token = string.Empty;
 
     private ExternalProviderRegistry Registry => _gleanvolt!.Services.GetRequiredService<ExternalProviderRegistry>();
@@ -75,6 +79,11 @@ public sealed class FeedsHostingTests : IAsyncLifetime
             NullLogger<TariffSettingsFile>.Instance));
         builder.Services.AddSingleton<TariffSchedule>();
         builder.Services.AddExternalProvider<TariffHub>(TariffHub.Kind with { IsEnabled = _ => true });
+
+        _prices = new SqliteEnergyIntervalStore(Path.Combine(_root, "energy.db"), NullLogger<SqliteEnergyIntervalStore>.Instance);
+        builder.Services.AddSingleton<IRememberedProviders>(new RememberedProviders(builder.Configuration));
+        builder.Services.AddSingleton<IExportPriceStore>(_prices);
+        builder.Services.AddExternalProvider<ExportPriceHub>(ExportPriceHub.Kind);
 
         _gleanvolt = builder.Build();
         _gleanvolt.UseAuthentication();
@@ -125,6 +134,47 @@ public sealed class FeedsHostingTests : IAsyncLifetime
         Assert.True(plugin.Services.GetRequiredService<FeedConnection>().IsAttached);
     }
 
+    // A feed that says what is wrong and then has nothing to publish throws: Gleanvolt keeps the feed's own status, with
+    // its code and both languages, rather than the bare exception the SDK used to report over it.
+    [Theory]
+    [InlineData(WeatherContract.Kind)]
+    [InlineData(SolarForecastContract.Kind)]
+    [InlineData(TariffContract.Kind)]
+    [InlineData(ExportPriceContract.Kind)]
+    public async Task AFeedThatThrowsKeepsItsOwnStatus(string kind)
+    {
+        var plugin = Build(kind);
+        var feed = (TestFeed)plugin.Services.GetRequiredService<PluginFeed>();
+        feed.Needs(NotSetUp, ProviderStatusCodes.NotSetUp);
+        feed.Fail = true;
+
+        await plugin.StartAsync();
+        await Eventually(() => feed.Calls >= 1 && Registry.Find(kind)?.NeedsOwner == true, $"the {kind} feed's status should reach Gleanvolt");
+
+        // Asked again once the session has settled: the feed's status is already reported, so nothing re-sends it.
+        Assert.Null(await PublishNowAsync(plugin, kind));
+
+        var status = Registry.Find(kind)!;
+        Assert.True(status.NeedsOwner);
+        Assert.Equal(ProviderStatusCodes.NotSetUp, status.StatusCode);
+        Assert.Equal(NotSetUp.Cs, status.StatusMessages!["cs"]);
+    }
+
+    // A feed whose status is healthy but whose source throws: Gleanvolt still hears that it failed, and why.
+    [Fact]
+    public async Task AFeedThatThrowsWhileHealthyReportsTheFailure()
+    {
+        var plugin = Build(TariffContract.Kind);
+        var feed = (TestFeed)plugin.Services.GetRequiredService<PluginFeed>();
+        feed.Fine();
+        feed.Fail = true;
+
+        await plugin.StartAsync();
+        await Eventually(() => Registry.Find(TariffContract.Kind)?.Healthy == false, "the failure should reach Gleanvolt");
+
+        Assert.Equal("the service is down", Registry.Find(TariffContract.Kind)!.StatusMessage);
+    }
+
     [Fact]
     public void TheFeedIsTheSourceTheSdkAsks()
     {
@@ -147,7 +197,6 @@ public sealed class FeedsHostingTests : IAsyncLifetime
         Assert.Equal(kind, plugin.Services.GetRequiredService<IOptions<ProviderPageOptions>>().Value.Kind);
     }
 
-    // Gleanvolt's own export-price hub arrives with its server side, so only the plugin's half is built here.
     [Fact]
     public void An_export_price_feed_builds_with_its_kind()
     {
@@ -199,6 +248,15 @@ public sealed class FeedsHostingTests : IAsyncLifetime
         return app;
     }
 
+    private static Task<PublishResult?> PublishNowAsync(WebApplication plugin, string kind) => kind switch
+    {
+        WeatherContract.Kind => plugin.Services.GetRequiredService<WeatherProviderConnection>().PublishNowAsync(),
+        SolarForecastContract.Kind => plugin.Services.GetRequiredService<SolarForecastProviderConnection>().PublishNowAsync(),
+        TariffContract.Kind => plugin.Services.GetRequiredService<TariffProviderConnection>().PublishNowAsync(),
+        ExportPriceContract.Kind => plugin.Services.GetRequiredService<ExportPriceProviderConnection>().PublishNowAsync(),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    };
+
     private static PvSystemInfo Site { get; } = new(
         Id: "test-site",
         Name: "Test site",
@@ -235,30 +293,45 @@ public sealed class FeedsHostingTests : IAsyncLifetime
     // A feed whose service is never asked: what it publishes is not what is tested, its status is.
     public abstract class TestFeed : PluginFeed
     {
+        private int _calls;
+
+        /// <summary>When set, the source throws instead of answering.</summary>
+        public bool Fail { get; set; }
+
+        public int Calls => Volatile.Read(ref _calls);
+
         public void Needs(Words what, string code) => NeedsOwner(what, code);
+
+        public void Fine() => Healthy();
+
+        protected T Answer<T>(T answer)
+        {
+            Interlocked.Increment(ref _calls);
+            return Fail ? throw new InvalidOperationException("the service is down") : answer;
+        }
     }
 
     public sealed class WeatherFeed : TestFeed, IWeatherSource
     {
         public Task<WeatherData?> GetReadingAsync(WeatherSite site, CancellationToken cancellationToken) =>
-            Task.FromResult<WeatherData?>(null);
+            Task.FromResult(Answer<WeatherData?>(null));
     }
 
     public sealed class SolarForecastFeed : TestFeed, ISolarForecastSource
     {
         public Task<SolarForecastData> GetForecastAsync(PvSite site, CancellationToken cancellationToken) =>
-            Task.FromResult(new SolarForecastData(DateTimeOffset.UtcNow, null, []));
+            Task.FromResult(Answer(new SolarForecastData(DateTimeOffset.UtcNow, null, [])));
     }
 
     public sealed class TariffFeed : TestFeed, ITariffSource
     {
         public Task<TariffData> GetTariffAsync(TariffWelcome site, CancellationToken cancellationToken) =>
-            Task.FromResult(new TariffData(DateTimeOffset.UtcNow, null, "CZK", []));
+            Task.FromResult(Answer(new TariffData(DateTimeOffset.UtcNow, null, "CZK", [])));
     }
 
     public sealed class ExportPriceFeed : TestFeed, IExportPriceSource
     {
         public Task<ExportPriceData> GetPricesAsync(ExportPriceWelcome site, CancellationToken cancellationToken) =>
-            Task.FromResult(new ExportPriceData(DateTimeOffset.UtcNow, null, "CZK", []));
+            Task.FromResult(Answer(new ExportPriceData(DateTimeOffset.UtcNow, null, "CZK", [])));
     }
 }
