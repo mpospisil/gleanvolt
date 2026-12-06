@@ -84,6 +84,16 @@ public sealed class SetupDocumentTests : IDisposable
     }
 
     [Fact]
+    public void An_unknown_currency_is_refused_and_nothing_is_written()
+    {
+        var problems = Document(("Pv:Inverter:Host", "192.168.1.10"), ("Tariff:Currency", "CKZ"))
+            .Validate(Target().Configuration);
+
+        Assert.Contains(problems, problem => problem.Contains("Tariff:Currency ('CKZ')", StringComparison.Ordinal));
+        Assert.False(File.Exists(OverridesPath));
+    }
+
+    [Fact]
     public void A_step_is_checked_against_what_was_saved_before_it()
     {
         // The inverter alone: the location is not this step's business, so it is not demanded here.

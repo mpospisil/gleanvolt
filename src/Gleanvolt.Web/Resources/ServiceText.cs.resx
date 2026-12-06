@@ -276,6 +276,9 @@
   <data name="Config_SetupNoPassword" xml:space="preserve">
     <value>Není nastavené heslo webového rozhraní. Zvolte ho na stránce nastavení hesla.</value>
   </data>
+  <data name="Config_BadCurrency" xml:space="preserve">
+    <value>Tariff:Currency ('{0}') není kód měny (ISO 4217, například EUR nebo CZK).</value>
+  </data>
   <data name="Config_SetupBadTimeZone" xml:space="preserve">
     <value>Controller:TimeZone ('{0}') není časové pásmo, které tento počítač zná.</value>
   </data>
