@@ -767,6 +767,7 @@ internal sealed class FakePvSystemEditor : IPvSystemEditor
         [PvSystemSettingKeys.Name] = "Home Roof",
         [PvSystemSettingKeys.Latitude] = "50.0755",
         [PvSystemSettingKeys.Longitude] = "14.4378",
+        [PvSystemSettingKeys.TimeZone] = "Europe/Prague",
         [PvSystemSettingKeys.TiltDegrees] = "35",
         [PvSystemSettingKeys.InverterHost] = "192.168.2.10",
         [PvSystemSettingKeys.InverterPort] = "502",
@@ -800,6 +801,11 @@ internal sealed class FakePvSystemEditor : IPvSystemEditor
         new("acme", "Acme", new ModbusDefaults(6607, 0, TimeSpan.FromMilliseconds(50)), new InverterCapabilities(false, false),
             [new InverterTopology("hub", "Hub"), new InverterTopology("emma", "EMMA")]),
     ];
+
+    public IReadOnlyList<string> Currencies { get; set; } = ["CZK", "EUR", "PLN"];
+
+    // Prague suggests CZK, anything else EUR: enough for the form to show it follows the zone being edited.
+    public string SuggestCurrency(string? timeZone) => timeZone?.Trim() == "Europe/Prague" ? "CZK" : "EUR";
 
     public PvSystemSettings Read() => new(
         "/app/data/pv-system.json",

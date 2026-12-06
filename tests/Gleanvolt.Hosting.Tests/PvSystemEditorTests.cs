@@ -480,6 +480,17 @@ public sealed class PvSystemEditorTests : IDisposable
         Assert.Equal("eur", editor.Read()[PvSystemSettingKeys.Currency].Saved);
     }
 
+    [Theory]
+    [InlineData("Europe/Prague", "CZK")]
+    [InlineData("Europe/Prag", "EUR")]
+    [InlineData("not a zone at all", "EUR")]
+    public void The_currency_suggestion_follows_the_zone_and_never_throws(string zone, string expected) =>
+        Assert.Equal(expected, Editor(Configuration()).SuggestCurrency(zone));
+
+    [Fact]
+    public void Every_currency_icu_knows_is_offered() =>
+        Assert.Equal(SiteCurrency.Known, Editor(Configuration()).Currencies);
+
     [Fact]
     public void Emptying_the_capacity_is_allowed_it_is_what_unset_means()
     {

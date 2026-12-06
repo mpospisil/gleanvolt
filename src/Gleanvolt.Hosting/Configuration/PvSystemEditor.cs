@@ -65,6 +65,20 @@ public sealed class PvSystemEditor : IPvSystemEditor
 
     public IReadOnlyList<InverterDriverInfo> InverterDrivers { get; }
 
+    public IReadOnlyList<string> Currencies => SiteCurrency.Known;
+
+    public string SuggestCurrency(string? timeZone)
+    {
+        try
+        {
+            return SiteCurrency.Suggest(ZonedTimeProvider.Resolve(timeZone).LocalTimeZone);
+        }
+        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
+        {
+            return SiteCurrency.Fallback;
+        }
+    }
+
     public PvSystemSettings Read()
     {
         if (_configuration is null || _overrides is null)

@@ -599,7 +599,8 @@ public class PvSystemPageTests : BunitContext
 
         PseudoLocale.AssertTranslated(
             page.Markup,
-            "SolaX Acme", "SolaX Wallco"); // the brands in the inverter and charger drop-downs: names, never translated
+            "SolaX Acme", "SolaX Wallco", // the brands in the inverter and charger drop-downs: names, never translated
+            "CZK EUR PLN"); // the currencies: ISO codes, never translated
     }
 
     [Fact]

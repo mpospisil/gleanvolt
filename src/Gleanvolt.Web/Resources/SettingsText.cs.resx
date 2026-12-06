@@ -657,6 +657,9 @@
   <data name="GroupHomeBattery" xml:space="preserve">
     <value>Domácí baterie</value>
   </data>
+  <data name="FieldCurrency" xml:space="preserve">
+    <value>Měna</value>
+  </data>
   <data name="FieldTimeZone" xml:space="preserve">
     <value>Časové pásmo</value>
   </data>
@@ -783,6 +786,9 @@
   <data name="HelpLongitude" xml:space="preserve">
     <value>Jak daleko na východ nebo na západ instalace leží, v desetinných stupních, například 14.4378. Spolu se zeměpisnou šířkou slouží ke zjištění počasí pro každé nabíjení.</value>
   </data>
+  <data name="HelpCurrency" xml:space="preserve">
+    <value>V čem jsou všechny ceny: tarif, výkupní ceny a cena ze sítě v Home Assistantu. Gleanvolt jí ceny jen označuje a nikdy je nepřepočítává. Navržena podle časového pásma.</value>
+  </data>
   <data name="HelpTimeZone" xml:space="preserve">
     <value>Časové pásmo instalace jako název, například Europe/Prague. Určuje, kdy den začíná a končí, takže se jím řídí denní plány, časy tarifu i historie.</value>
   </data>
@@ -812,6 +818,9 @@
   </data>
   <data name="HelpInverterTopology" xml:space="preserve">
     <value>Jak se Gleanvolt ke střídači připojuje. Přes vlastní dongle střídače čte všechno přímo ze střídače. Za správcem energie, jako je EMMA od Huawei, komunikuje Gleanvolt se správcem energie: síť čte z jeho vlastního senzoru a ke střídači se dostane přes něj, na Unit ID, které správce energie střídači přidělil. To ID zadejte do pole Unit ID střídače.</value>
+  </data>
+  <data name="NoteCurrencyNotConverted" xml:space="preserve">
+    <value>Zadané ceny se nepřepočítají: po restartu zkontrolujte ceny tarifu, externí tarif a poplatky v pluginech.</value>
   </data>
   <data name="NoteEmmaOneClient" xml:space="preserve">
     <value>EMMA přijímá jen jednoho klienta Modbus TCP a každé další spojení ukončí. Gleanvolt musí být jediný klient, nebo před EMMA zařaďte proxy Modbus. Modbus TCP se zapíná instalačním účtem: Commission device → Communication settings → Modbus TCP.</value>
