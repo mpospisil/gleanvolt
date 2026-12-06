@@ -63,6 +63,8 @@ internal static class EnergyEndpoints
         api.MapGet("/energy/days/{date}", async (
             DateOnly date,
             IEnergyIntervalStore store,
+            IExportPriceStore prices,
+            ILoggerFactory loggers,
             TimeProvider time,
             CancellationToken cancellationToken) =>
         {
@@ -78,8 +80,9 @@ internal static class EnergyEndpoints
             try
             {
                 var intervals = await store.GetIntervalsAsync(start, end, cancellationToken);
+                var slots = await SlotsOrNoneAsync(prices, start, end, loggers, cancellationToken);
 
-                return Results.Ok(EnergyDayResponse.Aggregate(date, zone.Id, start, end, intervals));
+                return Results.Ok(EnergyDayResponse.Aggregate(date, zone.Id, start, end, intervals, slots));
             }
             catch (Exception)
             {
@@ -92,7 +95,8 @@ internal static class EnergyEndpoints
                 "The same columns as an interval, summed over one local day in the site's own zone — "
                 + "so 'how was Tuesday?' is one call rather than ninety-six rows to add up. A day with "
                 + "nothing recorded comes back with zeroes and an interval count of 0, which is the "
-                + "answer, not an error.")
+                + "answer, not an error. 'exportEarnings' sums the windows that have an export price; "
+                + "'unpricedExportIntervals' counts the exporting windows it had to leave out.")
             .Produces<EnergyDayResponse>()
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
     }
