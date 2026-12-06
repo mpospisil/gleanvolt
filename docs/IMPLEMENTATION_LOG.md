@@ -36,6 +36,7 @@ as the Energy page already did. "No price" is always `null`, never 0, because a 
 **Follow-up.** The OpenAPI copy in gleanvolt-mcp needs a refresh to offer the new fields and endpoint.
 
 ---
+
 ## 2026-12-06 — The time zone field suggests the host's zones
 
 **Why.** `Controller:TimeZone` was free text: the owner had to know the exact tzdata name, and a typo showed only on
