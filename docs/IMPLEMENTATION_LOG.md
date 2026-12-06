@@ -36,6 +36,85 @@ as the Energy page already did. "No price" is always `null`, never 0, because a 
 **Follow-up.** The OpenAPI copy in gleanvolt-mcp needs a refresh to offer the new fields and endpoint.
 
 ---
+## 2026-12-06 — The time zone field suggests the host's zones
+
+**Why.** `Controller:TimeZone` was free text: the owner had to know the exact tzdata name, and a typo showed only on
+save. Follows the site currency (#524), which made the zone decide the suggested currency too.
+
+**What.**
+- `SiteTimeZones` (Hosting/Configuration, beside `SiteCurrency`): the host's zones from
+  `TimeZoneInfo.GetSystemTimeZones()`, built once, as `TimeZoneChoice(Id, StandardOffset)` (new, Core/Models).
+  Legacy names are left out: no `/` (`EST5EDT`, `UTC`) or under `Etc/`, `SystemV/`, `posix/`, `right/`.
+- `IPvSystemEditor.TimeZones` carries the list to `PvSystemEditorForm`, whose zone input gets a `<datalist>`
+  (`pv-time-zones`), each option the name with its standard offset (`UTC+01:00`, `UTC-05:00`, `UTC+05:30`). The field
+  stays free text; validation and restart-to-apply are unchanged. Settings → PV system and the wizard's Site step share
+  the form. The CLI prompt is unchanged.
+- Help text (en + cs) and the wizard's manual page say to start typing and pick from the list.
+
+**Quirks.**
+- Windows lists its own ~140 ids, and `TryConvertWindowsIdToIanaId(id)` without a region gives one name each
+  ("Central Europe Standard Time" → Budapest only), so Prague would be missing. Each Windows id is converted for every
+  ICU region too. ICU still returns only the first name per territory, so a Windows host lists about 330 of Linux's 418
+  (Melbourne, Detroit missing) and `Europe/Kiev` rather than `Kyiv`. Typing the name still works.
+- Headless Chrome draws no native datalist popup: the link between input and list was checked with puppeteer, the
+  popup's look was not.
+- The screenshots are pixel-identical (the list shows only while typing); only `fingerprints.json` changed.
+
+**Files.** `src/Gleanvolt.Core/Models/TimeZoneChoice.cs` (new), `src/Gleanvolt.Core/Interfaces/IPvSystemEditor.cs`,
+`src/Gleanvolt.Hosting/Configuration/SiteTimeZones.cs` (new), `PvSystemEditor.cs`,
+`src/Gleanvolt.Web/Components/PvSystemEditorForm.razor`, `SettingsText.resx`/`.cs.resx`, manual setup-wizard (en + cs),
+screenshot fingerprints; tests `SiteTimeZonesTests.cs` (new), `PvSystemEditorTests`, `PvSystemEditorFormTests`,
+`PvSystemPageTests`, `WizardTests`, `Fakes.cs`.
+
+**Left as is.** `UTC` is not offered (typed, it works); Casablanca's label shows its base offset `UTC+00:00`.
+
+**Checked.** Full Release suite passes (12 test projects); `npm run screenshots:check` clean.
+
+## 2026-12-06 — The site's currency is the owner's choice, suggested from the time zone
+
+**Why.** `Tariff:Currency` was configuration only: a clean install silently got CZK from `appsettings.json`, and no
+page or wizard step asked. With export prices (#520, Spotovky) a euro-area owner would see every price labelled CZK.
+Revisits the #265 decision; the new record is in DECISIONS.md.
+
+**What.**
+- `SiteCurrency` (Hosting/Configuration): the known codes (ICU, every specific culture's `RegionInfo`), the
+  suggestion zone → country → currency, and the running value (configured, else suggested). Country from tzdata's
+  `zone.tab` (keeps a row per country even for alias zones, so `Europe/Bratislava` is SK/EUR); where it is missing
+  (Windows) a small built-in table of European zones; with no answer, **EUR**.
+- `Tariff:Currency` joins `PvSystemSettingKeys` (Site, All): stored in `pv-system.json`, shown in Settings → PV system's
+  Location group after the time zone, asked by the wizard's Site step and by `gleanvolt setup`. A restart applies it,
+  as with the time zone. The key is unchanged, so an existing `Tariff__Currency` keeps working.
+- The field is a list of known codes; choosing what already runs is not an edit. When the choice differs from the
+  running currency a note says prices already entered (Settings → Tariff, an external tariff, plugin fees) are not
+  converted.
+- Validation (`Config.BadCurrency`) in the editor, the setup document and the CLI. The editor judges only a currency
+  set on the page, so an odd `Tariff__Currency` in the environment does not block unrelated saves.
+- `appsettings.json` no longer ships `"CZK"`; `TariffOptions.Currency` defaults to empty and resolves at startup.
+
+**Quirks.**
+- On Linux `TimeZoneInfo.FindSystemTimeZoneById("Europe/")` throws `SecurityException` (it is a tzdata directory),
+  not "not found". The suggestion runs on every keystroke of the zone field, so `SuggestFor` catches it; uncaught it
+  ended the Blazor circuit.
+- A Windows zone id has to be converted with a region: CLDR maps "Central Europe Standard Time" to Budapest (HUF)
+  without one, Prague with CZ. The host's region is used.
+- `zone.tab`, not `zone1970.tab`: the latter merges countries that share a clock.
+
+**Upgrade.** An installation on `Europe/Prague` stays CZK. One outside Czechia that relied on the implicit CZK switches
+to its own zone's currency; release notes must say so. Nothing converts stored numbers.
+
+**Files.** `src/Gleanvolt.Hosting/Configuration/SiteCurrency.cs` (new), `PvSystemEditor.cs`, `TariffOptions.cs`,
+`src/Gleanvolt.Hosting/GleanvoltHostingExtensions.cs`, `Setup/SetupDocument.cs`, `Cli/GleanvoltCli.cs`,
+`src/Gleanvolt.Core/Models/PvSystemSettings.cs`, `Interfaces/IPvSystemEditor.cs`,
+`src/Gleanvolt.Web/Components/PvSystemEditorForm.razor`, Settings/Service/Setup text resources (en + cs),
+`src/Gleanvolt.Worker/appsettings.json`, `.env.example`, `docs/CONFIGURATION.md`, `docs/DECISIONS.md`, manual pages
+(settings, setup-wizard; en + cs) and two screenshots; tests `SiteCurrencyTests.cs` (new), `PvSystemEditorTests`,
+`SetupDocumentTests`, `TariffRegistrationTests`, `TariffSettingsFileTests`, `CliTests`, `PvSystemEditorFormTests`,
+`PvSystemPageTests`, `WizardTests`.
+
+**Left as is.** Old alias names (`Europe/Kiev`) suggest EUR, since `zone.tab` lists only current names. Three older
+time-zone checks still fail on a bare `Europe` rather than refusing it; they predate this change.
+
+**Checked.** Full Release suite passes (12 test projects); `npm run screenshots:check` clean.
 
 ## 2026-12-06 — A car provider keeps a session that opened before its welcome arrived
 

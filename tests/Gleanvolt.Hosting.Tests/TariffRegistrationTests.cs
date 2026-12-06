@@ -24,14 +24,14 @@ public sealed class TariffRegistrationTests : IDisposable
         }
     }
 
-    private ServiceProvider Start()
+    private ServiceProvider Start(params KeyValuePair<string, string?>[] extra)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Configuration.AddInMemoryCollection(
         [
-            .. UsableSite.Pairs,
+            .. UsableSite.Pairs.Where(pair => extra.All(given => given.Key != pair.Key)),
             new("Tariff:Path", Path.Combine(_root, "tariff.json")),
-            new("Tariff:Currency", "eur"),
+            .. extra.Length > 0 ? extra : [new("Tariff:Currency", "eur")],
             new("ChargeControl:SolarGrid:LowTariffOnly", "true"),
         ]);
         builder.Services.AddGleanvolt(builder.Configuration);
@@ -86,6 +86,16 @@ public sealed class TariffRegistrationTests : IDisposable
 
         Assert.Equal(Path.Combine(_root, "tariff.json"), file.Path);
         Assert.Equal("EUR", file.Currency);
+    }
+
+    [Theory]
+    [InlineData("Europe/Prague", "CZK")]
+    [InlineData("Europe/Berlin", "EUR")]
+    public void UnsetCurrencyFollowsTheTimeZone(string zone, string expected)
+    {
+        using var services = Start(new KeyValuePair<string, string?>("Controller:TimeZone", zone));
+
+        Assert.Equal(expected, services.GetRequiredService<ITariffEditor>().Currency);
     }
 
     [Fact]

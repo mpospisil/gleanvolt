@@ -195,7 +195,7 @@
     private static (PvEditorSection Section, string Group, string[] Keys)[] Groups =>
     [
         (PvEditorSection.Identity, SettingsText.GroupIdentity, [PvSystemSettingKeys.Id, PvSystemSettingKeys.Name, PvSystemSettingKeys.Address, PvSystemSettingKeys.InstallDate]),
-        (PvEditorSection.Location, SettingsText.GroupLocation, [PvSystemSettingKeys.Latitude, PvSystemSettingKeys.Longitude, PvSystemSettingKeys.TimeZone, PvSystemSettingKeys.AzimuthDegrees, PvSystemSettingKeys.TiltDegrees]),
+        (PvEditorSection.Location, SettingsText.GroupLocation, [PvSystemSettingKeys.Latitude, PvSystemSettingKeys.Longitude, PvSystemSettingKeys.TimeZone, PvSystemSettingKeys.Currency, PvSystemSettingKeys.AzimuthDegrees, PvSystemSettingKeys.TiltDegrees]),
         (PvEditorSection.Capacity, SettingsText.GroupCapacity, [PvSystemSettingKeys.CapacityKwp, PvSystemSettingKeys.InverterCapacityKw, PvSystemSettingKeys.LossFactor]),
         (PvEditorSection.HomeBattery, SettingsText.GroupHomeBattery, [PvSystemSettingKeys.HomeBatteryCapacityKWh, PvSystemSettingKeys.HomeBatteryChargeEfficiency]),
         (PvEditorSection.Inverter, SettingsText.Inverter, [PvSystemSettingKeys.InverterDriver, PvSystemSettingKeys.InverterTopology, PvSystemSettingKeys.InverterModel, PvSystemSettingKeys.InverterHost, PvSystemSettingKeys.InverterPort, PvSystemSettingKeys.InverterUnitId, PvSystemSettingKeys.InverterUnmeteredGridPhase]),
@@ -215,6 +215,7 @@
         [PvSystemSettingKeys.InverterCapacityKw] = SettingsText.FieldInverterCapacity,
         [PvSystemSettingKeys.LossFactor] = SettingsText.FieldLossFactor,
         [PvSystemSettingKeys.TimeZone] = SettingsText.FieldTimeZone,
+        [PvSystemSettingKeys.Currency] = SettingsText.FieldCurrency,
         [PvSystemSettingKeys.HomeBatteryCapacityKWh] = SettingsText.FieldHomeBatteryCapacity,
         [PvSystemSettingKeys.HomeBatteryChargeEfficiency] = SettingsText.FieldHomeBatteryEfficiency,
         [PvSystemSettingKeys.InverterDriver] = SettingsText.FieldInverterDriver,
@@ -242,6 +243,7 @@
         [PvSystemSettingKeys.InverterCapacityKw] = SettingsText.HelpInverterCapacity,
         [PvSystemSettingKeys.LossFactor] = SettingsText.HelpLossFactor,
         [PvSystemSettingKeys.TimeZone] = SettingsText.HelpTimeZone,
+        [PvSystemSettingKeys.Currency] = SettingsText.HelpCurrency,
         [PvSystemSettingKeys.HomeBatteryCapacityKWh] = SettingsText.HelpHomeBatteryCapacity,
         [PvSystemSettingKeys.HomeBatteryChargeEfficiency] = SettingsText.HelpHomeBatteryEfficiency,
         [PvSystemSettingKeys.InverterDriver] = SettingsText.HelpInverterDriver,
@@ -334,17 +336,47 @@
                     }
                 </select>
             }
+            else if (key == PvSystemSettingKeys.Currency)
+            {
+                <select id="@id" disabled="@(!Editable || _busy)" value="@SelectedCurrency"
+                        @onchange="e => SelectCurrency(e.Value?.ToString() ?? string.Empty)">
+                    @foreach (var currency in Editor.Currencies)
+                    {
+                        <option value="@currency">@currency</option>
+                    }
+                    @if (!Editor.Currencies.Contains(SelectedCurrency))
+                    {
+                        @* Configured outside the page with a code this host does not know: shown as it is, as for the driver. *@
+                        <option value="@SelectedCurrency">@SelectedCurrency</option>
+                    }
+                </select>
+            }
             else
             {
                 <input id="@id" type="text" spellcheck="false" autocomplete="off"
                        placeholder="@Hint(key)"
+                       list="@(key == PvSystemSettingKeys.TimeZone ? TimeZoneList : null)"
                        disabled="@(!Editable || _busy)"
                        value="@_values[key]"
                        @oninput="e => _values[key] = e.Value?.ToString() ?? string.Empty" />
+                @if (key == PvSystemSettingKeys.TimeZone)
+                {
+                    @* Suggestions only: a name not listed (a Windows id, an alias) can still be typed; the save checks it. *@
+                    <datalist id="@TimeZoneList">
+                        @foreach (var zone in Editor.TimeZones)
+                        {
+                            <option value="@zone.Id">@Offset(zone.StandardOffset)</option>
+                        }
+                    </datalist>
+                }
             }
             @if (Note(key, _values[key]) is { } note)
             {
                 <span class="field-note">@note</span>
+            }
+            @if (key == PvSystemSettingKeys.Currency && SelectedCurrency != RunningCurrency)
+            {
+                <span class="field-note" id="pv-currency-not-converted">@SettingsText.NoteCurrencyNotConverted</span>
             }
             @if (key == PvSystemSettingKeys.InverterTopology && SelectedTopologyId == EmmaTopology)
             {
@@ -395,6 +427,34 @@
     {
         var configured = _settings[PvSystemSettingKeys.InverterTopology].Saved ?? string.Empty;
         _values[PvSystemSettingKeys.InverterTopology] = NormaliseTopology(id) == NormaliseTopology(configured) ? configured : id;
+    }
+
+    // The currency the form has selected: empty means what the zone being edited suggests, as it does at startup.
+    private string SelectedCurrency =>
+        NormaliseCurrency(_values.GetValueOrDefault(PvSystemSettingKeys.Currency), _values.GetValueOrDefault(PvSystemSettingKeys.TimeZone));
+
+    // The currency this process runs with, worked out the same way from what it started with. Choosing anything else
+    // gets the warning that entered prices are not converted.
+    private string RunningCurrency =>
+        NormaliseCurrency(_settings[PvSystemSettingKeys.Currency].Running, _settings[PvSystemSettingKeys.TimeZone].Running);
+
+    private const string TimeZoneList = "pv-time-zones";
+
+    // A zone's standard offset as the list shows it: UTC+01:00, UTC-05:00, UTC+05:30.
+    private static string Offset(TimeSpan offset) =>
+        "UTC" + (offset < TimeSpan.Zero ? "-" : "+") + offset.Duration().ToString(@"hh\:mm", System.Globalization.CultureInfo.InvariantCulture);
+
+    private string NormaliseCurrency(string? value, string? timeZone) =>
+        string.IsNullOrWhiteSpace(value) ? Editor.SuggestCurrency(timeZone) : value.Trim().ToUpperInvariant();
+
+    // As for the driver: choosing what is effectively configured leaves the setting as it is, so picking the
+    // suggestion on a site that never named a currency is not an edit.
+    private void SelectCurrency(string code)
+    {
+        var configured = _settings[PvSystemSettingKeys.Currency].Saved ?? string.Empty;
+        var zone = _values.GetValueOrDefault(PvSystemSettingKeys.TimeZone);
+        _values[PvSystemSettingKeys.Currency] =
+            NormaliseCurrency(code, zone) == NormaliseCurrency(configured, zone) ? configured : code;
     }
 
     // The driver the form has selected, as an id: empty means the default, as it does in configuration.

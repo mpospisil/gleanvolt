@@ -236,6 +236,14 @@ public sealed class SetupDocument
                 Phrase.Of("Config.SetupBadBatteryCapacity", new PhraseArg.Text(capacity)));
         }
 
+        if (Values.TryGetValue(PvSystemSettingKeys.Currency, out var currency) && !string.IsNullOrWhiteSpace(currency)
+            && !SiteCurrency.IsKnown(currency))
+        {
+            problems.Add(
+                $"{PvSystemSettingKeys.Currency} ('{currency.Trim()}') is not a currency code (ISO 4217, such as EUR or CZK).",
+                Phrase.Of("Config.BadCurrency", new PhraseArg.Text(currency.Trim())));
+        }
+
         if (Values.TryGetValue(WebPassword, out var password) && password.Length < WebPasswordService.MinimumLength)
         {
             problems.Add(

@@ -671,6 +671,9 @@
   <data name="GroupHomeBattery" xml:space="preserve">
     <value>Home battery</value>
   </data>
+  <data name="FieldCurrency" xml:space="preserve">
+    <value>Currency</value>
+  </data>
   <data name="FieldTimeZone" xml:space="preserve">
     <value>Time zone</value>
   </data>
@@ -797,8 +800,11 @@
   <data name="HelpLongitude" xml:space="preserve">
     <value>How far east or west the installation is, in decimal degrees, for example 14.4378. Used with the latitude to look up the weather for each charging session.</value>
   </data>
+  <data name="HelpCurrency" xml:space="preserve">
+    <value>What every price is in: the tariff, export prices and Home Assistant's Grid price. Gleanvolt only labels prices with it and never converts them. Suggested from the time zone.</value>
+  </data>
   <data name="HelpTimeZone" xml:space="preserve">
-    <value>The installation's time zone, as a name such as Europe/Prague. It decides when a day starts and ends, so daily plans, tariff times and the history all follow it.</value>
+    <value>The installation's time zone, as a name such as Europe/Prague. It decides when a day starts and ends, so daily plans, tariff times and the history all follow it. Start typing to pick a name from the list.</value>
   </data>
   <data name="HelpAzimuth" xml:space="preserve">
     <value>The direction the panels face, in degrees from north: 90 = east, 180 = south, 270 = west. For reference only: the forecast takes the orientation from your Solcast site.</value>
@@ -826,6 +832,9 @@
   </data>
   <data name="HelpInverterTopology" xml:space="preserve">
     <value>How Gleanvolt reaches the inverter. With the inverter's own dongle, everything is read from the inverter. Behind an energy manager such as Huawei's EMMA, Gleanvolt talks to the energy manager instead: the grid comes from its own sensor, and the inverter is reached through it, on the unit id the energy manager assigned to the inverter. Enter that id as the inverter unit id.</value>
+  </data>
+  <data name="NoteCurrencyNotConverted" xml:space="preserve">
+    <value>Prices you entered are not converted: check the tariff's prices, an external tariff and any plugin's fee after the restart.</value>
   </data>
   <data name="NoteEmmaOneClient" xml:space="preserve">
     <value>The EMMA accepts only one Modbus TCP client and resets any further connection. Gleanvolt has to be the only one, or put a Modbus proxy in front of the EMMA. Modbus TCP is enabled with the installer account: Commission device → Communication settings → Modbus TCP.</value>

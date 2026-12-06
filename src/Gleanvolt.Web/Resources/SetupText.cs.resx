@@ -31,7 +31,7 @@
     <value>Další</value>
   </data>
   <data name="SiteIntro" xml:space="preserve">
-    <value>Kde instalace je, její časové pásmo a domácí baterie, se kterou počítají režimy podle předpovědi. Gleanvolt se spustí i bez polohy a časového pásma, ale doporučujeme je vyplnit: bez polohy nebude počasí a bez časového pásma počítá Windows dny v UTC; bez domácí baterie nabíjí Forecasted jen z aktuálního přebytku.</value>
+    <value>Kde instalace je, její časové pásmo a měna a domácí baterie, se kterou počítají režimy podle předpovědi. Gleanvolt se spustí i bez polohy a časového pásma, ale doporučujeme je vyplnit: bez polohy nebude počasí a bez časového pásma počítá Windows dny v UTC; bez domácí baterie nabíjí Forecasted jen z aktuálního přebytku.</value>
   </data>
   <data name="FinishTitle" xml:space="preserve">
     <value>Dokončení</value>

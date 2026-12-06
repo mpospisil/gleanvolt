@@ -458,6 +458,7 @@ public sealed class PvSystemEditorTests : IDisposable
     [InlineData(PvSystemSettingKeys.HomeBatteryCapacityKWh, "nine", "BatteryCapacityKWh")]
     [InlineData(PvSystemSettingKeys.HomeBatteryChargeEfficiency, "1.2", "ChargeEfficiency")]
     [InlineData(PvSystemSettingKeys.TimeZone, "Europe/Atlantis", "Europe/Atlantis")]
+    [InlineData(PvSystemSettingKeys.Currency, "CKZ", "Tariff:Currency ('CKZ') is not a currency code (ISO 4217, such as EUR or CZK).")]
     public void A_wrong_site_value_is_refused_and_nothing_is_written(string key, string value, string named)
     {
         var result = Editor(Configuration()).Save(new Dictionary<string, string> { [key] = value });
@@ -466,6 +467,46 @@ public sealed class PvSystemEditorTests : IDisposable
         Assert.Contains(result.Problems, problem => problem.Contains(named, StringComparison.Ordinal));
         Assert.False(File.Exists(OverridesPath));
     }
+
+    // A code from outside the page (the environment, which accepted it at startup) is not the page's to judge: it
+    // must not block a save of something else.
+    [Fact]
+    public void A_currency_from_the_environment_does_not_block_other_saves()
+    {
+        SetEnvironment(PvSystemSettingKeys.Currency, "Kč");
+
+        var result = Editor(Configuration()).Save(new Dictionary<string, string> { [PvSystemSettingKeys.TiltDegrees] = "30" });
+
+        Assert.True(result.Saved, string.Join("; ", result.Problems));
+    }
+
+    [Fact]
+    public void The_currency_is_saved_like_the_time_zone()
+    {
+        var editor = Editor(Configuration());
+
+        var result = editor.Save(new Dictionary<string, string> { [PvSystemSettingKeys.Currency] = "eur" });
+
+        Assert.True(result.Saved, string.Join("; ", result.Problems));
+        Assert.Equal("eur", PvSystemOverrides.Read(OverridesPath)[PvSystemSettingKeys.Currency]);
+        Assert.Equal("eur", editor.Read()[PvSystemSettingKeys.Currency].Saved);
+    }
+
+    [Theory]
+    [InlineData("Europe/Prague", "CZK")]
+    [InlineData("Europe/Prag", "EUR")]
+    [InlineData("Europe/", "EUR")]
+    [InlineData("not a zone at all", "EUR")]
+    public void The_currency_suggestion_follows_the_zone_and_never_throws(string zone, string expected) =>
+        Assert.Equal(expected, Editor(Configuration()).SuggestCurrency(zone));
+
+    [Fact]
+    public void Every_currency_icu_knows_is_offered() =>
+        Assert.Equal(SiteCurrency.Known, Editor(Configuration()).Currencies);
+
+    [Fact]
+    public void Every_zone_the_host_knows_is_offered() =>
+        Assert.Equal(SiteTimeZones.Known, Editor(Configuration()).TimeZones);
 
     [Fact]
     public void Emptying_the_capacity_is_allowed_it_is_what_unset_means()

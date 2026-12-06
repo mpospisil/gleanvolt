@@ -288,6 +288,86 @@ public class PvSystemEditorFormTests : BunitContext
         Assert.True(form.Find("#pv-save").HasAttribute("disabled"));
     }
 
+    // -- The time zone: free text, with the host's zones suggested as it is typed.
+
+    [Fact]
+    public void The_time_zone_field_suggests_the_hosts_zones()
+    {
+        var form = Render<PvSystemEditorForm>();
+
+        var input = form.Find(Field(PvSystemSettingKeys.TimeZone));
+        Assert.Equal("INPUT", input.TagName);
+        var options = form.FindAll($"datalist#{input.GetAttribute("list")} option");
+        Assert.Equal(["America/New_York", "Asia/Kolkata", "Europe/Prague"], options.Select(option => option.GetAttribute("value")));
+        Assert.Equal(["UTC-05:00", "UTC+05:30", "UTC+01:00"], options.Select(option => option.TextContent));
+    }
+
+    [Fact]
+    public void A_time_zone_not_on_the_list_stays_in_the_field()
+    {
+        _editor.Stored[PvSystemSettingKeys.TimeZone] = "Central Europe Standard Time";
+        var form = Render<PvSystemEditorForm>();
+
+        Assert.Equal("Central Europe Standard Time", form.Find(Field(PvSystemSettingKeys.TimeZone)).GetAttribute("value"));
+
+        form.Find(Field(PvSystemSettingKeys.Latitude)).Input("49.5");
+        form.Find("#pv-save").Click();
+        Assert.Equal(new Dictionary<string, string> { [PvSystemSettingKeys.Latitude] = "49.5" }, Assert.Single(_editor.Saves));
+    }
+
+    // -- The currency: a site setting like the zone, suggested from it, and never converted.
+
+    [Fact]
+    public void The_currency_is_a_list_in_the_location_group_after_the_time_zone()
+    {
+        var form = Render<PvSystemEditorForm>();
+
+        var select = form.Find(Field(PvSystemSettingKeys.Currency));
+        Assert.Equal("SELECT", select.TagName);
+        Assert.Equal(["CZK", "EUR", "PLN"], select.QuerySelectorAll("option").Select(option => option.GetAttribute("value")));
+
+        var fields = form.FindAll(".pv-field select, .pv-field input").Select(field => field.Id).ToList();
+        Assert.Equal(fields.IndexOf("pv-Controller-TimeZone") + 1, fields.IndexOf("pv-Tariff-Currency"));
+    }
+
+    [Fact]
+    public void An_unset_currency_shows_the_suggestion_for_the_zone_being_edited()
+    {
+        var form = Render<PvSystemEditorForm>();
+
+        Assert.Equal("CZK", form.Find(Field(PvSystemSettingKeys.Currency)).GetAttribute("value"));
+
+        form.Find(Field(PvSystemSettingKeys.TimeZone)).Input("Europe/Berlin");
+        Assert.Equal("EUR", form.Find(Field(PvSystemSettingKeys.Currency)).GetAttribute("value"));
+    }
+
+    [Fact]
+    public void Choosing_the_suggested_currency_is_not_an_edit()
+    {
+        var form = Render<PvSystemEditorForm>();
+
+        form.Find(Field(PvSystemSettingKeys.Currency)).Change("EUR");
+        form.Find(Field(PvSystemSettingKeys.Currency)).Change("CZK");
+
+        Assert.True(form.Find("#pv-save").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void Changing_the_currency_warns_that_prices_are_not_converted()
+    {
+        var form = Render<PvSystemEditorForm>();
+        Assert.Empty(form.FindAll("#pv-currency-not-converted"));
+
+        form.Find(Field(PvSystemSettingKeys.Currency)).Change("EUR");
+        Assert.Equal(SettingsText.NoteCurrencyNotConverted, form.Find("#pv-currency-not-converted").TextContent);
+
+        form.Find("#pv-save").Click();
+        Assert.Equal(new Dictionary<string, string> { [PvSystemSettingKeys.Currency] = "EUR" }, Assert.Single(_editor.Saves));
+
+        form.Find(Field(PvSystemSettingKeys.Currency)).Change("CZK");
+        Assert.Empty(form.FindAll("#pv-currency-not-converted"));
+    }
+
     [Fact]
     public void An_id_this_host_does_not_have_is_shown_as_configured()
     {
@@ -497,9 +577,11 @@ public class PvSystemEditorFormTests : BunitContext
     {
         var form = PseudoLocale.Render(() => Render<PvSystemEditorForm>());
 
-        // The brands in the drop-down are names, and stay as they are in every language.
+        // The brands in the drop-down are names, the currencies ISO codes, the zones tzdata names with their offsets:
+        // all stay as they are in every language.
         PseudoLocale.AssertTranslated(form.Markup,
-            [.. _editor.InverterDrivers.Select(driver => driver.DisplayName)]);
+            [.. _editor.InverterDrivers.Select(driver => driver.DisplayName), .. _editor.Currencies,
+             .. _editor.TimeZones.Select(zone => zone.Id), "UTC-05:00", "UTC+05:30", "UTC+01:00"]);
     }
 
     [Fact]

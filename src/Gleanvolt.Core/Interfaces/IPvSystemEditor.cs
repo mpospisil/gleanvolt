@@ -28,6 +28,21 @@ public interface IPvSystemEditor
     /// </summary>
     IReadOnlyList<InverterDriverInfo> InverterDrivers { get; }
 
+    /// <summary>The currency codes <c>Tariff:Currency</c> may name, in the order a drop-down shows them.</summary>
+    IReadOnlyList<string> Currencies { get; }
+
+    /// <summary>
+    /// The zone names <c>Controller:TimeZone</c> is suggested from, with their standard offsets, in the order a list
+    /// shows them. A name not listed may still be valid: the save is what checks it.
+    /// </summary>
+    IReadOnlyList<TimeZoneChoice> TimeZones { get; }
+
+    /// <summary>
+    /// The currency <paramref name="timeZone"/> suggests, which is what an unset <c>Tariff:Currency</c> runs as: blank
+    /// means the host's own zone, and a zone that does not resolve suggests EUR. Never throws.
+    /// </summary>
+    string SuggestCurrency(string? timeZone);
+
     /// <summary>
     /// Stores <paramref name="values"/> (configuration key to value; an empty string clears a value)
     /// in the overrides file, merged with what is there already — if the merged configuration passes

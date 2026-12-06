@@ -38,17 +38,21 @@ public static class PvSystemSettingKeys
     public const string HomeBatteryCapacityKWh = "ChargeControl:Forecast:BatteryCapacityKWh";
     public const string HomeBatteryChargeEfficiency = "ChargeControl:Forecast:ChargeEfficiency";
 
+    // What every price is in, an ISO 4217 code: a site fact like its zone, chosen by the owner and suggested from
+    // the zone when unset. It only labels prices; a restart applies it.
+    public const string Currency = "Tariff:Currency";
+
     /// <summary>
     /// The keys outside the <c>Pv</c> section (#301). The resolver does not judge them, so the editor
     /// does.
     /// </summary>
-    public static IReadOnlyList<string> Site { get; } = [TimeZone, HomeBatteryCapacityKWh, HomeBatteryChargeEfficiency];
+    public static IReadOnlyList<string> Site { get; } = [TimeZone, Currency, HomeBatteryCapacityKWh, HomeBatteryChargeEfficiency];
 
     /// <summary>Every editable key, in the order the page shows them.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
         Id, Name, Address, InstallDate,
-        Latitude, Longitude, TimeZone, AzimuthDegrees, TiltDegrees,
+        Latitude, Longitude, TimeZone, Currency, AzimuthDegrees, TiltDegrees,
         CapacityKwp, InverterCapacityKw, LossFactor,
         HomeBatteryCapacityKWh, HomeBatteryChargeEfficiency,
         InverterDriver, InverterTopology, InverterModel, InverterHost, InverterPort, InverterUnitId, InverterUnmeteredGridPhase,
