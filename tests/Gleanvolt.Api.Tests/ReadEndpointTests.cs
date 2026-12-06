@@ -230,6 +230,49 @@ public sealed class ReadEndpointTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Energy_intervals_carry_the_export_price_and_earnings()
+    {
+        var client = await _host.StartAsync();
+        var start = Fixtures.Now.AddHours(-1);
+        _host.Energy.Intervals.Add(Fixtures.Interval(start, solarKwh: 1));
+        _host.Prices.Slots.Add(new ExportPrice(start, start.AddHours(1), 2.5m, "CZK"));
+
+        var row = (await (await client.GetAsync("/api/v1/energy/intervals")).ReadAsync()).GetProperty("intervals")[0];
+
+        Assert.Equal(2.5, row.Number("exportPricePerKwh"));
+        Assert.Equal(0.5, row.Number("exportEarnings"), 6);
+        Assert.Equal("CZK", row.Text("exportCurrency"));
+    }
+
+    [Fact]
+    public async Task Energy_intervals_without_a_price_say_null_not_zero()
+    {
+        var client = await _host.StartAsync();
+        _host.Energy.Intervals.Add(Fixtures.Interval(Fixtures.Now.AddHours(-1), solarKwh: 1));
+
+        var row = (await (await client.GetAsync("/api/v1/energy/intervals")).ReadAsync()).GetProperty("intervals")[0];
+
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("exportPricePerKwh").ValueKind);
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("exportEarnings").ValueKind);
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("exportCurrency").ValueKind);
+    }
+
+    [Fact]
+    public async Task Energy_intervals_survive_a_failing_price_store()
+    {
+        var client = await _host.StartAsync();
+        _host.Energy.Intervals.Add(Fixtures.Interval(Fixtures.Now.AddHours(-1), solarKwh: 1));
+        _host.Prices.Fails = true;
+
+        var response = await client.GetAsync("/api/v1/energy/intervals");
+        var row = (await response.ReadAsync()).GetProperty("intervals")[0];
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(1_000, row.Number("solarWh"));
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("exportEarnings").ValueKind);
+    }
+
+    [Fact]
     public async Task Energy_intervals_refuse_a_range_wider_than_the_cap()
     {
         var client = await _host.StartAsync();

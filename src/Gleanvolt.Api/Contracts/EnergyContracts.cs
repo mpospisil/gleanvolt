@@ -34,6 +34,16 @@ namespace Gleanvolt.Api.Contracts;
 /// short by the same fraction — a restart at 09:07 is not the sun going out for seven minutes.
 /// </param>
 /// <param name="SampleCount">How many poll snapshots fed the window. Diagnostic only.</param>
+/// <param name="ExportPricePerKwh">
+/// What the grid paid per exported kWh over the window, the time-weighted mean of the export price
+/// slots, in <paramref name="ExportCurrency"/>; may be negative. Null when the slots do not cover the
+/// whole window, or cover it in more than one currency: no price, which is not a price of 0.
+/// </param>
+/// <param name="ExportEarnings">
+/// What the window's export earned: its export in kWh times the price, in <paramref name="ExportCurrency"/>.
+/// Negative when the price is; null with the price.
+/// </param>
+/// <param name="ExportCurrency">ISO 4217 code of the two above; null with them.</param>
 public sealed record EnergyIntervalResponse(
     DateTimeOffset PeriodStart,
     DateTimeOffset PeriodEnd,
@@ -54,9 +64,15 @@ public sealed record EnergyIntervalResponse(
     double SocMaxPercent,
     double SocMeanPercent,
     double Coverage,
-    int SampleCount)
+    int SampleCount,
+    decimal? ExportPricePerKwh = null,
+    decimal? ExportEarnings = null,
+    string? ExportCurrency = null)
 {
-    internal static EnergyIntervalResponse From(EnergyInterval interval) => new(
+    internal static EnergyIntervalResponse From(EnergyInterval interval, IReadOnlyList<ExportPrice> exportPrices) =>
+        From(interval, EnergyExportPrices.ValueFor(interval, exportPrices));
+
+    private static EnergyIntervalResponse From(EnergyInterval interval, ExportValue? export) => new(
         interval.PeriodStart,
         interval.PeriodEnd,
         interval.LocalDate,
@@ -76,7 +92,10 @@ public sealed record EnergyIntervalResponse(
         interval.SocMaxPercent,
         interval.SocMeanPercent,
         interval.Coverage,
-        interval.SampleCount);
+        interval.SampleCount,
+        export?.PricePerKwh,
+        export?.Earnings,
+        export?.Currency);
 }
 
 /// <summary>The interval series for a requested range, oldest first.</summary>

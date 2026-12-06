@@ -39,6 +39,8 @@ internal sealed class ApiTestHost : IAsyncDisposable
 
     internal FakeEnergyIntervalStore Energy { get; } = new();
 
+    internal FakeExportPriceStore Prices { get; } = new();
+
     internal FakeChargingSessionStore Sessions { get; } = new();
 
     internal VehicleStateHolder Vehicle { get; } = new();
@@ -92,6 +94,7 @@ internal sealed class ApiTestHost : IAsyncDisposable
         builder.Services.AddSingleton<ISolarForecastService>(Forecast);
         builder.Services.AddSingleton<IWeatherService>(Weather);
         builder.Services.AddSingleton<IEnergyIntervalStore>(Energy);
+        builder.Services.AddSingleton<IExportPriceStore>(Prices);
         builder.Services.AddSingleton<IChargingSessionStore>(Sessions);
         builder.Services.AddSingleton<IVehicleTelemetry>(Vehicle);
         builder.Services.AddSingleton<ISecretStore>(Secrets);

@@ -242,6 +242,34 @@ internal sealed class FakeEnergyIntervalStore : IEnergyIntervalStore
     public Task<int> PruneAsync(TimeSpan retention, CancellationToken cancellationToken) => Task.FromResult(0);
 }
 
+/// <summary>An in-memory export price store. <see cref="Fails"/> is a store that cannot be read.</summary>
+internal sealed class FakeExportPriceStore : IExportPriceStore
+{
+    internal List<ExportPrice> Slots { get; } = [];
+
+    internal bool Fails { get; set; }
+
+    public Task<int> UpsertAsync(
+        IReadOnlyList<ExportPrice> slots, ExportPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        Slots.AddRange(slots);
+        return Task.FromResult(slots.Count);
+    }
+
+    public Task<IReadOnlyList<ExportPrice>> GetSlotsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        if (Fails)
+        {
+            throw new InvalidOperationException("price store unavailable");
+        }
+
+        return Task.FromResult<IReadOnlyList<ExportPrice>>(
+            [.. Slots.Where(s => s.End > from && s.Start < to).OrderBy(s => s.Start)]);
+    }
+
+    public Task<int> PruneAsync(TimeSpan retention, CancellationToken cancellationToken) => Task.FromResult(0);
+}
+
 internal sealed class FakeChargingSessionStore : IChargingSessionStore
 {
     internal List<ChargingSession> Sessions { get; } = [];
