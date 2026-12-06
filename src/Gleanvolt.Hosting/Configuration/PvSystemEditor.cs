@@ -67,6 +67,8 @@ public sealed class PvSystemEditor : IPvSystemEditor
 
     public IReadOnlyList<string> Currencies => SiteCurrency.Known;
 
+    public IReadOnlyList<TimeZoneChoice> TimeZones => SiteTimeZones.Known;
+
     public string SuggestCurrency(string? timeZone) => SiteCurrency.SuggestFor(timeZone);
 
     public PvSystemSettings Read()
