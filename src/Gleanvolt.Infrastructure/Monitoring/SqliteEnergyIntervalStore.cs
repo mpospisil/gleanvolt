@@ -29,15 +29,20 @@ namespace Gleanvolt.Infrastructure.Monitoring;
 /// <para>Timestamps are UTC ISO-8601, unambiguous and lexically sortable, with the IANA zone and the
 /// local calendar day carried alongside — the same arrangement, and the same reasoning, as the
 /// session store's.</para>
+///
+/// <para><b>Export prices live here too</b> (<see cref="IExportPriceStore"/>, schema v2): same file,
+/// same write lock, same retention, so the single-writer rule holds without a second store.</para>
 /// </summary>
-public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IDisposable
+public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPriceStore, IDisposable
 {
     /// <summary>The schema this build writes, tracked in SQLite's own <c>user_version</c>.</summary>
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = 2;
 
     // One writer at a time, exactly as in the session store: the monitor worker is the only writer,
     // so taking the lock in-process turns a retry-and-hope into a wait.
     private readonly SemaphoreSlim _writeLock = new(1, 1);
+    private readonly SemaphoreSlim _initLock = new(1, 1);
+    private volatile bool _initialized;
     private readonly string _connectionString;
     private readonly string _databasePath;
     private readonly ILogger<SqliteEnergyIntervalStore> _logger;
@@ -68,7 +73,31 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IDisposabl
         await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
         await MigrateAsync(connection, cancellationToken).ConfigureAwait(false);
 
+        _initialized = true;
         _logger.LogInformation("Energy interval store ready at {Path} (schema v{Version}).", _databasePath, SchemaVersion);
+    }
+
+    // The export-price hub can publish before (or without) EnergyMonitorWorker, the only caller of
+    // InitializeAsync, so its members make sure the schema exists first. InitializeAsync is idempotent.
+    private async Task EnsureInitializedAsync(CancellationToken cancellationToken)
+    {
+        if (_initialized)
+        {
+            return;
+        }
+
+        await _initLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (!_initialized)
+            {
+                await InitializeAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            _initLock.Release();
+        }
     }
 
     public async Task AppendAsync(IReadOnlyList<EnergyInterval> intervals, CancellationToken cancellationToken)
@@ -185,6 +214,143 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IDisposabl
             if (removed > 0)
             {
                 _logger.LogInformation("Pruned {Count} energy interval(s) older than {Retention}.", removed, retention);
+            }
+
+            return removed;
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
+    async Task<int> IExportPriceStore.UpsertAsync(
+        IReadOnlyList<ExportPrice> slots,
+        ExportPriceOrigin origin,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        if (slots.Count == 0)
+        {
+            return 0;
+        }
+
+        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
+        await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
+            await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+            var written = 0;
+            foreach (var slot in slots)
+            {
+                var start = Utc(slot.Start);
+                var end = Utc(slot.End);
+
+                // History is frozen: an overlap with a slot that has ended means this one is skipped.
+                await using (var check = connection.CreateCommand())
+                {
+                    check.Transaction = transaction;
+                    check.CommandText = """
+                        SELECT 1 FROM export_prices
+                        WHERE slot_start < $end AND slot_end > $start AND slot_end <= $now
+                        LIMIT 1;
+                        """;
+                    check.Parameters.AddWithValue("$start", start);
+                    check.Parameters.AddWithValue("$end", end);
+                    check.Parameters.AddWithValue("$now", Utc(now));
+                    if (await check.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is not null)
+                    {
+                        continue;
+                    }
+                }
+
+                // Everything left that overlaps has not ended; the new slot supersedes it.
+                await using (var delete = connection.CreateCommand())
+                {
+                    delete.Transaction = transaction;
+                    delete.CommandText = "DELETE FROM export_prices WHERE slot_start < $end AND slot_end > $start;";
+                    delete.Parameters.AddWithValue("$start", start);
+                    delete.Parameters.AddWithValue("$end", end);
+                    await delete.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                }
+
+                await using var insert = connection.CreateCommand();
+                insert.Transaction = transaction;
+                insert.CommandText = """
+                    INSERT INTO export_prices (slot_start, slot_end, price_per_kwh, currency, provider_id, issued_at, stored_at)
+                    VALUES ($start, $end, $price, $currency, $provider, $issued, $stored);
+                    """;
+                insert.Parameters.AddWithValue("$start", start);
+                insert.Parameters.AddWithValue("$end", end);
+                insert.Parameters.AddWithValue("$price", (double)slot.PricePerKwh);
+                insert.Parameters.AddWithValue("$currency", slot.Currency);
+                insert.Parameters.AddWithValue("$provider", origin.ProviderId);
+                insert.Parameters.AddWithValue("$issued", Utc(origin.IssuedAt));
+                insert.Parameters.AddWithValue("$stored", Utc(now));
+                written += await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return written;
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
+    async Task<IReadOnlyList<ExportPrice>> IExportPriceStore.GetSlotsAsync(
+        DateTimeOffset from,
+        DateTimeOffset to,
+        CancellationToken cancellationToken)
+    {
+        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
+        await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT slot_start, slot_end, price_per_kwh, currency FROM export_prices
+            WHERE slot_start < $to AND slot_end > $from
+            ORDER BY slot_start;
+            """;
+        command.Parameters.AddWithValue("$from", Utc(from));
+        command.Parameters.AddWithValue("$to", Utc(to));
+
+        var slots = new List<ExportPrice>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            slots.Add(new ExportPrice(
+                Instant(reader.GetString(0)),
+                Instant(reader.GetString(1)),
+                reader.GetDecimal(2),
+                reader.GetString(3)));
+        }
+
+        return slots;
+    }
+
+    async Task<int> IExportPriceStore.PruneAsync(TimeSpan retention, CancellationToken cancellationToken)
+    {
+        if (retention <= TimeSpan.Zero)
+        {
+            return 0;
+        }
+
+        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
+        await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "DELETE FROM export_prices WHERE slot_end < $cutoff;";
+            command.Parameters.AddWithValue("$cutoff", Utc(DateTimeOffset.UtcNow - retention));
+
+            var removed = await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            if (removed > 0)
+            {
+                _logger.LogInformation("Pruned {Count} export price slot(s) older than {Retention}.", removed, retention);
             }
 
             return removed;
@@ -388,6 +554,19 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IDisposabl
             );
 
             CREATE INDEX IF NOT EXISTS ix_energy_intervals_local_date ON energy_intervals (local_date);
+            """),
+        (2, """
+            CREATE TABLE IF NOT EXISTS export_prices (
+                slot_start     TEXT PRIMARY KEY,   -- UTC
+                slot_end       TEXT NOT NULL,      -- UTC
+                price_per_kwh  REAL NOT NULL,      -- what the owner is paid; may be negative
+                currency       TEXT NOT NULL,
+                provider_id    TEXT NOT NULL,
+                issued_at      TEXT NOT NULL,      -- the publish it came from
+                stored_at      TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_export_prices_end ON export_prices (slot_end);
             """),
     ];
 }

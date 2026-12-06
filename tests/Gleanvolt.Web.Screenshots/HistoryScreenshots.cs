@@ -27,16 +27,19 @@ public sealed class HistoryScreenshots : ScreenshotTest
     private readonly FakeChargingSessionStore _sessions = new();
     private readonly FakeEnergyIntervalStore _energy = new();
     private readonly FakeSolarDayForecasts _forecasts = new();
+    private readonly FakeExportPriceStore _exportPrices = new();
 
     public HistoryScreenshots()
     {
         AddSessions();
         AddTodaysEnergy();
         AddForecasts();
+        AddExportPrices();
 
         Services.AddSingleton<TimeProvider>(new FixedTimeProvider(Now, Prague));
         Services.AddSingleton<IChargingSessionStore>(_sessions);
         Services.AddSingleton<IEnergyIntervalStore>(_energy);
+        Services.AddSingleton<IExportPriceStore>(_exportPrices);
         Services.AddSingleton<ISolarForecastService>(_forecasts);
         SignedIn();
     }
@@ -163,6 +166,26 @@ public sealed class HistoryScreenshots : ScreenshotTest
                 batteryChargeKwh: Math.Round(charge, 3), batteryDischargeKwh: Math.Round(discharge, 3),
                 socStartPercent: Math.Round(soc), socEndPercent: Math.Round(socEnd)));
             soc = socEnd;
+        }
+    }
+
+    // A day of spot-based export prices in CZK/kWh, a quarter hour each: dear in the morning and evening,
+    // falling through the sunny midday to a couple of slightly negative slots, as on a real June Sunday.
+    private void AddExportPrices()
+    {
+        for (var start = Local(Today, 0); start < Local(Today.AddDays(1), 0); start = start.AddMinutes(15))
+        {
+            var hour = (start - Local(Today, 0)).TotalHours;
+            var price = hour switch
+            {
+                < 5 => 1.9 + 0.1 * Math.Sin(hour),
+                < 9 => 1.9 + 1.0 * Math.Sin((hour - 5) / 4 * Math.PI / 2),
+                < 12.5 => 2.9 - 2.4 * Math.Sin((hour - 9) / 3.5 * Math.PI / 2),
+                < 14.5 => 0.5 - 0.65 * Math.Sin((hour - 12.5) / 2 * Math.PI),
+                < 19 => 0.5 + 2.5 * Math.Sin((hour - 14.5) / 4.5 * Math.PI / 2),
+                _ => 3.0 - 1.0 * (hour - 19) / 5,
+            };
+            _exportPrices.Slots.Add(new ExportPrice(start, start.AddMinutes(15), (decimal)Math.Round(price, 2), "CZK"));
         }
     }
 

@@ -1,0 +1,45 @@
+---
+title: Export price
+description: Bring in what you are paid for the energy you send to the grid, and see what it earned.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+If you sell surplus solar to the grid at a price that changes through the day, Gleanvolt can show that
+price and what each quarter hour's export earned. A plugin brings the price in: it reads it from a price
+source, such as one for spotovky.cz, and applies your own terms. Gleanvolt keeps the prices, so you can
+look back at any day on the [Energy](../../using/energy/) page.
+
+It is optional, and changes nothing about how the car charges. Without a plugin, the Energy page simply
+has no price columns.
+
+## Connect an export price plugin
+
+<Steps>
+
+1. Start the plugin. Each plugin's own guide says how.
+
+2. Accept it under **Settings → Plugins**, when it asks to connect. See [Plugins](../plugins/).
+
+3. Open **Settings → Forecast & prices** and find **Export price**. Once the plugin connects, its own page
+   appears there. Enter your export terms on it, such as the fixed fee you pay per kWh, and save.
+
+</Steps>
+
+![The export price section on Settings, waiting for a plugin to connect.](../../../../assets/screenshots/settings-export-price.png)
+
+There is nothing to choose in this section: the price always comes from the plugin. Gleanvolt uses only
+the first export price plugin you accepted, so two can't write over each other's prices. To use another,
+**Forget** the first on **Settings → Plugins**.
+
+## What Gleanvolt does with the prices
+
+- Prices are asked for when the plugin connects and then every hour, and the plugin also sends them
+  whenever they change.
+- A price that has already ended is never changed afterwards. If you change your export terms, the new
+  terms apply from now on, and earlier quarter hours keep the price they had.
+- If the plugin is stopped, the prices already received stay. Quarter hours the plugin sent no price for
+  show a dash, never a zero.
+
+The prices are in your installation's currency. A plugin that can't price that currency says so
+on its own page.

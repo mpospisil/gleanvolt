@@ -1464,3 +1464,34 @@ internal sealed class FakeWeatherSourceSelection : IWeatherSourceSelection
 
     public event Action? Changed;
 }
+
+/// <summary>
+/// An in-memory <see cref="IExportPriceStore"/> for pages that show the export price, with the same
+/// overlap rule as the SQLite store.
+/// </summary>
+internal sealed class FakeExportPriceStore : IExportPriceStore
+{
+    public List<ExportPrice> Slots { get; } = [];
+
+    /// <summary>Makes every query throw.</summary>
+    public bool Unavailable { get; set; }
+
+    public Task<int> UpsertAsync(IReadOnlyList<ExportPrice> slots, ExportPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        Slots.AddRange(slots);
+        return Task.FromResult(slots.Count);
+    }
+
+    public Task<IReadOnlyList<ExportPrice>> GetSlotsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        if (Unavailable)
+        {
+            throw new InvalidOperationException("The export price store is unavailable (test double).");
+        }
+
+        IReadOnlyList<ExportPrice> result = Slots.Where(s => s.End > from && s.Start < to).OrderBy(s => s.Start).ToList();
+        return Task.FromResult(result);
+    }
+
+    public Task<int> PruneAsync(TimeSpan retention, CancellationToken cancellationToken) => Task.FromResult(0);
+}

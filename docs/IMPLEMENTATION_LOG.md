@@ -4,6 +4,66 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-05 — The export price kind: what the owner is paid per exported kWh, on the Energy page
+
+**Why.** The owner sells surplus solar at a price that follows the Czech day-ahead spot market in 15-minute
+slots. Gleanvolt knew how much it exported in each interval but not what that was worth. Design:
+`docs/superpowers/specs/2026-12-05-export-price-feed-design.md`; the decision is in `DECISIONS.md`.
+
+**What.**
+- **Contract** (`Gleanvolt.Providers.Contracts/ExportPrice.cs`): kind `export-price`, hub
+  `/providers/export-price`, 1.0. The welcome carries the time zone and `Tariff:Currency`; `Publish` takes
+  slots of start, end and `pricePerKwh`, the price the owner is paid, possibly negative.
+- **Rules** (`Core/Configuration/ExportPriceRules.cs`, mirrored by `Providers.Testing/ExportPriceDataRules.cs`
+  and held equal by a drift test): 1 to 2000 slots, currency equals the welcome's, UTC, 5 to 60 minutes each,
+  in order and not overlapping, **gaps allowed**, none ending more than 7 days ahead or starting more than 7
+  days back, price within 1 000 000. Any failure stores nothing and returns every problem as a `Phrase`.
+- **Hub and kind** (`Hosting/ExportPrice/`): on once a provider is accepted, no built-in source,
+  `RemembersProvider` so one provider owns the history. The SDK's connection publishes after each accepted hello and a refresh worker asks
+  hourly; the plugin also publishes unprompted.
+- **Storage**: table `export_prices` in the energy database, schema **migration 2** in
+  `SqliteEnergyIntervalStore`, pruned with the energy rows. **Frozen history:** a slot is skipped when any
+  stored slot it overlaps has already ended; otherwise every stored slot it overlaps is replaced by it. A late publish fills gaps and never
+  rewrites a price, so changing the owner's terms changes the future only.
+- **Energy page**: an interval's price is the time-weighted average of the slots overlapping it, and an
+  interval any part of which no slot covers has **no price and no earnings** (a dash, never 0). **Partial
+  coverage** is counted: the day total says how many intervals had no price. The columns *Export price* and
+  *Earnings* and the chart line (a step line on its own right-hand axis, broken where there is no price) are
+  hidden when the day has no slot at all, and a failing price store hides only them, not the energy table.
+- **Settings**: a section on Forecast & prices framing the plugin's own page, where the export terms live.
+- **SDK**: `IExportPriceSource` and `ExportPriceProvider` in `Providers.Client`;
+  `FeedPluginHost.CreateExportPriceBuilder` in `Feeds.Hosting`; `ExportPriceDataRules.Check` for a plugin's
+  own tests. Packages gain the `export-price` tag.
+- **Version**: the product line moves to **1.5** (`MajorMinorVersion` in `Directory.Build.props`, and
+  the `ARG VERSION=1.5.0-dev` mirrors in `Dockerfile`, `Dockerfile.windows` and `Dockerfile.winget-smoketest`).
+  The SDK packages go out as 1.5.0 previews while the line is developed and tested; nothing is released, and
+  the official 1.5 release waits for the owner's decision.
+- **Docs**: a section in `docs/PROVIDERS.md`; manual pages `setting-up/export-price` (en, cs), the
+  Energy page, Settings and Plugins pages, the sidebar; screenshots `energy.png` (now seeded with a day of
+  CZK prices) and `settings-export-price.png`.
+- Not built: REST, MQTT or Home Assistant exposure; charge control reading the price; Provisional prices.
+
+**Quirks.** The earnings are an estimate: `grid_export_kwh` is the grid meter's reading, and a meter that
+misses a phase (the owner's misses L3) under-reads export by about a third. The page says so and does not
+correct it. spotovky.cz re-converts today's prices at 15:00; slots that ended before then keep the earlier
+rate. In the Energy screenshot the two new table columns sit past the page's right edge, as the Coverage
+column already did, so the manual tells the reader to scroll sideways.
+
+**Files.** Code: `src/Gleanvolt.Providers.Contracts/ExportPrice.cs`, `src/Gleanvolt.Core/Configuration/ExportPriceRules.cs`,
+`src/Gleanvolt.Core/Interfaces/IExportPriceStore.cs`, `src/Gleanvolt.Core/Models/ExportPrice.cs`,
+`src/Gleanvolt.Infrastructure/Monitoring/SqliteEnergyIntervalStore.cs`, `src/Gleanvolt.Hosting/ExportPrice/*`,
+`src/Gleanvolt.Providers.Client/ExportPrice/*`, `src/Gleanvolt.Feeds.Hosting/*`,
+`src/Gleanvolt.Providers.Testing/ExportPriceDataRules.cs`, the Web Energy page, `EnergyChartSeries`,
+`EnergyExportPrices`, `charts.js`, `ExternalExportPricePanel.razor` and the resx files. Docs: `docs/PROVIDERS.md`,
+`docs/DECISIONS.md`, the manual pages above and the READMEs and csproj tags of `Providers.Client` and
+`Providers.Testing`. Tests: `tests/Gleanvolt.Web.Screenshots/HistoryScreenshots.cs`, `SettingsScreenshots.cs`.
+
+**Checked.** `dotnet build -c Release`: 0 errors, no new warnings. `DOTNET_USE_POLLING_FILE_WATCHER=true
+dotnet test -c Release`: all projects pass (Core 866, Web 894, Hosting 1142, Providers 292, Infrastructure 159,
+Screenshots 33). Manual `npm run build` and `screenshots:check` pass.
+
+---
+
 ## 2026-12-04 — `gleanvolt-setup` skill for 1.4's plugins; both skills versioned on their own
 
 **Why.** The setup skill was written for 1.3: the charger's plugin started with a token made on the

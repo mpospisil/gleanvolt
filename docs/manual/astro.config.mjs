@@ -48,6 +48,7 @@ export default defineConfig({
             { slug: 'setting-up/plugins' },
             { slug: 'setting-up/solar-forecast' },
             { slug: 'setting-up/weather' },
+            { slug: 'setting-up/export-price' },
             { slug: 'setting-up/grid-tariff' },
             { slug: 'setting-up/car' },
             { slug: 'setting-up/settings' },

@@ -22,6 +22,7 @@ The chart shows average power in each quarter hour, in watts:
   right-hand scale.
 - **EV charger**: what the car took.
 - **House**: what the house used, without the car.
+- **Export price**: what you are paid per exported kWh, as a stepped line on its own scale at the far right. It is only there when an [export price plugin](../../setting-up/export-price/) has sent prices. Where there is no price, the line has a gap.
 
 The day is drawn in your installation's time zone. Click a name in the legend to hide that line.
 
@@ -42,5 +43,21 @@ One row per quarter hour, in kWh, with the day's totals at the bottom:
 | **House** | What the house used, worked out from the other figures |
 | **SOC** | The home battery's level at the start and end of the quarter hour |
 
-A quarter hour that was only partly recorded is shown in *italics*. Where there was no forecast, the
-table shows a dash rather than zero.
+With an export price plugin, two more columns follow:
+
+| Column | What it is |
+|---|---|
+| **Export price** | What you were paid per kWh in that quarter hour |
+| **Earnings** | **Export** times the price |
+
+A line above the table gives the day's earnings, and says how many quarter hours had no price. The table is
+wider than the page, so scroll it sideways to reach them.
+
+A quarter hour that was only partly recorded is shown in *italics*. Where there was no forecast or no
+price, the table shows a dash rather than zero.
+
+:::note[Earnings are an estimate]
+Export is what the grid meter read. If your meter misses a phase (see
+[When the grid meter misses a phase](../../how-it-works/unmetered-phase/)), it reads less than you really sent, and the
+earnings are lower than the real ones. Prices are what the plugin sent, so check your bill for the exact figure.
+:::

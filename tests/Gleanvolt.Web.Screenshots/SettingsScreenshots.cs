@@ -76,6 +76,7 @@ public sealed class SettingsScreenshots : ScreenshotTest
         Services.AddSingleton<ISolarForecastSourceSelection>(_forecastSources);
         Services.AddSingleton<IWeatherSourceSelection>(_weatherSources);
         _providers.Set(new ExternalProviderStatus("weather", "Weather", "/providers/weather", HasToken: false, ExternalProviderState.Off));
+        _providers.Set(new ExternalProviderStatus("export-price", "Export price", "/providers/export-price", HasToken: false, ExternalProviderState.Waiting));
         Services.AddSingleton<IIntegrationsEditor>(_integrations);
         Services.AddSingleton<IDeviceSnapshot>(new FakeDeviceSnapshot());
         Services.AddSingleton<IDeviceDiscovery>(new NoDiscovery());
@@ -94,6 +95,11 @@ public sealed class SettingsScreenshots : ScreenshotTest
     [Fact]
     public void The_installation_tab() =>
         Capture(RenderPage<PvSystem>("/settings"), "settings-installation", selector: "#pv-editor");
+
+    /// <summary>The export price section with no plugin yet: it waits for one to ask to connect.</summary>
+    [Fact]
+    public void The_export_price() =>
+        Capture(RenderPage<ForecastPrices>("/settings/forecast-prices"), "settings-export-price", selector: "#export-price-editor");
 
     [Fact]
     public void The_solar_forecast() =>

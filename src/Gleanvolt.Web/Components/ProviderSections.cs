@@ -13,6 +13,7 @@ internal static class ProviderSections
         "solar-forecast" => "/settings/forecast-prices#solcast-editor",
         "vehicle" => "/settings/car#car-editor",
         "weather" => "/settings/forecast-prices#weather-editor",
+        "export-price" => "/settings/forecast-prices#export-price-editor",
         "charger" => "/settings#charger-editor",
         _ => "/settings/providers",
     };

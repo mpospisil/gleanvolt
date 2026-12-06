@@ -3,6 +3,7 @@
 @rendermode InteractiveServer
 @implements IAsyncDisposable
 @inject IEnergyIntervalStore Store
+@inject IExportPriceStore PriceStore
 @inject IJSRuntime JS
 @inject TimeProvider Time
 
@@ -56,6 +57,18 @@ else
         </p>
     </section>
 
+    @if (_hasPrices)
+    {
+        var unpriced = _intervals.Count(i => PriceOf(i) is null);
+        <p class="day-earnings">
+            @Localized.Format(HistoryText.DayEarnings, DayEarningsText())
+            @if (unpriced > 0)
+            {
+                <text> (@Localized.Format(Localized.Plural(unpriced, HistoryText.UnpricedIntervals_One, HistoryText.UnpricedIntervals_Few, HistoryText.UnpricedIntervals_Other), unpriced))</text>
+            }
+        </p>
+    }
+
     <table class="sessions energy">
         <thead>
             <tr>
@@ -69,12 +82,18 @@ else
                 <th class="num">@HistoryText.ColBattOut</th>
                 <th class="num">@HistoryText.ColHouse</th>
                 <th class="num">@HistoryText.ColSoc</th>
+                @if (_hasPrices)
+                {
+                    <th class="num">@Localized.Format(HistoryText.ColExportPrice, _currencies)</th>
+                    <th class="num">@Localized.Format(HistoryText.ColEarnings, _currencies)</th>
+                }
                 <th class="num">@HistoryText.ColCovered</th>
             </tr>
         </thead>
         <tbody>
             @foreach (var interval in _intervals)
             {
+                var price = PriceOf(interval);
                 <tr class="@(IsPartial(interval) ? "partial" : null)">
                     <td>@Local(interval.PeriodStart)</td>
                     <td class="num">@Kwh(interval.SolarKwh)</td>
@@ -88,6 +107,11 @@ else
                     <td class="num">@Kwh(interval.BatteryDischargeKwh)</td>
                     <td class="num">@Kwh(interval.HouseLoadKwh)</td>
                     <td class="num">@Soc(interval)</td>
+                    @if (_hasPrices)
+                    {
+                        <td class="num">@Units.Money(price)</td>
+                        <td class="num">@Units.Money(EnergyExportPrices.EarningsFor(interval, price))</td>
+                    }
                     @* Only spelled out when it is short. A column reading "100%" ninety-six times
                        would bury the handful of rows the reader actually has to be careful with. *@
                     <td class="num">@(IsPartial(interval) ? Units.Fraction(interval.Coverage) : Units.Missing)</td>
@@ -108,6 +132,11 @@ else
                 <td class="num">@Kwh(_intervals.Sum(i => i.BatteryDischargeKwh))</td>
                 <td class="num">@Kwh(_intervals.Sum(i => i.HouseLoadKwh))</td>
                 <td class="num">@($"{Units.Percent(_intervals[0].SocStartPercent)} → {Units.Percent(_intervals[^1].SocEndPercent)}")</td>
+                @if (_hasPrices)
+                {
+                    <td class="num">@Units.Missing</td>
+                    <td class="num">@DayEarningsText()</td>
+                }
                 <td class="num">@Localized.Format(Localized.Plural(_intervals.Count, HistoryText.Rows_One, HistoryText.Rows_Few, HistoryText.Rows_Other), _intervals.Count)</td>
             </tr>
         </tfoot>
@@ -115,6 +144,10 @@ else
 
     <p class="muted table-note">
         @Localized.Rich(HistoryText.EnergyTableNote, @<text>@(Time.LocalTimeZone.Id)</text>, @<strong>@HistoryText.SeriesHouse</strong>)
+        @if (_hasPrices)
+        {
+            <text>@HistoryText.EarningsNote</text>
+        }
         @if (_partialCount > 0)
         {
             <text>
@@ -133,6 +166,10 @@ else
     private EnergyChartSeries? _chart;
     private int _partialCount;
     private bool _error;
+    private IReadOnlyList<ExportPrice> _slots = [];
+    private bool _hasPrices;
+    private string _currencies = "";
+    private bool _mixedCurrencies;
 
     // Reset on every load so a new day is drawn; set again as soon as it has been.
     private bool _chartRendered;
@@ -174,7 +211,13 @@ else
 
             // From and to, not the first and last row: a day the service missed the morning of is
             // still a day, and the chart should say so by leaving the morning empty.
-            _chart = EnergyChartSeries.From(_intervals, from, to, Time.LocalTimeZone);
+            _slots = await LoadSlotsAsync(from, to);
+            _hasPrices = _slots.Count > 0;
+            var currencies = _slots.Select(slot => slot.Currency).Distinct().ToList();
+            _currencies = string.Join("/", currencies);
+            _mixedCurrencies = currencies.Count > 1;
+
+            _chart = EnergyChartSeries.From(_intervals, from, to, Time.LocalTimeZone, _slots);
         }
         catch (Exception)
         {
@@ -184,8 +227,48 @@ else
             _intervals = null;
             _chart = null;
             _partialCount = 0;
+            _slots = [];
+            _hasPrices = false;
             _error = true;
         }
+    }
+
+    /// <summary>
+    /// The day's export price slots. A failure here is the prices' alone: the energy table is still
+    /// right, so it stays up and merely loses the price columns.
+    /// </summary>
+    private async Task<IReadOnlyList<ExportPrice>> LoadSlotsAsync(DateTimeOffset from, DateTimeOffset to)
+    {
+        try
+        {
+            return await PriceStore.GetSlotsAsync(from, to, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            return [];
+        }
+    }
+
+    private decimal? PriceOf(EnergyInterval interval) =>
+        EnergyExportPrices.PriceFor(interval.PeriodStart, interval.PeriodEnd, _slots);
+
+    /// <summary>
+    /// The day's earnings, summed over the intervals that have a price. A dash when none has, and when
+    /// the slots are in more than one currency, since a sum across currencies is not a number.
+    /// </summary>
+    private string DayEarningsText()
+    {
+        if (_mixedCurrencies)
+        {
+            return Units.Missing;
+        }
+
+        var earnings = _intervals!
+            .Select(i => EnergyExportPrices.EarningsFor(i, PriceOf(i)))
+            .Where(e => e is not null)
+            .ToList();
+
+        return earnings.Count == 0 ? Units.Missing : $"{Units.Money(earnings.Sum())} {_currencies}";
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

@@ -85,4 +85,10 @@ await hub.SetSessionAsync(new ChargingSessionInfo(true, DateTimeOffset.UtcNow, "
 `StartAsync(car)` starts it with nowhere to connect, as a plugin before the owner accepts it; `ConnectAsync(car,
 paired: true)` pairs it. `FakeClients(handler)` stands in for the car's maker.
 
+## An export-price plugin
+
+`ExportPriceDataRules.Check(data, currency, now)` returns the problems Gleanvolt would find with what your
+`IExportPriceSource` returned (currency, slot length, UTC, order, how far ahead or back, absurd prices), in English;
+an empty list means it would be stored. Assert it is empty in your plugin's tests.
+
 MIT licence.

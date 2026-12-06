@@ -514,11 +514,12 @@ and the `Welcome` says which version the host speaks.
 | `vehicle` | 1 | 3 |
 | `weather` | 1 | 0 |
 | `charger` | 1 | 1 |
+| `export-price` | 1 | 0 |
 
 The minors grew with `pageUrl` in the hello (#410). Vehicle 1.2 added the charging session (#414).
 All three went up by one with the status's `code` and `messages` (#415). The weather kind (#424) and the
 charger kind (#435) started at 1.0 with all of these. Charger 1.1 added the charger's capabilities in the
-hello, the `limits` refusal and the remembered plugin (#440).
+hello, the `limits` refusal and the remembered plugin (#440). The export price kind started at 1.0.
 
 ## The tariff kind
 
@@ -572,6 +573,79 @@ the *low tariff only* options of the charging modes. They are saved in
 `external-tariff.json` beside `tariff.json`, so a restart of Gleanvolt keeps them. After a disconnect
 or a restart, the windows still count until the last one ends. After that, there is no tariff
 restriction until the provider publishes again.
+
+## The export price kind
+
+Hub: `/providers/export-price`. A program outside Gleanvolt publishes what the owner is **paid** for each
+kWh sent to the grid, slot by slot, up to days ahead. Gleanvolt keeps every slot in its energy database and
+shows the price and what the export earned on the Energy page. Nothing in charge control reads it yet.
+There is no built-in source: the kind is on once a provider has been accepted under Settings → Plugins, and
+it is a plugin such as one for spotovky.cz that knows where the prices come from and what the owner's
+export terms are. The plugin publishes the **final** price (for example spot − fee), not the raw market
+price.
+
+**`Hello(hello)` → `ExportPriceWelcome`.** On top of the common fields, the welcome carries the
+installation's IANA `timeZone` and its `currency`, the ISO 4217 code every price must be in
+(`Tariff:Currency`, the setting the tariff uses).
+
+**`Publish(data)` → `PublishResult`.** Offers slots. If any check fails, nothing is stored, and the result
+lists every problem in English.
+
+```json
+{
+  "issuedAt": "2026-11-15T09:00:00Z",
+  "inReplyTo": { "value": "6f1c…" },
+  "currency": "CZK",
+  "slots": [
+    { "start": "2026-11-15T09:00:00Z", "end": "2026-11-15T09:15:00Z", "pricePerKwh": 2.31 },
+    { "start": "2026-11-15T09:15:00Z", "end": "2026-11-15T09:30:00Z", "pricePerKwh": -0.12 }
+  ]
+}
+```
+
+- `pricePerKwh` is what the owner is paid per exported kWh, in the welcome's currency. It may be negative:
+  the owner pays to export.
+- `inReplyTo` quotes the request this answers, or is `null` when sent unprompted.
+
+The data must meet these rules:
+
+- At least one slot, and at most 2000.
+- `currency` equals the welcome's `currency`.
+- Every time is in UTC (`Z` or `+00:00`).
+- Each slot lasts at least 5 and at most 60 minutes.
+- Slots are in order and do not overlap. **Gaps are allowed**: a stretch with no slot is "no price", and the
+  Energy page shows it as such. (The tariff kind does not allow gaps.)
+- No slot ends more than 7 days ahead, and none starts more than 7 days back.
+- A price's absolute value is at most 1 000 000.
+
+**`RefreshRequested(request)`**, from Gleanvolt, asks for fresh prices: answer with `Publish`, with
+`inReplyTo` set to `request.id`. Publish after each accepted hello (the SDK's connection does this); Gleanvolt also asks once an hour. Publish unprompted
+whenever your prices change, for example when the owner edits the export terms.
+
+**One provider at a time.** Like the charger and the car, the first provider of this kind to be accepted
+owns the price history until the owner forgets it on Settings → Plugins; a second is turned away. Two
+feeds writing the same slots would make the history depend on who published last.
+
+**The merge rule.** Gleanvolt stores slots by their start time:
+
+A slot is skipped when any stored slot it overlaps has already ended; otherwise every stored slot it
+overlaps is replaced by it. A later publish can therefore fill a gap, but it never rewrites a price that was
+already recorded, and editing the export terms changes the future, not the past.
+
+So send everything you have, past and future: the merge rule keeps the history safe.
+
+**What Gleanvolt does with it.** The slots are saved in the `export_prices` table of the energy database
+and pruned with the energy rows (`EnergyMonitor:RetentionDays`). The Energy page gives each interval the
+time-weighted average price of the slots that overlap it, and multiplies it by the energy exported in that
+interval. An interval any part of which no slot covers has no price and no earnings: Gleanvolt never
+guesses one. A day with no slot at all hides the price columns. The earnings are an estimate: the export
+is what the grid meter read, and a meter that misses a phase under-reads it (see
+[UNMETERED_GRID_PHASE.md](UNMETERED_GRID_PHASE.md)). There is no REST, MQTT or Home Assistant exposure
+of the prices.
+
+To check your plugin against these rules in its tests, `Gleanvolt.Providers.Testing` has
+`ExportPriceDataRules.Check`; `FeedPluginHost.CreateExportPriceBuilder` in `Gleanvolt.Feeds.Hosting` builds
+the host.
 
 ## The solar forecast kind
 

@@ -266,6 +266,22 @@ window.solaxCharts = (function () {
             });
         data.push(day.grid, day.battery, day.ev, day.house, day.soc);
 
+        if (day.hasExportPrice) {
+            // On its own right-hand scale: a price per kWh shares no unit with watts or percent. Drawn
+            // stepped like the rest, and null breaks the line where no price covered a window.
+            const price = (u, v) => (v == null ? "-" : v.toLocaleString(locale(text), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + day.exportPriceUnit);
+            series.push({
+                label: label(text, "exportPrice", "Export price"),
+                scale: "price",
+                stroke: ink,
+                width: 1.5,
+                paths: stepped,
+                points: { show: false },
+                value: price,
+            });
+            data.push(day.exportPrice);
+        }
+
         const opts = {
             width: el.clientWidth || 600,
             height: 320,
@@ -275,6 +291,7 @@ window.solaxCharts = (function () {
                 x: { time: true, range: [day.dayStart, day.dayEnd] },
                 w: {},
                 p: { range: [0, 100] },
+                price: {},
             },
             cursor: { drag: { x: true, y: false } },
             series,
@@ -284,6 +301,15 @@ window.solaxCharts = (function () {
                 // that does not fit loses its minus sign against the canvas edge rather than wrapping.
                 { scale: "w", stroke: ink, font: axisFont(), grid: { stroke: line }, size: 78, values: (u, vals) => vals.map((v) => v.toLocaleString(locale(text)) + " W") },
                 { scale: "p", side: 1, stroke: ink, font: axisFont(), grid: { show: false }, size: 50, values: (u, vals) => vals.map((v) => v + "%") },
+                ...(day.hasExportPrice
+                    ? [{
+                        // Labelled with its unit because, unlike W and %, a price axis has no suffix
+                        // that could say it on every tick.
+                        scale: "price", side: 1, stroke: ink, font: axisFont(), grid: { show: false }, size: 70,
+                        label: day.exportPriceUnit, labelFont: axisFont(), labelSize: 20,
+                        values: (u, vals) => vals.map((v) => v.toLocaleString(locale(text), { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
+                    }]
+                    : []),
             ],
             hooks: {
                 draw: [
