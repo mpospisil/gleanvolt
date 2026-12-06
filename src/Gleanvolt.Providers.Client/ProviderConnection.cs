@@ -76,6 +76,19 @@ public abstract class ProviderConnection<TWelcome> : BackgroundService
     /// <summary>After every accepted hello: typically, publish once.</summary>
     protected virtual Task OnWelcomedAsync(TWelcome welcome, CancellationToken cancellationToken) => Task.CompletedTask;
 
+    /// <summary>
+    /// The source threw while asked for data: tells Gleanvolt, unless the source keeps its own status
+    /// (<see cref="IProviderStatusSource"/>) and that already says something is wrong. A bare report would replace the
+    /// source's coded one, "needs the owner" and its words included, and the source would not send it again.
+    /// </summary>
+    protected Task ReportSourceFailureAsync(object source, Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        return source is IProviderStatusSource { Status.Healthy: false }
+            ? Task.CompletedTask
+            : ReportStatusAsync(new ProviderStatus(false, exception.Message), CancellationToken.None);
+    }
+
     /// <summary>Tells Gleanvolt how the provider is doing. Does nothing between sessions.</summary>
     public async Task ReportStatusAsync(ProviderStatus status, CancellationToken cancellationToken = default)
     {

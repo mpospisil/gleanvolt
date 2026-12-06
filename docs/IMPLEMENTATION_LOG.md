@@ -4,6 +4,36 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-06 — The SDK keeps a feed's own status when its source throws (1.5.0-preview.2)
+
+**Why.** Found in the final review of the Spotovky plugin (gleanvolt-feeds#6). A source that has nothing to send sets
+its status (`NeedsOwner(words, code)`) and throws, since the solar-forecast, tariff and export-price answers cannot be
+null. Every kind's connection caught the exception and reported `new ProviderStatus(false, ex.Message)`: no code, no
+"needs the owner", no Czech. Gleanvolt keeps the last report, and `PluginStatusReporter` does not re-send a status it
+already sent, so the bare one stayed. Spotovky set to a currency other than CZK or EUR never showed "needs the owner".
+
+**What.**
+- `IProviderStatusSource` in `Gleanvolt.Providers.Client`: a source with its own `Status`. `IPluginStatus` now extends
+  it (same member, so every `PluginFeed`, `PluginCar` and charger plugin is one without a change).
+- `ProviderConnection.ReportSourceFailureAsync(source, exception)`: skips the bare report when the source's own status
+  is already unhealthy; otherwise reports the message as before. The weather, solar-forecast, tariff, export-price and
+  vehicle connections use it instead of their own copies of the report.
+- `Gleanvolt.Feeds.Hosting/README.md`: set the status first, then throw.
+
+**Quirks.** The charger kind has no such catch. A source that throws while its status is healthy is still reported
+with the exception's message (tested), so an unexpected failure is never hidden.
+
+**Files.** `src/Gleanvolt.Providers.Client/IProviderStatusSource.cs`, `ProviderConnection.cs`, the five
+`*Provider.cs` connections, `src/Gleanvolt.Plugins.Hosting/PluginStatusReporter.cs`,
+`src/Gleanvolt.Feeds.Hosting/README.md`; tests `tests/Gleanvolt.Hosting.Tests/FeedsHostingTests.cs` (the export-price
+hub joins the feed hubs there; `AFeedThatThrowsKeepsItsOwnStatus` for all four feed kinds,
+`AFeedThatThrowsWhileHealthyReportsTheFailure`).
+
+**Checked.** The new theory failed for all four kinds before the fix (the feed's status never reached Gleanvolt) and
+passes after. Full Release suite below. Packages: 1.5.0-preview.2 after merge, pushed only with the owner's yes.
+
+---
+
 ## 2026-12-05 — The export price kind: what the owner is paid per exported kWh, on the Energy page
 
 **Why.** The owner sells surplus solar at a price that follows the Czech day-ahead spot market in 15-minute
