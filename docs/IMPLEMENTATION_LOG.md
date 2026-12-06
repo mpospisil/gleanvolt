@@ -33,8 +33,11 @@ slots. Gleanvolt knew how much it exported in each interval but not what that wa
 - **Settings**: a section on Forecast & prices framing the plugin's own page, where the export terms live.
 - **SDK**: `IExportPriceSource` and `ExportPriceProvider` in `Providers.Client`;
   `FeedPluginHost.CreateExportPriceBuilder` in `Feeds.Hosting`; `ExportPriceDataRules.Check` for a plugin's
-  own tests. Packages gain the `export-price` tag. No `MajorMinorVersion` bump: the line stays 1.4, and nothing
-  is released.
+  own tests. Packages gain the `export-price` tag.
+- **Version**: the product line moves to **1.5** (`MajorMinorVersion` in `Directory.Build.props`, and
+  the `ARG VERSION=1.5.0-dev` mirrors in `Dockerfile`, `Dockerfile.windows` and `Dockerfile.winget-smoketest`).
+  The SDK packages go out as 1.5.0 previews while the line is developed and tested; nothing is released, and
+  the official 1.5 release waits for the owner's decision.
 - **Docs**: a section in `docs/PROVIDERS.md`; manual pages `setting-up/export-price` (en, cs), the
   Energy page, Settings and Plugins pages, the sidebar; screenshots `energy.png` (now seeded with a day of
   CZK prices) and `settings-export-price.png`.

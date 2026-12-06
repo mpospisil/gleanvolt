@@ -54,7 +54,7 @@ days ahead, in a form a strategy could read later.
   tomorrow are republished at 15:00 with the final ČNB rate. Attribution (OTE-ČR, spotovky.cz) is
   requested, not required; the plugin page shows it anyway.
 - **SDK release.** A new kind changes the public packages. The SDK packages take the product's
-  version (`MajorMinorVersion` in `Directory.Build.props`, 1.4 today), so they ship with a Gleanvolt
+  version (`MajorMinorVersion` in `Directory.Build.props`, 1.5 since 2026-12-06), so they ship with a Gleanvolt
   release; see *Versioning* below. The plugin builds against preview packages in `gleanvolt-feeds/artifacts/feed/`
   until then. No release, tag or package push happens without the owner's explicit yes.
 - **Repo conventions apply**: every UI string in `HistoryText.resx` and `HistoryText.cs.resx` ("export"
@@ -202,18 +202,19 @@ English, as for the tariff):
 
 ### 7. Versioning (the owner's decision)
 
-Development stays on product line **1.4**: no `MajorMinorVersion` bump in these PRs. The plugin builds
-against **1.4.x-preview** packages packed from Gleanvolt's source into
-`gleanvolt-feeds/artifacts/feed/`. The owner tries it on the Pi with a local arm64 build (the Pi's
-`IMAGE_TAG=1.4.0` pin is not moved). The bump to 1.5, the release, and moving the plugin's
-`GleanvoltSdkVersion` to 1.5.0 happen only when the owner says so.
+The owner moved the product line to **1.5** on 2026-12-06 (`MajorMinorVersion` bumped in PR #520).
+Development and testing happen on 1.5: the SDK goes out as **1.5.0-preview.N** NuGet packages, and the
+plugin builds against those. The owner tries it on the Pi with a local arm64 build (the Pi's
+`IMAGE_TAG=1.4.0` pin is not moved). The official 1.5.0 release, and moving the plugin's
+`GleanvoltSdkVersion` to a stable 1.5.0, happen only when everything is developed and tested and the
+owner says so.
 
 ### 8. Order of work
 
 1. Gleanvolt: contract, hub, store, Settings section, Energy page, SDK additions, docs — one PR (or
    two: kind + store, then the page), each based on `main`, with a dev sample publisher for testing
    without the plugin.
-2. Pack 1.4.x-preview SDK packages into `gleanvolt-feeds/artifacts/feed/`; build the spotovky plugin
+2. Publish 1.5.0-preview SDK packages; build the spotovky plugin
    against them (a PR in gleanvolt-feeds).
 3. Try it on the Pi with a local build; ask the owner before any release.
 
