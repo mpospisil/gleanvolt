@@ -41,6 +41,9 @@ internal sealed class ApiTestHost : IAsyncDisposable
 
     internal FakeExportPriceStore Prices { get; } = new();
 
+    /// <summary>The fixed clock's instant; set before <see cref="StartAsync"/> to move it.</summary>
+    internal DateTimeOffset Now { get; set; } = Fixtures.Now;
+
     internal FakeChargingSessionStore Sessions { get; } = new();
 
     internal VehicleStateHolder Vehicle { get; } = new();
@@ -111,7 +114,7 @@ internal sealed class ApiTestHost : IAsyncDisposable
             BatteryCapacityWh: batteryCapacityWh,
             ChargeEfficiency: 0.9,
             DefaultRestSocPercent: 80));
-        var clock = new FixedTimeProvider(Fixtures.Now, Zone);
+        var clock = new FixedTimeProvider(Now, Zone);
         builder.Services.AddSingleton<TimeProvider>(clock);
         builder.Services.AddSingleton<ITariffEditor>(Tariff);
         builder.Services.AddSingleton<ILowTariffSettings>(LowTariff);
