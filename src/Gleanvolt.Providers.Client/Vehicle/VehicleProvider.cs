@@ -33,6 +33,10 @@ public sealed class VehicleProviderConnection : ProviderConnection<VehicleWelcom
     private readonly IVehicleSource _source;
     private VehicleInfo? _car;
     private readonly Lock _sessionGate = new();
+
+    // Whether Gleanvolt has said the session on the current connection. It says it as the provider attaches, which is
+    // after it built the welcome, so a message that arrives first is the newer state and the welcome must not undo it.
+    private bool _sessionSaid;
     private volatile ChargingSessionInfo? _session;
 
     public VehicleProviderConnection(
@@ -44,7 +48,7 @@ public sealed class VehicleProviderConnection : ProviderConnection<VehicleWelcom
         Welcomed += welcome =>
         {
             _car = welcome.Car;
-            SetSession(welcome.Session);
+            SetSession(welcome.Session, fromWelcome: true);
         };
     }
 
@@ -72,6 +76,12 @@ public sealed class VehicleProviderConnection : ProviderConnection<VehicleWelcom
 
     protected override void OnConfigure(HubConnection connection)
     {
+        // A new connection: nothing said on it yet.
+        lock (_sessionGate)
+        {
+            _sessionSaid = false;
+        }
+
         connection.On<RefreshRequest>(ProviderMethods.RefreshRequested, request =>
         {
             // Answered from a task of its own: the receive loop is not held while the source works.
@@ -89,18 +99,29 @@ public sealed class VehicleProviderConnection : ProviderConnection<VehicleWelcom
 
         connection.On<ChargingSessionInfo>(ProviderMethods.ChargingSessionChanged, session =>
         {
-            SetSession(session);
+            SetSession(session, fromWelcome: false);
             return Task.CompletedTask;
         });
     }
 
     // Gleanvolt says the state again whenever a provider attaches, so an unchanged one is not news. The
     // welcome and that repeat arrive on different threads, often at once: the check and the set are one
-    // step, or both would see the old state and raise the change twice.
-    private void SetSession(ChargingSessionInfo? session)
+    // step, or both would see the old state and raise the change twice. The repeat can also come first, with
+    // a session that opened after the welcome was built: the welcome is the older state then, and is ignored.
+    private void SetSession(ChargingSessionInfo? session, bool fromWelcome)
     {
         lock (_sessionGate)
         {
+            if (fromWelcome && _sessionSaid)
+            {
+                return;
+            }
+
+            if (!fromWelcome)
+            {
+                _sessionSaid = true;
+            }
+
             if (session == _session)
             {
                 return;
