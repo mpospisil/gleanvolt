@@ -790,7 +790,7 @@
     <value>V čem jsou všechny ceny: tarif, výkupní ceny a cena ze sítě v Home Assistantu. Gleanvolt jí ceny jen označuje a nikdy je nepřepočítává. Navržena podle časového pásma.</value>
   </data>
   <data name="HelpTimeZone" xml:space="preserve">
-    <value>Časové pásmo instalace jako název, například Europe/Prague. Určuje, kdy den začíná a končí, takže se jím řídí denní plány, časy tarifu i historie.</value>
+    <value>Časové pásmo instalace jako název, například Europe/Prague. Určuje, kdy den začíná a končí, takže se jím řídí denní plány, časy tarifu i historie. Začněte psát a vyberte název ze seznamu.</value>
   </data>
   <data name="HelpAzimuth" xml:space="preserve">
     <value>Směr, kterým panely míří, ve stupních od severu: 90 = východ, 180 = jih, 270 = západ. Jen pro informaci: předpověď bere orientaci z vaší instalace v Solcastu.</value>

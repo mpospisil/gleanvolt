@@ -804,6 +804,9 @@ internal sealed class FakePvSystemEditor : IPvSystemEditor
 
     public IReadOnlyList<string> Currencies { get; set; } = ["CZK", "EUR", "PLN"];
 
+    public IReadOnlyList<TimeZoneChoice> TimeZones { get; set; } =
+        [new("America/New_York", TimeSpan.FromHours(-5)), new("Asia/Kolkata", new TimeSpan(5, 30, 0)), new("Europe/Prague", TimeSpan.FromHours(1))];
+
     // Prague suggests CZK, anything else EUR: enough for the form to show it follows the zone being edited.
     public string SuggestCurrency(string? timeZone) => timeZone?.Trim() == "Europe/Prague" ? "CZK" : "EUR";
 

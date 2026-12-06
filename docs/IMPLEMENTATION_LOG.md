@@ -4,6 +4,40 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-06 — The time zone field suggests the host's zones
+
+**Why.** `Controller:TimeZone` was free text: the owner had to know the exact tzdata name, and a typo showed only on
+save. Follows the site currency (#524), which made the zone decide the suggested currency too.
+
+**What.**
+- `SiteTimeZones` (Hosting/Configuration, beside `SiteCurrency`): the host's zones from
+  `TimeZoneInfo.GetSystemTimeZones()`, built once, as `TimeZoneChoice(Id, StandardOffset)` (new, Core/Models).
+  Legacy names are left out: no `/` (`EST5EDT`, `UTC`) or under `Etc/`, `SystemV/`, `posix/`, `right/`.
+- `IPvSystemEditor.TimeZones` carries the list to `PvSystemEditorForm`, whose zone input gets a `<datalist>`
+  (`pv-time-zones`), each option the name with its standard offset (`UTC+01:00`, `UTC-05:00`, `UTC+05:30`). The field
+  stays free text; validation and restart-to-apply are unchanged. Settings → PV system and the wizard's Site step share
+  the form. The CLI prompt is unchanged.
+- Help text (en + cs) and the wizard's manual page say to start typing and pick from the list.
+
+**Quirks.**
+- Windows lists its own ~140 ids, and `TryConvertWindowsIdToIanaId(id)` without a region gives one name each
+  ("Central Europe Standard Time" → Budapest only), so Prague would be missing. Each Windows id is converted for every
+  ICU region too. ICU still returns only the first name per territory, so a Windows host lists about 330 of Linux's 418
+  (Melbourne, Detroit missing) and `Europe/Kiev` rather than `Kyiv`. Typing the name still works.
+- Headless Chrome draws no native datalist popup: the link between input and list was checked with puppeteer, the
+  popup's look was not.
+- The screenshots are pixel-identical (the list shows only while typing); only `fingerprints.json` changed.
+
+**Files.** `src/Gleanvolt.Core/Models/TimeZoneChoice.cs` (new), `src/Gleanvolt.Core/Interfaces/IPvSystemEditor.cs`,
+`src/Gleanvolt.Hosting/Configuration/SiteTimeZones.cs` (new), `PvSystemEditor.cs`,
+`src/Gleanvolt.Web/Components/PvSystemEditorForm.razor`, `SettingsText.resx`/`.cs.resx`, manual setup-wizard (en + cs),
+screenshot fingerprints; tests `SiteTimeZonesTests.cs` (new), `PvSystemEditorTests`, `PvSystemEditorFormTests`,
+`PvSystemPageTests`, `WizardTests`, `Fakes.cs`.
+
+**Left as is.** `UTC` is not offered (typed, it works); Casablanca's label shows its base offset `UTC+00:00`.
+
+**Checked.** Full Release suite passes (12 test projects); `npm run screenshots:check` clean.
+
 ## 2026-12-06 — The site's currency is the owner's choice, suggested from the time zone
 
 **Why.** `Tariff:Currency` was configuration only: a clean install silently got CZK from `appsettings.json`, and no

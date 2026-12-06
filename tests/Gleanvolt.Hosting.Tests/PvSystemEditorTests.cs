@@ -505,6 +505,10 @@ public sealed class PvSystemEditorTests : IDisposable
         Assert.Equal(SiteCurrency.Known, Editor(Configuration()).Currencies);
 
     [Fact]
+    public void Every_zone_the_host_knows_is_offered() =>
+        Assert.Equal(SiteTimeZones.Known, Editor(Configuration()).TimeZones);
+
+    [Fact]
     public void Emptying_the_capacity_is_allowed_it_is_what_unset_means()
     {
         WriteFile((PvSystemSettingKeys.HomeBatteryCapacityKWh, "9"));
