@@ -40,7 +40,7 @@
     <value>Gleanvolt rozhoduje o exportu do sítě a zapisuje do logu, co by udělal, ale do střídače nezapíše nic. Zrušte zaškrtnutí, až budou rozhodnutí vypadat správně.</value>
   </data>
   <data name="EnableFirst" xml:space="preserve">
-    <value>Pro použití těchto voleb zapněte řízení exportu.</value>
+    <value>Nejdřív zapněte řízení exportu.</value>
   </data>
   <data name="ExportNow" xml:space="preserve">
     <value>Export nyní: {0} — {1}</value>

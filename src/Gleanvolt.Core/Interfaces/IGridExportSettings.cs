@@ -29,7 +29,9 @@ public interface IGridExportSettings
     /// <summary>
     /// Turns price control on, or, when <paramref name="on"/> is false, moves control to
     /// <see cref="GridExportController.Api"/> and leaves export as price control last set it (possibly off)
-    /// until a command or a <see cref="Release"/>.
+    /// until a command or a <see cref="Release"/>. Switching it on is refused while export control is off
+    /// (<see cref="GridExportCommandResult.RefusedNotAvailable"/>); switching it off is always allowed, as the way out
+    /// of price control left on.
     /// </summary>
     GridExportCommandResult SetPriceControl(bool on, string source);
 
@@ -47,7 +49,7 @@ public interface IGridExportSettings
 
     /// <summary>
     /// Writes the inverter's original export setting back and stops controlling export
-    /// (<see cref="GridExportController.Inverter"/>); refused while price control is on.
+    /// (<see cref="GridExportController.Inverter"/>); refused while price control is on and while export control is off.
     /// </summary>
     GridExportCommandResult Release(string source);
 }

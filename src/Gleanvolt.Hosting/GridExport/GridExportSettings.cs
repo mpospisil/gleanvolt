@@ -113,6 +113,11 @@ public sealed class GridExportSettings : IGridExportSettings
         {
             if (on)
             {
+                if (!_enabled)
+                {
+                    return GridExportCommandResult.RefusedNotAvailable;
+                }
+
                 if (!ExportPriceFeed.IsConfigured(_providers))
                 {
                     return GridExportCommandResult.RefusedNoPriceFeed;
@@ -203,6 +208,12 @@ public sealed class GridExportSettings : IGridExportSettings
             if (_controller == GridExportController.Price)
             {
                 return GridExportCommandResult.RefusedPriceControl;
+            }
+
+            // Nothing would write the original back while export control is off: refused, not left to look done.
+            if (!_enabled)
+            {
+                return GridExportCommandResult.RefusedNotAvailable;
             }
 
             Apply(GridExportController.Inverter, null);

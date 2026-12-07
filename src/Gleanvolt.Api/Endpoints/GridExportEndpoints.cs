@@ -85,11 +85,13 @@ internal static class GridExportEndpoints
                 "Enable or disable grid export control, switch its dry run, switch price control on or off and "
                 + "set the minimum export price; a field left out is left as it is, and a body with none is 400. "
                 + "They are applied in that order (enabled, dryRun, the minimum, priceControl), so one request "
-                + "can do all of them. The configuration's GridExport:Enabled and GridExport:DryRun only seed the "
+                + "can do all of them. A refused field stops the request with a 400, and the fields "
+                + "applied before it are kept. The configuration's GridExport:Enabled and GridExport:DryRun only seed the "
                 + "two switches; once set here or on the Grid export tab, the setting is kept. Disabling export "
                 + "control while Gleanvolt has export off leaves it off (reason mayStillBeOff): hand export back "
                 + "first. "
-                + "Price control needs an export price feed (400 without one). It is also refused with 400 once "
+                + "Switching price control on needs export control enabled and an export price feed (400 "
+                + "without either); switching it off is always allowed. It is also refused with 400 once "
                 + "Gleanvolt has seen the inverter at an export limit of zero with nothing to restore; before that, "
                 + "price control is accepted and the status reports reason inverterAtZero when it would switch "
                 + "export on. Switching price control off moves control "
@@ -112,7 +114,8 @@ internal static class GridExportEndpoints
 
         MapCommand(api, "/grid-export/release", "gridExportRelease", "Stop controlling grid export",
             "Writes the inverter's original export setting back and stops Gleanvolt controlling export. "
-            + "Refused with 409 while price control is on: switch it off first. " + Applied,
+            + "Refused with 409 while price control is on: switch it off first. Refused with 400 while export "
+            + "control is disabled, since nothing would write the original back: enable it first. " + Applied,
             (settings, source) => settings.Release(source));
     }
 

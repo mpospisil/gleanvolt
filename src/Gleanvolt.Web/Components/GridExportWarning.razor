@@ -21,7 +21,8 @@
     var noPrice = status.Reason == GridExportReason.NoPrice;
 
     <div id="grid-export-warning" class="alert attention" role="alert">
-        @(noPrice ? DashboardText.GridExportNoPrice : DashboardText.GridExportMayStillBeOff)
+        @(noPrice ? DashboardText.GridExportNoPrice
+            : Links ? DashboardText.GridExportMayStillBeOff : DashboardText.GridExportMayStillBeOffHere)
         @if (Links)
         {
             @(" ")<a class="button-link" href="/grid-export">@DashboardText.GridExportOpenPage</a>
@@ -30,7 +31,10 @@
 }
 
 @code {
-    /// <summary>Whether the warning links to the place it can be fixed; off on the Grid export page itself.</summary>
+    /// <summary>
+    /// Whether the warning links to the place it can be fixed; off on the Grid export page itself, where the
+    /// may-still-be-off warning points to the switch above instead of to the tab.
+    /// </summary>
     [Parameter] public bool Links { get; set; } = true;
 
     // The viewer's culture, for the renders the poll asks for (#290).

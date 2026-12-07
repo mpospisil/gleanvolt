@@ -113,6 +113,31 @@ public sealed class GridExportSettingsTests : IDisposable
     }
 
     [Fact]
+    public void Price_control_and_release_are_refused_while_disabled()
+    {
+        var settings = Build();
+        Assert.Equal(GridExportCommandResult.Accepted, settings.Command(false, "test"));
+        settings.SetEnabled(false, "test");
+
+        Assert.Equal(GridExportCommandResult.RefusedNotAvailable, settings.SetPriceControl(true, "test"));
+        Assert.Equal(GridExportCommandResult.RefusedNotAvailable, settings.Release("test"));
+        Assert.Equal(GridExportController.Api, settings.Controller);
+        Assert.False(settings.ApiCommand);
+    }
+
+    [Fact]
+    public void Price_control_can_be_switched_off_while_disabled()
+    {
+        // The owner's way out of price control left on when export control was switched off.
+        var settings = Build();
+        settings.SetPriceControl(true, "test");
+        settings.SetEnabled(false, "test");
+
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetPriceControl(false, "test"));
+        Assert.Equal(GridExportController.Api, settings.Controller);
+    }
+
+    [Fact]
     public void Settings_survive_a_restart()
     {
         var before = Build();

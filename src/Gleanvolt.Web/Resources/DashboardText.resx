@@ -576,6 +576,10 @@
     <value>Grid export control is switched off, and the inverter may still have export off. Enable it on the Grid export tab and hand export back to the inverter.</value>
     <comment>A warning: the feature was switched off while Gleanvolt had export switched off on the inverter.</comment>
   </data>
+  <data name="GridExportMayStillBeOffHere" xml:space="preserve">
+    <value>Grid export control is switched off, and the inverter may still have export off. Enable it above and hand export back to the inverter.</value>
+    <comment>The same warning on the Grid export page itself, where the enable switch is above.</comment>
+  </data>
   <data name="GridExportOpenPage" xml:space="preserve">
     <value>Open Grid export</value>
     <comment>A link from a grid export warning to the Grid export page.</comment>

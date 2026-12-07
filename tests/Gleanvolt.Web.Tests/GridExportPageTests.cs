@@ -52,6 +52,20 @@ public class GridExportPageTests : PageTest
     }
 
     [Fact]
+    public void May_still_be_off_on_the_tab_points_to_the_switch_above()
+    {
+        _settings.Enabled = false;
+        _holder.Set(GridExportStatuses.Make(enabled: false, controller: GridExportController.Api, exportOn: null, reason: GridExportReason.MayStillBeOff));
+
+        var warning = Render<GridExport>().Find("#grid-export-warning");
+
+        Assert.Equal(
+            "Grid export control is switched off, and the inverter may still have export off. Enable it above and hand export back to the inverter.",
+            warning.TextContent.Trim());
+        Assert.Null(warning.QuerySelector("a"));
+    }
+
+    [Fact]
     public void Follows_the_poll()
     {
         _holder.Set(GridExportStatuses.Make());

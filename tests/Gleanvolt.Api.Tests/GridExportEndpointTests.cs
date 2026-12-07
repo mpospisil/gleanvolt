@@ -154,6 +154,30 @@ public sealed class GridExportEndpointTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Release_is_400_while_disabled()
+    {
+        var client = await _host.StartAsync();
+        _host.GridExportSettings.Result = GridExportCommandResult.RefusedNotAvailable;
+
+        var response = await client.PostAsync("/api/v1/grid-export/release", null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("export control is switched off", (await response.ReadAsync()).Text("detail"));
+    }
+
+    [Fact]
+    public async Task Price_control_on_is_400_while_disabled()
+    {
+        var client = await _host.StartAsync();
+        _host.GridExportSettings.Result = GridExportCommandResult.RefusedNotAvailable;
+
+        var response = await client.PutAsJsonAsync("/api/v1/grid-export/settings", new { priceControl = true });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("export control is switched off", (await response.ReadAsync()).Text("detail"));
+    }
+
+    [Fact]
     public async Task Not_available_is_400()
     {
         var client = await _host.StartAsync();
