@@ -6,11 +6,13 @@ using Gleanvolt.Devices;
 namespace Gleanvolt.Hosting.GridExport;
 
 /// <summary>
-/// Applies grid export control once per poll: works out what export should be from who controls it, moves the
-/// inverter's export setting towards it through the driver (with the owner's maximum export power when export is
-/// on), takes the default maximum from the inverter's own limit the first time it can, and publishes the outcome as
-/// <see cref="GridExportStatus"/>. It is the only caller of the driver's <see cref="IExportControl"/>, and is only
-/// called from the poll loop, because the driver does no locking of its own.
+/// Applies grid export control once per poll, also while it is switched off: works out what export should be from
+/// who controls it, moves the inverter's export limit towards it through the driver, and publishes the outcome as
+/// <see cref="GridExportStatus"/>. The maximum export power is the inverter's limit: a saved one is written (and
+/// waits while Gleanvolt holds export off), a different one read from the inverter with no save pending is adopted,
+/// and when Gleanvolt stops controlling with export at 0 it is written back once. It is the only caller of the
+/// driver's <see cref="IExportControl"/>, and is only called from the poll loop, because the driver does no locking
+/// of its own.
 /// </summary>
 public sealed class GridExportCoordinator
 {
@@ -68,55 +70,61 @@ public sealed class GridExportCoordinator
         // Read once per poll, so the decision, the call and the status agree even if somebody switches them meanwhile.
         var enabled = _settings.Enabled;
         var dryRun = _settings.DryRun;
+        var maximum = _settings.MaximumExportWatts;
+        var pending = _settings.MaximumPending;
 
-        if (!enabled || control is null)
+        if (control is null)
         {
-            // Nothing is written. If an earlier run left export switched off, say so: it stays off until
-            // somebody turns the feature on and hands the setting back.
-            var reason = control is { HoldsOriginal: true } ? GridExportReason.MayStillBeOff : GridExportReason.Released;
-            return Publish(now, enabled, dryRun, supported, controller, minimum, null, reason, null, null);
+            return Publish(now, enabled, dryRun, supported, controller, minimum, null, GridExportReason.Released, null, null, null);
         }
 
+        var controlling = enabled && controller != GridExportController.Inverter;
         decimal? price = null;
         ExportTarget target;
         GridExportReason why;
-        switch (controller)
+        if (!controlling)
         {
-            case GridExportController.Inverter:
-                target = ExportTarget.Original;
-                why = GridExportReason.Released;
-                break;
-            case GridExportController.Api:
-                if (_settings.ApiCommand is { } command)
-                {
-                    target = command ? ExportTarget.On : ExportTarget.Off;
-                    why = GridExportReason.ApiCommand;
-                }
-                else
-                {
-                    target = ExportTarget.Unchanged;
-                    why = GridExportReason.KeptAsLastSet;
-                }
-
-                break;
-            default:
-                var slots = await ReadSlotsAsync(now, cancellationToken);
-                var decision = GridExportPriceRule.Decide(slots, now, minimum, _tariff.Currency);
-                price = slots.FirstOrDefault(s => s.Start <= now && now < s.End)?.PricePerKwh;
-                target = decision.ExportOn ? ExportTarget.On : ExportTarget.Off;
-                why = decision.Reason;
-                break;
+            // Not deciding export: a zero Gleanvolt set goes back to the maximum (Release, read only without one),
+            // and a save is written whatever the limit reads.
+            target = pending ? ExportTarget.Maximum : ExportTarget.Release;
+            why = GridExportReason.Released;
+        }
+        else if (controller == GridExportController.Api)
+        {
+            if (_settings.ApiCommand is { } command)
+            {
+                target = command ? OnTarget(pending) : ExportTarget.Off;
+                why = GridExportReason.ApiCommand;
+            }
+            else
+            {
+                // Kept as last set; a save is written only while export is known to be on, else it waits.
+                target = pending && _lastExportOn == true ? ExportTarget.Maximum : ExportTarget.Unchanged;
+                why = GridExportReason.KeptAsLastSet;
+            }
+        }
+        else
+        {
+            var slots = await ReadSlotsAsync(now, cancellationToken);
+            var decision = GridExportPriceRule.Decide(slots, now, minimum, _tariff.Currency);
+            price = slots.FirstOrDefault(s => s.Start <= now && now < s.End)?.PricePerKwh;
+            target = decision.ExportOn ? OnTarget(pending) : ExportTarget.Off;
+            why = decision.Reason;
         }
 
-        var maximum = target == ExportTarget.On ? _settings.MaximumExportWatts : null;
         var state = await control.ApplyAsync(target, dryRun, maximum, now, cancellationToken);
         _settings.InverterAtZero = state.InverterAtZero;
 
-        // The default maximum is the inverter's own limit: the original held, else what it reads. A zero is
-        // nobody's maximum, so it seeds nothing. Never over a value already set.
-        if ((state.OriginalWatts ?? (state.LimitWatts > 0 ? state.LimitWatts : null)) is { } seed)
+        if (pending && state.LimitWatts is { } written && SameLimit(written, maximum))
         {
-            _settings.SeedMaximum(seed);
+            // The limit is the saved maximum now (written, simulated in dry run, or there already): the save is done.
+            _settings.ClearPendingMaximum();
+        }
+        else if (!pending && state.ReadWatts is > 0 and var read && !SameLimit(read, maximum))
+        {
+            // A non-zero limit that is not the maximum, with no save pending: somebody set it in the SolaX app (or
+            // it is the first reading). Taken from what was read, before an Off could write 0 over it.
+            _settings.AdoptMaximum(read);
         }
 
         if (state.InverterAtZero && target == ExportTarget.On)
@@ -124,13 +132,30 @@ public sealed class GridExportCoordinator
             why = GridExportReason.InverterAtZero;
         }
 
+        if (!controlling && control.HoldsExportOff)
+        {
+            // The zero Gleanvolt set is still there for real (dry run on, or the write back failed).
+            why = GridExportReason.MayStillBeOff;
+        }
+
         if (state.Error is not null)
         {
             _logger.LogWarning("Grid export {Target} could not be applied: {Error}", target, state.Error);
         }
 
-        return Publish(now, enabled, dryRun, supported, controller, minimum, state.ExportOn, why, price, state.Error);
+        // Not controlling while disabled: whether export is on is the inverter's business, not reported.
+        var exportOn = enabled ? state.ExportOn : null;
+        return Publish(now, enabled, dryRun, supported, controller, minimum, exportOn, why, price, state.Error, state.LimitWatts);
     }
+
+    // Export on: a pending save is written over whatever the limit reads; otherwise only a zero is raised.
+    private static ExportTarget OnTarget(bool pending) => pending ? ExportTarget.Maximum : ExportTarget.On;
+
+    // The register holds tens of watts: a maximum of 6 005 W reads back as 6 010 W and is the same limit.
+    private static bool SameLimit(int watts, int? maximum) =>
+        maximum is { } other && Raw(watts) == Raw(other);
+
+    private static int Raw(int watts) => (int)Math.Round(watts / 10m, MidpointRounding.AwayFromZero);
 
     private async Task<IReadOnlyList<Gleanvolt.Core.Models.ExportPrice>> ReadSlotsAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -147,7 +172,7 @@ public sealed class GridExportCoordinator
 
     private GridExportStatus Publish(
         DateTimeOffset now, bool enabled, bool dryRun, bool supported, GridExportController controller, decimal minimum,
-        bool? exportOn, GridExportReason reason, decimal? price, string? error)
+        bool? exportOn, GridExportReason reason, decimal? price, string? error, int? inverterLimit)
     {
         if (exportOn != _lastExportOn)
         {
@@ -169,7 +194,8 @@ public sealed class GridExportCoordinator
             Since: _since,
             LastWriteError: error,
             Timestamp: now,
-            MaximumExportWatts: _settings.MaximumExportWatts);
+            MaximumExportWatts: _settings.MaximumExportWatts,
+            InverterLimitWatts: inverterLimit);
         _holder.Set(status);
         return status;
     }

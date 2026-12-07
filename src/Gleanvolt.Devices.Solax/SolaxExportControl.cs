@@ -7,31 +7,36 @@ namespace Gleanvolt.Devices.Solax;
 /// <summary>
 /// SolaX grid export control: the export control user limit, read at
 /// <see cref="InverterRegisterMap.ExportLimitRead"/> and written at
-/// <see cref="InverterRegisterMap.ExportLimitWrite"/>. The raw value is in tens of watts (750 = 7.5 kW); it
-/// is stored and written as it is read, never scaled. Writing 0 switches export off; switching it on writes the
-/// maximum asked for (watts / 10, rounded), or, with none, the original back.
+/// <see cref="InverterRegisterMap.ExportLimitWrite"/>. The raw value is in tens of watts (750 = 7.5 kW); the
+/// maximum given in watts is written as watts / 10, rounded. Writing 0 switches export off; switching it on, a
+/// Save and a hand-back write the maximum the caller gives. No original limit is kept: the maximum is the limit.
 ///
 /// <list type="bullet">
-/// <item>The original is stored (<see cref="IDriverStateStore"/>) <i>before</i> the first write, 0 or a
-/// maximum; a store that fails means no write. 0 is never stored as the original.</item>
-/// <item>The last non-zero value written is stored too (<see cref="WrittenKey"/>), before the write, so that
-/// reading it back, even after a restart, is known as Gleanvolt's own and not a cap somebody changed.</item>
-/// <item>A non-zero reading that differs from the stored original, from the last value written and from the
-/// maximum asked for (someone changed the cap) replaces the original.</item>
-/// <item>Handing back writes the original, not the maximum, and forgets both stored values.</item>
+/// <item>Before writing 0 the driver marks (<see cref="MarkerKey"/>, persisted in <see cref="IDriverStateStore"/>)
+/// that the zero is its own; a store that fails means no write, and a write that fails takes the marker set for it
+/// away again. A successful non-zero write clears it, as does a hand-back that finds the limit raised already.</item>
+/// <item>The marker is what makes a hand-back write the maximum once, and what the coordinator warns about while
+/// it is not controlling (export may still be off).</item>
+/// <item>An original stored by an earlier build (<see cref="LegacyOriginalKey"/>) counts as the marker; it and
+/// <see cref="LegacyWrittenKey"/> are removed when the marker is cleared.</item>
+/// <item>A 0 somebody else set is not marked: <see cref="ExportTarget.On"/> raises it to the maximum when one is
+/// given, else reports <see cref="ExportControlState.InverterAtZero"/>.</item>
 /// <item>Switching off again is spaced; switching on never is.</item>
-/// <item>Dry-run, decided per call, logs the write and keeps the would-be state in memory. It reads an
-/// original (and last written value) a live run stored, but never writes or forgets them. A call whose dry run
-/// differs from the last call's drops that simulated state and starts fresh from the inverter and the store.</item>
+/// <item>Dry-run, decided per call, logs the write and keeps the would-be limit and marker in memory, reading a
+/// marker a live run stored but never setting or clearing it. A call whose dry run differs from the last call's
+/// drops that simulated state and starts fresh from the inverter and the store.</item>
 /// </list>
 /// </summary>
 public sealed class SolaxExportControl : IExportControl
 {
-    /// <summary>The state key the original export limit is kept under.</summary>
-    public const string OriginalKey = "solax:exportLimitOriginal";
+    /// <summary>The state key that marks the export limit 0 as written by Gleanvolt.</summary>
+    public const string MarkerKey = "solax:exportOff";
 
-    /// <summary>The state key the last non-zero export limit Gleanvolt wrote is kept under.</summary>
-    public const string WrittenKey = "solax:exportLimitWritten";
+    /// <summary>Where an earlier build stored the original limit; present, it counts as the marker.</summary>
+    public const string LegacyOriginalKey = "solax:exportLimitOriginal";
+
+    /// <summary>Where an earlier build stored the last non-zero limit it wrote; removed with the marker.</summary>
+    public const string LegacyWrittenKey = "solax:exportLimitWritten";
 
     private readonly IModbusClient _client;
     private readonly IDriverStateStore _state;
@@ -44,14 +49,11 @@ public sealed class SolaxExportControl : IExportControl
     // The last call's dry run: a call that differs drops the simulated state below.
     private bool _dryRun;
 
-    // Dry-run stores and writes nothing, so what it would have is kept here. It reports the would-be state:
-    // after the first simulated write the limit is read from here, not from the real register, so it stops
-    // following the inverter (a cap changed by someone else is not seen until dry-run is turned off). An
-    // original a live run stored is read, never changed: a simulated hand-back only stops seeing it.
-    private ushort? _dryOriginal;
+    // Dry-run stores and writes nothing, so what it would have is kept here. After the first simulated write the
+    // limit is read from here, not from the real register, so it stops following the inverter until dry-run is
+    // turned off. The marker: null follows the store, true/false is the simulated one.
     private ushort? _dryLimit;
-    private ushort? _dryWritten;
-    private bool _dryForgotten;
+    private bool? _dryMarker;
     private DateTimeOffset? _dryLastWriteAt;
 
     public SolaxExportControl(IModbusClient client, IDriverStateStore state, ILogger logger, TimeSpan offSpacing)
@@ -65,8 +67,8 @@ public sealed class SolaxExportControl : IExportControl
         _offSpacing = offSpacing;
     }
 
-    // The persisted original only: a dry run's simulated switch-off or hand-back never changes it.
-    public bool HoldsOriginal => Stored() is not null;
+    // The persisted marker only: a dry run's simulated switch-off or hand-back never changes it.
+    public bool HoldsExportOff => StoredMarker();
 
     public async Task<ExportControlState> ApplyAsync(
         ExportTarget target, bool dryRun, int? maximumWatts, DateTimeOffset now, CancellationToken cancellationToken = default)
@@ -80,10 +82,8 @@ public sealed class SolaxExportControl : IExportControl
         {
             // Dry run switched since the last call: what it simulated no longer applies either way.
             _dryRun = dryRun;
-            _dryOriginal = null;
             _dryLimit = null;
-            _dryWritten = null;
-            _dryForgotten = false;
+            _dryMarker = null;
             _dryLastWriteAt = null;
         }
 
@@ -94,22 +94,16 @@ public sealed class SolaxExportControl : IExportControl
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return State(null, false, false, $"The export limit could not be read: {ex.Message}", null);
+            return new ExportControlState(null, false, false, $"The export limit could not be read: {ex.Message}");
         }
 
-        var error = AdoptChangedCap(reading, maximum);
-        if (error is not null)
-        {
-            // The stored original is stale and could not be replaced: writing it back (or 0 over a cap whose
-            // original is lost) would overwrite the owner's new cap. Write nothing this call.
-            return State(reading > 0, false, false, error, reading);
-        }
+        // The outcome, with the limit after this call and as read, in watts.
+        ExportControlState State(bool? exportOn, bool wrote, bool atZero, string? error, ushort limit) =>
+            new(exportOn, wrote, atZero, error, limit * 10, reading * 10);
 
-        var storedNow = false;
-
-        var original = Original();
         ushort? write = null;
         var atZero = false;
+        var markedNow = false;
 
         switch (target)
         {
@@ -120,87 +114,59 @@ public sealed class SolaxExportControl : IExportControl
                     break;
                 }
 
-                if (original is null)
+                if (!Marked())
                 {
                     try
                     {
-                        // Stored first: if it cannot be kept, 0 is not written.
-                        SetOriginal(reading);
-                        storedNow = true;
+                        // Marked first: if it cannot be kept, 0 is not written.
+                        SetMarker(true);
+                        markedNow = true;
                     }
                     catch (Exception ex) when (ex is not OperationCanceledException)
                     {
-                        return State(reading > 0, false, false, $"The original export limit could not be stored, so export was left as it is: {ex.Message}", reading);
+                        return State(true, false, false, $"The export switch-off could not be recorded, so export was left on: {ex.Message}", reading);
                     }
                 }
 
                 write = 0;
                 break;
 
-            case ExportTarget.On:
-                if (original is null && reading == 0)
+            case ExportTarget.On when reading == 0:
+                if (maximum is null)
                 {
-                    // Even with a maximum: the zero is somebody else's, so it is left to them.
                     atZero = true;
                     _logger.LogWarning(
-                        "Export was asked for, but the SolaX export limit reads 0 and no original is stored: it was set by someone else. Leaving it alone.");
+                        "Export was asked for, but the SolaX export limit reads 0 and no maximum export power is known. Leaving it alone.");
                     break;
                 }
 
-                if ((maximum ?? original) is not { } desired || reading == desired)
-                {
-                    break;
-                }
-
-                if (original is null)
-                {
-                    try
-                    {
-                        // The inverter's own limit, stored before Gleanvolt's maximum replaces it.
-                        SetOriginal(reading);
-                        storedNow = true;
-                    }
-                    catch (Exception ex) when (ex is not OperationCanceledException)
-                    {
-                        return State(reading > 0, false, false, $"The original export limit could not be stored, so export was left as it is: {ex.Message}", reading);
-                    }
-                }
-
-                write = desired;
+                write = maximum;
                 break;
 
-            case ExportTarget.Original when original is { } stored:
-                write = reading != stored ? stored : null;
-                if (write is null && TryForget("The export setting is back to the original") is { } notForgotten)
+            case ExportTarget.Release when reading == 0 && Marked():
+                if (maximum is null)
                 {
-                    return State(reading > 0, false, false, notForgotten, reading);
+                    _logger.LogWarning(
+                        "Gleanvolt set the SolaX export limit to 0, but no maximum export power is known to write back. Leaving it at 0.");
+                    break;
                 }
 
+                write = maximum;
+                break;
+
+            case ExportTarget.Maximum when maximum is { } desired && reading != desired:
+                write = desired;
                 break;
         }
 
         if (write is not { } value)
         {
-            return State(reading > 0, false, atZero, error, reading);
-        }
-
-        if (value > 0 && target != ExportTarget.Original)
-        {
-            try
-            {
-                // Stored first, like the original: a value written but not known as Gleanvolt's own would be
-                // read back next poll as a cap somebody changed.
-                SetWritten(value);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                if (storedNow)
-                {
-                    TryForget("The export limit was not written");
-                }
-
-                return State(reading > 0, false, false, $"The export limit to be written could not be stored, so export was left as it is: {ex.Message}", reading);
-            }
+            // Export is on although the marker says Gleanvolt switched it off: somebody raised the limit, so the
+            // zero is no longer Gleanvolt's to give back. Off keeps it (it is about to write 0 again), Unchanged only reads.
+            var stale = reading > 0 && target is (ExportTarget.On or ExportTarget.Release or ExportTarget.Maximum) && Marked()
+                ? TryClearMarker("The export limit was raised by someone else")
+                : null;
+            return State(reading > 0, false, atZero, stale, reading);
         }
 
         try
@@ -209,10 +175,10 @@ public sealed class SolaxExportControl : IExportControl
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            if (storedNow)
+            if (markedNow)
             {
-                // Stored only for this write, which did not happen: nothing was changed, so nothing to give back.
-                TryForget("The export limit could not be written");
+                // Marked only for this write, which did not happen: nothing was changed.
+                TryClearMarker("The export limit could not be written");
             }
 
             return State(reading > 0, false, false, $"The export limit could not be written: {ex.Message}", reading);
@@ -227,39 +193,8 @@ public sealed class SolaxExportControl : IExportControl
             _lastWriteAt = now;
         }
 
-        if (target == ExportTarget.Original)
-        {
-            error = TryForget("The original export setting was written back") ?? error;
-        }
-
+        var error = value > 0 && Marked() ? TryClearMarker("The export limit was written") : null;
         return State(value > 0, true, false, error, value);
-    }
-
-    // The outcome, with the limit and the original it holds in watts.
-    private ExportControlState State(bool? exportOn, bool wrote, bool atZero, string? error, ushort? limit) =>
-        new(exportOn, wrote, atZero, error, limit * 10, Original() * 10);
-
-    // Someone changed a cap that was not zero: that is the setting to give back, not the one stored. A reading
-    // of the value Gleanvolt last wrote, or of the maximum asked for now, is Gleanvolt's own, not a change.
-    private string? AdoptChangedCap(ushort reading, ushort? maximum)
-    {
-        if (reading == 0 || Original() is not { } stored || stored == reading || reading == Written() || reading == maximum)
-        {
-            return null;
-        }
-
-        _logger.LogInformation(
-            "The SolaX export limit now reads {Reading} (x10 W), not the stored original {Stored}: keeping {Reading} as the original.",
-            reading, stored, reading);
-        try
-        {
-            SetOriginal(reading);
-            return null;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            return $"The changed export limit could not be stored: {ex.Message}";
-        }
     }
 
     private async Task<ushort> ReadLimitAsync(CancellationToken cancellationToken)
@@ -286,72 +221,50 @@ public sealed class SolaxExportControl : IExportControl
         await _client.WriteSingleRegisterAsync(InverterRegisterMap.ExportLimitWrite, value, cancellationToken).ConfigureAwait(false);
     }
 
-    private ushort? Original() =>
-        _dryRun
-            ? _dryOriginal ?? (_dryForgotten ? null : Stored())
-            : Stored();
+    private bool Marked() => _dryRun ? _dryMarker ?? StoredMarker() : StoredMarker();
 
-    private ushort? Stored() => Read(OriginalKey);
+    private bool StoredMarker() =>
+        _state.Get(MarkerKey) is not null
+        || (ushort.TryParse(_state.Get(LegacyOriginalKey), NumberStyles.None, CultureInfo.InvariantCulture, out var original) && original != 0);
 
-    private ushort? Written() =>
-        _dryRun
-            ? _dryWritten ?? (_dryForgotten ? null : Read(WrittenKey))
-            : Read(WrittenKey);
-
-    private ushort? Read(string key) =>
-        ushort.TryParse(_state.Get(key), NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value != 0
-            ? value
-            : null;
-
-    private void SetWritten(ushort value)
+    private void SetMarker(bool on)
     {
         if (_dryRun)
         {
-            _dryWritten = value;
+            _dryMarker = on;
             return;
         }
 
-        _state.Set(WrittenKey, value.ToString(CultureInfo.InvariantCulture));
-    }
-
-    private void SetOriginal(ushort value)
-    {
-        if (_dryRun)
+        if (on)
         {
-            _dryOriginal = value;
+            _state.Set(MarkerKey, "1");
             return;
         }
 
-        _state.Set(OriginalKey, value.ToString(CultureInfo.InvariantCulture));
+        _state.Set(MarkerKey, null);
+        if (_state.Get(LegacyOriginalKey) is not null)
+        {
+            _state.Set(LegacyOriginalKey, null);
+        }
+
+        if (_state.Get(LegacyWrittenKey) is not null)
+        {
+            _state.Set(LegacyWrittenKey, null);
+        }
     }
 
-    // Forgets the stored original and the last value written; a store that fails is reported, never thrown, so
-    // ApplyAsync does not throw.
-    private string? TryForget(string what)
+    // Clears the marker; a store that fails is reported, never thrown, so ApplyAsync does not throw.
+    private string? TryClearMarker(string what)
     {
         try
         {
-            Forget();
+            SetMarker(false);
             return null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(ex, "{What}, but the stored original export limit could not be forgotten.", what);
-            return $"{what}, but the stored original export limit could not be forgotten: {ex.Message}";
+            _logger.LogWarning(ex, "{What}, but the record that Gleanvolt switched export off could not be cleared.", what);
+            return $"{what}, but the record that Gleanvolt switched export off could not be cleared: {ex.Message}";
         }
-    }
-
-    private void Forget()
-    {
-        if (_dryRun)
-        {
-            _dryOriginal = null;
-            _dryWritten = null;
-            _dryForgotten = true;
-            return;
-        }
-
-        _state.Set(OriginalKey, null);
-        _state.Set(WrittenKey, null);
     }
 }

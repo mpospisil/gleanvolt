@@ -6,7 +6,8 @@ namespace Gleanvolt.Devices.Solax.Tests;
 
 /// <summary>
 /// SolaX export control: the limit is a lasting setting, read at 0x00B6 and written at 0x0042 (raw, in tens
-/// of watts), so every path that puts the original back and every refusal to write is tested.
+/// of watts). Gleanvolt keeps no original: it marks that it set the limit to 0, and switching on, a Save or a
+/// hand-back writes the maximum it is given.
 /// </summary>
 public class SolaxExportControlTests
 {
@@ -28,118 +29,72 @@ public class SolaxExportControlTests
             expected.Select(write => (write.Start, string.Join(",", write.Values), write.UnitId)),
             client.Writes.Select(write => (write.Start, string.Join(",", write.Values), write.UnitId)));
 
-    [Fact]
-    public async Task Off_stores_the_original_before_writing_zero()
+    private static InMemoryDriverStateStore Marked()
     {
-        var client = Inverter(5_000);
         var state = new InMemoryDriverStateStore();
-        var control = Control(client, state);
-
-        var result = await control.ApplyAsync(ExportTarget.Off, false, null, T0);
-
-        Assert.True(result is { ExportOn: false, Wrote: true, InverterAtZero: false, Error: null });
-        Assert.Equal("5000", state.Get(SolaxExportControl.OriginalKey));
-        Assert.True(control.HoldsOriginal);
-        AssertWrites(client, Limit(0));
+        state.Set(SolaxExportControl.MarkerKey, "1");
+        return state;
     }
 
     [Fact]
-    public async Task On_writes_the_stored_original_back()
+    public async Task Off_marks_and_writes_zero()
+    {
+        var state = new InMemoryDriverStateStore();
+        var client = new LiveClient(750);
+        var markedAtWrite = new List<string?>();
+        client.BeforeWrite = () => markedAtWrite.Add(state.Get(SolaxExportControl.MarkerKey));
+        var control = Control(client, state);
+
+        var result = await control.ApplyAsync(ExportTarget.Off, false, 7_500, T0);
+
+        Assert.True(result is { ExportOn: false, Wrote: true, InverterAtZero: false, Error: null, LimitWatts: 0, ReadWatts: 7_500 });
+        Assert.NotNull(markedAtWrite.Single());
+        Assert.True(control.HoldsExportOff);
+        AssertWrites(client.Inner, Limit(0));
+    }
+
+    [Fact]
+    public async Task Off_over_a_zero_somebody_else_set_does_not_mark()
     {
         var client = Inverter(0);
         var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "5000");
+        var control = Control(client, state);
 
-        var result = await Control(client, state).ApplyAsync(ExportTarget.On, false, null, T0);
+        var result = await control.ApplyAsync(ExportTarget.Off, false, 7_500, T0);
 
-        Assert.True(result is { ExportOn: true, Wrote: true });
-        AssertWrites(client, Limit(5_000));
-    }
-
-    [Fact]
-    public async Task A_steady_state_writes_nothing()
-    {
-        var client = new LiveClient(5_000);
-        var control = Control(client, new InMemoryDriverStateStore());
-
-        await control.ApplyAsync(ExportTarget.Off, false, null, T0);
-        var again = await control.ApplyAsync(ExportTarget.Off, false, null, T0.AddMinutes(5));
-
-        Assert.Equal(0, client.Limit);
-        Assert.Single(client.Inner.Writes);
-        Assert.True(again is { Wrote: false, ExportOn: false });
-    }
-
-    [Fact]
-    public async Task On_at_the_original_writes_nothing()
-    {
-        var client = Inverter(5_000);
-        var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "5000");
-
-        var result = await Control(client, state).ApplyAsync(ExportTarget.On, false, null, T0);
-
-        Assert.True(result is { ExportOn: true, Wrote: false, InverterAtZero: false });
+        Assert.True(result is { ExportOn: false, Wrote: false });
+        Assert.False(control.HoldsExportOff);
         Assert.Empty(client.Writes);
     }
 
     [Fact]
-    public async Task A_changed_cap_that_cannot_be_stored_is_not_overwritten()
+    public async Task On_writes_the_maximum()
     {
-        var client = Inverter(4_000);
-        var state = new StoreFailingOnSet("5000");
+        var client = Inverter(0);
+        var state = Marked();
+        var control = Control(client, state);
 
-        var result = await Control(client, state).ApplyAsync(ExportTarget.On, false, null, T0);
+        var result = await control.ApplyAsync(ExportTarget.On, false, 7_500, T0);
 
-        Assert.NotNull(result.Error);
-        Assert.False(result.Wrote);
-        Assert.Empty(client.Writes);
+        Assert.True(result is { ExportOn: true, Wrote: true, Error: null, LimitWatts: 7_500 });
+        AssertWrites(client, Limit(750));
+        Assert.False(control.HoldsExportOff);
+        Assert.Null(state.Get(SolaxExportControl.MarkerKey));
     }
 
     [Fact]
-    public async Task A_failed_zero_write_forgets_the_original_stored_for_it()
+    public async Task On_writes_the_maximum_over_a_zero_somebody_else_set()
     {
-        var state = new InMemoryDriverStateStore();
-        var control = Control(new FailingWriteClient(Inverter(5_000)), state);
+        var client = Inverter(0);
 
-        var result = await control.ApplyAsync(ExportTarget.Off, false, null, T0);
+        var result = await Control(client, new InMemoryDriverStateStore()).ApplyAsync(ExportTarget.On, false, 6_000, T0);
 
-        Assert.NotNull(result.Error);
-        Assert.False(control.HoldsOriginal);
-        Assert.Null(state.Get(SolaxExportControl.OriginalKey));
+        Assert.True(result is { ExportOn: true, Wrote: true, InverterAtZero: false });
+        AssertWrites(client, Limit(600));
     }
 
     [Fact]
-    public async Task A_zero_write_refused_by_the_write_gate_stores_no_original_and_reports_an_error()
-    {
-        // The gate refuses when export control was switched off between the decision and the write: nothing
-        // was changed, so nothing may be left behind to give back (no false "export may still be off").
-        var state = new InMemoryDriverStateStore();
-        var control = Control(new FailingWriteClient(Inverter(5_000), new ModbusWriteRefusedException("writes are off")), state);
-
-        var result = await control.ApplyAsync(ExportTarget.Off, false, null, T0);
-
-        Assert.NotNull(result.Error);
-        Assert.Contains("writes are off", result.Error);
-        Assert.False(result.Wrote);
-        Assert.False(control.HoldsOriginal);
-        Assert.Null(state.Get(SolaxExportControl.OriginalKey));
-    }
-
-    [Fact]
-    public async Task A_failed_zero_write_keeps_an_original_from_an_earlier_call()
-    {
-        var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "5000");
-        var control = Control(new FailingWriteClient(Inverter(5_000)), state);
-
-        await control.ApplyAsync(ExportTarget.Off, false, null, T0);
-
-        Assert.Equal("5000", state.Get(SolaxExportControl.OriginalKey));
-    }
-
-    [Fact]
-    public async Task On_with_the_inverter_at_zero_and_nothing_stored_is_refused()
+    public async Task On_with_no_maximum_and_the_inverter_at_zero_is_refused()
     {
         var client = Inverter(0);
 
@@ -150,410 +105,317 @@ public class SolaxExportControlTests
     }
 
     [Fact]
-    public async Task Restart_while_off_keeps_the_stored_original()
-    {
-        var client = Inverter(0);
-        var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "5000");
-        var control = Control(client, state);
-
-        var off = await control.ApplyAsync(ExportTarget.Off, false, null, T0);
-
-        Assert.False(off.Wrote);
-        Assert.Equal("5000", state.Get(SolaxExportControl.OriginalKey));
-        Assert.Empty(client.Writes);
-
-        await control.ApplyAsync(ExportTarget.On, false, null, T0.AddMinutes(5));
-
-        AssertWrites(client, Limit(5_000));
-    }
-
-    [Fact]
-    public async Task A_changed_cap_while_on_becomes_the_original()
-    {
-        var client = Inverter(4_000);
-        var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "5000");
-
-        var result = await Control(client, state).ApplyAsync(ExportTarget.Unchanged, false, null, T0);
-
-        Assert.Equal("4000", state.Get(SolaxExportControl.OriginalKey));
-        Assert.True(result is { ExportOn: true, Wrote: false });
-        Assert.Empty(client.Writes);
-    }
-
-    [Fact]
-    public async Task Original_writes_back_and_forgets()
-    {
-        var client = Inverter(0);
-        var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "5000");
-        var control = Control(client, state);
-
-        var result = await control.ApplyAsync(ExportTarget.Original, false, null, T0);
-
-        Assert.True(result is { ExportOn: true, Wrote: true });
-        AssertWrites(client, Limit(5_000));
-        Assert.Null(state.Get(SolaxExportControl.OriginalKey));
-        Assert.False(control.HoldsOriginal);
-    }
-
-    [Fact]
-    public async Task Original_with_nothing_stored_does_nothing()
-    {
-        var client = Inverter(0);
-
-        var result = await Control(client, new InMemoryDriverStateStore()).ApplyAsync(ExportTarget.Original, false, null, T0);
-
-        Assert.False(result.Wrote);
-        Assert.Empty(client.Writes);
-    }
-
-    [Fact]
-    public async Task Turning_off_again_is_spaced_but_on_never_is()
-    {
-        var client = new LiveClient(5_000);
-        var control = Control(client, new InMemoryDriverStateStore());
-
-        await control.ApplyAsync(ExportTarget.Off, false, null, T0);
-        AssertWrites(client.Inner, Limit(0));
-
-        // Somebody raises the cap again within the spacing: switching off waits.
-        client.Limit = 5_000;
-        var tooSoon = await control.ApplyAsync(ExportTarget.Off, false, null, T0.AddSeconds(20));
-        Assert.False(tooSoon.Wrote);
-        AssertWrites(client.Inner, Limit(0));
-
-        // On is never delayed: straight after the off write it puts the original back.
-        client.Limit = 0;
-        var on = await control.ApplyAsync(ExportTarget.On, false, null, T0.AddSeconds(1));
-        Assert.True(on.Wrote);
-        AssertWrites(client.Inner, Limit(0), Limit(5_000));
-    }
-
-    [Fact]
-    public async Task Dry_run_writes_nothing()
-    {
-        var client = Inverter(5_000);
-        var state = new InMemoryDriverStateStore();
-        var control = Control(client, state);
-
-        var off = await control.ApplyAsync(ExportTarget.Off, true, null, T0);
-        var on = await control.ApplyAsync(ExportTarget.On, true, null, T0.AddMinutes(5));
-
-        Assert.True(off is { ExportOn: false, Wrote: true });
-        Assert.True(on is { ExportOn: true, Wrote: true });
-        Assert.Empty(client.Writes);
-        Assert.Null(state.Get(SolaxExportControl.OriginalKey));
-    }
-
-    [Fact]
-    public async Task A_simulated_switch_off_holds_no_original()
-    {
-        var control = Control(Inverter(5_000), new InMemoryDriverStateStore());
-
-        await control.ApplyAsync(ExportTarget.Off, true, null, T0);
-
-        Assert.False(control.HoldsOriginal);
-    }
-
-    [Fact]
-    public async Task Dry_run_is_decided_per_call()
-    {
-        var client = new LiveClient(5_000);
-        var state = new InMemoryDriverStateStore();
-        var control = Control(client, state);
-
-        // A dry run first: the switch off is only simulated.
-        var simulated = await control.ApplyAsync(ExportTarget.Off, true, null, T0);
-        Assert.True(simulated is { ExportOn: false, Wrote: true });
-        Assert.Empty(client.Inner.Writes);
-        Assert.Null(state.Get(SolaxExportControl.OriginalKey));
-
-        // Live straight after: the simulated state is dropped, the real register read, and neither the
-        // simulated zero nor its spacing holds the real switch off back.
-        var live = await control.ApplyAsync(ExportTarget.Off, false, null, T0.AddSeconds(10));
-        Assert.True(live is { ExportOn: false, Wrote: true });
-        AssertWrites(client.Inner, Limit(0));
-        Assert.Equal("5000", state.Get(SolaxExportControl.OriginalKey));
-
-        // Dry run again starts fresh from what is real: the write back is simulated, the store untouched.
-        var simulatedOn = await control.ApplyAsync(ExportTarget.On, true, null, T0.AddMinutes(5));
-        Assert.True(simulatedOn is { ExportOn: true, Wrote: true });
-        AssertWrites(client.Inner, Limit(0));
-        Assert.Equal("5000", state.Get(SolaxExportControl.OriginalKey));
-
-        // And live again reads the real zero, not the simulated 5000.
-        var real = await control.ApplyAsync(ExportTarget.Unchanged, false, null, T0.AddMinutes(10));
-        Assert.False(real.ExportOn);
-    }
-
-    [Fact]
-    public async Task A_store_that_fails_means_no_write()
-    {
-        var client = Inverter(5_000);
-
-        var result = await Control(client, new FailingStore()).ApplyAsync(ExportTarget.Off, false, null, T0);
-
-        Assert.NotNull(result.Error);
-        Assert.False(result.Wrote);
-        Assert.Empty(client.Writes);
-    }
-
-    [Fact]
-    public async Task A_failed_write_is_an_error_not_an_exception()
-    {
-        var client = new FailingWriteClient(Inverter(5_000));
-
-        var result = await Control(client, new InMemoryDriverStateStore()).ApplyAsync(ExportTarget.Off, false, null, T0);
-
-        Assert.NotNull(result.Error);
-        Assert.False(result.Wrote);
-    }
-
-    [Fact]
-    public void Dry_run_sees_an_original_stored_by_a_live_run()
-    {
-        var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "5000");
-
-        var control = Control(Inverter(0), state);
-
-        Assert.True(control.HoldsOriginal);
-    }
-
-    [Fact]
-    public async Task Dry_run_on_with_a_stored_original_reports_the_write_back_not_inverter_at_zero()
-    {
-        var client = Inverter(0);
-        var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "5000");
-
-        var result = await Control(client, state).ApplyAsync(ExportTarget.On, true, null, T0);
-
-        Assert.True(result is { InverterAtZero: false, Wrote: true, ExportOn: true, Error: null });
-        Assert.Empty(client.Writes);
-        Assert.Equal("5000", state.Get(SolaxExportControl.OriginalKey));
-    }
-
-    [Fact]
-    public async Task Dry_run_hand_back_reports_the_write_and_forgets_only_in_memory()
-    {
-        var client = Inverter(0);
-        var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "5000");
-        var control = Control(client, state);
-
-        var result = await control.ApplyAsync(ExportTarget.Original, true, null, T0);
-        var again = await control.ApplyAsync(ExportTarget.Original, true, null, T0.AddMinutes(5));
-
-        Assert.True(result is { ExportOn: true, Wrote: true, Error: null });
-        Assert.False(again.Wrote);
-        Assert.True(control.HoldsOriginal);
-        Assert.Empty(client.Writes);
-        Assert.Equal("5000", state.Get(SolaxExportControl.OriginalKey));
-    }
-
-    [Fact]
-    public async Task Hand_back_at_the_original_that_cannot_be_forgotten_is_an_error_not_an_exception()
-    {
-        var client = Inverter(5_000);
-
-        var result = await Control(client, new StoreFailingOnForget("5000")).ApplyAsync(ExportTarget.Original, false, null, T0);
-
-        Assert.NotNull(result.Error);
-        Assert.True(result is { ExportOn: true, Wrote: false });
-        Assert.Empty(client.Writes);
-    }
-
-    [Fact]
-    public async Task Hand_back_written_but_not_forgotten_is_an_error_not_an_exception()
-    {
-        var client = Inverter(0);
-
-        var result = await Control(client, new StoreFailingOnForget("5000")).ApplyAsync(ExportTarget.Original, false, null, T0);
-
-        Assert.NotNull(result.Error);
-        Assert.True(result is { ExportOn: true, Wrote: true });
-        AssertWrites(client, Limit(5_000));
-    }
-
-    [Fact]
-    public async Task On_writes_the_maximum()
+    public async Task On_with_no_maximum_leaves_a_non_zero_limit()
     {
         var client = Inverter(750);
-        var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "750");
 
-        var result = await Control(client, state).ApplyAsync(ExportTarget.On, false, 6_000, T0);
+        var result = await Control(client, new InMemoryDriverStateStore()).ApplyAsync(ExportTarget.On, false, null, T0);
 
-        Assert.True(result is { ExportOn: true, Wrote: true, Error: null, LimitWatts: 6_000, OriginalWatts: 7_500 });
+        Assert.True(result is { InverterAtZero: false, Wrote: false, ExportOn: true, LimitWatts: 7_500 });
+        Assert.Empty(client.Writes);
+    }
+
+    [Fact]
+    public async Task On_leaves_a_different_non_zero_limit_alone()
+    {
+        // Export is on at a limit somebody set in the SolaX app: it is theirs, not to be fought.
+        var client = Inverter(650);
+
+        var result = await Control(client, new InMemoryDriverStateStore()).ApplyAsync(ExportTarget.On, false, 7_500, T0);
+
+        Assert.True(result is { ExportOn: true, Wrote: false, LimitWatts: 6_500 });
+        Assert.Empty(client.Writes);
+    }
+
+    [Fact]
+    public async Task Maximum_writes_over_a_different_limit()
+    {
+        var client = Inverter(750);
+
+        var result = await Control(client, new InMemoryDriverStateStore()).ApplyAsync(ExportTarget.Maximum, false, 6_000, T0);
+
+        Assert.True(result is { ExportOn: true, Wrote: true, LimitWatts: 6_000 });
         AssertWrites(client, Limit(600));
-        Assert.Equal("750", state.Get(SolaxExportControl.OriginalKey));
+    }
+
+    [Fact]
+    public async Task Maximum_writes_over_zero_and_clears_the_marker()
+    {
+        var client = Inverter(0);
+        var state = Marked();
+
+        var result = await Control(client, state).ApplyAsync(ExportTarget.Maximum, false, 6_000, T0);
+
+        Assert.True(result is { ExportOn: true, Wrote: true });
+        AssertWrites(client, Limit(600));
+        Assert.Null(state.Get(SolaxExportControl.MarkerKey));
+    }
+
+    [Fact]
+    public async Task Maximum_at_the_limit_writes_nothing()
+    {
+        var client = Inverter(600);
+
+        var result = await Control(client, new InMemoryDriverStateStore()).ApplyAsync(ExportTarget.Maximum, false, 6_000, T0);
+
+        Assert.True(result is { ExportOn: true, Wrote: false, Error: null, LimitWatts: 6_000 });
+        Assert.Empty(client.Writes);
     }
 
     [Fact]
     public async Task The_maximum_is_rounded_to_tens_of_watts()
     {
         var client = Inverter(750);
-        var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "750");
 
-        await Control(client, state).ApplyAsync(ExportTarget.On, false, 6_005, T0);
+        await Control(client, new InMemoryDriverStateStore()).ApplyAsync(ExportTarget.Maximum, false, 6_005, T0);
 
         AssertWrites(client, Limit(601));
     }
 
     [Fact]
-    public async Task Off_still_writes_zero()
+    public async Task A_steady_state_writes_nothing()
     {
-        var client = Inverter(750);
-        var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "750");
+        var client = new LiveClient(750);
+        var control = Control(client, new InMemoryDriverStateStore());
 
-        var result = await Control(client, state).ApplyAsync(ExportTarget.Off, false, null, T0);
+        await control.ApplyAsync(ExportTarget.Off, false, 7_500, T0);
+        var again = await control.ApplyAsync(ExportTarget.Off, false, 7_500, T0.AddMinutes(5));
 
-        Assert.True(result is { ExportOn: false, Wrote: true, LimitWatts: 0, OriginalWatts: 7_500 });
-        AssertWrites(client, Limit(0));
+        Assert.Equal(0, client.Limit);
+        Assert.Single(client.Inner.Writes);
+        Assert.True(again is { Wrote: false, ExportOn: false });
     }
 
     [Fact]
-    public async Task Null_maximum_restores_the_original()
+    public async Task Release_writes_the_maximum_and_clears_the_marker()
     {
         var client = Inverter(0);
+        var state = Marked();
+        var control = Control(client, state);
+
+        var result = await control.ApplyAsync(ExportTarget.Release, false, 7_500, T0);
+
+        Assert.True(result is { ExportOn: true, Wrote: true, Error: null, LimitWatts: 7_500 });
+        AssertWrites(client, Limit(750));
+        Assert.False(control.HoldsExportOff);
+    }
+
+    [Fact]
+    public async Task Release_without_the_marker_only_reads()
+    {
+        var client = Inverter(0);
+
+        var result = await Control(client, new InMemoryDriverStateStore()).ApplyAsync(ExportTarget.Release, false, 7_500, T0);
+
+        Assert.True(result is { ExportOn: false, Wrote: false, LimitWatts: 0 });
+        Assert.Empty(client.Writes);
+    }
+
+    [Fact]
+    public async Task Release_after_somebody_raised_the_limit_clears_the_marker_without_writing()
+    {
+        var client = Inverter(650);
+        var state = Marked();
+        var control = Control(client, state);
+
+        var result = await control.ApplyAsync(ExportTarget.Release, false, 7_500, T0);
+
+        Assert.True(result is { ExportOn: true, Wrote: false, Error: null });
+        Assert.Empty(client.Writes);
+        Assert.False(control.HoldsExportOff);
+    }
+
+    [Fact]
+    public async Task Release_with_no_maximum_keeps_the_marker()
+    {
+        var client = Inverter(0);
+        var control = Control(client, Marked());
+
+        var result = await control.ApplyAsync(ExportTarget.Release, false, null, T0);
+
+        Assert.False(result.Wrote);
+        Assert.Empty(client.Writes);
+        Assert.True(control.HoldsExportOff);
+    }
+
+    [Fact]
+    public async Task Legacy_original_counts_as_held_off()
+    {
+        // An earlier build stored the original before writing 0: that is Gleanvolt's zero, and handing back
+        // writes the maximum and removes the old keys.
+        var client = Inverter(0);
         var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "750");
+        state.Set(SolaxExportControl.LegacyOriginalKey, "750");
+        state.Set(SolaxExportControl.LegacyWrittenKey, "600");
+        var control = Control(client, state);
 
-        var result = await Control(client, state).ApplyAsync(ExportTarget.On, false, null, T0);
+        Assert.True(control.HoldsExportOff);
 
-        Assert.True(result is { ExportOn: true, Wrote: true, LimitWatts: 7_500 });
+        var result = await control.ApplyAsync(ExportTarget.Release, false, 7_500, T0);
+
+        Assert.True(result is { Wrote: true, ExportOn: true });
+        AssertWrites(client, Limit(750));
+        Assert.False(control.HoldsExportOff);
+        Assert.Null(state.Get(SolaxExportControl.LegacyOriginalKey));
+        Assert.Null(state.Get(SolaxExportControl.LegacyWrittenKey));
+    }
+
+    [Fact]
+    public async Task Turning_off_again_is_spaced_but_on_never_is()
+    {
+        var client = new LiveClient(750);
+        var control = Control(client, new InMemoryDriverStateStore());
+
+        await control.ApplyAsync(ExportTarget.Off, false, 7_500, T0);
+        AssertWrites(client.Inner, Limit(0));
+
+        // Somebody raises the limit again within the spacing: switching off waits.
+        client.Limit = 750;
+        var tooSoon = await control.ApplyAsync(ExportTarget.Off, false, 7_500, T0.AddSeconds(20));
+        Assert.False(tooSoon.Wrote);
+        AssertWrites(client.Inner, Limit(0));
+
+        // On is never delayed.
+        client.Limit = 0;
+        var on = await control.ApplyAsync(ExportTarget.On, false, 7_500, T0.AddSeconds(1));
+        Assert.True(on.Wrote);
+        AssertWrites(client.Inner, Limit(0), Limit(750));
+    }
+
+    [Fact]
+    public async Task Dry_run_writes_and_persists_nothing()
+    {
+        var client = Inverter(750);
+        var state = new InMemoryDriverStateStore();
+        var control = Control(client, state);
+
+        var off = await control.ApplyAsync(ExportTarget.Off, true, 7_500, T0);
+        Assert.True(off is { ExportOn: false, Wrote: true, LimitWatts: 0 });
+        Assert.False(control.HoldsExportOff);
+
+        var on = await control.ApplyAsync(ExportTarget.Maximum, true, 6_000, T0.AddMinutes(5));
+        Assert.True(on is { ExportOn: true, Wrote: true, LimitWatts: 6_000 });
+
+        Assert.Empty(client.Writes);
+        Assert.Null(state.Get(SolaxExportControl.MarkerKey));
+    }
+
+    [Fact]
+    public async Task Dry_run_release_clears_the_marker_only_in_memory()
+    {
+        var client = Inverter(0);
+        var state = Marked();
+        var control = Control(client, state);
+
+        var result = await control.ApplyAsync(ExportTarget.Release, true, 7_500, T0);
+        var again = await control.ApplyAsync(ExportTarget.Release, true, 7_500, T0.AddMinutes(5));
+
+        Assert.True(result is { ExportOn: true, Wrote: true, Error: null });
+        Assert.False(again.Wrote);
+        Assert.True(control.HoldsExportOff);
+        Assert.Empty(client.Writes);
+        Assert.Equal("1", state.Get(SolaxExportControl.MarkerKey));
+    }
+
+    [Fact]
+    public async Task Dry_run_is_decided_per_call()
+    {
+        var client = new LiveClient(750);
+        var state = new InMemoryDriverStateStore();
+        var control = Control(client, state);
+
+        // A dry run first: the switch off is only simulated.
+        var simulated = await control.ApplyAsync(ExportTarget.Off, true, 7_500, T0);
+        Assert.True(simulated is { ExportOn: false, Wrote: true });
+        Assert.Empty(client.Inner.Writes);
+
+        // Live straight after: the simulated state is dropped, the real register read, and neither the
+        // simulated zero nor its spacing holds the real switch off back.
+        var live = await control.ApplyAsync(ExportTarget.Off, false, 7_500, T0.AddSeconds(10));
+        Assert.True(live is { ExportOn: false, Wrote: true });
+        AssertWrites(client.Inner, Limit(0));
+        Assert.True(control.HoldsExportOff);
+
+        // Dry run again starts fresh from what is real: the switch on is simulated, the marker untouched.
+        var simulatedOn = await control.ApplyAsync(ExportTarget.On, true, 7_500, T0.AddMinutes(5));
+        Assert.True(simulatedOn is { ExportOn: true, Wrote: true });
+        AssertWrites(client.Inner, Limit(0));
+        Assert.True(control.HoldsExportOff);
+
+        // And live again reads the real zero, not the simulated 750.
+        var real = await control.ApplyAsync(ExportTarget.Unchanged, false, 7_500, T0.AddMinutes(10));
+        Assert.False(real.ExportOn);
+    }
+
+    [Fact]
+    public async Task A_failed_zero_write_forgets_the_marker_set_for_it()
+    {
+        var state = new InMemoryDriverStateStore();
+        var control = Control(new FailingWriteClient(Inverter(750)), state);
+
+        var result = await control.ApplyAsync(ExportTarget.Off, false, 7_500, T0);
+
+        Assert.NotNull(result.Error);
+        Assert.False(result.Wrote);
+        Assert.False(control.HoldsExportOff);
+    }
+
+    [Fact]
+    public async Task A_zero_write_refused_by_the_write_gate_leaves_no_marker()
+    {
+        var state = new InMemoryDriverStateStore();
+        var control = Control(new FailingWriteClient(Inverter(750), new ModbusWriteRefusedException("writes are off")), state);
+
+        var result = await control.ApplyAsync(ExportTarget.Off, false, 7_500, T0);
+
+        Assert.Contains("writes are off", result.Error);
+        Assert.False(control.HoldsExportOff);
+    }
+
+    [Fact]
+    public async Task A_failed_release_write_keeps_the_marker()
+    {
+        var control = Control(new FailingWriteClient(Inverter(0)), Marked());
+
+        var result = await control.ApplyAsync(ExportTarget.Release, false, 7_500, T0);
+
+        Assert.NotNull(result.Error);
+        Assert.False(result.Wrote);
+        Assert.True(control.HoldsExportOff);
+    }
+
+    [Fact]
+    public async Task A_store_that_fails_means_no_zero_write()
+    {
+        var client = Inverter(750);
+
+        var result = await Control(client, new FailingStore()).ApplyAsync(ExportTarget.Off, false, 7_500, T0);
+
+        Assert.NotNull(result.Error);
+        Assert.False(result.Wrote);
+        Assert.Empty(client.Writes);
+    }
+
+    [Fact]
+    public async Task A_marker_that_cannot_be_cleared_is_an_error_not_an_exception()
+    {
+        var client = Inverter(0);
+
+        var result = await Control(client, new StoreFailingOnClear()).ApplyAsync(ExportTarget.Release, false, 7_500, T0);
+
+        Assert.NotNull(result.Error);
+        Assert.True(result is { ExportOn: true, Wrote: true });
         AssertWrites(client, Limit(750));
     }
 
     [Fact]
-    public async Task Own_maximum_is_not_adopted_as_the_original()
+    public async Task An_unreadable_limit_is_an_error_not_an_exception()
     {
-        var client = new LiveClient(750);
-        var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "750");
-        var control = Control(client, state);
+        var result = await Control(new ReplayModbusClient(new RegisterDump()), new InMemoryDriverStateStore())
+            .ApplyAsync(ExportTarget.On, false, 7_500, T0);
 
-        await control.ApplyAsync(ExportTarget.On, false, 6_000, T0);
-        Assert.Equal(600, client.Limit);
-
-        // The next poll reads the 600 Gleanvolt wrote: not a cap somebody else changed.
-        var next = await control.ApplyAsync(ExportTarget.On, false, 6_000, T0.AddMinutes(1));
-
-        Assert.True(next is { Wrote: false, Error: null, OriginalWatts: 7_500 });
-        Assert.Equal("750", state.Get(SolaxExportControl.OriginalKey));
-        AssertWrites(client.Inner, Limit(600));
-    }
-
-    [Fact]
-    public async Task Changed_maximum_is_written_and_original_kept()
-    {
-        var client = new LiveClient(750);
-        var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "750");
-        var control = Control(client, state);
-
-        await control.ApplyAsync(ExportTarget.On, false, 6_000, T0);
-        var changed = await control.ApplyAsync(ExportTarget.On, false, 5_000, T0.AddMinutes(1));
-
-        Assert.True(changed is { Wrote: true, LimitWatts: 5_000, OriginalWatts: 7_500 });
-        AssertWrites(client.Inner, Limit(600), Limit(500));
-        Assert.Equal("750", state.Get(SolaxExportControl.OriginalKey));
-    }
-
-    [Fact]
-    public async Task Last_written_survives_a_restart()
-    {
-        var client = new LiveClient(750);
-        var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "750");
-
-        await Control(client, state).ApplyAsync(ExportTarget.On, false, 5_000, T0);
-
-        // A new instance over the same store, with the maximum changed meanwhile: the 500 it reads is still
-        // known as Gleanvolt's own, so it is not adopted as the original.
-        var restarted = Control(client, state);
-        var result = await restarted.ApplyAsync(ExportTarget.On, false, 6_000, T0.AddMinutes(5));
-
-        Assert.True(result is { Wrote: true, OriginalWatts: 7_500 });
-        Assert.Equal("750", state.Get(SolaxExportControl.OriginalKey));
-        AssertWrites(client.Inner, Limit(500), Limit(600));
-    }
-
-    [Fact]
-    public async Task Original_stored_before_the_first_on_write()
-    {
-        var state = new InMemoryDriverStateStore();
-        var client = new LiveClient(750);
-        var originalAtWrite = new List<string?>();
-        client.BeforeWrite = () => originalAtWrite.Add(state.Get(SolaxExportControl.OriginalKey));
-        var control = Control(client, state);
-
-        var on = await control.ApplyAsync(ExportTarget.On, false, 6_000, T0);
-
-        Assert.True(on is { Wrote: true, ExportOn: true, OriginalWatts: 7_500 });
-        Assert.Equal(["750"], originalAtWrite);
-        Assert.True(control.HoldsOriginal);
-
-        var back = await control.ApplyAsync(ExportTarget.Original, false, null, T0.AddMinutes(5));
-
-        Assert.True(back is { Wrote: true, ExportOn: true, LimitWatts: 7_500, OriginalWatts: null });
-        AssertWrites(client.Inner, Limit(600), Limit(750));
-        Assert.False(control.HoldsOriginal);
-        Assert.Null(state.Get(SolaxExportControl.WrittenKey));
-    }
-
-    [Fact]
-    public async Task On_with_a_maximum_and_the_inverter_at_zero_with_nothing_stored_is_refused()
-    {
-        var client = Inverter(0);
-
-        var result = await Control(client, new InMemoryDriverStateStore()).ApplyAsync(ExportTarget.On, false, 6_000, T0);
-
-        Assert.True(result is { InverterAtZero: true, Wrote: false, ExportOn: false });
-        Assert.Empty(client.Writes);
-    }
-
-    [Fact]
-    public async Task A_cap_changed_by_someone_else_is_still_adopted()
-    {
-        var client = new LiveClient(750);
-        var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "750");
-        var control = Control(client, state);
-
-        await control.ApplyAsync(ExportTarget.On, false, 6_000, T0);
-        client.Limit = 400;
-        await control.ApplyAsync(ExportTarget.On, false, 6_000, T0.AddMinutes(1));
-
-        Assert.Equal("400", state.Get(SolaxExportControl.OriginalKey));
-        AssertWrites(client.Inner, Limit(600), Limit(600));
-    }
-
-    [Fact]
-    public async Task Dry_run_keeps_the_last_written_in_memory()
-    {
-        var client = Inverter(750);
-        var state = new InMemoryDriverStateStore();
-        state.Set(SolaxExportControl.OriginalKey, "750");
-        var control = Control(client, state);
-
-        await control.ApplyAsync(ExportTarget.On, true, 6_000, T0);
-        var again = await control.ApplyAsync(ExportTarget.On, true, 6_000, T0.AddMinutes(1));
-
-        Assert.True(again is { Wrote: false, Error: null, OriginalWatts: 7_500, LimitWatts: 6_000 });
-        Assert.Null(state.Get(SolaxExportControl.WrittenKey));
-        Assert.Equal("750", state.Get(SolaxExportControl.OriginalKey));
-        Assert.Empty(client.Writes);
-
-        // Live again: the simulated value is dropped and the real 750 read; it is the original, not a change.
-        var live = await control.ApplyAsync(ExportTarget.On, false, 6_000, T0.AddMinutes(2));
-        Assert.True(live is { Wrote: true, OriginalWatts: 7_500 });
-        AssertWrites(client, Limit(600));
+        Assert.True(result is { ExportOn: null, Wrote: false, LimitWatts: null });
+        Assert.NotNull(result.Error);
     }
 
     // A client whose 0x00B6 follows writes to 0x0042, as the inverter does; ReplayModbusClient does not.
@@ -562,6 +424,8 @@ public class SolaxExportControlTests
         public ReplayModbusClient Inner { get; } = Inverter(limit);
 
         public ushort Limit { get; set; } = limit;
+
+        public Action? BeforeWrite { get; set; }
 
         public bool IsConnected => Inner.IsConnected;
 
@@ -574,8 +438,6 @@ public class SolaxExportControlTests
 
         public Task<ushort[]> ReadInputRegistersAsync(ushort startAddress, ushort numberOfPoints, CancellationToken cancellationToken = default) =>
             Inner.ReadInputRegistersAsync(startAddress, numberOfPoints, cancellationToken);
-
-        public Action? BeforeWrite { get; set; }
 
         public async Task WriteSingleRegisterAsync(ushort address, ushort value, CancellationToken cancellationToken = default)
         {
@@ -593,17 +455,10 @@ public class SolaxExportControlTests
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
-    private sealed class StoreFailingOnSet(string original) : IDriverStateStore
+    // Holds the marker, but clearing it (Set to null) fails.
+    private sealed class StoreFailingOnClear : IDriverStateStore
     {
-        public string? Get(string key) => original;
-
-        public void Set(string key, string? value) => throw new IOException("disk full");
-    }
-
-    // Keeps the original, but forgetting it (Set to null) fails.
-    private sealed class StoreFailingOnForget(string original) : IDriverStateStore
-    {
-        public string? Get(string key) => original;
+        public string? Get(string key) => key == SolaxExportControl.MarkerKey ? "1" : null;
 
         public void Set(string key, string? value)
         {

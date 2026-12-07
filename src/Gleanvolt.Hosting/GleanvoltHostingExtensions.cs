@@ -259,9 +259,11 @@ public static class GleanvoltHostingExtensions
             services.AddKeyedSingleton<IModbusClient>(ModbusClientKeys.Inverter, (provider, _) =>
             {
                 // Two features write to the inverter: the battery discharge hold and grid export control. A write
-                // goes through only while at least one of them is enabled and out of dry-run, asked at the moment
-                // of the write: the hold from configuration, grid export from its runtime switches on the Grid
-                // export tab. With both off -- the default -- every write is refused and logged, never sent.
+                // goes through only while the hold is enabled and out of dry-run (from configuration), or grid
+                // export is out of dry run (its runtime switch on the Grid export tab), asked at the moment of the
+                // write. Export control's Enabled does not gate: a saved maximum export power is written while it
+                // is off; the coordinator writes only what it allows. With both in dry run -- the default -- every
+                // write is refused and logged, never sent.
                 // The settings are resolved on the first write, not here: the client is built independently of them.
                 var batteryHold = provider.GetRequiredService<IOptions<BatteryHoldOptions>>().Value;
                 var holdLive = batteryHold.Enabled && !batteryHold.DryRun;
@@ -269,14 +271,14 @@ public static class GleanvoltHostingExtensions
                     provider.GetRequiredService<Gleanvolt.Hosting.GridExport.GridExportSettings>);
                 return new WriteGateModbusClient(
                     new ModbusTcpClient(site.Inverter.Connection.ToEndpoint()),
-                    () => holdLive || gridExport.Value.WritesLive,
+                    () => holdLive || !gridExport.Value.DryRun,
                     provider.GetRequiredService<ILogger<WriteGateModbusClient>>());
             });
         }
 
         // The inverter's driver (issues #317, #318): the one Pv:Inverter:Driver names, which the resolver
         // has already checked is one of these. It gets the inverter's client as registered above -- refusing writes
-        // unless the battery hold or grid export control may write -- and never opens a socket of its own.
+        // unless the battery hold or grid export may write -- and never opens a socket of its own.
         foreach (var make in InverterDrivers.Factories)
         {
             services.AddSingleton(provider => make(provider.GetRequiredService<ILoggerFactory>()));

@@ -112,11 +112,18 @@ public sealed class PvSystemRegistrationTests : IDisposable
     }
 
     [Fact]
-    public async Task Gate_passes_once_export_is_enabled_and_live()
+    public async Task Gate_follows_export_dry_run()
     {
-        await using var provider = BuildWithSettingsFile(("BatteryHold:Enabled", "false"));
+        // Export control's Enabled no longer gates writes: a Save is written while it is off. Only dry run stops it.
+        await using var provider = BuildWithSettingsFile(
+            ("BatteryHold:Enabled", "false"),
+            ("GridExport:Enabled", "false"),
+            ("GridExport:DryRun", "false"));
         var gate = Assert.IsType<WriteGateModbusClient>(provider.GetRequiredKeyedService<IModbusClient>(ModbusClientKeys.Inverter));
         var settings = provider.GetRequiredService<GridExportSettings>();
+        Assert.True(gate.MayWrite);
+
+        settings.SetDryRun(true, "test");
         Assert.False(gate.MayWrite);
 
         settings.SetEnabled(true, "test");
@@ -124,9 +131,6 @@ public sealed class PvSystemRegistrationTests : IDisposable
 
         settings.SetDryRun(false, "test");
         Assert.True(gate.MayWrite);
-
-        settings.SetEnabled(false, "test");
-        Assert.False(gate.MayWrite);
     }
 
     [Fact]
@@ -139,7 +143,7 @@ public sealed class PvSystemRegistrationTests : IDisposable
 
         var gate = Assert.IsType<WriteGateModbusClient>(provider.GetRequiredKeyedService<IModbusClient>(ModbusClientKeys.Inverter));
         Assert.True(gate.MayWrite);
-        Assert.False(provider.GetRequiredService<GridExportSettings>().WritesLive);
+        Assert.True(provider.GetRequiredService<GridExportSettings>().DryRun);
     }
 
     // The grid export switches are kept in the charge settings file: one in a temporary directory removed after

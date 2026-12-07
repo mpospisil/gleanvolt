@@ -162,12 +162,10 @@ public sealed class GridExportSettingsTests : IDisposable
         var unset = Build(enabled: false, dryRun: true);
         Assert.False(unset.Enabled);
         Assert.True(unset.DryRun);
-        Assert.False(unset.WritesLive);
 
         var live = Build(enabled: true, dryRun: false, path: Path.Combine(_directory, "other.json"));
         Assert.True(live.Enabled);
         Assert.False(live.DryRun);
-        Assert.True(live.WritesLive);
     }
 
     [Fact]
@@ -190,20 +188,17 @@ public sealed class GridExportSettingsTests : IDisposable
         var before = Build(enabled: false, dryRun: true);
         Assert.Equal(GridExportCommandResult.Accepted, before.SetEnabled(true, "test"));
         Assert.Equal(GridExportCommandResult.Accepted, before.SetDryRun(false, "test"));
-        Assert.True(before.WritesLive);
 
         // The config still says off and dry run; what somebody set wins.
         var after = Build(enabled: false, dryRun: true);
 
         Assert.True(after.Enabled);
         Assert.False(after.DryRun);
-        Assert.True(after.WritesLive);
 
         after.SetDryRun(true, "test");
         var third = Build(enabled: false, dryRun: false);
         Assert.True(third.Enabled);
         Assert.True(third.DryRun);
-        Assert.False(third.WritesLive);
     }
 
     [Fact]
@@ -221,7 +216,7 @@ public sealed class GridExportSettingsTests : IDisposable
     }
 
     [Fact]
-    public void Maximum_is_null_until_set_or_seeded()
+    public void Maximum_is_null_until_saved_or_adopted()
     {
         Assert.Null(Build().MaximumExportWatts);
     }
@@ -271,15 +266,70 @@ public sealed class GridExportSettingsTests : IDisposable
     }
 
     [Fact]
-    public void Seed_sets_only_an_unset_maximum_and_persists()
+    public void Save_is_pending_until_cleared_and_survives_a_restart()
+    {
+        var before = Build();
+        Assert.False(before.MaximumPending);
+
+        Assert.Equal(GridExportCommandResult.Accepted, before.SetMaximum(6_000, "test"));
+        Assert.True(before.MaximumPending);
+
+        var after = Build();
+        Assert.True(after.MaximumPending);
+        Assert.Equal(6_000, after.MaximumExportWatts);
+
+        after.ClearPendingMaximum();
+        Assert.False(after.MaximumPending);
+        Assert.False(Build().MaximumPending);
+    }
+
+    [Fact]
+    public void Save_is_allowed_under_any_controller()
+    {
+        var settings = Build();
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetMaximum(5_000, "test"));
+        settings.SetPriceControl(true, "test");
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetMaximum(6_000, "test"));
+        settings.SetPriceControl(false, "test");
+        settings.Command(false, "test");
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetMaximum(7_000, "test"));
+        Assert.Equal(7_000, settings.MaximumExportWatts);
+    }
+
+    [Fact]
+    public void A_refused_save_changes_nothing()
     {
         var settings = Build();
 
-        settings.SeedMaximum(7_500);
-        settings.SeedMaximum(4_000);
+        Assert.Equal(GridExportCommandResult.RefusedOutOfRange, settings.SetMaximum(50, "test"));
 
-        Assert.Equal(7_500, settings.MaximumExportWatts);
-        Assert.Equal(7_500, Build().MaximumExportWatts);
+        Assert.Null(settings.MaximumExportWatts);
+        Assert.False(settings.MaximumPending);
+    }
+
+    [Fact]
+    public void Adopt_sets_the_maximum_and_persists()
+    {
+        var settings = Build();
+
+        settings.AdoptMaximum(7_500);
+        settings.AdoptMaximum(6_500);
+
+        Assert.Equal(6_500, settings.MaximumExportWatts);
+        Assert.False(settings.MaximumPending);
+        Assert.Equal(6_500, Build().MaximumExportWatts);
+    }
+
+    [Fact]
+    public void Adopt_does_not_override_a_pending_save()
+    {
+        var settings = Build();
+        settings.SetMaximum(6_000, "test");
+
+        settings.AdoptMaximum(7_500);
+
+        Assert.Equal(6_000, settings.MaximumExportWatts);
+        Assert.True(settings.MaximumPending);
     }
 
     private GridExportSettings Build(

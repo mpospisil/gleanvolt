@@ -34,10 +34,13 @@ public enum GridExportReason
     /// <summary>No export price covers now, so export is switched off.</summary>
     NoPrice,
 
-    /// <summary>The inverter's export limit is zero, so export cannot be switched on.</summary>
+    /// <summary>The inverter's export limit is zero and no maximum export power is known, so export cannot be switched on.</summary>
     InverterAtZero,
 
-    /// <summary>Export may still be off from an earlier write that could not be confirmed.</summary>
+    /// <summary>
+    /// Gleanvolt is not controlling export, but the limit it set to 0 has not been written back to the maximum
+    /// (dry run is on, or the write failed), so export may still be off.
+    /// </summary>
     MayStillBeOff,
 }
 
@@ -61,7 +64,11 @@ public sealed record GridExportDecision(bool ExportOn, GridExportReason Reason);
 /// <param name="LastWriteError">The last failure to write to the inverter, or null.</param>
 /// <param name="Timestamp">When this status was made.</param>
 /// <param name="MaximumExportWatts">
-/// The export limit, in watts, written when export is switched on; null until set or taken from the inverter.
+/// The maximum export power, in watts: the inverter's export limit as the owner saved it or as it was read; the
+/// value written when export is switched on. Null until saved or read from the inverter.
+/// </param>
+/// <param name="InverterLimitWatts">
+/// The inverter's export limit as read (in dry run, as simulated) this poll, in watts; null when it could not be read.
 /// </param>
 public sealed record GridExportStatus(
     bool Enabled,
@@ -77,7 +84,8 @@ public sealed record GridExportStatus(
     DateTimeOffset? Since,
     string? LastWriteError,
     DateTimeOffset Timestamp,
-    int? MaximumExportWatts = null);
+    int? MaximumExportWatts = null,
+    int? InverterLimitWatts = null);
 
 /// <summary>The outcome of a request to change grid export control.</summary>
 public enum GridExportCommandResult
@@ -91,7 +99,10 @@ public enum GridExportCommandResult
     /// <summary>Grid export control is not available on this inverter or is switched off.</summary>
     RefusedNotAvailable,
 
-    /// <summary>The inverter's export limit is zero, so export cannot be switched on.</summary>
+    /// <summary>
+    /// The inverter's export limit is zero and no maximum export power is known, so export cannot be switched on:
+    /// the maximum export power must be set first.
+    /// </summary>
     RefusedInverterAtZero,
 
     /// <summary>Price control was asked for but there is no export price feed.</summary>

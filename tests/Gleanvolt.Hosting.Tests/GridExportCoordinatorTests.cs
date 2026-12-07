@@ -126,27 +126,51 @@ public sealed class GridExportCoordinatorTests : IDisposable
     }
 
     [Fact]
-    public async Task Inverter_controller_restores_the_original()
+    public async Task Inverter_controller_releases()
     {
         var (coordinator, _) = Build();
 
         var status = await coordinator.ApplyAsync(Now, default);
 
-        Assert.Equal([ExportTarget.Original], _control.Targets);
+        Assert.Equal([ExportTarget.Release], _control.Targets);
         Assert.Equal(GridExportReason.Released, status.Reason);
     }
 
     [Fact]
-    public async Task Disabled_with_a_stored_original_warns_export_may_be_off()
+    public async Task Disabled_still_reads_through_the_driver()
     {
-        _control.HoldsOriginal = true;
+        var (coordinator, _) = Build(enabled: false, price: true);
+
+        var status = await coordinator.ApplyAsync(Now, default);
+
+        Assert.Equal([ExportTarget.Release], _control.Targets);
+        Assert.Equal(GridExportReason.Released, status.Reason);
+        Assert.False(status.Enabled);
+    }
+
+    [Fact]
+    public async Task Disabled_while_the_driver_holds_export_off_warns_export_may_be_off()
+    {
+        _control.HoldsExportOff = true;
         var (coordinator, _) = Build(enabled: false);
 
         var status = await coordinator.ApplyAsync(Now, default);
 
-        Assert.Empty(_control.Targets);
         Assert.Equal(GridExportReason.MayStillBeOff, status.Reason);
         Assert.False(status.Enabled);
+    }
+
+    [Fact]
+    public async Task Status_reports_the_inverter_limit_while_disabled()
+    {
+        _control.LimitWatts = 7_500;
+        var (coordinator, settings) = Build(enabled: false);
+
+        var status = await coordinator.ApplyAsync(Now, default);
+
+        Assert.Equal(7_500, status.InverterLimitWatts);
+        Assert.Equal(7_500, status.MaximumExportWatts);
+        Assert.Equal(7_500, settings.MaximumExportWatts);
     }
 
     [Fact]
@@ -175,52 +199,6 @@ public sealed class GridExportCoordinatorTests : IDisposable
     }
 
     [Fact]
-    public async Task End_to_end_price_control_switches_off_and_writes_the_original_back_after_a_restart()
-    {
-        // The real driver, state file, settings file, settings and coordinator; only the inverter is faked,
-        // and its 0x00B6 follows writes to 0x0042 as the real one does.
-        // The feature is switched on at runtime, over a configuration that only seeds off and dry run.
-        var inverter = new LiveInverter(limit: 5_000);
-        var options = Options.Create(new GridExportOptions { Enabled = false, DryRun = true });
-
-        var (first, firstSettings) = BuildLive(inverter, options);
-        firstSettings.SetEnabled(true, "test");
-        firstSettings.SetDryRun(false, "test");
-        firstSettings.SetMinimum(0.05m, "test");
-        Assert.Equal(GridExportCommandResult.Accepted, firstSettings.SetPriceControl(true, "test"));
-
-        _prices.Slots = [Slot(0.01m)];
-        var off = await first.ApplyAsync(Now, default);
-
-        Assert.Equal(GridExportReason.PriceBelowMinimum, off.Reason);
-        Assert.False(off.ExportOn);
-        Assert.Equal([(InverterRegisterMap.ExportLimitWrite, (ushort)0)], inverter.Writes);
-        Assert.Equal(0, inverter.Limit);
-        Assert.Equal("5000", new DriverStateFile(DriverStatePath, NullLogger<DriverStateFile>.Instance).Get(SolaxExportControl.OriginalKey));
-
-        // Stopping: the first instances are dropped and nothing calls them, so nothing is written.
-        Assert.Single(inverter.Writes);
-
-        // The restart: new instances over the same files and the same inverter.
-        var (second, secondSettings) = BuildLive(inverter, options);
-        Assert.True(secondSettings.WritesLive);
-        Assert.Equal(GridExportController.Price, secondSettings.Controller);
-        Assert.Equal(0.05m, secondSettings.MinimumPricePerKwh);
-
-        var later = Now.AddMinutes(30);
-        _prices.Slots = [new ExportPrice(later.AddMinutes(-5), later.AddMinutes(5), 0.10m, "EUR")];
-        var on = await second.ApplyAsync(later, default);
-
-        Assert.Equal(GridExportReason.PriceAtOrAboveMinimum, on.Reason);
-        Assert.True(on.ExportOn);
-        Assert.Null(on.LastWriteError);
-        Assert.Equal(
-            [(InverterRegisterMap.ExportLimitWrite, (ushort)0), (InverterRegisterMap.ExportLimitWrite, (ushort)5_000)],
-            inverter.Writes);
-        Assert.Equal(5_000, inverter.Limit);
-    }
-
-    [Fact]
     public async Task Each_call_gets_the_dry_run_switch_as_it_is_now()
     {
         var (coordinator, settings) = Build();
@@ -234,27 +212,220 @@ public sealed class GridExportCoordinatorTests : IDisposable
     }
 
     [Fact]
-    public async Task Disabling_while_off_warns_and_writes_nothing()
+    public async Task The_maximum_is_always_passed_and_a_save_is_written_as_the_maximum()
     {
-        var inverter = new LiveInverter(limit: 5_000);
+        var (coordinator, settings) = Build();
+        settings.SetMaximum(6_000, "test");
+
+        settings.Command(false, "test");
+        await coordinator.ApplyAsync(Now, default);
+        settings.Command(true, "test");
+        await coordinator.ApplyAsync(Now.AddMinutes(1), default);
+        await coordinator.ApplyAsync(Now.AddMinutes(2), default);
+        settings.Release("test");
+        await coordinator.ApplyAsync(Now.AddMinutes(3), default);
+
+        // Off keeps the Save pending; the first On writes it; after that On is plain on.
+        Assert.Equal([ExportTarget.Off, ExportTarget.Maximum, ExportTarget.On, ExportTarget.Release], _control.Targets);
+        Assert.Equal([6_000, 6_000, 6_000, 6_000], _control.Maximums);
+        Assert.False(settings.MaximumPending);
+    }
+
+    [Fact]
+    public async Task End_to_end_price_control_switches_off_and_on_at_the_maximum_after_a_restart()
+    {
+        // The real driver, state file, settings file, settings and coordinator; only the inverter is faked,
+        // and its 0x00B6 follows writes to 0x0042 as the real one does.
+        var inverter = new LiveInverter(limit: 750);
+        var options = Options.Create(new GridExportOptions { Enabled = false, DryRun = true });
+
+        var (first, firstSettings) = BuildLive(inverter, options);
+        firstSettings.SetEnabled(true, "test");
+        firstSettings.SetDryRun(false, "test");
+        firstSettings.SetMinimum(0.05m, "test");
+        Assert.Equal(GridExportCommandResult.Accepted, firstSettings.SetPriceControl(true, "test"));
+
+        _prices.Slots = [Slot(0.01m)];
+        var off = await first.ApplyAsync(Now, default);
+
+        Assert.Equal(GridExportReason.PriceBelowMinimum, off.Reason);
+        Assert.False(off.ExportOn);
+        Assert.Equal(7_500, off.MaximumExportWatts);
+        Assert.Equal([(InverterRegisterMap.ExportLimitWrite, (ushort)0)], inverter.Writes);
+        Assert.NotNull(StoredMarker());
+
+        // The restart: new instances over the same files and the same inverter.
+        var (second, secondSettings) = BuildLive(inverter, options);
+        Assert.Equal(GridExportController.Price, secondSettings.Controller);
+        Assert.Equal(7_500, secondSettings.MaximumExportWatts);
+
+        var later = Now.AddMinutes(30);
+        _prices.Slots = [new ExportPrice(later.AddMinutes(-5), later.AddMinutes(5), 0.10m, "EUR")];
+        var on = await second.ApplyAsync(later, default);
+
+        Assert.Equal(GridExportReason.PriceAtOrAboveMinimum, on.Reason);
+        Assert.True(on.ExportOn);
+        Assert.Null(on.LastWriteError);
+        Assert.Equal(7_500, on.InverterLimitWatts);
+        Assert.Equal(
+            [(InverterRegisterMap.ExportLimitWrite, (ushort)0), (InverterRegisterMap.ExportLimitWrite, (ushort)750)],
+            inverter.Writes);
+        Assert.Null(StoredMarker());
+    }
+
+    [Fact]
+    public async Task Save_writes_while_disabled()
+    {
+        var inverter = new LiveInverter(limit: 750);
+        var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = false, DryRun = false }));
+
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetMaximum(6_000, "test"));
+        var status = await coordinator.ApplyAsync(Now, default);
+        await coordinator.ApplyAsync(Now.AddMinutes(1), default);
+
+        Assert.Equal([(InverterRegisterMap.ExportLimitWrite, (ushort)600)], inverter.Writes);
+        Assert.Equal(6_000, status.InverterLimitWatts);
+        Assert.Equal(6_000, settings.MaximumExportWatts);
+        Assert.False(settings.MaximumPending);
+    }
+
+    [Fact]
+    public async Task Save_in_dry_run_writes_nothing()
+    {
+        var inverter = new LiveInverter(limit: 750);
+        var (coordinator, settings) = BuildLive(
+            inverter,
+            Options.Create(new GridExportOptions { Enabled = false, DryRun = true }),
+            settings => new WriteGateModbusClient(inverter, () => !settings.DryRun, NullLogger<WriteGateModbusClient>.Instance));
+
+        settings.SetMaximum(6_000, "test");
+        var status = await coordinator.ApplyAsync(Now, default);
+
+        Assert.Empty(inverter.Writes);
+        Assert.Null(status.LastWriteError);
+        Assert.Equal(750, inverter.Limit);
+    }
+
+    [Fact]
+    public async Task Save_while_off_waits_for_on()
+    {
+        var inverter = new LiveInverter(limit: 750);
+        var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = false }));
+        settings.SetMinimum(0.05m, "test");
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetPriceControl(true, "test"));
+        _prices.Slots = [Slot(0.01m)];
+        await coordinator.ApplyAsync(Now, default);
+        Assert.Equal(0, inverter.Limit);
+
+        settings.SetMaximum(6_000, "test");
+        var stillOff = await coordinator.ApplyAsync(Now.AddMinutes(5), default);
+
+        Assert.False(stillOff.ExportOn);
+        Assert.Equal([(InverterRegisterMap.ExportLimitWrite, (ushort)0)], inverter.Writes);
+        Assert.True(settings.MaximumPending);
+
+        var later = Now.AddMinutes(10);
+        _prices.Slots = [new ExportPrice(later.AddMinutes(-5), later.AddMinutes(5), 0.10m, "EUR")];
+        var on = await coordinator.ApplyAsync(later, default);
+
+        Assert.True(on.ExportOn);
+        Assert.Equal(
+            [(InverterRegisterMap.ExportLimitWrite, (ushort)0), (InverterRegisterMap.ExportLimitWrite, (ushort)600)],
+            inverter.Writes);
+        Assert.False(settings.MaximumPending);
+    }
+
+    [Fact]
+    public async Task Disable_while_off_writes_the_maximum_once()
+    {
+        var inverter = new LiveInverter(limit: 750);
         var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = false }));
         settings.Command(false, "test");
         await coordinator.ApplyAsync(Now, default);
         Assert.Equal(0, inverter.Limit);
+        Assert.NotNull(StoredMarker());
 
         Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(false, "test"));
         var status = await coordinator.ApplyAsync(Now.AddMinutes(5), default);
+        await coordinator.ApplyAsync(Now.AddMinutes(10), default);
 
-        Assert.Equal(GridExportReason.MayStillBeOff, status.Reason);
+        Assert.Equal(GridExportReason.Released, status.Reason);
         Assert.False(status.Enabled);
-        Assert.Single(inverter.Writes);
-        Assert.Equal(0, inverter.Limit);
+        Assert.Equal(
+            [(InverterRegisterMap.ExportLimitWrite, (ushort)0), (InverterRegisterMap.ExportLimitWrite, (ushort)750)],
+            inverter.Writes);
+        Assert.Null(StoredMarker());
+    }
+
+    [Fact]
+    public async Task Hand_back_writes_the_maximum()
+    {
+        var inverter = new LiveInverter(limit: 750);
+        var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = false }));
+        settings.Command(false, "test");
+        await coordinator.ApplyAsync(Now, default);
+
+        Assert.Equal(GridExportCommandResult.Accepted, settings.Release("test"));
+        var released = await coordinator.ApplyAsync(Now.AddMinutes(5), default);
+        await coordinator.ApplyAsync(Now.AddMinutes(10), default);
+
+        Assert.Equal(GridExportReason.Released, released.Reason);
+        Assert.Equal(
+            [(InverterRegisterMap.ExportLimitWrite, (ushort)0), (InverterRegisterMap.ExportLimitWrite, (ushort)750)],
+            inverter.Writes);
+        Assert.Null(StoredMarker());
+    }
+
+    [Fact]
+    public async Task App_change_is_adopted()
+    {
+        var inverter = new LiveInverter(limit: 750);
+        var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = false, DryRun = false }));
+        await coordinator.ApplyAsync(Now, default);
+        Assert.Equal(7_500, settings.MaximumExportWatts);
+
+        // Not controlling: somebody sets 6.5 kW in the SolaX app.
+        inverter.Limit = 650;
+        var adopted = await coordinator.ApplyAsync(Now.AddMinutes(1), default);
+
+        Assert.Equal(6_500, settings.MaximumExportWatts);
+        Assert.Equal(6_500, adopted.MaximumExportWatts);
+        Assert.Equal(6_500, adopted.InverterLimitWatts);
+
+        // Controlling with export on: the app's 5 kW is adopted too, not fought.
+        settings.SetEnabled(true, "test");
+        settings.Command(true, "test");
+        inverter.Limit = 500;
+        await coordinator.ApplyAsync(Now.AddMinutes(2), default);
+
+        Assert.Equal(5_000, settings.MaximumExportWatts);
+        Assert.Empty(inverter.Writes);
+        Assert.False(settings.MaximumPending);
+    }
+
+    [Fact]
+    public async Task Pending_save_survives_restart_and_wins()
+    {
+        var inverter = new LiveInverter(limit: 650);
+        var options = Options.Create(new GridExportOptions { Enabled = false, DryRun = false });
+        var (_, before) = BuildLive(inverter, options);
+        Assert.Equal(GridExportCommandResult.Accepted, before.SetMaximum(7_500, "test"));
+
+        // Restarted before the next poll: the Save is still pending and is written, not replaced by the 650.
+        var (coordinator, after) = BuildLive(inverter, options);
+        Assert.True(after.MaximumPending);
+        var status = await coordinator.ApplyAsync(Now, default);
+
+        Assert.Equal([(InverterRegisterMap.ExportLimitWrite, (ushort)750)], inverter.Writes);
+        Assert.Equal(7_500, after.MaximumExportWatts);
+        Assert.Equal(7_500, status.InverterLimitWatts);
+        Assert.False(after.MaximumPending);
     }
 
     [Fact]
     public async Task Dry_run_switched_on_at_runtime_stops_writes()
     {
-        var inverter = new LiveInverter(limit: 5_000);
+        var inverter = new LiveInverter(limit: 750);
         var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = false }));
         settings.Command(false, "test");
         await coordinator.ApplyAsync(Now, default);
@@ -268,42 +439,38 @@ public sealed class GridExportCoordinatorTests : IDisposable
 
         Assert.True(on.DryRun);
         Assert.True(on.ExportOn);
-        Assert.Equal(GridExportReason.Released, released.Reason);
+        Assert.Equal(GridExportReason.MayStillBeOff, released.Reason);
         Assert.Single(inverter.Writes);
         Assert.Equal(0, inverter.Limit);
-        Assert.Equal("5000", new DriverStateFile(DriverStatePath, NullLogger<DriverStateFile>.Instance).Get(SolaxExportControl.OriginalKey));
+        Assert.NotNull(StoredMarker());
     }
 
     [Fact]
-    public async Task Disabled_after_a_simulated_hand_back_still_warns_about_the_real_switch_off()
+    public async Task Disabled_in_dry_run_after_a_real_switch_off_warns()
     {
-        // A live run switched export off; a dry-run hand-back only simulated giving it back, so the inverter
-        // is still at 0 and the original is still stored: disabling must still warn.
-        var inverter = new LiveInverter(limit: 5_000);
+        // A live run switched export off; with dry run on, disabling only simulates writing the maximum back,
+        // so the inverter is still at 0 and the marker is still stored: it must warn.
+        var inverter = new LiveInverter(limit: 750);
         var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = false }));
         settings.Command(false, "test");
         await coordinator.ApplyAsync(Now, default);
-        Assert.Equal(0, inverter.Limit);
 
         settings.SetDryRun(true, "test");
-        settings.Release("test");
-        var simulated = await coordinator.ApplyAsync(Now.AddMinutes(5), default);
-        Assert.Equal(GridExportReason.Released, simulated.Reason);
-
         Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(false, "test"));
-        var status = await coordinator.ApplyAsync(Now.AddMinutes(10), default);
+        var status = await coordinator.ApplyAsync(Now.AddMinutes(5), default);
+        var again = await coordinator.ApplyAsync(Now.AddMinutes(10), default);
 
         Assert.Equal(GridExportReason.MayStillBeOff, status.Reason);
+        Assert.Equal(GridExportReason.MayStillBeOff, again.Reason);
         Assert.Single(inverter.Writes);
         Assert.Equal(0, inverter.Limit);
-        Assert.Equal("5000", new DriverStateFile(DriverStatePath, NullLogger<DriverStateFile>.Instance).Get(SolaxExportControl.OriginalKey));
     }
 
     [Fact]
     public async Task Disabled_after_a_simulated_switch_off_does_not_warn()
     {
         // Only a dry run ever switched export off: the inverter was never written, so there is nothing to warn about.
-        var inverter = new LiveInverter(limit: 5_000);
+        var inverter = new LiveInverter(limit: 750);
         var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = true }));
         settings.SetMinimum(0.05m, "test");
         Assert.Equal(GridExportCommandResult.Accepted, settings.SetPriceControl(true, "test"));
@@ -316,21 +483,21 @@ public sealed class GridExportCoordinatorTests : IDisposable
 
         Assert.Equal(GridExportReason.Released, status.Reason);
         Assert.Empty(inverter.Writes);
-        Assert.Equal(5_000, inverter.Limit);
+        Assert.Equal(750, inverter.Limit);
     }
 
     [Fact]
     public async Task A_write_refused_at_the_moment_of_a_switch_leaves_no_false_warning()
     {
-        // The poll decided to switch export off while it was live, and export control was disabled before its
-        // write reached the gate: the gate refuses, so no original may be left behind to warn about.
-        var inverter = new LiveInverter(limit: 5_000);
+        // The poll decided to switch export off while it was live, and dry run was switched on before its
+        // write reached the gate: the gate refuses, so no marker may be left behind to warn about.
+        var inverter = new LiveInverter(limit: 750);
         var switchedAtThatMoment = true;
         var (coordinator, settings) = BuildLive(
             inverter,
             Options.Create(new GridExportOptions { Enabled = true, DryRun = false }),
             settings => new WriteGateModbusClient(
-                inverter, () => !switchedAtThatMoment && settings.WritesLive, NullLogger<WriteGateModbusClient>.Instance));
+                inverter, () => !switchedAtThatMoment && !settings.DryRun, NullLogger<WriteGateModbusClient>.Instance));
         settings.Command(false, "test");
 
         var refused = await coordinator.ApplyAsync(Now, default);
@@ -340,124 +507,12 @@ public sealed class GridExportCoordinatorTests : IDisposable
 
         Assert.NotNull(refused.LastWriteError);
         Assert.Empty(inverter.Writes);
-        Assert.Null(new DriverStateFile(DriverStatePath, NullLogger<DriverStateFile>.Instance).Get(SolaxExportControl.OriginalKey));
+        Assert.Null(StoredMarker());
         Assert.Equal(GridExportReason.Released, after.Reason);
     }
 
-    [Fact]
-    public async Task The_maximum_is_passed_only_when_export_is_on()
-    {
-        var (coordinator, settings) = Build();
-        settings.SetMaximum(6_000, "test");
-
-        settings.Command(true, "test");
-        await coordinator.ApplyAsync(Now, default);
-        settings.Command(false, "test");
-        await coordinator.ApplyAsync(Now.AddMinutes(1), default);
-        settings.Release("test");
-        await coordinator.ApplyAsync(Now.AddMinutes(2), default);
-
-        Assert.Equal([ExportTarget.On, ExportTarget.Off, ExportTarget.Original], _control.Targets);
-        Assert.Equal([6_000, null, null], _control.Maximums);
-    }
-
-    [Fact]
-    public async Task Seeded_from_the_original_on_first_poll()
-    {
-        _control.OriginalWatts = 7_500;
-        _control.LimitWatts = 0;
-        var (coordinator, settings) = Build();
-        settings.Command(false, "test");
-
-        var status = await coordinator.ApplyAsync(Now, default);
-
-        Assert.Equal(7_500, settings.MaximumExportWatts);
-        Assert.Equal(7_500, status.MaximumExportWatts);
-    }
-
-    [Fact]
-    public async Task Seeded_from_the_reading_when_no_original_is_held()
-    {
-        _control.LimitWatts = 7_500;
-        var (coordinator, settings) = Build();
-
-        await coordinator.ApplyAsync(Now, default);
-
-        Assert.Equal(7_500, settings.MaximumExportWatts);
-    }
-
-    [Fact]
-    public async Task A_zero_reading_seeds_nothing()
-    {
-        _control.LimitWatts = 0;
-        var (coordinator, settings) = Build();
-
-        var status = await coordinator.ApplyAsync(Now, default);
-
-        Assert.Null(settings.MaximumExportWatts);
-        Assert.Null(status.MaximumExportWatts);
-    }
-
-    [Fact]
-    public async Task Nothing_is_seeded_while_disabled()
-    {
-        _control.LimitWatts = 7_500;
-        var (coordinator, settings) = Build(enabled: false);
-
-        await coordinator.ApplyAsync(Now, default);
-
-        Assert.Null(settings.MaximumExportWatts);
-    }
-
-    [Fact]
-    public async Task Seed_does_not_overwrite_the_owner_value()
-    {
-        _control.OriginalWatts = 7_500;
-        _control.LimitWatts = 7_500;
-        var (coordinator, settings) = Build();
-        settings.SetMaximum(5_000, "test");
-
-        var status = await coordinator.ApplyAsync(Now, default);
-
-        Assert.Equal(5_000, status.MaximumExportWatts);
-        Assert.Equal(5_000, settings.MaximumExportWatts);
-
-        // The restart: the owner's value is read back, and the poll after it still does not seed over it.
-        var (restarted, after) = Build();
-        await restarted.ApplyAsync(Now.AddMinutes(5), default);
-        Assert.Equal(5_000, after.MaximumExportWatts);
-    }
-
-    [Fact]
-    public async Task End_to_end_maximum_on_off_on_and_hand_back_to_the_original()
-    {
-        var inverter = new LiveInverter(limit: 750);
-        var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = false }));
-        settings.SetMaximum(6_000, "test");
-
-        settings.Command(true, "test");
-        var on = await coordinator.ApplyAsync(Now, default);
-        settings.Command(false, "test");
-        await coordinator.ApplyAsync(Now.AddMinutes(5), default);
-        settings.Command(true, "test");
-        await coordinator.ApplyAsync(Now.AddMinutes(10), default);
-        settings.Release("test");
-        var released = await coordinator.ApplyAsync(Now.AddMinutes(15), default);
-
-        Assert.True(on.ExportOn);
-        Assert.Equal(6_000, on.MaximumExportWatts);
-        Assert.Equal(GridExportReason.Released, released.Reason);
-        Assert.Equal(
-            [
-                (InverterRegisterMap.ExportLimitWrite, (ushort)600),
-                (InverterRegisterMap.ExportLimitWrite, (ushort)0),
-                (InverterRegisterMap.ExportLimitWrite, (ushort)600),
-                (InverterRegisterMap.ExportLimitWrite, (ushort)750),
-            ],
-            inverter.Writes);
-        Assert.Equal(750, inverter.Limit);
-        Assert.Null(new DriverStateFile(DriverStatePath, NullLogger<DriverStateFile>.Instance).Get(SolaxExportControl.OriginalKey));
-    }
+    private string? StoredMarker() =>
+        new DriverStateFile(DriverStatePath, NullLogger<DriverStateFile>.Instance).Get(SolaxExportControl.MarkerKey);
 
     private string DriverStatePath => Path.Combine(_directory, "driver-state.json");
 
@@ -503,7 +558,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
     // A SolaX inverter's export limit: 0x00B6 reads what was last written to 0x0042.
     private sealed class LiveInverter(ushort limit) : IModbusClient
     {
-        public ushort Limit { get; private set; } = limit;
+        public ushort Limit { get; set; } = limit;
 
         public List<(ushort Address, ushort Value)> Writes { get; } = [];
 
@@ -540,13 +595,12 @@ public sealed class GridExportCoordinatorTests : IDisposable
     {
         public List<ExportTarget> Targets { get; } = [];
         public List<bool> DryRuns { get; } = [];
-        public bool HoldsOriginal { get; set; }
+        public bool HoldsExportOff { get; set; }
         public string? Error { get; set; }
         public bool AtZero { get; set; }
 
         public List<int?> Maximums { get; } = [];
         public int? LimitWatts { get; set; }
-        public int? OriginalWatts { get; set; }
 
         public Task<ExportControlState> ApplyAsync(
             ExportTarget target, bool dryRun, int? maximumWatts, DateTimeOffset now, CancellationToken cancellationToken = default)
@@ -554,9 +608,10 @@ public sealed class GridExportCoordinatorTests : IDisposable
             Targets.Add(target);
             DryRuns.Add(dryRun);
             Maximums.Add(maximumWatts);
+            var limit = Error is null && target == ExportTarget.Maximum ? maximumWatts : LimitWatts;
             return Task.FromResult(new ExportControlState(
-                Error is null ? target is ExportTarget.On or ExportTarget.Original : null, Error is null, AtZero, Error,
-                LimitWatts, OriginalWatts));
+                Error is null ? target is ExportTarget.On or ExportTarget.Maximum or ExportTarget.Release : null,
+                Error is null, AtZero, Error, limit, LimitWatts));
         }
     }
 

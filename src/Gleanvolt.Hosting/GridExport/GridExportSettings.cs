@@ -8,7 +8,8 @@ namespace Gleanvolt.Hosting.GridExport;
 
 /// <summary>
 /// Thread-safe runtime state of grid export control (see <see cref="IGridExportSettings"/>): whether it is on
-/// and a dry run, who controls export, the minimum price, the maximum export power and the last API command.
+/// and a dry run, who controls export, the minimum price, the maximum export power (and whether a save of it is
+/// still to be written) and the last API command.
 /// Every change is kept in <see cref="ChargeSettingsFile"/> so it survives a restart, and logged with its source. The configured
 /// <see cref="GridExportOptions"/> only seed the two switches until somebody sets them.
 /// </summary>
@@ -26,6 +27,7 @@ public sealed class GridExportSettings : IGridExportSettings
     private bool _enabled;
     private bool _dryRun;
     private int? _maximum;
+    private bool _maximumPending;
 
     /// <summary>The register's maximum, 65 535 tens of watts: the upper bound when the inverter's capacity is not set.</summary>
     public const int RegisterMaximumWatts = 655_350;
@@ -60,6 +62,7 @@ public sealed class GridExportSettings : IGridExportSettings
         _minimum = saved?.GridExportMinimumPricePerKwh ?? 0m;
         _apiCommand = _controller == GridExportController.Api ? saved?.GridExportApiCommand : null;
         _maximum = saved?.GridExportMaximumWatts;
+        _maximumPending = _maximum is not null && saved?.GridExportMaximumPending == true;
 
         if (_enabled != options.Value.Enabled || _dryRun != options.Value.DryRun)
         {
@@ -83,8 +86,8 @@ public sealed class GridExportSettings : IGridExportSettings
     }
 
     /// <summary>
-    /// Set by the coordinator: the inverter was last seen at an export limit of zero with no earlier limit
-    /// stored, so price control has nothing to restore and is refused.
+    /// Set by the coordinator: export was asked for, but the inverter reads an export limit of zero and no maximum
+    /// export power is known, so price control has nothing to switch on to and is refused until one is saved.
     /// </summary>
     internal bool InverterAtZero
     {
@@ -99,12 +102,6 @@ public sealed class GridExportSettings : IGridExportSettings
     public bool DryRun
     {
         get { lock (_gate) { return _dryRun; } }
-    }
-
-    /// <summary>Whether grid export control may write to the inverter now: on and not a dry run.</summary>
-    public bool WritesLive
-    {
-        get { lock (_gate) { return _enabled && !_dryRun; } }
     }
 
     public GridExportController Controller
@@ -127,6 +124,12 @@ public sealed class GridExportSettings : IGridExportSettings
         get { lock (_gate) { return _maximum; } }
     }
 
+    /// <summary>Whether a saved maximum is still to be written to the inverter; kept across a restart.</summary>
+    public bool MaximumPending
+    {
+        get { lock (_gate) { return _maximumPending; } }
+    }
+
     // Read each time, not once at construction: the options follow a configuration reload.
     public int MaximumExportWattsLimit =>
         _pv?.CurrentValue.InverterCapacityKw is double kw and > 0
@@ -143,31 +146,50 @@ public sealed class GridExportSettings : IGridExportSettings
         lock (_gate)
         {
             _maximum = watts;
-            _file?.Update(saved => saved with { GridExportMaximumWatts = watts });
+            _maximumPending = true;
+            _file?.Update(saved => saved with { GridExportMaximumWatts = watts, GridExportMaximumPending = true });
         }
 
-        _logger.LogInformation("Grid export maximum power set to {Watts} W by {Source}.", watts, source);
+        _logger.LogInformation("Grid export maximum power saved as {Watts} W by {Source}; it is written to the inverter at the next poll.", watts, source);
         return GridExportCommandResult.Accepted;
     }
 
     /// <summary>
-    /// Set by the coordinator from the inverter's own limit: the default maximum, so that no cap is raised by
-    /// surprise. Sets it only while it is unset; a value somebody set is never overwritten.
+    /// Set by the coordinator from a non-zero limit read from the inverter that differs from the maximum: somebody
+    /// set it (in the SolaX app), so it is the maximum now. Ignored while a save is pending: the save wins.
     /// </summary>
-    internal void SeedMaximum(int watts)
+    internal void AdoptMaximum(int watts)
     {
+        int? before;
         lock (_gate)
         {
-            if (_maximum is not null)
+            if (_maximumPending || _maximum == watts)
             {
                 return;
             }
 
+            before = _maximum;
             _maximum = watts;
             _file?.Update(saved => saved with { GridExportMaximumWatts = watts });
         }
 
-        _logger.LogInformation("Grid export maximum power taken from the inverter's own limit: {Watts} W.", watts);
+        _logger.LogInformation(
+            "Grid export maximum power taken from the inverter's export limit: {Watts} W (was {Before} W).", watts, before);
+    }
+
+    /// <summary>Set by the coordinator once a saved maximum is written (or simulated, in dry run).</summary>
+    internal void ClearPendingMaximum()
+    {
+        lock (_gate)
+        {
+            if (!_maximumPending)
+            {
+                return;
+            }
+
+            _maximumPending = false;
+            _file?.Update(saved => saved with { GridExportMaximumPending = false });
+        }
     }
 
     public GridExportCommandResult SetPriceControl(bool on, string source)
@@ -273,7 +295,7 @@ public sealed class GridExportSettings : IGridExportSettings
                 return GridExportCommandResult.RefusedPriceControl;
             }
 
-            // Nothing would write the original back while export control is off: refused, not left to look done.
+            // While export control is off Gleanvolt is not controlling, and a zero it set is written back already.
             if (!_enabled)
             {
                 return GridExportCommandResult.RefusedNotAvailable;

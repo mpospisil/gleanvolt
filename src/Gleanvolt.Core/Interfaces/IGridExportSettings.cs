@@ -9,12 +9,16 @@ namespace Gleanvolt.Core.Interfaces;
 public interface IGridExportSettings
 {
     /// <summary>
-    /// Whether grid export control is on: while false nothing is written and an API client cannot command export.
+    /// Whether grid export control is on: while false Gleanvolt does not switch export and an API client cannot
+    /// command it, but a saved maximum is still written and a zero Gleanvolt set is written back to the maximum.
     /// Configuration only seeds it; the Grid export tab and the API change it.
     /// </summary>
     bool Enabled { get; }
 
-    /// <summary>Whether decisions are only logged and reported, not written. Configuration only seeds it.</summary>
+    /// <summary>
+    /// Whether decisions and a saved maximum are only logged and reported, not written: the only thing that stops a
+    /// write. Configuration only seeds it.
+    /// </summary>
     bool DryRun { get; }
 
     /// <summary>Who decides whether the inverter exports.</summary>
@@ -36,8 +40,9 @@ public interface IGridExportSettings
     GridExportCommandResult SetPriceControl(bool on, string source);
 
     /// <summary>
-    /// The export limit, in watts, written when export is switched on. Null until the owner sets it or the first
-    /// poll that applies export control takes it from the inverter's own limit.
+    /// The maximum export power, in watts: the inverter's export limit. A <see cref="SetMaximum"/> writes it; a
+    /// different non-zero limit read from the inverter with no save pending (set in the SolaX app) becomes it.
+    /// Export control switches between 0 and this value. Null until saved or read from the inverter.
     /// </summary>
     int? MaximumExportWatts { get; }
 
@@ -48,9 +53,12 @@ public interface IGridExportSettings
     int MaximumExportWattsLimit { get; }
 
     /// <summary>
-    /// Sets the maximum export power, from 100 W up to the inverter's capacity (<c>Pv:InverterCapacityKw</c>) when it
+    /// Saves the maximum export power, from 100 W up to the inverter's capacity (<c>Pv:InverterCapacityKw</c>) when it
     /// is set, else 655 350 W (the register's maximum); outside that it is
-    /// <see cref="GridExportCommandResult.RefusedOutOfRange"/>. Allowed while export control is off.
+    /// <see cref="GridExportCommandResult.RefusedOutOfRange"/>. It is written to the inverter at the next poll, like
+    /// setting it in the SolaX app, under any controller and while export control is off; only dry run stops it.
+    /// While Gleanvolt holds export off it waits, and is written when export turns on. The save is kept across a
+    /// restart until written.
     /// </summary>
     GridExportCommandResult SetMaximum(int watts, string source);
 
@@ -67,8 +75,8 @@ public interface IGridExportSettings
     GridExportCommandResult Command(bool exportOn, string source);
 
     /// <summary>
-    /// Writes the inverter's original export setting back and stops controlling export
-    /// (<see cref="GridExportController.Inverter"/>); refused while price control is on and while export control is off.
+    /// Stops controlling export (<see cref="GridExportController.Inverter"/>): if Gleanvolt had export at 0, the
+    /// maximum is written back once. Refused while price control is on and while export control is off.
     /// </summary>
     GridExportCommandResult Release(string source);
 }

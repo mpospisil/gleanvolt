@@ -10,9 +10,12 @@ public sealed class GridExportOptions
 {
     public const string SectionName = "GridExport";
 
-    /// <summary>The first default of the master switch: while it is off, nothing is written and an API client cannot command export.</summary>
+    /// <summary>
+    /// The first default of the master switch: while it is off, Gleanvolt does not switch export and an API client
+    /// cannot command it; a saved maximum export power is still written, and a zero Gleanvolt set is written back.
+    /// </summary>
     public bool Enabled { get; init; }
 
-    /// <summary>The first default of dry run: while on (and enabled), the decision is logged but no inverter write is made.</summary>
+    /// <summary>The first default of dry run: while on, every export write (a decision or a saved maximum) is logged, not made.</summary>
     public bool DryRun { get; init; } = true;
 }
