@@ -58,6 +58,10 @@ internal sealed class ApiTestHost : IAsyncDisposable
 
     internal FakeChargingSettings Settings { get; } = new();
 
+    internal GridExportStatusHolder GridExport { get; } = new();
+
+    internal FakeGridExportSettings GridExportSettings { get; } = new();
+
     internal FakeExternalProviders Providers { get; } = new();
 
     /// <summary>
@@ -123,6 +127,8 @@ internal sealed class ApiTestHost : IAsyncDisposable
         builder.Services.AddSingleton<ISolarGridSettings>(Settings);
         builder.Services.AddSingleton<ITariffSchedule>(new FakeTariffSchedule(Tariff, clock));
         builder.Services.AddSingleton<IExternalProviders>(Providers);
+        builder.Services.AddSingleton(GridExport);
+        builder.Services.AddSingleton<IGridExportSettings>(GridExportSettings);
 
         builder.Services.AddGleanvoltApi(api);
 

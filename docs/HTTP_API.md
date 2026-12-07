@@ -228,6 +228,23 @@ was in before. Read the flag, not the status code.
 **what was last written to the inverter, not a read-back**, so judge whether a hold is in force by
 `batteryPowerWatts`.
 
+## Grid export
+
+Where the inverter supports it, Gleanvolt can switch grid export on and off: by the export spot price, or
+on a client's command. `controller` says who decides: `inverter` (Gleanvolt leaves the setting alone),
+`api` or `price`. Everything here applies at the next poll, within one poll interval, and **stopping
+Gleanvolt does not restore the inverter's own setting**.
+
+| Endpoint | Does |
+|---|---|
+| `GET /grid-export` | `controller`, `exportOn`, `reason`, the export price now (`pricePerKwh`), `minimumPricePerKwh`, `currency`, `since`, `lastWriteError`, and whether it is `enabled`, `supported`, a `dryRun` and has a `priceFeedConfigured`. 503 until the first poll completes. |
+| `PUT /grid-export/settings` | `{"priceControl": true, "minimumPricePerKwh": 0.8}`; a field left out is left as it is, both left out is a 400. The minimum is applied first, so one request can set it and switch on. It must be within -100 to 100 per kWh. Price control without an export price feed, or with the inverter's export limit at zero, is a 400. `priceControl: false` hands control back to the inverter. |
+| `POST /grid-export/on`, `/off` | Command export as an API client. **409** while price control is on: switch it off first. 400 when export control is not available. |
+| `POST /grid-export/release` | Stop controlling export and leave the inverter as it is. 409 under price control. |
+
+Each answers 200 with the status as it stands (the change itself lands at the next poll), or 204 when no
+poll has published one yet.
+
 ## What it does not do
 
 - **Stop the service.** That is done from the web UI, or from Home Assistant over MQTT.
