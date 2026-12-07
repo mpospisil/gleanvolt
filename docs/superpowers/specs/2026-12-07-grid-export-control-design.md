@@ -213,3 +213,31 @@ Exact type and file names; where the persisted settings file lives; the spacing 
   original storage; API endpoints.
 - `docs/HTTP_API.md`, the user manual en+cs (new page, screenshots, `screenshots:check`).
 - `docs/DECISIONS.md` (registers, fail-closed and no-restore-on-shutdown), `docs/IMPLEMENTATION_LOG.md`.
+
+## Revision 2026-12-07: setup moves from Settings to the Grid export tab
+
+After testing locally, the owner asked for the Settings changes to be removed. Setting up and controlling export now
+lives on the Grid export tab, the way the charge mode lives on Charging plan.
+
+**What changes:**
+- **Settings is back to how it was.** The `GridExport:Enabled`/`GridExport:DryRun` fields, their editor keys, resx
+  strings, tests and manual text are removed from Installation → Inverter.
+- **The tab is shown whenever there is something to control.** That means the inverter supports export control and
+  either an export price feed is paired or the controller is not `Inverter`. It no longer waits for `Enabled`.
+- **Enabling and dry run are on the tab.** The tab gets "Enable export control" and "Dry run" checkboxes, with the
+  uninstall/no-restore warning beside them.
+- **They take effect at the next poll, with no restart.** Both are persisted with the other export settings.
+  `GridExport:Enabled`/`DryRun` in configuration only seed the first default (off / on).
+- **The REST API gets the same switches.** `PUT /grid-export/settings` also takes `enabled` and `dryRun`.
+- **The Dashboard warning links to the tab.** The "export may still be off" warning now links to `/grid-export`.
+
+**Write permission becomes a runtime gate (owner's choice, approach A).**
+- **Before:** the inverter's Modbus client was made read-only at startup unless a feature was live.
+- **Now:** a write gate on the client checks, on every write, `hold live (config, as before) || (grid export Enabled &&
+  !DryRun)`, reading the live settings. A refused write is logged and not sent, as the read-only client does today.
+- **Battery hold is unchanged:** it keeps its config switch.
+- **Driver dry run is decided per call:** export control's dry run is passed on each call instead of being fixed when
+  the driver is built.
+- **The cost accepted:** a write while export control is off is refused at the moment of writing, rather than made
+  impossible from startup. Tests cover both directions.
+- Disabling while export is off leaves it off, and the `MayStillBeOff` warning says to enable and hand back.
