@@ -56,7 +56,8 @@ public sealed class SolaxExportControl : IExportControl
         _offSpacing = offSpacing;
     }
 
-    public bool HoldsOriginal => Original() is not null;
+    // The persisted original only: a dry run's simulated switch-off or hand-back never changes it.
+    public bool HoldsOriginal => Stored() is not null;
 
     public async Task<ExportControlState> ApplyAsync(
         ExportTarget target, bool dryRun, DateTimeOffset now, CancellationToken cancellationToken = default)

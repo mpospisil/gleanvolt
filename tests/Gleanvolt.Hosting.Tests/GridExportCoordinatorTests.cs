@@ -275,6 +275,51 @@ public sealed class GridExportCoordinatorTests : IDisposable
     }
 
     [Fact]
+    public async Task Disabled_after_a_simulated_hand_back_still_warns_about_the_real_switch_off()
+    {
+        // A live run switched export off; a dry-run hand-back only simulated giving it back, so the inverter
+        // is still at 0 and the original is still stored: disabling must still warn.
+        var inverter = new LiveInverter(limit: 5_000);
+        var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = false }));
+        settings.Command(false, "test");
+        await coordinator.ApplyAsync(Now, default);
+        Assert.Equal(0, inverter.Limit);
+
+        settings.SetDryRun(true, "test");
+        settings.Release("test");
+        var simulated = await coordinator.ApplyAsync(Now.AddMinutes(5), default);
+        Assert.Equal(GridExportReason.Released, simulated.Reason);
+
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(false, "test"));
+        var status = await coordinator.ApplyAsync(Now.AddMinutes(10), default);
+
+        Assert.Equal(GridExportReason.MayStillBeOff, status.Reason);
+        Assert.Single(inverter.Writes);
+        Assert.Equal(0, inverter.Limit);
+        Assert.Equal("5000", new DriverStateFile(DriverStatePath, NullLogger<DriverStateFile>.Instance).Get(SolaxExportControl.OriginalKey));
+    }
+
+    [Fact]
+    public async Task Disabled_after_a_simulated_switch_off_does_not_warn()
+    {
+        // Only a dry run ever switched export off: the inverter was never written, so there is nothing to warn about.
+        var inverter = new LiveInverter(limit: 5_000);
+        var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = true }));
+        settings.SetMinimum(0.05m, "test");
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetPriceControl(true, "test"));
+        _prices.Slots = [Slot(0.01m)];
+        var simulated = await coordinator.ApplyAsync(Now, default);
+        Assert.False(simulated.ExportOn);
+
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(false, "test"));
+        var status = await coordinator.ApplyAsync(Now.AddMinutes(5), default);
+
+        Assert.Equal(GridExportReason.Released, status.Reason);
+        Assert.Empty(inverter.Writes);
+        Assert.Equal(5_000, inverter.Limit);
+    }
+
+    [Fact]
     public async Task A_write_refused_at_the_moment_of_a_switch_leaves_no_false_warning()
     {
         // The poll decided to switch export off while it was live, and export control was disabled before its

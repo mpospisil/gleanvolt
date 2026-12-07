@@ -248,6 +248,16 @@ public class SolaxExportControlTests
     }
 
     [Fact]
+    public async Task A_simulated_switch_off_holds_no_original()
+    {
+        var control = Control(Inverter(5_000), new InMemoryDriverStateStore());
+
+        await control.ApplyAsync(ExportTarget.Off, true, T0);
+
+        Assert.False(control.HoldsOriginal);
+    }
+
+    [Fact]
     public async Task Dry_run_is_decided_per_call()
     {
         var client = new LiveClient(5_000);
@@ -339,7 +349,7 @@ public class SolaxExportControlTests
 
         Assert.True(result is { ExportOn: true, Wrote: true, Error: null });
         Assert.False(again.Wrote);
-        Assert.False(control.HoldsOriginal);
+        Assert.True(control.HoldsOriginal);
         Assert.Empty(client.Writes);
         Assert.Equal("5000", state.Get(SolaxExportControl.OriginalKey));
     }

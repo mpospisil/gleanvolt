@@ -32,7 +32,11 @@ public sealed record ExportControlState(bool? ExportOn, bool Wrote, bool Inverte
 /// </summary>
 public interface IExportControl
 {
-    /// <summary>An original is stored, i.e. Gleanvolt has changed the setting (as the last call saw it).</summary>
+    /// <summary>
+    /// A real original is persisted, i.e. a live write changed the setting and it has not been given back.
+    /// Dry run does not affect it either way: a simulated switch-off does not set it, a simulated hand-back
+    /// does not clear it.
+    /// </summary>
     bool HoldsOriginal { get; }
 
     /// <summary>
