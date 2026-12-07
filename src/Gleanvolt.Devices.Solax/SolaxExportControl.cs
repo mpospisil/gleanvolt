@@ -31,7 +31,9 @@ public sealed class SolaxExportControl : IExportControl
 
     private DateTimeOffset? _lastWriteAt;
 
-    // Dry-run stores and writes nothing, so what it would have is kept here.
+    // Dry-run stores and writes nothing, so what it would have is kept here. It reports the would-be state:
+    // after the first simulated write the limit is read from here, not from the real register, so it stops
+    // following the inverter (a cap changed by someone else is not seen until dry-run is turned off).
     private ushort? _dryOriginal;
     private ushort? _dryLimit;
 
@@ -63,6 +65,14 @@ public sealed class SolaxExportControl : IExportControl
         }
 
         var error = AdoptChangedCap(reading);
+        if (error is not null)
+        {
+            // The stored original is stale and could not be replaced: writing it back (or 0 over a cap whose
+            // original is lost) would overwrite the owner's new cap. Write nothing this call.
+            return new ExportControlState(reading > 0, false, false, error);
+        }
+
+        var storedNow = false;
 
         var original = Original();
         ushort? write = null;
@@ -83,6 +93,7 @@ public sealed class SolaxExportControl : IExportControl
                     {
                         // Stored first: if it cannot be kept, 0 is not written.
                         SetOriginal(reading);
+                        storedNow = true;
                     }
                     catch (Exception ex) when (ex is not OperationCanceledException)
                     {
@@ -128,6 +139,12 @@ public sealed class SolaxExportControl : IExportControl
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            if (storedNow)
+            {
+                // Stored only for this write, which did not happen: nothing was changed, so nothing to give back.
+                TryForget();
+            }
+
             return new ExportControlState(reading > 0, false, false, $"The export limit could not be written: {ex.Message}");
         }
 
@@ -202,6 +219,18 @@ public sealed class SolaxExportControl : IExportControl
         }
 
         _state.Set(OriginalKey, value.ToString(CultureInfo.InvariantCulture));
+    }
+
+    private void TryForget()
+    {
+        try
+        {
+            Forget();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "The stored original export limit could not be forgotten after a failed write.");
+        }
     }
 
     private void Forget()

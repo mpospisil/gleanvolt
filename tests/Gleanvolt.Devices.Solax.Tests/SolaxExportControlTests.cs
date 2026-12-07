@@ -59,16 +59,66 @@ public class SolaxExportControlTests
     [Fact]
     public async Task A_steady_state_writes_nothing()
     {
-        var client = Inverter(5_000);
+        var client = new LiveClient(5_000);
         var control = Control(client, new InMemoryDriverStateStore());
 
         await control.ApplyAsync(ExportTarget.Off, T0);
-        // The replay does not change what is read back, so the second call still sees 5000: the spacing is
-        // what keeps a repeat from writing again. On the inverter the register would read 0 by now.
-        var again = await control.ApplyAsync(ExportTarget.Off, T0.AddSeconds(5));
+        var again = await control.ApplyAsync(ExportTarget.Off, T0.AddMinutes(5));
 
-        Assert.Single(client.Writes);
-        Assert.False(again.Wrote);
+        Assert.Equal(0, client.Limit);
+        Assert.Single(client.Inner.Writes);
+        Assert.True(again is { Wrote: false, ExportOn: false });
+    }
+
+    [Fact]
+    public async Task On_at_the_original_writes_nothing()
+    {
+        var client = Inverter(5_000);
+        var state = new InMemoryDriverStateStore();
+        state.Set(SolaxExportControl.OriginalKey, "5000");
+
+        var result = await Control(client, state).ApplyAsync(ExportTarget.On, T0);
+
+        Assert.True(result is { ExportOn: true, Wrote: false, InverterAtZero: false });
+        Assert.Empty(client.Writes);
+    }
+
+    [Fact]
+    public async Task A_changed_cap_that_cannot_be_stored_is_not_overwritten()
+    {
+        var client = Inverter(4_000);
+        var state = new StoreFailingOnSet("5000");
+
+        var result = await Control(client, state).ApplyAsync(ExportTarget.On, T0);
+
+        Assert.NotNull(result.Error);
+        Assert.False(result.Wrote);
+        Assert.Empty(client.Writes);
+    }
+
+    [Fact]
+    public async Task A_failed_zero_write_forgets_the_original_stored_for_it()
+    {
+        var state = new InMemoryDriverStateStore();
+        var control = Control(new FailingWriteClient(Inverter(5_000)), state);
+
+        var result = await control.ApplyAsync(ExportTarget.Off, T0);
+
+        Assert.NotNull(result.Error);
+        Assert.False(control.HoldsOriginal);
+        Assert.Null(state.Get(SolaxExportControl.OriginalKey));
+    }
+
+    [Fact]
+    public async Task A_failed_zero_write_keeps_an_original_from_an_earlier_call()
+    {
+        var state = new InMemoryDriverStateStore();
+        state.Set(SolaxExportControl.OriginalKey, "5000");
+        var control = Control(new FailingWriteClient(Inverter(5_000)), state);
+
+        await control.ApplyAsync(ExportTarget.Off, T0);
+
+        Assert.Equal("5000", state.Get(SolaxExportControl.OriginalKey));
     }
 
     [Fact]
@@ -145,26 +195,23 @@ public class SolaxExportControlTests
     [Fact]
     public async Task Turning_off_again_is_spaced_but_on_never_is()
     {
-        var client = Inverter(5_000);
-        var state = new InMemoryDriverStateStore();
-        var control = Control(client, state);
+        var client = new LiveClient(5_000);
+        var control = Control(client, new InMemoryDriverStateStore());
 
         await control.ApplyAsync(ExportTarget.Off, T0);
-        // The recorded register still reads 5000 (the replay ignores writes), as if somebody raised it again.
+        AssertWrites(client.Inner, Limit(0));
+
+        // Somebody raises the cap again within the spacing: switching off waits.
+        client.Limit = 5_000;
         var tooSoon = await control.ApplyAsync(ExportTarget.Off, T0.AddSeconds(20));
         Assert.False(tooSoon.Wrote);
-        AssertWrites(client, Limit(0));
+        AssertWrites(client.Inner, Limit(0));
 
-        var later = await control.ApplyAsync(ExportTarget.Off, T0.AddSeconds(61));
-        Assert.True(later.Wrote);
-
-        var on = Inverter(0);
-        var onState = new InMemoryDriverStateStore();
-        onState.Set(SolaxExportControl.OriginalKey, "5000");
-        var onControl = Control(on, onState);
-        await onControl.ApplyAsync(ExportTarget.Off, T0);
-        await onControl.ApplyAsync(ExportTarget.On, T0.AddSeconds(1));
-        AssertWrites(on, Limit(5_000));
+        // On is never delayed: straight after the off write it puts the original back.
+        client.Limit = 0;
+        var on = await control.ApplyAsync(ExportTarget.On, T0.AddSeconds(1));
+        Assert.True(on.Wrote);
+        AssertWrites(client.Inner, Limit(0), Limit(5_000));
     }
 
     [Fact]
@@ -204,6 +251,47 @@ public class SolaxExportControlTests
 
         Assert.NotNull(result.Error);
         Assert.False(result.Wrote);
+    }
+
+    // A client whose 0x00B6 follows writes to 0x0042, as the inverter does; ReplayModbusClient does not.
+    private sealed class LiveClient(ushort limit) : IModbusClient
+    {
+        public ReplayModbusClient Inner { get; } = Inverter(limit);
+
+        public ushort Limit { get; set; } = limit;
+
+        public bool IsConnected => Inner.IsConnected;
+
+        public Task ConnectAsync(CancellationToken cancellationToken = default) => Inner.ConnectAsync(cancellationToken);
+
+        public Task<ushort[]> ReadHoldingRegistersAsync(ushort startAddress, ushort numberOfPoints, CancellationToken cancellationToken = default) =>
+            startAddress == InverterRegisterMap.ExportLimitRead && numberOfPoints == 1
+                ? Task.FromResult(new[] { Limit })
+                : Inner.ReadHoldingRegistersAsync(startAddress, numberOfPoints, cancellationToken);
+
+        public Task<ushort[]> ReadInputRegistersAsync(ushort startAddress, ushort numberOfPoints, CancellationToken cancellationToken = default) =>
+            Inner.ReadInputRegistersAsync(startAddress, numberOfPoints, cancellationToken);
+
+        public async Task WriteSingleRegisterAsync(ushort address, ushort value, CancellationToken cancellationToken = default)
+        {
+            await Inner.WriteSingleRegisterAsync(address, value, cancellationToken);
+            if (address == InverterRegisterMap.ExportLimitWrite)
+            {
+                Limit = value;
+            }
+        }
+
+        public Task WriteMultipleRegistersAsync(ushort startAddress, ushort[] values, CancellationToken cancellationToken = default) =>
+            Inner.WriteMultipleRegistersAsync(startAddress, values, cancellationToken);
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    private sealed class StoreFailingOnSet(string original) : IDriverStateStore
+    {
+        public string? Get(string key) => original;
+
+        public void Set(string key, string? value) => throw new IOException("disk full");
     }
 
     private sealed class FailingStore : IDriverStateStore
