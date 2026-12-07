@@ -4,6 +4,32 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-07 — SolaX export limit: read at 0x00B6, written at 0x0042, in tens of watts, no unlock
+
+Grid export control (design `docs/superpowers/specs/2026-12-07-grid-export-control-design.md`) switches
+export off by writing the inverter's export control user limit to 0 and back on by writing the original.
+Confirmed on the owner's X3-HYB-G4 PRO (15 kW, ARM 2.03, DSP 2.07) before any code relies on it.
+
+**Found:**
+- The user limit **reads** at holding `0x00B6` (750 here), with the factory limit at `0x00B5` (30000).
+  Holding `0x0042` **read** returns an unrelated 4750: SolaX's read and write maps differ.
+- It is **written** with function 0x06 at `0x0042`. No unlock write is needed on G4. Writing 0 made `0x00B6`
+  read 0 within 1.5 s; writing 750 restored it. The controller's polling ran on without an error
+  throughout.
+- **Units are tens of watts**, not watts. The register reads 750, yet `energy.db` holds 15-minute
+  averages of 6.06 kW export (2026-09-20), and that is an undercount because the meter is blind on L3.
+  So the limit here is 7.5 kW.
+- The setting is shown only in the installer (Advanced) settings: not in SolaXCloud's User Settings.
+
+**Decided:** `0x00B6` for reads and `0x0042` for writes. "Off" writes 0, "on" writes the stored raw
+original. Scaling matters only for display (×10 W).
+
+**Consequences accepted / still open:**
+- Whether export actually stops on all three phases is unverified. The meter the inverter limits against
+  sees 0 W on L3, and in December the site exports nothing (none since 2026-12-02). Check on the first
+  sunny day with export, in dry run first, before relying on it.
+- Whether the register lives in EEPROM is unknown, so writes stay change-only and "off" is spaced.
+
 ## 2026-12-06 — The site's currency is the owner's choice, suggested from the time zone
 
 **Found.** `Tariff:Currency` was configuration, not a Settings field (#265, 2026-10-20): it defaulted to CZK in
