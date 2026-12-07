@@ -6,7 +6,10 @@ public enum ExportTarget
     /// <summary>Leave it as it is; read only.</summary>
     Unchanged,
 
-    /// <summary>Export allowed: the original limit goes back if Gleanvolt had switched export off.</summary>
+    /// <summary>
+    /// Export allowed: the maximum asked for is written, or, with none, the original limit goes back if Gleanvolt
+    /// had switched export off.
+    /// </summary>
     On,
 
     /// <summary>Export blocked: the limit is written as 0, after the original is stored.</summary>
@@ -24,7 +27,12 @@ public enum ExportTarget
 /// there is nothing to restore.
 /// </param>
 /// <param name="Error">What went wrong, when something did; the call does not throw for it.</param>
-public sealed record ExportControlState(bool? ExportOn, bool Wrote, bool InverterAtZero, string? Error);
+/// <param name="LimitWatts">
+/// The export limit in watts after this call (in dry-run, as simulated); null when the inverter could not be read.
+/// </param>
+/// <param name="OriginalWatts">The inverter's own limit, in watts, that is held to be given back; null when none is held.</param>
+public sealed record ExportControlState(
+    bool? ExportOn, bool Wrote, bool InverterAtZero, string? Error, int? LimitWatts = null, int? OriginalWatts = null);
 
 /// <summary>
 /// Switching grid export on the inverter. The setting is lasting, so the original is stored before it is
@@ -42,7 +50,9 @@ public interface IExportControl
     /// <summary>
     /// Reads the setting and moves it towards <paramref name="target"/>. Writes only on a change. With
     /// <paramref name="dryRun"/> the write is logged and simulated, not made; it is decided per call, because
-    /// the owner switches it at runtime.
+    /// the owner switches it at runtime. <paramref name="maximumWatts"/> is the limit <see cref="ExportTarget.On"/>
+    /// writes; null writes the original back instead. Other targets ignore it.
     /// </summary>
-    Task<ExportControlState> ApplyAsync(ExportTarget target, bool dryRun, DateTimeOffset now, CancellationToken cancellationToken = default);
+    Task<ExportControlState> ApplyAsync(
+        ExportTarget target, bool dryRun, int? maximumWatts, DateTimeOffset now, CancellationToken cancellationToken = default);
 }

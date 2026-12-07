@@ -728,7 +728,8 @@ public static class GleanvoltHostingExtensions
             provider.GetRequiredService<IOptions<GridExportOptions>>(),
             provider.GetRequiredService<IExternalProviders>(),
             provider.GetRequiredService<ILogger<Gleanvolt.Hosting.GridExport.GridExportSettings>>(),
-            provider.GetRequiredService<Gleanvolt.Hosting.Resume.ChargeSettingsFile>()));
+            provider.GetRequiredService<Gleanvolt.Hosting.Resume.ChargeSettingsFile>(),
+            provider.GetRequiredService<IOptionsMonitor<PvSystemOptions>>()));
         services.AddSingleton<IGridExportSettings>(provider =>
             provider.GetRequiredService<Gleanvolt.Hosting.GridExport.GridExportSettings>());
         services.AddSingleton<GridExportStatusHolder>();

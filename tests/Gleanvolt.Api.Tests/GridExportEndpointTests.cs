@@ -19,7 +19,7 @@ public sealed class GridExportEndpointTests : IAsyncDisposable
             Enabled: true, Supported: true, DryRun: false, PriceFeedConfigured: feed,
             Controller: controller, ExportOn: exportOn, Reason: reason, PricePerKwh: 1.25m,
             MinimumPricePerKwh: 0.5m, Currency: "CZK", Since: Fixtures.Now.AddHours(-1),
-            LastWriteError: null, Timestamp: Fixtures.Now));
+            LastWriteError: null, Timestamp: Fixtures.Now, MaximumExportWatts: 7_500));
 
     [Fact]
     public async Task Status_reads_controller_reason_and_price()

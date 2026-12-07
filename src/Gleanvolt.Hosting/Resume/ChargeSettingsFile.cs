@@ -42,6 +42,9 @@ public sealed record SavedChargeSettings
 
     /// <summary>Whether grid export control is a dry run, as somebody last switched it.</summary>
     public bool? GridExportDryRun { get; init; }
+
+    /// <summary>The export limit, in watts, written when export is switched on; null until set or seeded.</summary>
+    public int? GridExportMaximumWatts { get; init; }
 }
 
 /// <summary>

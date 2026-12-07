@@ -220,11 +220,84 @@ public sealed class GridExportSettingsTests : IDisposable
         Assert.Contains(told.Messages, message => message.Contains("enabled, dry run on, as last set") && message.Contains("GridExport:Enabled=False"));
     }
 
-    private GridExportSettings Build(bool enabled = true, bool dryRun = true, string? path = null, ILogger<GridExportSettings>? logger = null) => new(
+    [Fact]
+    public void Maximum_is_null_until_set_or_seeded()
+    {
+        Assert.Null(Build().MaximumExportWatts);
+    }
+
+    [Fact]
+    public void Set_maximum_persists()
+    {
+        var before = Build();
+
+        Assert.Equal(GridExportCommandResult.Accepted, before.SetMaximum(6_000, "test"));
+        Assert.Equal(6_000, before.MaximumExportWatts);
+
+        Assert.Equal(6_000, Build().MaximumExportWatts);
+    }
+
+    [Fact]
+    public void Maximum_can_be_set_while_disabled()
+    {
+        var settings = Build(enabled: false);
+
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetMaximum(6_000, "test"));
+        Assert.Equal(6_000, settings.MaximumExportWatts);
+    }
+
+    [Fact]
+    public void Maximum_range_follows_inverter_capacity()
+    {
+        var capacity = new PvMonitor(new PvSystemOptions { InverterCapacityKw = 15 });
+        var capped = Build(pv: capacity);
+
+        Assert.Equal(GridExportCommandResult.Accepted, capped.SetMaximum(15_000, "test"));
+        Assert.Equal(GridExportCommandResult.RefusedOutOfRange, capped.SetMaximum(15_100, "test"));
+        Assert.Equal(15_000, capped.MaximumExportWatts);
+        Assert.Equal(GridExportCommandResult.RefusedOutOfRange, capped.SetMaximum(99, "test"));
+        Assert.Equal(GridExportCommandResult.Accepted, capped.SetMaximum(100, "test"));
+
+        // Read when the maximum is set, not once at construction.
+        capacity.Value = new PvSystemOptions();
+        Assert.Equal(GridExportCommandResult.Accepted, capped.SetMaximum(15_100, "test"));
+
+        var unset = Build(path: Path.Combine(_directory, "other.json"));
+        Assert.Equal(GridExportCommandResult.Accepted, unset.SetMaximum(655_350, "test"));
+        Assert.Equal(GridExportCommandResult.RefusedOutOfRange, unset.SetMaximum(655_360, "test"));
+        Assert.Equal(655_350, unset.MaximumExportWatts);
+    }
+
+    [Fact]
+    public void Seed_sets_only_an_unset_maximum_and_persists()
+    {
+        var settings = Build();
+
+        settings.SeedMaximum(7_500);
+        settings.SeedMaximum(4_000);
+
+        Assert.Equal(7_500, settings.MaximumExportWatts);
+        Assert.Equal(7_500, Build().MaximumExportWatts);
+    }
+
+    private GridExportSettings Build(
+        bool enabled = true, bool dryRun = true, string? path = null, ILogger<GridExportSettings>? logger = null, IOptionsMonitor<PvSystemOptions>? pv = null) => new(
         Options.Create(new GridExportOptions { Enabled = enabled, DryRun = dryRun }),
         _providers,
         logger ?? NullLogger<GridExportSettings>.Instance,
-        new ChargeSettingsFile(path ?? SettingsPath, NullLogger<ChargeSettingsFile>.Instance));
+        new ChargeSettingsFile(path ?? SettingsPath, NullLogger<ChargeSettingsFile>.Instance),
+        pv);
+
+    private sealed class PvMonitor(PvSystemOptions value) : IOptionsMonitor<PvSystemOptions>
+    {
+        public PvSystemOptions Value { get; set; } = value;
+
+        public PvSystemOptions CurrentValue => Value;
+
+        public PvSystemOptions Get(string? name) => Value;
+
+        public IDisposable? OnChange(Action<PvSystemOptions, string?> listener) => null;
+    }
 
     private sealed class CapturingLogger : ILogger<GridExportSettings>
     {

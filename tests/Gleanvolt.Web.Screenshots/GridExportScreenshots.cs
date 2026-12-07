@@ -35,7 +35,8 @@ public sealed class GridExportScreenshots : ScreenshotTest
             Currency: "CZK",
             Since: new DateTimeOffset(2026, 6, 14, 13, 15, 0, TimeSpan.FromHours(2)),
             LastWriteError: null,
-            Timestamp: Now));
+            Timestamp: Now,
+            MaximumExportWatts: 7_500));
 
         Services.AddSingleton(_status);
         Services.AddSingleton<IGridExportSettings>(

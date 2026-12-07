@@ -7,7 +7,8 @@ namespace Gleanvolt.Hosting.GridExport;
 
 /// <summary>
 /// Applies grid export control once per poll: works out what export should be from who controls it, moves the
-/// inverter's export setting towards it through the driver, and publishes the outcome as
+/// inverter's export setting towards it through the driver (with the owner's maximum export power when export is
+/// on), takes the default maximum from the inverter's own limit the first time it can, and publishes the outcome as
 /// <see cref="GridExportStatus"/>. It is the only caller of the driver's <see cref="IExportControl"/>, and is only
 /// called from the poll loop, because the driver does no locking of its own.
 /// </summary>
@@ -107,8 +108,16 @@ public sealed class GridExportCoordinator
                 break;
         }
 
-        var state = await control.ApplyAsync(target, dryRun, now, cancellationToken);
+        var maximum = target == ExportTarget.On ? _settings.MaximumExportWatts : null;
+        var state = await control.ApplyAsync(target, dryRun, maximum, now, cancellationToken);
         _settings.InverterAtZero = state.InverterAtZero;
+
+        // The default maximum is the inverter's own limit: the original held, else what it reads. A zero is
+        // nobody's maximum, so it seeds nothing. Never over a value already set.
+        if ((state.OriginalWatts ?? (state.LimitWatts > 0 ? state.LimitWatts : null)) is { } seed)
+        {
+            _settings.SeedMaximum(seed);
+        }
 
         if (state.InverterAtZero && target == ExportTarget.On)
         {
@@ -159,7 +168,8 @@ public sealed class GridExportCoordinator
             Currency: _tariff.Currency,
             Since: _since,
             LastWriteError: error,
-            Timestamp: now);
+            Timestamp: now,
+            MaximumExportWatts: _settings.MaximumExportWatts);
         _holder.Set(status);
         return status;
     }

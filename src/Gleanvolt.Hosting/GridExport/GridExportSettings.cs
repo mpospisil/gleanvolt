@@ -8,8 +8,8 @@ namespace Gleanvolt.Hosting.GridExport;
 
 /// <summary>
 /// Thread-safe runtime state of grid export control (see <see cref="IGridExportSettings"/>): whether it is on
-/// and a dry run, who controls export, the minimum price and the last API command. Every change is kept in
-/// <see cref="ChargeSettingsFile"/> so it survives a restart, and logged with its source. The configured
+/// and a dry run, who controls export, the minimum price, the maximum export power and the last API command.
+/// Every change is kept in <see cref="ChargeSettingsFile"/> so it survives a restart, and logged with its source. The configured
 /// <see cref="GridExportOptions"/> only seed the two switches until somebody sets them.
 /// </summary>
 public sealed class GridExportSettings : IGridExportSettings
@@ -17,6 +17,7 @@ public sealed class GridExportSettings : IGridExportSettings
     private readonly IExternalProviders _providers;
     private readonly ILogger<GridExportSettings> _logger;
     private readonly ChargeSettingsFile? _file;
+    private readonly IOptionsMonitor<PvSystemOptions>? _pv;
     private readonly Lock _gate = new();
     private GridExportController _controller;
     private decimal _minimum;
@@ -24,20 +25,33 @@ public sealed class GridExportSettings : IGridExportSettings
     private bool _inverterAtZero;
     private bool _enabled;
     private bool _dryRun;
+    private int? _maximum;
+
+    /// <summary>The register's maximum, 65 535 tens of watts: the upper bound when the inverter's capacity is not set.</summary>
+    public const int RegisterMaximumWatts = 655_350;
+
+    /// <summary>The lowest maximum export power accepted.</summary>
+    public const int MinimumMaximumWatts = 100;
 
     /// <param name="options">The first default of the two switches.</param>
     /// <param name="providers">Tells whether an export-price provider is paired.</param>
     /// <param name="logger">Where changes are recorded.</param>
     /// <param name="file">Where a change is kept across restarts; null keeps it in memory only.</param>
+    /// <param name="pv">
+    /// The PV system, read when the maximum is set for the inverter's capacity, its upper bound; null bounds it
+    /// by the register only.
+    /// </param>
     public GridExportSettings(
         IOptions<GridExportOptions> options,
         IExternalProviders providers,
         ILogger<GridExportSettings> logger,
-        ChargeSettingsFile? file = null)
+        ChargeSettingsFile? file = null,
+        IOptionsMonitor<PvSystemOptions>? pv = null)
     {
         _providers = providers;
         _logger = logger;
         _file = file;
+        _pv = pv;
 
         var saved = file?.Saved;
         _enabled = saved?.GridExportEnabled ?? options.Value.Enabled;
@@ -45,6 +59,7 @@ public sealed class GridExportSettings : IGridExportSettings
         _controller = saved?.GridExportController ?? GridExportController.Inverter;
         _minimum = saved?.GridExportMinimumPricePerKwh ?? 0m;
         _apiCommand = _controller == GridExportController.Api ? saved?.GridExportApiCommand : null;
+        _maximum = saved?.GridExportMaximumWatts;
 
         if (_enabled != options.Value.Enabled || _dryRun != options.Value.DryRun)
         {
@@ -105,6 +120,52 @@ public sealed class GridExportSettings : IGridExportSettings
     public bool? ApiCommand
     {
         get { lock (_gate) { return _apiCommand; } }
+    }
+
+    public int? MaximumExportWatts
+    {
+        get { lock (_gate) { return _maximum; } }
+    }
+
+    public GridExportCommandResult SetMaximum(int watts, string source)
+    {
+        // Read now, not once at construction: the options follow a configuration reload.
+        var upper = _pv?.CurrentValue.InverterCapacityKw is double kw and > 0
+            ? (int)Math.Round(kw * 1000, MidpointRounding.AwayFromZero)
+            : RegisterMaximumWatts;
+        if (watts < MinimumMaximumWatts || watts > Math.Min(upper, RegisterMaximumWatts))
+        {
+            return GridExportCommandResult.RefusedOutOfRange;
+        }
+
+        lock (_gate)
+        {
+            _maximum = watts;
+            _file?.Update(saved => saved with { GridExportMaximumWatts = watts });
+        }
+
+        _logger.LogInformation("Grid export maximum power set to {Watts} W by {Source}.", watts, source);
+        return GridExportCommandResult.Accepted;
+    }
+
+    /// <summary>
+    /// Set by the coordinator from the inverter's own limit: the default maximum, so that no cap is raised by
+    /// surprise. Sets it only while it is unset; a value somebody set is never overwritten.
+    /// </summary>
+    internal void SeedMaximum(int watts)
+    {
+        lock (_gate)
+        {
+            if (_maximum is not null)
+            {
+                return;
+            }
+
+            _maximum = watts;
+            _file?.Update(saved => saved with { GridExportMaximumWatts = watts });
+        }
+
+        _logger.LogInformation("Grid export maximum power taken from the inverter's own limit: {Watts} W.", watts);
     }
 
     public GridExportCommandResult SetPriceControl(bool on, string source)

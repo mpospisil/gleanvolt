@@ -558,6 +558,19 @@ internal sealed class FakeGridExportSettings : IGridExportSettings
         return Result;
     }
 
+    public int? MaximumExportWatts { get; set; }
+
+    public GridExportCommandResult SetMaximum(int watts, string source)
+    {
+        Calls.Add($"maximum:{watts}:{source}");
+        if (Result == GridExportCommandResult.Accepted)
+        {
+            MaximumExportWatts = watts;
+        }
+
+        return Result;
+    }
+
     public GridExportCommandResult Command(bool exportOn, string source)
     {
         Calls.Add($"command:{exportOn}:{source}");

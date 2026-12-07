@@ -60,6 +60,9 @@ public sealed record GridExportDecision(bool ExportOn, GridExportReason Reason);
 /// <param name="Since">When <paramref name="ExportOn"/> last changed, or null when not known.</param>
 /// <param name="LastWriteError">The last failure to write to the inverter, or null.</param>
 /// <param name="Timestamp">When this status was made.</param>
+/// <param name="MaximumExportWatts">
+/// The export limit, in watts, written when export is switched on; null until set or taken from the inverter.
+/// </param>
 public sealed record GridExportStatus(
     bool Enabled,
     bool Supported,
@@ -73,7 +76,8 @@ public sealed record GridExportStatus(
     string Currency,
     DateTimeOffset? Since,
     string? LastWriteError,
-    DateTimeOffset Timestamp);
+    DateTimeOffset Timestamp,
+    int? MaximumExportWatts = null);
 
 /// <summary>The outcome of a request to change grid export control.</summary>
 public enum GridExportCommandResult
@@ -92,4 +96,7 @@ public enum GridExportCommandResult
 
     /// <summary>Price control was asked for but there is no export price feed.</summary>
     RefusedNoPriceFeed,
+
+    /// <summary>The value is outside its allowed range.</summary>
+    RefusedOutOfRange,
 }

@@ -344,6 +344,121 @@ public sealed class GridExportCoordinatorTests : IDisposable
         Assert.Equal(GridExportReason.Released, after.Reason);
     }
 
+    [Fact]
+    public async Task The_maximum_is_passed_only_when_export_is_on()
+    {
+        var (coordinator, settings) = Build();
+        settings.SetMaximum(6_000, "test");
+
+        settings.Command(true, "test");
+        await coordinator.ApplyAsync(Now, default);
+        settings.Command(false, "test");
+        await coordinator.ApplyAsync(Now.AddMinutes(1), default);
+        settings.Release("test");
+        await coordinator.ApplyAsync(Now.AddMinutes(2), default);
+
+        Assert.Equal([ExportTarget.On, ExportTarget.Off, ExportTarget.Original], _control.Targets);
+        Assert.Equal([6_000, null, null], _control.Maximums);
+    }
+
+    [Fact]
+    public async Task Seeded_from_the_original_on_first_poll()
+    {
+        _control.OriginalWatts = 7_500;
+        _control.LimitWatts = 0;
+        var (coordinator, settings) = Build();
+        settings.Command(false, "test");
+
+        var status = await coordinator.ApplyAsync(Now, default);
+
+        Assert.Equal(7_500, settings.MaximumExportWatts);
+        Assert.Equal(7_500, status.MaximumExportWatts);
+    }
+
+    [Fact]
+    public async Task Seeded_from_the_reading_when_no_original_is_held()
+    {
+        _control.LimitWatts = 7_500;
+        var (coordinator, settings) = Build();
+
+        await coordinator.ApplyAsync(Now, default);
+
+        Assert.Equal(7_500, settings.MaximumExportWatts);
+    }
+
+    [Fact]
+    public async Task A_zero_reading_seeds_nothing()
+    {
+        _control.LimitWatts = 0;
+        var (coordinator, settings) = Build();
+
+        var status = await coordinator.ApplyAsync(Now, default);
+
+        Assert.Null(settings.MaximumExportWatts);
+        Assert.Null(status.MaximumExportWatts);
+    }
+
+    [Fact]
+    public async Task Nothing_is_seeded_while_disabled()
+    {
+        _control.LimitWatts = 7_500;
+        var (coordinator, settings) = Build(enabled: false);
+
+        await coordinator.ApplyAsync(Now, default);
+
+        Assert.Null(settings.MaximumExportWatts);
+    }
+
+    [Fact]
+    public async Task Seed_does_not_overwrite_the_owner_value()
+    {
+        _control.OriginalWatts = 7_500;
+        _control.LimitWatts = 7_500;
+        var (coordinator, settings) = Build();
+        settings.SetMaximum(5_000, "test");
+
+        var status = await coordinator.ApplyAsync(Now, default);
+
+        Assert.Equal(5_000, status.MaximumExportWatts);
+        Assert.Equal(5_000, settings.MaximumExportWatts);
+
+        // The restart: the owner's value is read back, and the poll after it still does not seed over it.
+        var (restarted, after) = Build();
+        await restarted.ApplyAsync(Now.AddMinutes(5), default);
+        Assert.Equal(5_000, after.MaximumExportWatts);
+    }
+
+    [Fact]
+    public async Task End_to_end_maximum_on_off_on_and_hand_back_to_the_original()
+    {
+        var inverter = new LiveInverter(limit: 750);
+        var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = false }));
+        settings.SetMaximum(6_000, "test");
+
+        settings.Command(true, "test");
+        var on = await coordinator.ApplyAsync(Now, default);
+        settings.Command(false, "test");
+        await coordinator.ApplyAsync(Now.AddMinutes(5), default);
+        settings.Command(true, "test");
+        await coordinator.ApplyAsync(Now.AddMinutes(10), default);
+        settings.Release("test");
+        var released = await coordinator.ApplyAsync(Now.AddMinutes(15), default);
+
+        Assert.True(on.ExportOn);
+        Assert.Equal(6_000, on.MaximumExportWatts);
+        Assert.Equal(GridExportReason.Released, released.Reason);
+        Assert.Equal(
+            [
+                (InverterRegisterMap.ExportLimitWrite, (ushort)600),
+                (InverterRegisterMap.ExportLimitWrite, (ushort)0),
+                (InverterRegisterMap.ExportLimitWrite, (ushort)600),
+                (InverterRegisterMap.ExportLimitWrite, (ushort)750),
+            ],
+            inverter.Writes);
+        Assert.Equal(750, inverter.Limit);
+        Assert.Null(new DriverStateFile(DriverStatePath, NullLogger<DriverStateFile>.Instance).Get(SolaxExportControl.OriginalKey));
+    }
+
     private string DriverStatePath => Path.Combine(_directory, "driver-state.json");
 
     private (GridExportCoordinator Coordinator, GridExportSettings Settings) BuildLive(
@@ -429,12 +544,19 @@ public sealed class GridExportCoordinatorTests : IDisposable
         public string? Error { get; set; }
         public bool AtZero { get; set; }
 
-        public Task<ExportControlState> ApplyAsync(ExportTarget target, bool dryRun, DateTimeOffset now, CancellationToken cancellationToken = default)
+        public List<int?> Maximums { get; } = [];
+        public int? LimitWatts { get; set; }
+        public int? OriginalWatts { get; set; }
+
+        public Task<ExportControlState> ApplyAsync(
+            ExportTarget target, bool dryRun, int? maximumWatts, DateTimeOffset now, CancellationToken cancellationToken = default)
         {
             Targets.Add(target);
             DryRuns.Add(dryRun);
+            Maximums.Add(maximumWatts);
             return Task.FromResult(new ExportControlState(
-                Error is null ? target is ExportTarget.On or ExportTarget.Original : null, Error is null, AtZero, Error));
+                Error is null ? target is ExportTarget.On or ExportTarget.Original : null, Error is null, AtZero, Error,
+                LimitWatts, OriginalWatts));
         }
     }
 

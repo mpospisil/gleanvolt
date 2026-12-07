@@ -1549,6 +1549,21 @@ internal sealed class FakeGridExportSettings(
 
     public List<string> Releases { get; } = [];
 
+    public int? MaximumExportWatts { get; set; }
+
+    public List<(int Watts, string Source)> Maximums { get; } = [];
+
+    public GridExportCommandResult SetMaximum(int watts, string source)
+    {
+        Maximums.Add((watts, source));
+        if (Result == GridExportCommandResult.Accepted)
+        {
+            MaximumExportWatts = watts;
+        }
+
+        return Result;
+    }
+
     public GridExportCommandResult SetPriceControl(bool on, string source)
     {
         PriceControls.Add((on, source));
@@ -1610,8 +1625,9 @@ internal static class GridExportStatuses
         bool dryRun = false,
         bool priceFeed = true,
         DateTimeOffset? since = null,
-        string? error = null) =>
+        string? error = null,
+        int? maximumWatts = 7_500) =>
         new(enabled, supported, dryRun, priceFeed, controller, exportOn, reason, price, minimum, "CZK",
             since ?? new DateTimeOffset(2026, 8, 12, 11, 15, 0, TimeSpan.Zero), error,
-            new DateTimeOffset(2026, 8, 12, 12, 0, 0, TimeSpan.Zero));
+            new DateTimeOffset(2026, 8, 12, 12, 0, 0, TimeSpan.Zero), maximumWatts);
 }

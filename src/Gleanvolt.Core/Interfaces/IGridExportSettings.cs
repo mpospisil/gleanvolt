@@ -35,6 +35,19 @@ public interface IGridExportSettings
     /// </summary>
     GridExportCommandResult SetPriceControl(bool on, string source);
 
+    /// <summary>
+    /// The export limit, in watts, written when export is switched on. Null until the owner sets it or the first
+    /// poll that applies export control takes it from the inverter's own limit.
+    /// </summary>
+    int? MaximumExportWatts { get; }
+
+    /// <summary>
+    /// Sets the maximum export power, from 100 W up to the inverter's capacity (<c>Pv:InverterCapacityKw</c>) when it
+    /// is set, else 655 350 W (the register's maximum); outside that it is
+    /// <see cref="GridExportCommandResult.RefusedOutOfRange"/>. Allowed while export control is off.
+    /// </summary>
+    GridExportCommandResult SetMaximum(int watts, string source);
+
     /// <summary>Sets the minimum export price.</summary>
     GridExportCommandResult SetMinimum(decimal perKwh, string source);
 
