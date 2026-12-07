@@ -267,3 +267,32 @@ value Gleanvolt wrote (persisted) or the maximum asked for is not "a cap changed
 limit and the original in watts so the coordinator can seed the default.
 
 **API.** `GET /grid-export` gains `maximumExportPowerKw` (null until seeded); `PUT /grid-export/settings` takes it.
+
+## Revision 2026-12-07 (3): the box is the inverter's export limit
+
+**Why.** The owner wants to see the inverter's export limit in Gleanvolt and set it from there, as in the SolaX app,
+accepting the risk. Gleanvolt keeps no hidden "original" any more: the **Maximum export power** is the limit.
+
+**Decided with the owner.**
+- The box shows the inverter's limit. **Save** (and `PUT /grid-export/settings` `maximumExportPowerKw`) writes it to the
+  inverter at the next poll, like setting it in the SolaX app — whoever controls export, and even while export control
+  is switched off. **Only dry run stops it** (then it is logged, not written).
+- Under Gleanvolt's control (price, or an API command) export switches between 0 and this value. A Save while export is
+  off is kept and written when export turns on.
+- When Gleanvolt stops controlling (hand back, or export control switched off) and it had export at 0, it writes this
+  value once, so the inverter is not left at 0. This replaces "restore the original".
+- Tooltips on the tab explain this model; the old "Gleanvolt does not restore…" texts go.
+
+**My calls.**
+- A non-zero limit read from the inverter that differs from the maximum, with no Save pending, *is* the new maximum
+  (someone set it in the SolaX app): Gleanvolt adopts it instead of fighting it. The pending Save is persisted, so a
+  restart before the poll does not lose it.
+- The inverter's reading is published every poll (`inverterLimitKw` in the status), also while export control is off
+  (reads are always allowed), and shown on the tab as "Inverter's export limit now: … kW".
+- Gleanvolt marks (driver state) that *it* set the limit to 0; that marker, not a stored original, drives the one-shot
+  write on release and the `MayStillBeOff` warning (dry run on, or the write failed). The old `solax:exportLimitOriginal`
+  and `solax:exportLimitWritten` keys are no longer used; a held original from an earlier build counts as the marker.
+- With no maximum known (the inverter read 0 and nobody saved a value), "on" is refused as before (`InverterAtZero`),
+  now telling the owner to set the maximum export power.
+- The inverter write gate becomes: battery hold live, **or** grid export dry run off. Export control's Enabled no longer
+  gates writes; the coordinator writes only what this section allows.
