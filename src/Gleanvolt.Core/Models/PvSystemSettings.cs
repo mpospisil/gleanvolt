@@ -42,6 +42,14 @@ public static class PvSystemSettingKeys
     // the zone when unset. It only labels prices; a restart applies it.
     public const string Currency = "Tariff:Currency";
 
+    // Whether Gleanvolt may switch grid export on the inverter, and whether it only decides and logs. Booleans,
+    // "true" or "false"; a restart applies them, as it does every key here.
+    public const string GridExportEnabled = "GridExport:Enabled";
+    public const string GridExportDryRun = "GridExport:DryRun";
+
+    /// <summary>The keys that hold a switch, "true" or "false", rather than text.</summary>
+    public static IReadOnlyList<string> Switches { get; } = [GridExportEnabled, GridExportDryRun];
+
     /// <summary>
     /// The keys outside the <c>Pv</c> section (#301). The resolver does not judge them, so the editor
     /// does.
@@ -56,6 +64,7 @@ public static class PvSystemSettingKeys
         CapacityKwp, InverterCapacityKw, LossFactor,
         HomeBatteryCapacityKWh, HomeBatteryChargeEfficiency,
         InverterDriver, InverterTopology, InverterModel, InverterHost, InverterPort, InverterUnitId, InverterUnmeteredGridPhase,
+        GridExportEnabled, GridExportDryRun,
     ];
 
     /// <summary>Whether <paramref name="key"/> is one the web UI may edit. Case-insensitive, as configuration is.</summary>

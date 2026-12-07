@@ -797,7 +797,7 @@ internal sealed class FakePvSystemEditor : IPvSystemEditor
     // the selected driver's defaults; the second is reached two ways, the second of them an EMMA (#322).
     public IReadOnlyList<InverterDriverInfo> InverterDrivers { get; set; } =
     [
-        new("solax", "SolaX", new ModbusDefaults(502, 1, TimeSpan.FromMilliseconds(250)), new InverterCapabilities(true, true)),
+        new("solax", "SolaX", new ModbusDefaults(502, 1, TimeSpan.FromMilliseconds(250)), new InverterCapabilities(true, true, HasExportControl: true)),
         new("acme", "Acme", new ModbusDefaults(6607, 0, TimeSpan.FromMilliseconds(50)), new InverterCapabilities(false, false),
             [new InverterTopology("hub", "Hub"), new InverterTopology("emma", "EMMA")]),
     ];
@@ -1503,4 +1503,93 @@ internal sealed class FakeExportPriceStore : IExportPriceStore
     }
 
     public Task<int> PruneAsync(TimeSpan retention, CancellationToken cancellationToken) => Task.FromResult(0);
+}
+
+/// <summary>
+/// A stand-in for <c>GridExportSettings</c>: who controls export and the minimum price,
+/// with every call recorded and a result a test can set, so a page can be seen to call it and to say a refusal.
+/// </summary>
+internal sealed class FakeGridExportSettings(
+    GridExportController controller = GridExportController.Inverter, decimal minimum = 0m) : IGridExportSettings
+{
+    public GridExportController Controller { get; set; } = controller;
+
+    public decimal MinimumPricePerKwh { get; private set; } = minimum;
+
+    public bool? ApiCommand { get; private set; }
+
+    /// <summary>What every call answers; <see cref="GridExportCommandResult.Accepted"/> unless a test says otherwise.</summary>
+    public GridExportCommandResult Result { get; set; } = GridExportCommandResult.Accepted;
+
+    public List<(bool On, string Source)> PriceControls { get; } = [];
+
+    public List<(decimal PerKwh, string Source)> Minimums { get; } = [];
+
+    public List<string> Releases { get; } = [];
+
+    public GridExportCommandResult SetPriceControl(bool on, string source)
+    {
+        PriceControls.Add((on, source));
+        if (Result == GridExportCommandResult.Accepted)
+        {
+            Controller = on ? GridExportController.Price
+                : Controller == GridExportController.Price ? GridExportController.Api : Controller;
+        }
+
+        return Result;
+    }
+
+    public GridExportCommandResult SetMinimum(decimal perKwh, string source)
+    {
+        Minimums.Add((perKwh, source));
+        if (Result == GridExportCommandResult.Accepted)
+        {
+            MinimumPricePerKwh = perKwh;
+        }
+
+        return Result;
+    }
+
+    public GridExportCommandResult Command(bool exportOn, string source)
+    {
+        if (Result == GridExportCommandResult.Accepted)
+        {
+            Controller = GridExportController.Api;
+            ApiCommand = exportOn;
+        }
+
+        return Result;
+    }
+
+    public GridExportCommandResult Release(string source)
+    {
+        Releases.Add(source);
+        if (Result == GridExportCommandResult.Accepted)
+        {
+            Controller = GridExportController.Inverter;
+            ApiCommand = null;
+        }
+
+        return Result;
+    }
+}
+
+/// <summary>Grid export statuses for a page to show.</summary>
+internal static class GridExportStatuses
+{
+    public static GridExportStatus Make(
+        GridExportController controller = GridExportController.Price,
+        bool? exportOn = true,
+        GridExportReason reason = GridExportReason.PriceAtOrAboveMinimum,
+        decimal? price = 1.20m,
+        decimal minimum = 0.50m,
+        bool enabled = true,
+        bool supported = true,
+        bool dryRun = false,
+        bool priceFeed = true,
+        DateTimeOffset? since = null,
+        string? error = null) =>
+        new(enabled, supported, dryRun, priceFeed, controller, exportOn, reason, price, minimum, "CZK",
+            since ?? new DateTimeOffset(2026, 8, 12, 11, 15, 0, TimeSpan.Zero), error,
+            new DateTimeOffset(2026, 8, 12, 12, 0, 0, TimeSpan.Zero));
 }

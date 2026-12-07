@@ -492,6 +492,26 @@ public sealed class PvSystemEditorTests : IDisposable
         Assert.Equal("eur", editor.Read()[PvSystemSettingKeys.Currency].Saved);
     }
 
+    // Grid export control's two switches, saved from the Inverter section like the rest and read by GridExportOptions
+    // at the next start.
+    [Fact]
+    public void The_grid_export_switches_are_saved_and_read_at_the_next_start()
+    {
+        var editor = Editor(Configuration());
+
+        var result = editor.Save(new Dictionary<string, string>
+        {
+            [PvSystemSettingKeys.GridExportEnabled] = "true",
+            [PvSystemSettingKeys.GridExportDryRun] = "false",
+        });
+
+        Assert.True(result.Saved, string.Join("; ", result.Problems));
+        var next = Configuration();
+        Assert.Equal("true", next[PvSystemSettingKeys.GridExportEnabled]);
+        Assert.Equal("false", next[PvSystemSettingKeys.GridExportDryRun]);
+        Assert.True(editor.Read()[PvSystemSettingKeys.GridExportEnabled].IsPending);
+    }
+
     [Theory]
     [InlineData("Europe/Prague", "CZK")]
     [InlineData("Europe/Prag", "EUR")]

@@ -1,0 +1,58 @@
+@implements IDisposable
+@using Microsoft.Extensions.DependencyInjection
+@inject IServiceProvider Services
+
+@*
+    The Grid export link, only where there is something to control: the feature switched on, an inverter that can
+    switch export, and either an export price feed or a controller other than the inverter (an API client, or price
+    control left on after its feed went, which the page has to be reachable to switch off). Hidden before the first
+    poll, since the status is what says so. Asked for rather than injected, as the layout wraps every page.
+*@
+
+@if (Shown(_status))
+{
+    <NavLink href="/grid-export">@SharedText.NavGridExport</NavLink>
+}
+
+@code {
+    private readonly ViewerCulture _viewer = new();
+
+    private GridExportStatusHolder? _holder;
+    private GridExportStatus? _status;
+
+    /// <summary>Whether the navigation lists the Grid export page for <paramref name="status"/>.</summary>
+    internal static bool Shown(GridExportStatus? status) =>
+        status is { Enabled: true, Supported: true }
+        && (status.PriceFeedConfigured || status.Controller != GridExportController.Inverter);
+
+    protected override void OnInitialized()
+    {
+        _holder = Services.GetService<GridExportStatusHolder>();
+        if (_holder is null)
+        {
+            return;
+        }
+
+        _status = _holder.Current;
+        _holder.Updated += OnUpdated;
+    }
+
+    public void Dispose()
+    {
+        if (_holder is not null)
+        {
+            _holder.Updated -= OnUpdated;
+        }
+    }
+
+    // Re-rendered only when the answer changes: the poll publishes every few seconds, and the link rarely moves.
+    private void OnUpdated(GridExportStatus status)
+    {
+        var changed = Shown(status) != Shown(_status);
+        _status = status;
+        if (changed)
+        {
+            _ = InvokeAsync(_viewer.Wrap(StateHasChanged));
+        }
+    }
+}

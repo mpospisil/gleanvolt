@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Grid export</value>
+    <comment>The browser tab's title.</comment>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>Grid export</value>
+  </data>
+  <data name="NoPollYet" xml:space="preserve">
+    <value>No poll has completed yet.</value>
+  </data>
+  <data name="NotEnabled" xml:space="preserve">
+    <value>Grid export control is switched off. Switch it on in Settings, in the Inverter section; it applies after a restart.</value>
+  </data>
+  <data name="NotSupported" xml:space="preserve">
+    <value>This inverter cannot switch grid export.</value>
+  </data>
+  <data name="ExportNow" xml:space="preserve">
+    <value>Export now: {0} — {1}</value>
+    <comment>{0} is on, off or unknown, with "(since 13:15)" after it when known; {1} is the reason, a sentence.</comment>
+  </data>
+  <data name="Since" xml:space="preserve">
+    <value>(since {0})</value>
+    <comment>{0} is a time of day, HH:mm.</comment>
+  </data>
+  <data name="StateOn" xml:space="preserve">
+    <value>on</value>
+    <comment>Export's state, in "Export now: on".</comment>
+  </data>
+  <data name="StateOff" xml:space="preserve">
+    <value>off</value>
+    <comment>Export's state, in "Export now: off".</comment>
+  </data>
+  <data name="StateUnknown" xml:space="preserve">
+    <value>unknown</value>
+    <comment>Export's state, in "Export now: unknown", when Gleanvolt has not read or written it.</comment>
+  </data>
+  <data name="ReasonReleased" xml:space="preserve">
+    <value>Gleanvolt is not controlling export; the inverter's own setting applies.</value>
+  </data>
+  <data name="ReasonApiCommand" xml:space="preserve">
+    <value>set by an API client.</value>
+  </data>
+  <data name="ReasonKeptAsLastSet" xml:space="preserve">
+    <value>kept as last set, until an API client sends a command.</value>
+  </data>
+  <data name="ReasonPriceAtOrAboveMinimum" xml:space="preserve">
+    <value>price {0} is at or above your minimum {1}.</value>
+    <comment>{0} is the export price now, {1} the minimum, both with their unit ("0.12 CZK/kWh").</comment>
+  </data>
+  <data name="ReasonPriceBelowMinimum" xml:space="preserve">
+    <value>price {0} is below your minimum {1}.</value>
+    <comment>{0} is the export price now, {1} the minimum, both with their unit ("0.12 CZK/kWh").</comment>
+  </data>
+  <data name="ReasonNoPrice" xml:space="preserve">
+    <value>no export price for now, so export is off.</value>
+  </data>
+  <data name="ReasonInverterAtZero" xml:space="preserve">
+    <value>the inverter's export limit is zero, so export cannot be switched on.</value>
+  </data>
+  <data name="ReasonMayStillBeOff" xml:space="preserve">
+    <value>grid export control is switched off, and the inverter may still have export off.</value>
+  </data>
+  <data name="DryRun" xml:space="preserve">
+    <value>Dry run: Gleanvolt decides and logs, but writes nothing to the inverter.</value>
+  </data>
+  <data name="LastWriteError" xml:space="preserve">
+    <value>The last write to the inverter failed: {0}. Gleanvolt tries again at the next poll.</value>
+    <comment>{0} is the error, as the inverter's connection reported it (English).</comment>
+  </data>
+  <data name="PriceHeading" xml:space="preserve">
+    <value>Price control</value>
+  </data>
+  <data name="PriceControl" xml:space="preserve">
+    <value>Control export by price</value>
+  </data>
+  <data name="NoFeed" xml:space="preserve">
+    <value>No export price feed is set up, so export cannot be controlled by price. Set one up in Settings, under Forecast &amp; prices.</value>
+  </data>
+  <data name="Minimum" xml:space="preserve">
+    <value>Minimum export price</value>
+  </data>
+  <data name="SaveMinimum" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="MinimumBelow" xml:space="preserve">
+    <value>Below it Gleanvolt switches export off on the inverter; at or above it, on.</value>
+  </data>
+  <data name="MinimumNoPrice" xml:space="preserve">
+    <value>Without a price for the current slot, export is off.</value>
+  </data>
+  <data name="MinimumRange" xml:space="preserve">
+    <value>The minimum must be a number from {0} to {1} per kWh.</value>
+    <comment>{0} and {1} are the lowest and highest minimum allowed.</comment>
+  </data>
+  <data name="NextPoll" xml:space="preserve">
+    <value>Changes take effect at the next poll, within one poll interval.</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Saved. It takes effect at the next poll.</value>
+  </data>
+  <data name="ControllerHeading" xml:space="preserve">
+    <value>Who controls export</value>
+  </data>
+  <data name="ControlledBy" xml:space="preserve">
+    <value>Controlled by: {0}</value>
+    <comment>{0} is price, an API client or the inverter.</comment>
+  </data>
+  <data name="ControllerPrice" xml:space="preserve">
+    <value>price</value>
+  </data>
+  <data name="ControllerApi" xml:space="preserve">
+    <value>an API client</value>
+  </data>
+  <data name="ControllerInverter" xml:space="preserve">
+    <value>the inverter</value>
+  </data>
+  <data name="HandBack" xml:space="preserve">
+    <value>Hand back to the inverter</value>
+  </data>
+  <data name="HandBackHelp" xml:space="preserve">
+    <value>Writes back the export setting the inverter had before Gleanvolt.</value>
+  </data>
+  <data name="NoRestore" xml:space="preserve">
+    <value>Gleanvolt does not restore the inverter's export setting when it stops: before you uninstall Gleanvolt or switch grid export control off in Settings, switch price control off and hand export back to the inverter.</value>
+  </data>
+  <data name="RefusedPriceControl" xml:space="preserve">
+    <value>Export is controlled by price; switch price control off first.</value>
+  </data>
+  <data name="RefusedNotAvailable" xml:space="preserve">
+    <value>Grid export control is not available: this inverter does not support it, or it is switched off in Settings.</value>
+  </data>
+  <data name="RefusedInverterAtZero" xml:space="preserve">
+    <value>The inverter's export limit is zero, so export cannot be switched on. Set its export limit on the inverter first.</value>
+  </data>
+  <data name="RefusedNoPriceFeed" xml:space="preserve">
+    <value>Price control needs an export price feed, and none is set up.</value>
+  </data>
+</root>

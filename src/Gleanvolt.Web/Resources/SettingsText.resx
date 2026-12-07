@@ -1137,4 +1137,32 @@
   <data name="ExportPriceIntro" xml:space="preserve">
     <value>What you are paid for energy you send to the grid, from a plugin. Set your terms on its page below.</value>
   </data>
+  <!-- Grid export switches in the Inverter section -->
+  <data name="FieldGridExportEnabled" xml:space="preserve">
+    <value>Grid export control</value>
+  </data>
+  <data name="FieldGridExportDryRun" xml:space="preserve">
+    <value>Grid export dry run</value>
+    <comment>Dry run: Gleanvolt decides and logs, but writes nothing.</comment>
+  </data>
+  <data name="HelpGridExportEnabled" xml:space="preserve">
+    <value>Lets Gleanvolt switch grid export on the inverter, by the export price or for an API client, on the Grid export page. Before you switch this off or uninstall Gleanvolt, switch control off there and hand export back to the inverter: Gleanvolt does not restore the inverter's export setting when it stops.</value>
+  </data>
+  <data name="HelpGridExportDryRun" xml:space="preserve">
+    <value>Gleanvolt decides and logs what it would do with grid export, but writes nothing to the inverter. Untick it once the decisions look right.</value>
+  </data>
+  <data name="NoteGridExportHandBack" xml:space="preserve">
+    <value>Before switching this off, hand export back to the inverter on the Grid export page.</value>
+  </data>
+  <data name="NoteGridExportUnsupported" xml:space="preserve">
+    <value>This inverter cannot switch grid export, so this has no effect.</value>
+  </data>
+  <data name="SwitchOn" xml:space="preserve">
+    <value>on</value>
+    <comment>A switch's value, where a field's value is shown ("Running: on").</comment>
+  </data>
+  <data name="SwitchOff" xml:space="preserve">
+    <value>off</value>
+    <comment>A switch's value, where a field's value is shown ("Running: off").</comment>
+  </data>
 </root>

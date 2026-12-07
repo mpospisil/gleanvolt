@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Export do sítě</value>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>Export do sítě</value>
+  </data>
+  <data name="NoPollYet" xml:space="preserve">
+    <value>Zatím neproběhlo žádné čtení.</value>
+  </data>
+  <data name="NotEnabled" xml:space="preserve">
+    <value>Řízení exportu do sítě je vypnuté. Zapnete ho v Nastavení, v části Střídač; projeví se po restartu.</value>
+  </data>
+  <data name="NotSupported" xml:space="preserve">
+    <value>Tento střídač neumí export do sítě vypnout.</value>
+  </data>
+  <data name="ExportNow" xml:space="preserve">
+    <value>Export nyní: {0} — {1}</value>
+  </data>
+  <data name="Since" xml:space="preserve">
+    <value>(od {0})</value>
+  </data>
+  <data name="StateOn" xml:space="preserve">
+    <value>zapnutý</value>
+  </data>
+  <data name="StateOff" xml:space="preserve">
+    <value>vypnutý</value>
+  </data>
+  <data name="StateUnknown" xml:space="preserve">
+    <value>neznámý</value>
+  </data>
+  <data name="ReasonReleased" xml:space="preserve">
+    <value>Gleanvolt export neřídí, platí vlastní nastavení střídače.</value>
+  </data>
+  <data name="ReasonApiCommand" xml:space="preserve">
+    <value>nastavil klient API.</value>
+  </data>
+  <data name="ReasonKeptAsLastSet" xml:space="preserve">
+    <value>ponechaný, jak byl naposledy nastaven, dokud klient API nepošle příkaz.</value>
+  </data>
+  <data name="ReasonPriceAtOrAboveMinimum" xml:space="preserve">
+    <value>cena {0} je na vašem minimu {1} nebo nad ním.</value>
+  </data>
+  <data name="ReasonPriceBelowMinimum" xml:space="preserve">
+    <value>cena {0} je pod vaším minimem {1}.</value>
+  </data>
+  <data name="ReasonNoPrice" xml:space="preserve">
+    <value>pro tuto chvíli není cena exportu, takže je export vypnutý.</value>
+  </data>
+  <data name="ReasonInverterAtZero" xml:space="preserve">
+    <value>limit exportu na střídači je nula, takže export nejde zapnout.</value>
+  </data>
+  <data name="ReasonMayStillBeOff" xml:space="preserve">
+    <value>řízení exportu do sítě je vypnuté a střídač může mít export stále vypnutý.</value>
+  </data>
+  <data name="DryRun" xml:space="preserve">
+    <value>Zkušební režim: Gleanvolt rozhoduje a zapisuje do logu, ale do střídače nezapisuje nic.</value>
+  </data>
+  <data name="LastWriteError" xml:space="preserve">
+    <value>Poslední zápis do střídače selhal: {0}. Gleanvolt to zkusí znovu v dalším cyklu.</value>
+  </data>
+  <data name="PriceHeading" xml:space="preserve">
+    <value>Řízení podle ceny</value>
+  </data>
+  <data name="PriceControl" xml:space="preserve">
+    <value>Řídit export podle ceny</value>
+  </data>
+  <data name="NoFeed" xml:space="preserve">
+    <value>Není nastaven zdroj ceny exportu, takže export nejde řídit podle ceny. Nastavíte ho v Nastavení, v části Předpověď a ceny.</value>
+  </data>
+  <data name="Minimum" xml:space="preserve">
+    <value>Minimální cena exportu</value>
+  </data>
+  <data name="SaveMinimum" xml:space="preserve">
+    <value>Uložit</value>
+  </data>
+  <data name="MinimumBelow" xml:space="preserve">
+    <value>Pod ní Gleanvolt export na střídači vypne, na ní nebo nad ní ho zapne.</value>
+  </data>
+  <data name="MinimumNoPrice" xml:space="preserve">
+    <value>Bez ceny pro aktuální interval je export vypnutý.</value>
+  </data>
+  <data name="MinimumRange" xml:space="preserve">
+    <value>Minimum musí být číslo od {0} do {1} za kWh.</value>
+  </data>
+  <data name="NextPoll" xml:space="preserve">
+    <value>Změny se projeví v dalším cyklu, nejpozději do jednoho intervalu čtení.</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Uloženo. Projeví se v dalším cyklu.</value>
+  </data>
+  <data name="ControllerHeading" xml:space="preserve">
+    <value>Kdo řídí export</value>
+  </data>
+  <data name="ControlledBy" xml:space="preserve">
+    <value>Řídí: {0}</value>
+  </data>
+  <data name="ControllerPrice" xml:space="preserve">
+    <value>cena</value>
+  </data>
+  <data name="ControllerApi" xml:space="preserve">
+    <value>klient API</value>
+  </data>
+  <data name="ControllerInverter" xml:space="preserve">
+    <value>střídač</value>
+  </data>
+  <data name="HandBack" xml:space="preserve">
+    <value>Vrátit střídači</value>
+  </data>
+  <data name="HandBackHelp" xml:space="preserve">
+    <value>Zapíše zpět nastavení exportu, které měl střídač před Gleanvoltem.</value>
+  </data>
+  <data name="NoRestore" xml:space="preserve">
+    <value>Gleanvolt po svém zastavení nastavení exportu na střídači neobnoví: než Gleanvolt odinstalujete nebo řízení exportu do sítě v Nastavení vypnete, vypněte řízení podle ceny a export vraťte střídači.</value>
+  </data>
+  <data name="RefusedPriceControl" xml:space="preserve">
+    <value>Export se řídí podle ceny; nejdřív vypněte řízení podle ceny.</value>
+  </data>
+  <data name="RefusedNotAvailable" xml:space="preserve">
+    <value>Řízení exportu do sítě není k dispozici: tento střídač ho nepodporuje, nebo je vypnuté v Nastavení.</value>
+  </data>
+  <data name="RefusedInverterAtZero" xml:space="preserve">
+    <value>Limit exportu na střídači je nula, takže export nejde zapnout. Nejdřív nastavte limit exportu na střídači.</value>
+  </data>
+  <data name="RefusedNoPriceFeed" xml:space="preserve">
+    <value>Řízení podle ceny potřebuje zdroj ceny exportu a žádný není nastaven.</value>
+  </data>
+</root>
