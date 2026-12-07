@@ -11,23 +11,31 @@ it. If you prefer your own logic, for example in Home Assistant, an API client c
 With export off, the inverter still covers the house, the home battery and the car. It only stops
 sending the rest to the grid, and turns the panels down instead.
 
-![The Grid export page: export is off because the price, 0.12 CZK/kWh, is below the minimum of 0.50 CZK/kWh; Control export by price is ticked.](../../../../assets/screenshots/grid-export.png)
+![The Grid export page: Enable export control is ticked and dry run is off; export is off because the price, 0.12 CZK/kWh, is below the minimum of 0.50 CZK/kWh; Control export by price is ticked.](../../../../assets/screenshots/grid-export.png)
 
 ## Before you start
 
 - **A SolaX inverter.** Other inverters don't support it yet.
-- **Switch it on in Settings.** On **Settings**, **Installation**, in the **Inverter** section: tick
-  **Grid export control**, and untick **Grid export dry run** once you are happy with what it decides.
-  Both apply after a restart. See [The Settings page](../../setting-up/settings/#installation).
 - **For price control, an export price.** Set up the [export price](../../setting-up/export-price/)
   plugin. An API client needs no price.
 
-**Grid export** appears in the menu when the control is switched on, and there is an export price or an
-API client in control.
+**Grid export** appears in the menu when the inverter can switch export and there is an export price or
+an API client in control.
+
+## Switch it on
+
+Grid export control starts switched off and in dry run. At the top of **Grid export**:
+
+1. Tick **Enable export control**.
+2. Leave **Dry run: decide and log, write nothing** ticked for now.
+
+Both take effect at the next poll; no restart is needed. While export control is off, the controls below
+are greyed out: "Enable export control to use these."
 
 :::tip[Dry run first]
 In dry run, Gleanvolt decides and logs what it would do, but writes nothing to the inverter. The page
-says so. Leave it on for a day and check that export would have been off when you expected.
+says so. Leave it on for a day and check that export would have been off when you expected. Then untick
+**Dry run** and Gleanvolt starts switching export on the inverter.
 :::
 
 ## Control export by price
@@ -63,11 +71,12 @@ control; under price control, untick **Control export by price** first.
 ## Before you switch it off or uninstall Gleanvolt
 
 **Gleanvolt does not restore the inverter's export setting when it stops.** If you stop Gleanvolt, or
-untick **Grid export control** in Settings, while export is off, it stays off. So first:
+untick **Enable export control**, while export is off, it stays off. So first:
 
 1. Untick **Control export by price**.
 2. Press **Hand back to the inverter**, and wait for the next poll.
-3. Then untick **Grid export control** in Settings, or uninstall.
+3. Then untick **Enable export control**, or uninstall.
 
 If you forgot, the Overview warns: "Grid export control is switched off, and the inverter may still
-have export off." Switch the control back on, hand export back, then switch it off.
+have export off. Enable it on the Grid export tab and hand export back to the inverter." Its link opens
+**Grid export**: tick **Enable export control**, hand export back, then untick it again.

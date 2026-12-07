@@ -11,23 +11,31 @@ přednost vlastní logice, například v Home Assistantu, může export přepín
 S vypnutým exportem střídač dál pokrývá dům, domácí baterii i auto. Jen přestane posílat zbytek do sítě
 a místo toho omezí výkon panelů.
 
-![Stránka Export do sítě: export je vypnutý, protože cena 0,12 CZK/kWh je pod minimem 0,50 CZK/kWh; Řídit export podle ceny je zaškrtnuté.](../../../../assets/screenshots/grid-export.png)
+![Stránka Export do sítě: Zapnout řízení exportu je zaškrtnuté a zkušební režim vypnutý; export je vypnutý, protože cena 0,12 CZK/kWh je pod minimem 0,50 CZK/kWh; Řídit export podle ceny je zaškrtnuté.](../../../../assets/screenshots/grid-export.png)
 
 ## Než začnete
 
 - **Střídač SolaX.** Jiné střídače to zatím nepodporují.
-- **Zapněte ho v Nastavení.** V **Nastavení**, **Instalace**, v části **Střídač**: zaškrtněte
-  **Řízení exportu do sítě** a zrušte zaškrtnutí **Zkušební režim exportu do sítě**, až budete s jeho
-  rozhodnutími spokojení. Obojí se projeví po restartu. Viz [Stránka Nastavení](../../setting-up/settings/#instalace).
 - **Cenu exportu, pokud chcete řídit podle ceny.** Nastavte plugin pro [výkupní cenu](../../setting-up/export-price/).
   Klient API cenu nepotřebuje.
 
-**Export do sítě** se objeví v menu, když je řízení zapnuté a je k dispozici cena exportu, nebo export
-řídí klient API.
+**Export do sítě** se objeví v menu, když střídač umí export přepínat a je k dispozici cena exportu, nebo
+export řídí klient API.
+
+## Zapnutí
+
+Řízení exportu do sítě je na začátku vypnuté a ve zkušebním režimu. Nahoře na stránce **Export do sítě**:
+
+1. Zaškrtněte **Zapnout řízení exportu**.
+2. **Zkušební režim: rozhodovat a zapisovat do logu, do střídače nic nezapisovat** zatím nechte zaškrtnutý.
+
+Obojí se projeví v dalším cyklu, restart není potřeba. Dokud je řízení exportu vypnuté, ovládací prvky
+pod tím jsou zašedlé: „Pro použití těchto voleb zapněte řízení exportu.“
 
 :::tip[Nejdřív zkušební režim]
 Ve zkušebním režimu Gleanvolt rozhoduje a zapisuje do logu, co by udělal, ale do střídače nezapisuje
 nic. Stránka to uvádí. Nechte ho zapnutý den a zkontrolujte, že by byl export vypnutý tehdy, kdy čekáte.
+Pak zrušte zaškrtnutí **Zkušební režim** a Gleanvolt začne export na střídači přepínat.
 :::
 
 ## Řízení exportu podle ceny
@@ -62,13 +70,15 @@ ceny nejdřív zrušte zaškrtnutí **Řídit export podle ceny**.
 
 ## Než řízení vypnete nebo Gleanvolt odinstalujete
 
-**Gleanvolt po svém zastavení nastavení exportu na střídači neobnoví.** Když Gleanvolt zastavíte nebo v
-Nastavení zrušíte zaškrtnutí **Řízení exportu do sítě** ve chvíli, kdy je export vypnutý, zůstane
-vypnutý. Proto nejdřív:
+**Gleanvolt po svém zastavení nastavení exportu na střídači neobnoví.** Když Gleanvolt zastavíte nebo
+zrušíte zaškrtnutí **Zapnout řízení exportu** ve chvíli, kdy je export vypnutý, zůstane vypnutý. Proto
+nejdřív:
 
 1. Zrušte zaškrtnutí **Řídit export podle ceny**.
 2. Stiskněte **Vrátit export střídači** a počkejte na další cyklus.
-3. Pak v Nastavení zrušte zaškrtnutí **Řízení exportu do sítě**, nebo Gleanvolt odinstalujte.
+3. Pak zrušte zaškrtnutí **Zapnout řízení exportu**, nebo Gleanvolt odinstalujte.
 
 Pokud jste na to zapomněli, Přehled upozorní: „Řízení exportu do sítě je vypnuté a střídač může mít
-export stále vypnutý.“ Řízení znovu zapněte, vraťte export střídači a pak ho vypněte.
+export stále vypnutý. Zapněte ho na záložce Export do sítě a export vraťte střídači.“ Jeho odkaz otevře
+**Export do sítě**: zaškrtněte **Zapnout řízení exportu**, vraťte export střídači a pak zaškrtnutí zase
+zrušte.
