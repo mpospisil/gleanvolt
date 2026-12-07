@@ -4,6 +4,38 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-07 — One switch: export control is price control; the API mirrors the tab
+
+**Found.** The tab had three ways to decide export (price control, an API client's on/off commands, the inverter), a
+"Who controls export" line and a "Hand back to the inverter" button, and the API could do things the tab could not. The
+owner: the API does what the tab does, nothing more. Without separate API commands, "Enable export control" already
+says everything the price-control checkbox said. Spec: revision 4 of
+`docs/superpowers/specs/2026-12-07-grid-export-control-design.md`.
+
+**Decided.** This supersedes, in the records below, the controller (`inverter`/`api`/`price`), the API commands and hand
+back.
+- **Enable export control is price control.** Ticked, Gleanvolt sets the export limit to 0 below the minimum or with no
+  price for now (also when the feed went away), and to the maximum export power at or above it. Ticking it needs an export
+  price feed (`RefusedNoPriceFeed`, 400); unticking is always allowed and, with export at 0, writes the maximum once at the
+  next poll.
+- **The maximum only while off.** Save, on the tab and `maximumExportPowerKw` alike, is refused while export control is on
+  (`RefusedWhileEnabled`, 409); the box shows the value, disabled, with "Untick Enable export control to change it."
+  `PUT /grid-export/settings` applies `enabled: false` first and `enabled: true` last, so one request can still do both.
+  The minimum can be changed any time.
+- **Removed:** the **Control export by price** checkbox, **Who controls export**, **Hand back to the inverter**,
+  `GridExportController` and the status's `controller`, the API command state, `POST /grid-export/on|off|release`, the
+  `priceControl` request field, the reasons `released`, `apiCommand` and `keptAsLastSet` (`disabled` is the reason while
+  export control is off). An old settings file's `gridExportController`/`gridExportApiCommand` are ignored on read.
+- **The tab stays reachable** when the inverter supports it and there is a feed, or export control is on, or the driver
+  still holds export off (`HoldsExportOff` in the status), so the owner can always get back to untick it.
+
+**Consequences accepted.** No automation can switch export on or off through the API any more: Home Assistant can only
+change the settings (enable, dry run, minimum, maximum), so export follows the price whenever it is enabled. Changing the
+maximum means unticking export control first, which writes the maximum back if export was off. A file from an earlier
+build with the API in control and export control enabled now runs price control.
+
+---
+
 ## 2026-12-07 — The Maximum export power is the inverter's limit
 
 **Found.** The owner wants to see the inverter's export limit in Gleanvolt and set it from there, as in the SolaX app,

@@ -510,17 +510,19 @@ internal sealed class FakeChargingSettings : IForecastRuntimeSettings, ISolarGri
     }
 }
 
+/// <summary>
+/// A stand-in for <c>GridExportSettings</c> that keeps its two rules: switching on needs a feed, and the maximum is
+/// changed only while switched off. <see cref="Result"/> overrides any other answer.
+/// </summary>
 internal sealed class FakeGridExportSettings : IGridExportSettings
 {
     public List<string> Calls { get; } = [];
 
     public GridExportCommandResult Result { get; set; } = GridExportCommandResult.Accepted;
 
-    public GridExportController Controller { get; set; } = GridExportController.Inverter;
+    public bool PriceFeed { get; set; } = true;
 
     public decimal MinimumPricePerKwh { get; set; }
-
-    public bool? ApiCommand { get; set; }
 
     public bool Enabled { get; set; }
 
@@ -529,6 +531,11 @@ internal sealed class FakeGridExportSettings : IGridExportSettings
     public GridExportCommandResult SetEnabled(bool on, string source)
     {
         Calls.Add($"enabled:{on}:{source}");
+        if (on && !PriceFeed)
+        {
+            return GridExportCommandResult.RefusedNoPriceFeed;
+        }
+
         Enabled = on;
         return GridExportCommandResult.Accepted;
     }
@@ -538,17 +545,6 @@ internal sealed class FakeGridExportSettings : IGridExportSettings
         Calls.Add($"dryRun:{on}:{source}");
         DryRun = on;
         return GridExportCommandResult.Accepted;
-    }
-
-    public GridExportCommandResult SetPriceControl(bool on, string source)
-    {
-        Calls.Add($"price:{on}:{source}");
-        if (Result == GridExportCommandResult.Accepted)
-        {
-            Controller = on ? GridExportController.Price : GridExportController.Inverter;
-        }
-
-        return Result;
     }
 
     public GridExportCommandResult SetMinimum(decimal perKwh, string source)
@@ -567,32 +563,14 @@ internal sealed class FakeGridExportSettings : IGridExportSettings
     public GridExportCommandResult SetMaximum(int watts, string source)
     {
         Calls.Add($"maximum:{watts}:{source}");
+        if (Enabled)
+        {
+            return GridExportCommandResult.RefusedWhileEnabled;
+        }
+
         if (Result == GridExportCommandResult.Accepted)
         {
             MaximumExportWatts = watts;
-        }
-
-        return Result;
-    }
-
-    public GridExportCommandResult Command(bool exportOn, string source)
-    {
-        Calls.Add($"command:{exportOn}:{source}");
-        if (Result == GridExportCommandResult.Accepted)
-        {
-            Controller = GridExportController.Api;
-            ApiCommand = exportOn;
-        }
-
-        return Result;
-    }
-
-    public GridExportCommandResult Release(string source)
-    {
-        Calls.Add($"release:{source}");
-        if (Result == GridExportCommandResult.Accepted)
-        {
-            Controller = GridExportController.Inverter;
         }
 
         return Result;

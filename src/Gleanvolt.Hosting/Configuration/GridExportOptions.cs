@@ -11,8 +11,9 @@ public sealed class GridExportOptions
     public const string SectionName = "GridExport";
 
     /// <summary>
-    /// The first default of the master switch: while it is off, Gleanvolt does not switch export and an API client
-    /// cannot command it; a saved maximum export power is still written, and a zero Gleanvolt set is written back.
+    /// The first default of the switch: while it is on, Gleanvolt switches export by the export price; while it is
+    /// off, it does not switch export, a saved maximum export power is still written, and a zero Gleanvolt set is
+    /// written back.
     /// </summary>
     public bool Enabled { get; init; }
 

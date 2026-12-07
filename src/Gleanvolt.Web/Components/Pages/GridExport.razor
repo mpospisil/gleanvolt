@@ -8,30 +8,28 @@
 @using System.Globalization
 
 @*
-    Grid export control: switching it on and dry run, whether the inverter exports to the grid now and why, price
-    control and its minimum, the maximum export power (the inverter's export limit), who controls export, and
-    handing export back. Setup lives here, not in Settings, the way the charge mode lives on Charging plan: both
-    switches take effect at the next poll.
+    Grid export control: one switch and its dry run, whether the inverter exports to the grid now and why, the
+    minimum export price, and the maximum export power (the inverter's export limit). Setup lives here, not in
+    Settings, the way the charge mode lives on Charging plan: both switches take effect at the next poll.
+
+    Enable export control *is* price control: ticked, Gleanvolt sets the inverter's export limit to 0 below the
+    minimum (or with no price for now) and to the maximum export power at or above it. Ticking it needs an export
+    price feed; unticking is always allowed, the way out once a feed went away. The REST API changes exactly
+    what this page changes, nothing more.
 
     Two sources, on purpose. What export is doing comes from the status the poll publishes (GridExportStatusHolder),
-    followed live like the Overview follows ChargeControlStatusHolder. What the owner chose -- who controls export, the
-    minimum, the two switches -- comes from IGridExportSettings, the same seam the REST API uses, so a click shows at once even though
-    the inverter only follows at the next poll.
+    followed live like the Overview follows ChargeControlStatusHolder. What the owner chose -- the minimum, the
+    maximum, the two switches -- comes from IGridExportSettings, the same seam the REST API uses, so a click shows at
+    once even though the inverter only follows at the next poll.
 
-    The maximum export power is the inverter's export limit: Save writes it at the next poll, like the SolaX app,
-    whoever controls export and while export control is off; only dry run stops it. Under control Gleanvolt switches
-    between 0 and it, and a limit changed in the SolaX app is adopted as the maximum, so the box follows the
-    settings live unless the owner is typing in it. The register as read at the last poll is shown under it, also in
-    dry run, with what dry run would set it to when that differs.
+    The maximum export power is the inverter's export limit and can be changed only while export control is off:
+    Save writes it at the next poll, like the SolaX app; only dry run stops it. While export control is on the box
+    shows the value, disabled, with one line saying how to change it. A limit changed in the SolaX app is adopted, so
+    the box follows the settings live unless the owner is typing in it. The register as read at the last poll is
+    shown under it, also in dry run, with what dry run would set it to when that differs.
 
-    Stopping or uninstalling Gleanvolt while it has export off leaves the inverter at 0 (with Gleanvolt gone nothing
-    writes the maximum back), so the enable switch's (i) says so. Detailed descriptions sit in (i) tips, as on
-    Charging plan; what is true now (dry run, no feed, enable first, the limit now, a save still to be written)
-    stays visible.
-
-    While export control is off, the headline says so and the controls below the switches are disabled, with one
-    line saying why. Two exceptions stay open: unticking price control, the way out of price control left on, and
-    the minimum and the maximum, which are configuration (the REST API takes them then too).
+    Detailed descriptions sit in (i) tips, as on Charging plan; what is true now (dry run, no feed, the maximum
+    locked, the limit now, a save still to be written) stays visible.
 *@
 
 <SiteTitle Page="@GridExportText.PageTitle" />
@@ -53,18 +51,24 @@ else
     <section class="controls" id="grid-export-setup">
         <h2>@GridExportText.SetupHeading</h2>
 
+        @* Without a feed export control cannot be switched on, but it can always be switched off: a feed that went
+           away leaves export off (no price), and unticking is the way out. *@
         <div class="control">
             <div class="control-head">
                 <label>
-                    <input type="checkbox" id="grid-export-enabled" checked="@_enabled" @onchange="OnEnabledChanged" />
+                    <input type="checkbox" id="grid-export-enabled" checked="@_enabled"
+                           disabled="@(!_enabled && !_status.PriceFeedConfigured)"
+                           @onchange="OnEnabledChanged" />
                     @GridExportText.Enable
                 </label>
                 <InfoTip Topic="@GridExportText.EnableTopic">
                     <p>@GridExportText.EnableHelp</p>
-                    <p>@GridExportText.EnableOff</p>
-                    <p>@GridExportText.NextPoll</p>
                 </InfoTip>
             </div>
+            @if (!_status.PriceFeedConfigured)
+            {
+                <p class="muted" id="grid-export-no-feed">@GridExportText.NoFeed</p>
+            }
         </div>
 
         <div class="control">
@@ -94,30 +98,9 @@ else
         }
     </section>
 
-    @if (!_enabled)
-    {
-        <p class="muted" id="grid-export-enable-first">@GridExportText.EnableFirst</p>
-    }
-
+    @* The minimum is configuration: it can be saved whether export control is on or off. *@
     <section class="controls" id="grid-export-price">
         <h2>@GridExportText.PriceHeading</h2>
-
-        @* Without a feed, or with export control off, price control cannot be switched on, but it can always be
-           switched off: a feed that went away under price control leaves export blocked, and unticking is the way
-           out. *@
-        <div class="control">
-            <label>
-                <input type="checkbox" id="grid-export-price-control"
-                       checked="@_priceControl"
-                       disabled="@(Settings.Controller != GridExportController.Price && (!_enabled || !_status.PriceFeedConfigured))"
-                       @onchange="OnPriceControlChanged" />
-                @GridExportText.PriceControl
-            </label>
-            @if (!_status.PriceFeedConfigured)
-            {
-                <p class="muted" id="grid-export-no-feed">@GridExportText.NoFeed</p>
-            }
-        </div>
 
         <div class="control">
             <div class="control-head">
@@ -137,8 +120,7 @@ else
 
     </section>
 
-    @* Open while export control is off: Save writes the inverter's limit whatever controls export. Empty until saved
-       or read from the inverter. *@
+    @* Changed only while export control is off; empty until saved or read from the inverter. *@
     <section class="controls" id="grid-export-maximum-section">
         <h2>@GridExportText.MaximumHeading</h2>
 
@@ -146,20 +128,22 @@ else
             <div class="control-head">
                 <label for="grid-export-maximum">@GridExportText.Maximum</label>
                 <InfoTip Topic="@GridExportText.MaximumTopic">
-                    <p>@GridExportText.MaximumIsLimit</p>
-                    <p>@GridExportText.MaximumOnOff</p>
-                    <p>@GridExportText.MaximumApp</p>
-                    <p>@GridExportText.MaximumGridOperator</p>
+                    <p>@GridExportText.MaximumHelp</p>
                 </InfoTip>
             </div>
             <div class="actions">
                 <input id="grid-export-maximum" type="number" step="0.1" min="@MaximumLow.ToString(CultureInfo.InvariantCulture)"
                        max="@MaximumHigh.ToString(CultureInfo.InvariantCulture)"
                        placeholder="@GridExportText.MaximumNotRead"
+                       disabled="@_enabled"
                        @bind="_maximum" @bind:event="onchange" @bind:after="OnMaximumEdited" />
                 <span>kW</span>
-                <button type="button" class="secondary" id="grid-export-save-maximum" @onclick="SaveMaximum">@GridExportText.SaveMaximum</button>
+                <button type="button" class="secondary" id="grid-export-save-maximum" disabled="@_enabled" @onclick="SaveMaximum">@GridExportText.SaveMaximum</button>
             </div>
+            @if (_enabled)
+            {
+                <p class="muted" id="grid-export-maximum-locked">@GridExportText.MaximumLocked</p>
+            }
             <p id="grid-export-inverter-limit">@InverterLimit(_status)</p>
             @if (_status is { DryRun: true, DryRunLimitWatts: { } would } && would != _status.InverterLimitWatts)
             {
@@ -170,29 +154,6 @@ else
                 <p class="muted" id="grid-export-maximum-pending">@PendingText()</p>
             }
         </div>
-    </section>
-
-    <section class="controls" id="grid-export-controller">
-        <div class="plan-head">
-            <h2>@GridExportText.ControllerHeading</h2>
-            <InfoTip Topic="@GridExportText.ControllerTopic">
-                <p>@GridExportText.ControllerHelp</p>
-                <p>@GridExportText.NextPoll</p>
-            </InfoTip>
-        </div>
-
-        <p>@Localized.Format(GridExportText.ControlledBy, ControllerName(Settings.Controller))</p>
-
-        @* Under price control the way back is to untick it; under the inverter there is nothing to hand back. *@
-        @if (Settings.Controller == GridExportController.Api)
-        {
-            <div class="actions">
-                <button type="button" class="secondary" id="grid-export-hand-back" disabled="@(!_enabled)" @onclick="HandBack">@GridExportText.HandBack</button>
-                <InfoTip Topic="@GridExportText.HandBackTopic">
-                    <p>@GridExportText.HandBackHelp</p>
-                </InfoTip>
-            </div>
-        }
     </section>
 
     @if (_message is { } message)
@@ -216,7 +177,6 @@ else
 
     // The owner has typed in the maximum box and not saved: a poll leaves the box alone until Save.
     private bool _maximumEdited;
-    private bool _priceControl;
     private bool _enabled;
     private bool _dryRun;
     private string? _message;
@@ -227,7 +187,6 @@ else
         _status = StatusHolder.Current;
         _minimum = Settings.MinimumPricePerKwh;
         _maximum = Settings.MaximumExportWatts / 1000m;
-        _priceControl = Settings.Controller == GridExportController.Price;
         _enabled = Settings.Enabled;
         _dryRun = Settings.DryRun;
         StatusHolder.Updated += OnStatusUpdated;
@@ -239,8 +198,7 @@ else
     {
         _status = status;
 
-        // An API client may have switched price control or a switch since; the boxes follow.
-        _priceControl = Settings.Controller == GridExportController.Price;
+        // An API client may have switched one since; the boxes follow.
         _enabled = Settings.Enabled;
         _dryRun = Settings.DryRun;
 
@@ -279,31 +237,20 @@ else
 
     private static string Reason(GridExportStatus status) => status.Reason switch
     {
-        GridExportReason.Released => GridExportText.ReasonReleased,
-        GridExportReason.ApiCommand => GridExportText.ReasonApiCommand,
-        GridExportReason.KeptAsLastSet => GridExportText.ReasonKeptAsLastSet,
         GridExportReason.PriceAtOrAboveMinimum => Localized.Format(GridExportText.ReasonPriceAtOrAboveMinimum,
             Units.PricePerKwh(status.PricePerKwh, status.Currency), Units.PricePerKwh(status.MinimumPricePerKwh, status.Currency)),
         GridExportReason.PriceBelowMinimum => Localized.Format(GridExportText.ReasonPriceBelowMinimum,
             Units.PricePerKwh(status.PricePerKwh, status.Currency), Units.PricePerKwh(status.MinimumPricePerKwh, status.Currency)),
         GridExportReason.NoPrice => GridExportText.ReasonNoPrice,
         GridExportReason.InverterAtZero => GridExportText.ReasonInverterAtZero,
-        GridExportReason.MayStillBeOff => GridExportText.ReasonMayStillBeOff,
         _ => status.Reason.ToString(),
     };
 
-    private static string ControllerName(GridExportController controller) => controller switch
+    // Shown at once; the coordinator follows at the next poll. Switching on is refused without a feed.
+    private async Task OnEnabledChanged(ChangeEventArgs e)
     {
-        GridExportController.Price => GridExportText.ControllerPrice,
-        GridExportController.Api => GridExportText.ControllerApi,
-        _ => GridExportText.ControllerInverter,
-    };
-
-    private async Task OnPriceControlChanged(ChangeEventArgs e)
-    {
-        var on = e.Value is true;
-        _priceControl = on;
-        var result = Settings.SetPriceControl(on, Source);
+        _enabled = e.Value is true;
+        var result = Settings.SetEnabled(_enabled, Source);
         Say(result);
 
         if (result != GridExportCommandResult.Accepted)
@@ -312,14 +259,8 @@ else
             // made, since the render tree would not have changed.
             StateHasChanged();
             await Task.Yield();
-            _priceControl = Settings.Controller == GridExportController.Price;
         }
-    }
 
-    // Always accepted, and shown at once; the coordinator follows at the next poll.
-    private void OnEnabledChanged(ChangeEventArgs e)
-    {
-        Say(Settings.SetEnabled(e.Value is true, Source));
         _enabled = Settings.Enabled;
     }
 
@@ -360,19 +301,14 @@ else
         {
             // Saved: the box follows the settings again, and says when the inverter gets it.
             _maximumEdited = false;
-            _message = WhenWritten() switch
-            {
-                PendingWrite.DryRun => GridExportText.SavedMaximumDryRun,
-                PendingWrite.ExportOff => GridExportText.SavedMaximumExportOff,
-                _ => GridExportText.SavedMaximum,
-            };
+            _message = _dryRun ? GridExportText.SavedMaximumDryRun : GridExportText.SavedMaximum;
         }
     }
 
     private enum PendingWrite { NextPoll, DryRun, ExportOff }
 
-    // When a saved maximum reaches the inverter: not in dry run; while Gleanvolt has export off, when it is switched
-    // on; otherwise at the next poll.
+    // When a saved maximum reaches the inverter: not in dry run; while export control is on with export off (a Save
+    // still pending from before it was ticked), when export is switched on; otherwise at the next poll.
     private PendingWrite WhenWritten()
     {
         if (_dryRun)
@@ -380,8 +316,7 @@ else
             return PendingWrite.DryRun;
         }
 
-        var controlling = _enabled && Settings.Controller != GridExportController.Inverter;
-        return controlling && _status?.ExportOn != true ? PendingWrite.ExportOff : PendingWrite.NextPoll;
+        return _enabled && _status?.ExportOn != true ? PendingWrite.ExportOff : PendingWrite.NextPoll;
     }
 
     private string PendingText() => WhenWritten() switch
@@ -399,18 +334,14 @@ else
 
     private static string Kw(int watts) => (watts / 1000m).ToString("#,0.##", CultureInfo.CurrentCulture);
 
-    private void HandBack() => Say(Settings.Release(Source));
-
     private void Say(GridExportCommandResult result)
     {
         _messageIsError = result != GridExportCommandResult.Accepted;
         _message = result switch
         {
             GridExportCommandResult.Accepted => GridExportText.Saved,
-            GridExportCommandResult.RefusedPriceControl => GridExportText.RefusedPriceControl,
-            GridExportCommandResult.RefusedNotAvailable => GridExportText.RefusedNotAvailable,
-            GridExportCommandResult.RefusedInverterAtZero => GridExportText.RefusedInverterAtZero,
             GridExportCommandResult.RefusedNoPriceFeed => GridExportText.RefusedNoPriceFeed,
+            GridExportCommandResult.RefusedWhileEnabled => GridExportText.RefusedWhileEnabled,
             GridExportCommandResult.RefusedOutOfRange => Localized.Format(GridExportText.MaximumRange, MaximumLow, MaximumHigh),
             _ => result.ToString(),
         };

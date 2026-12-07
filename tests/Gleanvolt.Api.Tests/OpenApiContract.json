@@ -179,45 +179,6 @@
         ]
       }
     },
-    "/api/v1/grid-export/off": {
-      "post": {
-        "operationId": "gridExportOff",
-        "parameters": [],
-        "requestBody": null,
-        "responses": [
-          "200 application/json $GridExportResponse",
-          "204 -",
-          "400 application/problem\u002Bjson $ProblemDetails",
-          "409 application/problem\u002Bjson $ProblemDetails"
-        ]
-      }
-    },
-    "/api/v1/grid-export/on": {
-      "post": {
-        "operationId": "gridExportOn",
-        "parameters": [],
-        "requestBody": null,
-        "responses": [
-          "200 application/json $GridExportResponse",
-          "204 -",
-          "400 application/problem\u002Bjson $ProblemDetails",
-          "409 application/problem\u002Bjson $ProblemDetails"
-        ]
-      }
-    },
-    "/api/v1/grid-export/release": {
-      "post": {
-        "operationId": "gridExportRelease",
-        "parameters": [],
-        "requestBody": null,
-        "responses": [
-          "200 application/json $GridExportResponse",
-          "204 -",
-          "400 application/problem\u002Bjson $ProblemDetails",
-          "409 application/problem\u002Bjson $ProblemDetails"
-        ]
-      }
-    },
     "/api/v1/grid-export/settings": {
       "put": {
         "operationId": "setGridExportSettings",
@@ -226,7 +187,8 @@
         "responses": [
           "200 application/json $GridExportResponse",
           "204 -",
-          "400 application/problem\u002Bjson $ProblemDetails"
+          "400 application/problem\u002Bjson $ProblemDetails",
+          "409 application/problem\u002Bjson $ProblemDetails"
         ]
       }
     },
@@ -584,10 +546,8 @@
       "tomorrowExpectedWh": "number|string(double)? (required)",
       "weather": "any (required)"
     },
-    "GridExportController": "enum[inverter|api|price]",
-    "GridExportReason": "enum[released|apiCommand|keptAsLastSet|priceAtOrAboveMinimum|priceBelowMinimum|noPrice|inverterAtZero|mayStillBeOff]",
+    "GridExportReason": "enum[disabled|priceAtOrAboveMinimum|priceBelowMinimum|noPrice|inverterAtZero|mayStillBeOff]",
     "GridExportResponse": {
-      "controller": "$GridExportController (required)",
       "currency": "string (required)",
       "dryRun": "boolean (required)",
       "enabled": "boolean (required)",
@@ -607,8 +567,7 @@
       "dryRun": "boolean?",
       "enabled": "boolean?",
       "maximumExportPowerKw": "number|string(double)?",
-      "minimumPricePerKwh": "number|string(double)? (required)",
-      "priceControl": "boolean? (required)"
+      "minimumPricePerKwh": "number|string(double)?"
     },
     "HealthResponse": {
       "dryRun": "boolean? (required)",

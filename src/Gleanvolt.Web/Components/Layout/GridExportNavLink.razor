@@ -4,9 +4,9 @@
 
 @*
     The Grid export link, only where there is something to control: an inverter that can switch export, and either
-    an export price feed or a controller other than the inverter (an API client, or price control left on after its
-    feed went, which the page has to be reachable to switch off). Shown whether export control is enabled or not:
-    the page is where it is enabled. Hidden before the first poll, since the status is what says so. Asked for
+    an export price feed, or export control still switched on, or the inverter's limit still at the 0 Gleanvolt set
+    (a feed that went away leaves export off, and the page has to be reachable to untick export control). Shown
+    whether export control is enabled or not: the page is where it is enabled. Hidden before the first poll, since the status is what says so. Asked for
     rather than injected, as the layout wraps every page.
 *@
 
@@ -24,7 +24,7 @@
     /// <summary>Whether the navigation lists the Grid export page for <paramref name="status"/>.</summary>
     internal static bool Shown(GridExportStatus? status) =>
         status is { Supported: true }
-        && (status.PriceFeedConfigured || status.Controller != GridExportController.Inverter);
+        && (status.PriceFeedConfigured || status.Enabled || status.HoldsExportOff);
 
     protected override void OnInitialized()
     {

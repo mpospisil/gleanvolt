@@ -10,7 +10,7 @@ using Gleanvolt.Providers.Contracts.ExportPrice;
 
 namespace Gleanvolt.Hosting.Tests;
 
-/// <summary>Who controls grid export, the minimum price and the last API command, and that they survive a restart.</summary>
+/// <summary>Grid export control's switches, the minimum price and the maximum export power, and that they survive a restart.</summary>
 public sealed class GridExportSettingsTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"grid-export-{Guid.NewGuid():N}");
@@ -27,114 +27,85 @@ public sealed class GridExportSettingsTests : IDisposable
     }
 
     [Fact]
-    public void Defaults_to_inverter_with_minimum_zero()
+    public void Defaults_to_minimum_zero()
     {
         var settings = Build();
 
-        Assert.Equal(GridExportController.Inverter, settings.Controller);
         Assert.Equal(0m, settings.MinimumPricePerKwh);
-        Assert.Null(settings.ApiCommand);
+        Assert.Null(settings.MaximumExportWatts);
     }
 
     [Fact]
-    public void Api_commands_are_refused_under_price_control()
-    {
-        var settings = Build();
-        settings.SetPriceControl(true, "test");
-
-        Assert.Equal(GridExportCommandResult.RefusedPriceControl, settings.Command(true, "test"));
-        Assert.Equal(GridExportCommandResult.RefusedPriceControl, settings.Release("test"));
-        Assert.Equal(GridExportController.Price, settings.Controller);
-    }
-
-    [Fact]
-    public void Price_control_takes_over_and_drops_the_api_command()
-    {
-        var settings = Build();
-        Assert.Equal(GridExportCommandResult.Accepted, settings.Command(true, "test"));
-        Assert.Equal(GridExportController.Api, settings.Controller);
-        Assert.True(settings.ApiCommand);
-
-        Assert.Equal(GridExportCommandResult.Accepted, settings.SetPriceControl(true, "test"));
-
-        Assert.Equal(GridExportController.Price, settings.Controller);
-        Assert.Null(settings.ApiCommand);
-    }
-
-    [Fact]
-    public void Switching_price_control_off_keeps_export_as_last_set()
-    {
-        var settings = Build();
-        settings.SetPriceControl(true, "test");
-
-        Assert.Equal(GridExportCommandResult.Accepted, settings.SetPriceControl(false, "test"));
-
-        Assert.Equal(GridExportController.Api, settings.Controller);
-        Assert.Null(settings.ApiCommand);
-    }
-
-    [Fact]
-    public void Release_hands_back_to_the_inverter()
-    {
-        var settings = Build();
-        settings.Command(false, "test");
-
-        Assert.Equal(GridExportCommandResult.Accepted, settings.Release("test"));
-
-        Assert.Equal(GridExportController.Inverter, settings.Controller);
-        Assert.Null(settings.ApiCommand);
-    }
-
-    [Fact]
-    public void Price_control_needs_an_export_price_feed()
+    public void Enable_needs_a_price_feed()
     {
         _providers.Remembered = null;
-        var settings = Build();
-
-        Assert.Equal(GridExportCommandResult.RefusedNoPriceFeed, settings.SetPriceControl(true, "test"));
-        Assert.Equal(GridExportController.Inverter, settings.Controller);
-    }
-
-    [Fact]
-    public void Price_control_is_refused_while_the_inverter_is_at_zero()
-    {
-        var settings = Build();
-        settings.InverterAtZero = true;
-
-        Assert.Equal(GridExportCommandResult.RefusedInverterAtZero, settings.SetPriceControl(true, "test"));
-    }
-
-    [Fact]
-    public void Commands_are_refused_when_the_feature_is_off()
-    {
         var settings = Build(enabled: false);
 
-        Assert.Equal(GridExportCommandResult.RefusedNotAvailable, settings.Command(true, "test"));
+        Assert.Equal(GridExportCommandResult.RefusedNoPriceFeed, settings.SetEnabled(true, "test"));
+        Assert.False(settings.Enabled);
+        Assert.False(Build(enabled: false).Enabled);
+
+        // Switching it off is always allowed: the way out once a feed went away.
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(false, "test"));
+
+        _providers.Remembered = "feed";
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(true, "test"));
+        Assert.True(settings.Enabled);
     }
 
     [Fact]
-    public void Price_control_and_release_are_refused_while_disabled()
+    public void Disable_is_accepted_without_a_feed()
     {
-        var settings = Build();
-        Assert.Equal(GridExportCommandResult.Accepted, settings.Command(false, "test"));
-        settings.SetEnabled(false, "test");
+        var settings = Build(enabled: true);
+        _providers.Remembered = null;
 
-        Assert.Equal(GridExportCommandResult.RefusedNotAvailable, settings.SetPriceControl(true, "test"));
-        Assert.Equal(GridExportCommandResult.RefusedNotAvailable, settings.Release("test"));
-        Assert.Equal(GridExportController.Api, settings.Controller);
-        Assert.False(settings.ApiCommand);
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(false, "test"));
+        Assert.False(settings.Enabled);
     }
 
     [Fact]
-    public void Price_control_can_be_switched_off_while_disabled()
+    public void Save_refused_while_enabled()
     {
-        // The owner's way out of price control left on when export control was switched off.
-        var settings = Build();
-        settings.SetPriceControl(true, "test");
-        settings.SetEnabled(false, "test");
+        var settings = Build(enabled: true);
 
-        Assert.Equal(GridExportCommandResult.Accepted, settings.SetPriceControl(false, "test"));
-        Assert.Equal(GridExportController.Api, settings.Controller);
+        Assert.Equal(GridExportCommandResult.RefusedWhileEnabled, settings.SetMaximum(6_000, "test"));
+        Assert.Null(settings.MaximumExportWatts);
+        Assert.False(settings.MaximumPending);
+
+        settings.SetEnabled(false, "test");
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetMaximum(6_000, "test"));
+        Assert.Equal(6_000, settings.MaximumExportWatts);
+        Assert.True(settings.MaximumPending);
+    }
+
+    [Fact]
+    public void Old_settings_file_loads()
+    {
+        // Written by an earlier build, with who controls export and the last API command: both ignored now.
+        Directory.CreateDirectory(_directory);
+        File.WriteAllText(SettingsPath, """
+            {
+              "gridExportController": "Api",
+              "gridExportApiCommand": false,
+              "gridExportMinimumPricePerKwh": 0.5,
+              "gridExportEnabled": true,
+              "gridExportDryRun": false,
+              "gridExportMaximumWatts": 6000
+            }
+            """);
+
+        var settings = Build(enabled: false, dryRun: true);
+
+        Assert.True(settings.Enabled);
+        Assert.False(settings.DryRun);
+        Assert.Equal(0.5m, settings.MinimumPricePerKwh);
+        Assert.Equal(6_000, settings.MaximumExportWatts);
+
+        // The next write leaves the old fields out.
+        settings.SetMinimum(0.6m, "test");
+        var written = File.ReadAllText(SettingsPath);
+        Assert.DoesNotContain("gridExportController", written);
+        Assert.DoesNotContain("gridExportApiCommand", written);
     }
 
     [Fact]
@@ -142,18 +113,8 @@ public sealed class GridExportSettingsTests : IDisposable
     {
         var before = Build();
         before.SetMinimum(0.05m, "test");
-        before.Command(true, "test");
 
-        var after = Build();
-
-        Assert.Equal(GridExportController.Api, after.Controller);
-        Assert.Equal(0.05m, after.MinimumPricePerKwh);
-        Assert.True(after.ApiCommand);
-
-        after.SetPriceControl(true, "test");
-        var third = Build();
-        Assert.Equal(GridExportController.Price, third.Controller);
-        Assert.Null(third.ApiCommand);
+        Assert.Equal(0.05m, Build().MinimumPricePerKwh);
     }
 
     [Fact]
@@ -166,20 +127,6 @@ public sealed class GridExportSettingsTests : IDisposable
         var live = Build(enabled: true, dryRun: false, path: Path.Combine(_directory, "other.json"));
         Assert.True(live.Enabled);
         Assert.False(live.DryRun);
-    }
-
-    [Fact]
-    public void Command_refused_while_disabled_at_runtime()
-    {
-        var settings = Build(enabled: true);
-
-        Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(false, "test"));
-
-        Assert.False(settings.Enabled);
-        Assert.Equal(GridExportCommandResult.RefusedNotAvailable, settings.Command(true, "test"));
-
-        Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(true, "test"));
-        Assert.Equal(GridExportCommandResult.Accepted, settings.Command(true, "test"));
     }
 
     [Fact]
@@ -233,15 +180,6 @@ public sealed class GridExportSettingsTests : IDisposable
     }
 
     [Fact]
-    public void Maximum_can_be_set_while_disabled()
-    {
-        var settings = Build(enabled: false);
-
-        Assert.Equal(GridExportCommandResult.Accepted, settings.SetMaximum(6_000, "test"));
-        Assert.Equal(6_000, settings.MaximumExportWatts);
-    }
-
-    [Fact]
     public void Maximum_range_follows_inverter_capacity()
     {
         var capacity = new PvMonitor(new PvSystemOptions { InverterCapacityKw = 15 });
@@ -288,19 +226,6 @@ public sealed class GridExportSettingsTests : IDisposable
     }
 
     [Fact]
-    public void Save_is_allowed_under_any_controller()
-    {
-        var settings = Build();
-        Assert.Equal(GridExportCommandResult.Accepted, settings.SetMaximum(5_000, "test"));
-        settings.SetPriceControl(true, "test");
-        Assert.Equal(GridExportCommandResult.Accepted, settings.SetMaximum(6_000, "test"));
-        settings.SetPriceControl(false, "test");
-        settings.Command(false, "test");
-        Assert.Equal(GridExportCommandResult.Accepted, settings.SetMaximum(7_000, "test"));
-        Assert.Equal(7_000, settings.MaximumExportWatts);
-    }
-
-    [Fact]
     public void A_refused_save_changes_nothing()
     {
         var settings = Build();
@@ -337,7 +262,7 @@ public sealed class GridExportSettingsTests : IDisposable
     }
 
     private GridExportSettings Build(
-        bool enabled = true, bool dryRun = true, string? path = null, ILogger<GridExportSettings>? logger = null, IOptionsMonitor<PvSystemOptions>? pv = null) => new(
+        bool enabled = false, bool dryRun = true, string? path = null, ILogger<GridExportSettings>? logger = null, IOptionsMonitor<PvSystemOptions>? pv = null) => new(
         Options.Create(new GridExportOptions { Enabled = enabled, DryRun = dryRun }),
         _providers,
         logger ?? NullLogger<GridExportSettings>.Instance,

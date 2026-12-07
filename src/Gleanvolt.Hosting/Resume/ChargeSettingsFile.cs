@@ -27,15 +27,12 @@ public sealed record SavedChargeSettings
     /// <summary>Low tariff only for SolarGrid.</summary>
     public bool? SolarGridLowTariffOnly { get; init; }
 
-    /// <summary>Who controls grid export; null until somebody chooses.</summary>
-    [JsonConverter(typeof(JsonStringEnumConverter))]
-    public GridExportController? GridExportController { get; init; }
+    // An earlier build also kept gridExportController and gridExportApiCommand here: who controlled grid export
+    // and an API client's last command. Both are gone (export control on is price control); a file that still
+    // holds them loads, the two are ignored, and the next write leaves them out.
 
-    /// <summary>The lowest export price, per kWh, at which export is on under price control.</summary>
+    /// <summary>The lowest export price, per kWh, at which export is on while export control is on.</summary>
     public decimal? GridExportMinimumPricePerKwh { get; init; }
-
-    /// <summary>The state an API client last commanded.</summary>
-    public bool? GridExportApiCommand { get; init; }
 
     /// <summary>Whether grid export control is on, as somebody last switched it.</summary>
     public bool? GridExportEnabled { get; init; }

@@ -9,8 +9,8 @@ using Gleanvolt.Web.Components.Pages;
 namespace Gleanvolt.Web.Tests;
 
 /// <summary>
-/// The Grid export page: what export is doing now and why, price control and its minimum, who controls export
-/// and the way back to the inverter. Follows the poll through <see cref="GridExportStatusHolder"/>; every change
+/// The Grid export page: export control (price control) and its dry run, what export is doing now and why, the
+/// minimum price and the maximum export power. Follows the poll through <see cref="GridExportStatusHolder"/>; every change
 /// goes through <see cref="IGridExportSettings"/>, the same seam as the REST API.
 /// </summary>
 public class GridExportPageTests : PageTest
@@ -18,7 +18,24 @@ public class GridExportPageTests : PageTest
     private static readonly TimeZoneInfo Prague = TimeZoneInfo.FindSystemTimeZoneById("Europe/Prague");
 
     private readonly GridExportStatusHolder _holder = new();
-    private readonly FakeGridExportSettings _settings = new(GridExportController.Price, 0.50m);
+    private readonly FakeGridExportSettings _settings = new(0.50m);
+
+    private const string EnableTip =
+        "Gleanvolt switches export by the export price: below the minimum, or with no price for now, it sets the "
+        + "inverter's export limit to 0; at or above it, to the maximum export power. Unticking it stops that; if "
+        + "Gleanvolt has export off then, it sets the limit back to the maximum export power at the next poll. If "
+        + "Gleanvolt is stopped or uninstalled while export is off, the inverter stays at 0: untick this first and "
+        + "wait for the next poll. Needs an export price feed.";
+
+    private const string DryRunTip =
+        "Gleanvolt decides and logs, writes nothing to the inverter (Save included); a Save made now is written "
+        + "once dry run is unticked.";
+
+    private const string MaximumTip =
+        "The inverter's export limit. While export control is off, Save writes it to the inverter at the next poll, "
+        + "like the SolaX app (also via the API); while on, Gleanvolt switches between 0 and this value and it "
+        + "cannot be changed. A change made in the SolaX app shows here. Take care with a limit set by the grid "
+        + "operator.";
 
     public GridExportPageTests()
     {
@@ -55,12 +72,12 @@ public class GridExportPageTests : PageTest
     public void May_still_be_off_on_the_tab_points_to_the_switch_above()
     {
         _settings.Enabled = false;
-        _holder.Set(GridExportStatuses.Make(enabled: false, dryRun: true, controller: GridExportController.Api, exportOn: null, reason: GridExportReason.MayStillBeOff));
+        _holder.Set(GridExportStatuses.Make(enabled: false, dryRun: true, exportOn: null, reason: GridExportReason.MayStillBeOff));
 
         var warning = Render<GridExport>().Find("#grid-export-warning");
 
         Assert.Equal(
-            "The inverter may still have export off after Gleanvolt stopped controlling it. Untick dry run below so Gleanvolt can set the export limit back.",
+            "The inverter may still have export off after export control was switched off. Untick dry run below so Gleanvolt can set the export limit back.",
             warning.TextContent.Trim());
         Assert.Null(warning.QuerySelector("a"));
     }
@@ -69,13 +86,13 @@ public class GridExportPageTests : PageTest
     public void May_still_be_off_out_of_dry_run_says_it_tries_again()
     {
         _settings.Enabled = false;
-        _holder.Set(GridExportStatuses.Make(enabled: false, dryRun: false, controller: GridExportController.Api, exportOn: null,
+        _holder.Set(GridExportStatuses.Make(enabled: false, dryRun: false, exportOn: null,
             reason: GridExportReason.MayStillBeOff, error: "Modbus timeout"));
 
         var warning = Render<GridExport>().Find("#grid-export-warning");
 
         Assert.Equal(
-            "The inverter may still have export off after Gleanvolt stopped controlling it: Gleanvolt could not set the export limit back yet. See the error below, or set the maximum export power below; Gleanvolt tries again at the next poll.",
+            "The inverter may still have export off after export control was switched off: Gleanvolt could not set the export limit back yet. See the error below, or set the maximum export power below; Gleanvolt tries again at the next poll.",
             warning.TextContent.Trim());
         Assert.DoesNotContain("dry run", warning.TextContent, StringComparison.OrdinalIgnoreCase);
     }
@@ -129,88 +146,6 @@ public class GridExportPageTests : PageTest
     }
 
     [Fact]
-    public void Price_checkbox_disabled_without_a_feed()
-    {
-        _settings.Controller = GridExportController.Api;
-        _holder.Set(GridExportStatuses.Make(controller: GridExportController.Api, priceFeed: false, reason: GridExportReason.ApiCommand));
-
-        var page = Render<GridExport>();
-
-        Assert.True(page.Find("#grid-export-price-control").HasAttribute("disabled"));
-        Assert.Contains("No export price feed is set up", page.Find("#grid-export-no-feed").TextContent);
-    }
-
-    [Fact]
-    public void Price_control_can_be_switched_off_after_its_feed_went()
-    {
-        _holder.Set(GridExportStatuses.Make(priceFeed: false, exportOn: false, reason: GridExportReason.NoPrice, price: null));
-
-        var page = Render<GridExport>();
-        var box = page.Find("#grid-export-price-control");
-
-        Assert.False(box.HasAttribute("disabled"));
-        Assert.True(box.HasAttribute("checked"));
-        Assert.Contains("No export price feed is set up", page.Find("#grid-export-no-feed").TextContent);
-
-        box.Change(false);
-
-        Assert.Equal([(false, "Web UI")], _settings.PriceControls);
-    }
-
-    [Fact]
-    public void Ticking_price_control_calls_settings()
-    {
-        _settings.Controller = GridExportController.Api;
-        _holder.Set(GridExportStatuses.Make(controller: GridExportController.Api, reason: GridExportReason.ApiCommand));
-        var page = Render<GridExport>();
-
-        page.Find("#grid-export-price-control").Change(true);
-
-        Assert.Equal([(true, "Web UI")], _settings.PriceControls);
-        Assert.Contains("next poll", page.Find("#grid-export-message").TextContent);
-        Assert.Contains("price", page.Find("#grid-export-controller").TextContent);
-    }
-
-    [Fact]
-    public void A_refusal_is_said()
-    {
-        _settings.Controller = GridExportController.Api;
-        _settings.Result = GridExportCommandResult.RefusedInverterAtZero;
-        _holder.Set(GridExportStatuses.Make(controller: GridExportController.Api, reason: GridExportReason.ApiCommand));
-        var page = Render<GridExport>();
-
-        page.Find("#grid-export-price-control").Change(true);
-
-        Assert.Contains("Set the maximum export power first", page.Find("#grid-export-message").TextContent);
-        Assert.Contains("error", page.Find("#grid-export-message").ClassList);
-    }
-
-    [Fact]
-    public void Hand_back_hidden_under_price_control()
-    {
-        _holder.Set(GridExportStatuses.Make());
-
-        var page = Render<GridExport>();
-
-        Assert.Empty(page.FindAll("#grid-export-hand-back"));
-        Assert.Contains("Gleanvolt switches export by the export price", page.Find("#grid-export-controller").TextContent);
-    }
-
-    [Fact]
-    public void Hand_back_under_api_control_releases()
-    {
-        _settings.Controller = GridExportController.Api;
-        _holder.Set(GridExportStatuses.Make(controller: GridExportController.Api, reason: GridExportReason.ApiCommand));
-        var page = Render<GridExport>();
-
-        Assert.Contains("an API client", page.Find("#grid-export-controller").TextContent);
-        page.Find("#grid-export-hand-back").Click();
-
-        Assert.Equal(["Web UI"], _settings.Releases);
-        Assert.Contains("the inverter", page.Find("#grid-export-controller").TextContent);
-    }
-
-    [Fact]
     public void Saving_the_minimum_calls_settings()
     {
         _holder.Set(GridExportStatuses.Make());
@@ -239,8 +174,9 @@ public class GridExportPageTests : PageTest
     [Fact]
     public void Maximum_can_be_saved()
     {
+        _settings.Enabled = false;
         _settings.MaximumExportWatts = 7_500;
-        _holder.Set(GridExportStatuses.Make());
+        _holder.Set(GridExportStatuses.Make(enabled: false));
         var page = Render<GridExport>();
 
         Assert.Equal("7.5", page.Find("#grid-export-maximum").GetAttribute("value"));
@@ -277,10 +213,11 @@ public class GridExportPageTests : PageTest
     [Fact]
     public void Maximum_out_of_range_shows_the_range()
     {
+        _settings.Enabled = false;
         _settings.MaximumExportWatts = 7_500;
         _settings.MaximumExportWattsLimit = 10_000;
         _settings.Result = GridExportCommandResult.RefusedOutOfRange;
-        _holder.Set(GridExportStatuses.Make());
+        _holder.Set(GridExportStatuses.Make(enabled: false));
         var page = Render<GridExport>();
 
         page.Find("#grid-export-maximum").Change("12");
@@ -294,8 +231,9 @@ public class GridExportPageTests : PageTest
     [Fact]
     public void Maximum_empty_until_seeded()
     {
+        _settings.Enabled = false;
         _settings.MaximumExportWatts = null;
-        _holder.Set(GridExportStatuses.Make(maximumWatts: null));
+        _holder.Set(GridExportStatuses.Make(enabled: false, maximumWatts: null));
         var page = Render<GridExport>();
 
         var box = page.Find("#grid-export-maximum");
@@ -309,7 +247,7 @@ public class GridExportPageTests : PageTest
 
         // The poll that first controls export takes the inverter's own limit; the box follows.
         _settings.MaximumExportWatts = 7_500;
-        _holder.Set(GridExportStatuses.Make());
+        _holder.Set(GridExportStatuses.Make(enabled: false));
         page.WaitForAssertion(() => Assert.Equal("7.5", page.Find("#grid-export-maximum").GetAttribute("value")));
     }
 
@@ -322,13 +260,7 @@ public class GridExportPageTests : PageTest
 
         var head = page.Find("#grid-export-maximum").Closest(".control")!.QuerySelector(".control-head")!;
         Assert.Contains("Maximum export power", head.QuerySelector("label")!.TextContent);
-        var tip = head.QuerySelector("details.info")!.TextContent;
-        Assert.Contains("This is the inverter's export limit", tip);
-        Assert.Contains("as the SolaX app does", tip);
-        Assert.Contains("while Gleanvolt has export off, it is written when export is switched on", tip);
-        Assert.Contains("between 0 (export off) and this value (export on)", tip);
-        Assert.Contains("A limit changed in the SolaX app shows here", tip);
-        Assert.Contains("grid operator", tip);
+        Assert.Equal(MaximumTip, head.QuerySelector("details.info p")!.TextContent.Trim());
 
         var outsideTips = string.Join(" ", page.FindAll("p.muted, span.muted")
             .Where(element => element.Closest("details.info") is null)
@@ -365,10 +297,9 @@ public class GridExportPageTests : PageTest
         Assert.Equal("Inverter's export limit now: 7.5 kW", section.QuerySelector("#grid-export-inverter-limit")!.TextContent.Trim());
         Assert.Null(page.Find("#grid-export-price").QuerySelector("#grid-export-maximum"));
 
-        // After price control, before who controls export.
+        // Export control, the status, the minimum price, then the export limit, last.
         var order = page.FindAll("section").Select(element => element.Id).ToList();
-        Assert.True(order.IndexOf("grid-export-price") < order.IndexOf("grid-export-maximum-section"));
-        Assert.True(order.IndexOf("grid-export-maximum-section") < order.IndexOf("grid-export-controller"));
+        Assert.Equal(["grid-export-setup", "grid-export-status", "grid-export-price", "grid-export-maximum-section"], order);
     }
 
     [Fact]
@@ -387,35 +318,37 @@ public class GridExportPageTests : PageTest
     [Fact]
     public void Box_follows_the_settings_unless_being_edited()
     {
+        _settings.Enabled = false;
         _settings.MaximumExportWatts = 7_500;
-        _holder.Set(GridExportStatuses.Make());
+        _holder.Set(GridExportStatuses.Make(enabled: false));
         var page = Render<GridExport>();
 
         // Set in the SolaX app and adopted at a poll: the box shows it.
         _settings.MaximumExportWatts = 6_000;
-        _holder.Set(GridExportStatuses.Make(maximumWatts: 6_000, inverterLimitWatts: 6_000));
+        _holder.Set(GridExportStatuses.Make(enabled: false, maximumWatts: 6_000, inverterLimitWatts: 6_000));
         page.WaitForAssertion(() => Assert.Equal("6", page.Find("#grid-export-maximum").GetAttribute("value")));
 
         // While the owner is typing a value, a poll does not overwrite it.
         page.Find("#grid-export-maximum").Change("5.5");
         _settings.MaximumExportWatts = 6_500;
-        _holder.Set(GridExportStatuses.Make(maximumWatts: 6_500, inverterLimitWatts: 6_500));
+        _holder.Set(GridExportStatuses.Make(enabled: false, maximumWatts: 6_500, inverterLimitWatts: 6_500));
         page.WaitForAssertion(() => Assert.Contains("6.5", page.Find("#grid-export-inverter-limit").TextContent));
         Assert.Equal("5.5", page.Find("#grid-export-maximum").GetAttribute("value"));
 
         // Saved: it follows again.
         page.Find("#grid-export-save-maximum").Click();
         _settings.MaximumExportWatts = 7_000;
-        _holder.Set(GridExportStatuses.Make(maximumWatts: 7_000, inverterLimitWatts: 7_000));
+        _holder.Set(GridExportStatuses.Make(enabled: false, maximumWatts: 7_000, inverterLimitWatts: 7_000));
         page.WaitForAssertion(() => Assert.Equal("7", page.Find("#grid-export-maximum").GetAttribute("value")));
     }
 
     [Fact]
     public void Save_in_dry_run_says_logged_only()
     {
+        _settings.Enabled = false;
         _settings.DryRun = true;
         _settings.MaximumExportWatts = 7_500;
-        _holder.Set(GridExportStatuses.Make(dryRun: true));
+        _holder.Set(GridExportStatuses.Make(enabled: false, dryRun: true));
         var page = Render<GridExport>();
 
         page.Find("#grid-export-maximum").Change("6");
@@ -432,8 +365,9 @@ public class GridExportPageTests : PageTest
     [Fact]
     public void Save_out_of_dry_run_says_it_is_written_at_the_next_poll()
     {
+        _settings.Enabled = false;
         _settings.MaximumExportWatts = 7_500;
-        _holder.Set(GridExportStatuses.Make());
+        _holder.Set(GridExportStatuses.Make(enabled: false));
         var page = Render<GridExport>();
 
         page.Find("#grid-export-maximum").Change("6");
@@ -443,17 +377,17 @@ public class GridExportPageTests : PageTest
     }
 
     [Theory]
-    [InlineData(false, GridExportController.Price, true, "The saved maximum is written to the inverter at the next poll.")]
-    [InlineData(true, GridExportController.Price, true, "The saved maximum is written to the inverter once dry run is off.")]
-    [InlineData(false, GridExportController.Price, false, "The saved maximum is written to the inverter when export is switched on.")]
-    [InlineData(false, GridExportController.Inverter, false, "The saved maximum is written to the inverter at the next poll.")]
-    public void A_pending_save_says_when_it_is_written(bool dryRun, GridExportController controller, bool exportOn, string expected)
+    [InlineData(false, true, true, "The saved maximum is written to the inverter at the next poll.")]
+    [InlineData(true, false, false, "The saved maximum is written to the inverter once dry run is off.")]
+    [InlineData(false, true, false, "The saved maximum is written to the inverter when export is switched on.")]
+    [InlineData(false, false, false, "The saved maximum is written to the inverter at the next poll.")]
+    public void A_pending_save_says_when_it_is_written(bool dryRun, bool enabled, bool exportOn, string expected)
     {
         _settings.DryRun = dryRun;
-        _settings.Controller = controller;
+        _settings.Enabled = enabled;
         _settings.MaximumExportWatts = 6_000;
         _settings.MaximumPending = true;
-        _holder.Set(GridExportStatuses.Make(dryRun: dryRun, controller: controller, exportOn: exportOn,
+        _holder.Set(GridExportStatuses.Make(dryRun: dryRun, enabled: enabled, exportOn: exportOn,
             reason: exportOn ? GridExportReason.PriceAtOrAboveMinimum : GridExportReason.PriceBelowMinimum,
             maximumWatts: 6_000));
         var page = Render<GridExport>();
@@ -475,7 +409,6 @@ public class GridExportPageTests : PageTest
     [InlineData("cs")]
     public void No_original_text_on_the_page(string language)
     {
-        _settings.Controller = GridExportController.Api;
         _settings.MaximumExportWatts = 7_500;
         _settings.MaximumPending = true;
         var culture = System.Globalization.CultureInfo.CurrentUICulture;
@@ -483,7 +416,7 @@ public class GridExportPageTests : PageTest
 
         try
         {
-            _holder.Set(GridExportStatuses.Make(controller: GridExportController.Api, reason: GridExportReason.InverterAtZero));
+            _holder.Set(GridExportStatuses.Make(reason: GridExportReason.InverterAtZero));
             var markup = Render<GridExport>().Markup;
 
             foreach (var word in new[] { "original", "restore", "původní", "neobnoví", "obnoví" })
@@ -501,7 +434,7 @@ public class GridExportPageTests : PageTest
     public void Enable_checkbox_calls_settings()
     {
         _settings.Enabled = false;
-        _holder.Set(GridExportStatuses.Make(enabled: false, controller: GridExportController.Inverter, exportOn: null, reason: GridExportReason.Released));
+        _holder.Set(GridExportStatuses.Make(enabled: false, exportOn: null, reason: GridExportReason.Disabled));
         var page = Render<GridExport>();
         var box = page.Find("#grid-export-enabled");
 
@@ -535,61 +468,137 @@ public class GridExportPageTests : PageTest
     [Fact]
     public void Detailed_descriptions_are_in_tips()
     {
-        _settings.Enabled = true;
-        _settings.Controller = GridExportController.Api;
-        _holder.Set(GridExportStatuses.Make(enabled: true, controller: GridExportController.Api, reason: GridExportReason.ApiCommand));
+        _holder.Set(GridExportStatuses.Make());
         var page = Render<GridExport>();
 
-        // Enable, dry run, the minimum, the maximum, who controls export and hand back each carry an (i); the
-        // long help is in them, not in a muted line under the control.
-        var tips = page.FindComponents<InfoTip>().Select(tip => tip.Markup).ToList();
-        Assert.Equal(6, tips.Count);
-        Assert.Contains(tips, tip => tip.Contains("Lets Gleanvolt switch grid export")
-            && tip.Contains("sets the inverter's export limit back to the maximum export power")
-            && tip.Contains("If Gleanvolt is stopped or uninstalled while export is off, the inverter stays at 0"));
-        Assert.Contains(tips, tip => tip.Contains("writes nothing to the inverter, not even a saved maximum export power"));
-        Assert.Contains(tips, tip => tip.Contains("Below it Gleanvolt switches export off"));
-        Assert.Contains(tips, tip => tip.Contains("This is the inverter's export limit"));
-        Assert.Contains(tips, tip => tip.Contains("Gleanvolt switches export by the export price")
-            && tip.Contains("Gleanvolt does not switch export"));
-        Assert.Contains(tips, tip => tip.Contains("Stops Gleanvolt switching export")
-            && tip.Contains("sets the inverter's export limit back to the maximum export power"));
+        // Enable, dry run, the minimum and the maximum each carry an (i); the long help is in them, not in a muted
+        // line under the control.
+        var tips = page.FindComponents<InfoTip>().Select(tip => tip.Find("details.info").TextContent).ToList();
+        Assert.Equal(4, tips.Count);
+        Assert.Contains(EnableTip, tips[0]);
+        Assert.Contains(DryRunTip, tips[1]);
+        Assert.Contains("Below it Gleanvolt switches export off", tips[2]);
+        Assert.Contains(MaximumTip, tips[3]);
 
         var outsideTips = string.Join(" ", page.FindAll("p.muted, span.muted")
             .Where(element => element.Closest("details.info") is null)
             .Select(element => element.TextContent));
-        Assert.DoesNotContain("Lets Gleanvolt switch", outsideTips);
+        Assert.DoesNotContain("Gleanvolt switches export by the export price", outsideTips);
         Assert.DoesNotContain("Below it Gleanvolt", outsideTips);
-        Assert.DoesNotContain("Stops Gleanvolt switching", outsideTips);
         Assert.DoesNotContain("next poll", outsideTips);
     }
 
-    [Fact]
-    public void Controls_disabled_until_enabled()
+    [Theory]
+    [InlineData("en")]
+    [InlineData("cs")]
+    public void No_price_checkbox_controller_or_hand_back(string language)
     {
-        _settings.Enabled = false;
-        _settings.Controller = GridExportController.Api;
-        _holder.Set(GridExportStatuses.Make(enabled: false, controller: GridExportController.Api, reason: GridExportReason.KeptAsLastSet));
-        var page = Render<GridExport>();
+        var culture = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(language);
 
-        // The headline says control is off, the controls do not work, and one line says why. The minimum is
-        // only configuration, so it can still be set.
-        Assert.Equal("Export control is off.", page.Find("#grid-export-now").TextContent.Trim());
-        Assert.True(page.Find("#grid-export-price-control").HasAttribute("disabled"));
-        Assert.False(page.Find("#grid-export-minimum").HasAttribute("disabled"));
-        Assert.False(page.Find("#grid-export-save-minimum").HasAttribute("disabled"));
-        Assert.True(page.Find("#grid-export-hand-back").HasAttribute("disabled"));
-        Assert.Equal("Enable export control to use these.", page.Find("#grid-export-enable-first").TextContent.Trim());
+        try
+        {
+            _holder.Set(GridExportStatuses.Make());
+            var page = Render<GridExport>();
 
-        page.Find("#grid-export-enabled").Change(true);
-
-        Assert.False(page.Find("#grid-export-price-control").HasAttribute("disabled"));
-        Assert.False(page.Find("#grid-export-minimum").HasAttribute("disabled"));
-        Assert.False(page.Find("#grid-export-save-minimum").HasAttribute("disabled"));
-        Assert.False(page.Find("#grid-export-hand-back").HasAttribute("disabled"));
-        Assert.Empty(page.FindAll("#grid-export-enable-first"));
+            Assert.Empty(page.FindAll("#grid-export-price-control"));
+            Assert.Empty(page.FindAll("#grid-export-controller"));
+            Assert.Empty(page.FindAll("#grid-export-hand-back"));
+            Assert.Empty(page.FindAll("#grid-export-enable-first"));
+            foreach (var words in new[]
+            {
+                "API client", "hand back", "who controls", "controlled by", "control export by price",
+                "klient API", "vrátit", "kdo řídí", "řídí:", "řídit export podle ceny",
+            })
+            {
+                Assert.DoesNotContain(words, page.Markup, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = culture;
+        }
     }
 
+    [Fact]
+    public void Enable_needs_a_price_feed()
+    {
+        _settings.Enabled = false;
+        _settings.PriceFeed = false;
+        _holder.Set(GridExportStatuses.Make(enabled: false, priceFeed: false, exportOn: null, reason: GridExportReason.Disabled));
+        var page = Render<GridExport>();
+        var box = page.Find("#grid-export-enabled");
+
+        Assert.True(box.HasAttribute("disabled"));
+        Assert.Equal(
+            "No export price feed is set up, so export control cannot be switched on. Set one up in Settings, under Forecast & prices.",
+            page.Find("#grid-export-no-feed").TextContent.Trim());
+
+        // bUnit changes a disabled box too: the refusal is said, and nothing is switched on.
+        box.Change(true);
+
+        Assert.False(_settings.Enabled);
+        Assert.Contains("error", page.Find("#grid-export-message").ClassList);
+        Assert.Equal("Export control needs an export price feed, and none is set up.", page.Find("#grid-export-message").TextContent.Trim());
+    }
+
+    [Fact]
+    public void Enable_can_be_unticked_after_its_feed_went()
+    {
+        _settings.PriceFeed = false;
+        _holder.Set(GridExportStatuses.Make(priceFeed: false, exportOn: false, reason: GridExportReason.NoPrice, price: null));
+        var page = Render<GridExport>();
+        var box = page.Find("#grid-export-enabled");
+
+        Assert.False(box.HasAttribute("disabled"));
+        Assert.True(box.HasAttribute("checked"));
+        Assert.NotEmpty(page.FindAll("#grid-export-no-feed"));
+
+        box.Change(false);
+
+        Assert.Equal([(false, "Web UI")], _settings.EnabledChanges);
+    }
+
+    [Fact]
+    public void Maximum_disabled_while_enabled()
+    {
+        _settings.MaximumExportWatts = 7_500;
+        _holder.Set(GridExportStatuses.Make());
+        var page = Render<GridExport>();
+
+        // The value shows, but cannot be changed while Gleanvolt switches between 0 and it; one line says how.
+        Assert.Equal("7.5", page.Find("#grid-export-maximum").GetAttribute("value"));
+        Assert.True(page.Find("#grid-export-maximum").HasAttribute("disabled"));
+        Assert.True(page.Find("#grid-export-save-maximum").HasAttribute("disabled"));
+        Assert.Equal("Untick Enable export control to change it.", page.Find("#grid-export-maximum-locked").TextContent.Trim());
+
+        page.Find("#grid-export-enabled").Change(false);
+
+        Assert.False(page.Find("#grid-export-maximum").HasAttribute("disabled"));
+        Assert.False(page.Find("#grid-export-save-maximum").HasAttribute("disabled"));
+        Assert.Empty(page.FindAll("#grid-export-maximum-locked"));
+    }
+
+    [Fact]
+    public void Save_refused_while_enabled()
+    {
+        // Enabled through the API meanwhile: a Save the page still offered is refused, and says why.
+        _settings.MaximumExportWatts = 7_500;
+        _settings.Enabled = false;
+        _holder.Set(GridExportStatuses.Make(enabled: false));
+        var page = Render<GridExport>();
+        page.Find("#grid-export-maximum").Change("6");
+        _settings.Enabled = true;
+
+        page.Find("#grid-export-save-maximum").Click();
+
+        Assert.Equal(7_500, _settings.MaximumExportWatts);
+        var message = page.Find("#grid-export-message");
+        Assert.Contains("error", message.ClassList);
+        Assert.Equal(
+            "The maximum export power cannot be changed while export control is on. Untick Enable export control first.",
+            message.TextContent.Trim());
+    }
     [Fact]
     public void The_minimum_can_be_saved_while_disabled()
     {
@@ -618,21 +627,6 @@ public class GridExportPageTests : PageTest
     }
 
     [Fact]
-    public void Price_control_can_be_unticked_while_disabled()
-    {
-        // The owner's way out: price control left on when export control was switched off.
-        _settings.Enabled = false;
-        _holder.Set(GridExportStatuses.Make(enabled: false));
-        var page = Render<GridExport>();
-        var box = page.Find("#grid-export-price-control");
-
-        Assert.False(box.HasAttribute("disabled"));
-        box.Change(false);
-
-        Assert.Equal([(false, "Web UI")], _settings.PriceControls);
-    }
-
-    [Fact]
     public void Says_when_the_inverter_cannot_switch_export()
     {
         _holder.Set(GridExportStatuses.Make(supported: false));
@@ -646,7 +640,7 @@ public class GridExportPageTests : PageTest
     [Fact]
     public void Nav_link_shown_with_a_feed_even_when_disabled()
     {
-        _holder.Set(GridExportStatuses.Make(enabled: false, controller: GridExportController.Inverter, priceFeed: true));
+        _holder.Set(GridExportStatuses.Make(enabled: false, priceFeed: true));
 
         var links = Render<GridExportNavLink>().FindAll("a");
 
@@ -655,17 +649,17 @@ public class GridExportPageTests : PageTest
     }
 
     [Theory]
-    [InlineData(true, true, true, GridExportController.Inverter, true)]
-    [InlineData(true, true, false, GridExportController.Inverter, false)]
-    [InlineData(true, true, false, GridExportController.Price, true)]
-    [InlineData(true, true, false, GridExportController.Api, true)]
-    [InlineData(true, false, true, GridExportController.Price, false)]
-    [InlineData(false, true, true, GridExportController.Price, true)]
-    [InlineData(false, true, false, GridExportController.Inverter, false)]
+    [InlineData(true, true, true, false, true)]
+    [InlineData(false, true, true, false, true)]
+    [InlineData(false, true, false, false, false)]
+    [InlineData(false, true, false, true, true)]
+    [InlineData(true, true, false, false, true)]
+    [InlineData(true, false, true, false, false)]
+    [InlineData(false, false, false, true, false)]
     public void Nav_link_shown_only_where_there_is_something_to_control(
-        bool enabled, bool supported, bool priceFeed, GridExportController controller, bool shown)
+        bool enabled, bool supported, bool priceFeed, bool holdsExportOff, bool shown)
     {
-        _holder.Set(GridExportStatuses.Make(enabled: enabled, supported: supported, priceFeed: priceFeed, controller: controller));
+        _holder.Set(GridExportStatuses.Make(enabled: enabled, supported: supported, priceFeed: priceFeed, holdsExportOff: holdsExportOff));
 
         var links = Render<GridExportNavLink>().FindAll("a");
 
@@ -706,12 +700,12 @@ public class GridExportDashboardTests : PageTest
     [Fact]
     public void May_still_be_off_links_to_the_tab()
     {
-        _holder.Set(GridExportStatuses.Make(enabled: false, dryRun: true, controller: GridExportController.Inverter, exportOn: null, reason: GridExportReason.MayStillBeOff));
+        _holder.Set(GridExportStatuses.Make(enabled: false, dryRun: true, exportOn: null, reason: GridExportReason.MayStillBeOff));
 
         var warning = Render<Dashboard>().Find("#grid-export-warning");
 
         Assert.Contains(
-            "The inverter may still have export off after Gleanvolt stopped controlling it. Untick dry run on the Grid export tab so Gleanvolt can set the export limit back.",
+            "The inverter may still have export off after export control was switched off. Untick dry run on the Grid export tab so Gleanvolt can set the export limit back.",
             warning.TextContent);
         Assert.Equal("/grid-export", warning.QuerySelector("a")!.GetAttribute("href"));
     }
@@ -719,12 +713,12 @@ public class GridExportDashboardTests : PageTest
     [Fact]
     public void May_still_be_off_out_of_dry_run_says_it_tries_again()
     {
-        _holder.Set(GridExportStatuses.Make(enabled: false, dryRun: false, controller: GridExportController.Inverter, exportOn: null, reason: GridExportReason.MayStillBeOff));
+        _holder.Set(GridExportStatuses.Make(enabled: false, dryRun: false, exportOn: null, reason: GridExportReason.MayStillBeOff));
 
         var warning = Render<Dashboard>().Find("#grid-export-warning");
 
         Assert.Contains(
-            "The inverter may still have export off after Gleanvolt stopped controlling it: Gleanvolt could not set the export limit back yet. See the error on the Grid export tab, or set the maximum export power there; Gleanvolt tries again at the next poll.",
+            "The inverter may still have export off after export control was switched off: Gleanvolt could not set the export limit back yet. See the error on the Grid export tab, or set the maximum export power there; Gleanvolt tries again at the next poll.",
             warning.TextContent);
         Assert.Equal("/grid-export", warning.QuerySelector("a")!.GetAttribute("href"));
     }

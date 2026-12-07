@@ -1,64 +1,54 @@
 ---
 title: Grid export
-description: Switch export to the grid off while the export price is too low, or let your own automation switch it.
+description: Switch export to the grid off while the export price is too low.
 ---
 
-**Grid export** switches export to the grid on and off on your inverter. With a spot export price, energy
-you send to the grid is sometimes worth almost nothing, and at a negative price it costs you money.
-Gleanvolt can switch export off while the price is below a minimum you set, and back on when it reaches
-it. If you prefer your own logic, for example in Home Assistant, an API client can switch export instead.
+**Grid export** switches export to the grid on and off on your inverter, by the export price. With a spot
+export price, energy you send to the grid is sometimes worth almost nothing, and at a negative price it costs
+you money. Gleanvolt switches export off while the price is below a minimum you set, and back on when it
+reaches it.
 
 With export off, the inverter still covers the house, the home battery and the car. It only stops
 sending the rest to the grid, and turns the panels down instead.
 
-![The Grid export page: Enable export control is ticked and dry run is off; export is off because the price, 0.12 CZK/kWh, is below the minimum of 0.50 CZK/kWh; Control export by price is ticked; the maximum export power is 7.5 kW, and the inverter's export limit now is 0 kW because export is off.](../../../../assets/screenshots/grid-export.png)
+![The Grid export page: Enable export control is ticked and dry run is off; export is off because the price, 0.12 CZK/kWh, is below the minimum of 0.50 CZK/kWh; the maximum export power, 7.5 kW, cannot be changed while export control is on, and the inverter's export limit now is 0 kW because export is off.](../../../../assets/screenshots/grid-export.png)
 
 ## Before you start
 
 - **A SolaX inverter.** Other inverters don't support it yet.
-- **For price control, an export price.** Set up the [export price](../../setting-up/export-price/)
-  plugin. An API client needs no price.
+- **An export price.** Set up the [export price](../../setting-up/export-price/) plugin. Without one,
+  export control cannot be switched on: "No export price feed is set up, so export control cannot be
+  switched on."
 
-**Grid export** appears in the menu when the inverter can switch export and there is an export price or
-an API client in control.
+**Grid export** appears in the menu when the inverter can switch export and there is an export price, or
+while export control is still on or Gleanvolt still has export off.
 
-## Switch it on
+## Set the minimum and switch it on
 
-Grid export control starts switched off and in dry run. At the top of **Grid export**:
+Grid export control starts switched off and in dry run. On **Grid export**:
 
-1. Tick **Enable export control**.
-2. Leave **Dry run** ticked for now.
+1. Enter the **Minimum export price**, in your currency per kWh, and press **Save**. It can be zero
+   ("never pay to export") or negative. You can change it at any time.
+2. Tick **Enable export control**.
+3. Leave **Dry run** ticked for now.
 
-Both take effect at the next poll; no restart is needed. While export control is off, the top of the page
-says "Export control is off." and the controls below are greyed out: "Enable export control to use these."
-The **Minimum export price** and the **Maximum export power** are the exceptions: you can set them at any time.
+From then on, below the minimum Gleanvolt sets the inverter's export limit to 0: export is off. At or
+above it, it sets the limit to the maximum export power: export is on. The top of the page says whether
+export is on now, why, and since when. While export control is off, it says "Export control is off."
 
-Each switch, the minimum, the maximum, **Who controls export** and **Hand back to the inverter** have an **ⓘ** that
-explains them.
+Both switches take effect at the next poll; no restart is needed. Each switch, the minimum and the maximum
+have an **ⓘ** that explains them.
 
 :::tip[Dry run first]
-In dry run, Gleanvolt decides and logs what it would do, but writes nothing to the inverter, not even a
-saved maximum export power. The page
-says so. Leave it on for a day and check that export would have been off when you expected. Then untick
-**Dry run** and Gleanvolt starts switching export on the inverter.
+In dry run, Gleanvolt decides and logs what it would do, but writes nothing to the inverter, a saved
+maximum export power included. The page says so. Leave it on for a day and check that export would have been
+off when you expected. Then untick **Dry run** and Gleanvolt starts switching export on the inverter.
 :::
 
-## Control export by price
-
-1. Open **Grid export**.
-2. Enter the **Minimum export price**, in your currency per kWh, and press **Save**. It can be zero
-   ("never pay to export") or negative.
-3. Tick **Control export by price**.
-
-Below the minimum, Gleanvolt switches export off on the inverter. At or above it, export is on. The top
-of the page says whether export is on now, why, and since when.
-
-Changes take effect at the next poll, within a few seconds.
-
 :::caution[No price, no export]
-When Gleanvolt controls export and has no export price for the current slot, export is **off**: "No
-export price for now: export is blocked." This shows on the Overview too. Check the export price plugin
-on **Settings**, **Forecast & prices**.
+With export control on and no export price for the current slot, export is **off**: "No export price for
+now: export is blocked." This shows on the Overview too. Check the export price plugin on **Settings**,
+**Forecast & prices**. If the plugin is gone for good, untick **Enable export control**.
 :::
 
 ## Maximum export power
@@ -68,38 +58,36 @@ export limit now" shows the limit Gleanvolt read from the inverter at the last p
 dry run, when Gleanvolt would have set a different limit, a line under it says so: "Dry run: Gleanvolt
 would set it to 0 kW." The box is empty until Gleanvolt has read a limit or you have saved one.
 
-To change it, enter the power in kW and press **Save**. It must be from 0.1 kW up to your inverter's
-capacity. Gleanvolt writes it to the inverter at the next poll, as setting it in the SolaX app does:
-whoever controls export, and also while export control is off. While Gleanvolt has export off, it is
-written when export is switched on. Dry run stops the write: then it is logged, and written once you
-untick **Dry run**. Until it is written, a line under the box says when it will be.
+While export control is on, Gleanvolt switches the limit between 0 and this value, so it cannot be
+changed: the box and its **Save** are disabled, with "Untick Enable export control to change it."
 
-While Gleanvolt controls export, it switches the limit between 0 (export off) and this value (export on).
-If you change the limit in the
-SolaX app, Gleanvolt takes it over: it shows here as the new maximum.
+To change it:
+
+1. Untick **Enable export control**.
+2. Enter the power in kW and press **Save**. It must be from 0.1 kW up to your inverter's capacity.
+   Gleanvolt writes it to the inverter at the next poll, as setting it in the SolaX app does. Dry run stops
+   the write: then it is logged, and written once you untick **Dry run**. Until it is written, a line under
+   the box says when it will be.
+3. Tick **Enable export control** again if you want Gleanvolt to switch export.
+
+If you change the limit in the SolaX app, Gleanvolt takes it over: it shows here as the new maximum.
 
 :::caution[Your grid operator's limit]
 If your grid operator allows less export than your inverter can deliver, keep the maximum at or below
 that limit.
 :::
 
-## Let an API client switch it
+## From Home Assistant or another program
 
-Untick **Control export by price**. Export stays as price control last set it, and **Controlled by**
-says **an API client**. An API client can now switch export on and off. While price control is on, the
-API client's commands are refused.
-
-## Hand export back to the inverter
-
-**Hand back to the inverter** stops Gleanvolt switching export. If Gleanvolt has export off at that
-moment, it sets the inverter's export limit back to the maximum export power at the next poll. The button
-is there while an API client is in control; under price control, untick **Control export by price**
-first.
+Through the API (see [Home Assistant](../../setting-up/home-assistant/)), a program can set what this page
+sets, nothing more: the two switches, the minimum and the maximum, with the same rules. It cannot switch
+export on or off directly.
 
 ## Switch it off or uninstall Gleanvolt
 
-Unticking **Enable export control** stops Gleanvolt switching export, the same way: if Gleanvolt has
-export off, it sets the limit back to the maximum export power at the next poll.
+Unticking **Enable export control** stops Gleanvolt switching export. If Gleanvolt has export off at that
+moment, it sets the limit back to the maximum export power at the next poll. Afterwards the inverter's
+limit is what you save here, or set in the SolaX app.
 
 **If you stop or uninstall Gleanvolt while export is off, the inverter stays at 0**: nothing is left to
 set it back. So first:
@@ -109,7 +97,7 @@ set it back. So first:
 
 If Gleanvolt could not set the limit back, the Overview warns, and its link opens **Grid export**:
 
-- With dry run on: "The inverter may still have export off after Gleanvolt stopped controlling it. Untick
+- With dry run on: "The inverter may still have export off after export control was switched off. Untick
   dry run on the Grid export tab so Gleanvolt can set the export limit back."
 - With dry run off (the write failed, or no maximum export power is known): "… Gleanvolt could not set the
   export limit back yet. See the error on the Grid export tab, or set the maximum export power there;

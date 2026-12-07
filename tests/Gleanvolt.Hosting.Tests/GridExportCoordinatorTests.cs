@@ -23,6 +23,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
     private readonly FakeControl _control = new();
     private readonly FakePrices _prices = new();
     private readonly GridExportStatusHolder _holder = new();
+    private readonly Providers _providers = new();
 
     public void Dispose()
     {
@@ -36,7 +37,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
     public async Task Price_below_minimum_turns_export_off()
     {
         _prices.Slots = [Slot(0.01m)];
-        var (coordinator, _) = Build(price: true, minimum: 0.05m);
+        var (coordinator, _) = Build(minimum: 0.05m);
 
         var status = await coordinator.ApplyAsync(Now, default);
 
@@ -50,7 +51,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
     public async Task Price_at_minimum_turns_it_on()
     {
         _prices.Slots = [Slot(0.05m)];
-        var (coordinator, _) = Build(price: true, minimum: 0.05m);
+        var (coordinator, _) = Build(minimum: 0.05m);
 
         var status = await coordinator.ApplyAsync(Now, default);
 
@@ -63,7 +64,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
     [Fact]
     public async Task No_price_turns_export_off_and_says_why()
     {
-        var (coordinator, _) = Build(price: true);
+        var (coordinator, _) = Build();
 
         var status = await coordinator.ApplyAsync(Now, default);
 
@@ -75,7 +76,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
     public async Task A_failing_price_store_is_no_price()
     {
         _prices.Throw = true;
-        var (coordinator, _) = Build(price: true);
+        var (coordinator, _) = Build();
 
         var status = await coordinator.ApplyAsync(Now, default);
 
@@ -87,7 +88,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
     public async Task A_failed_write_is_reported_and_retried_next_poll()
     {
         _control.Error = "timeout";
-        var (coordinator, _) = Build(price: true);
+        var (coordinator, _) = Build();
 
         var first = await coordinator.ApplyAsync(Now, default);
         await coordinator.ApplyAsync(Now.AddSeconds(30), default);
@@ -97,55 +98,32 @@ public sealed class GridExportCoordinatorTests : IDisposable
     }
 
     [Fact]
-    public async Task Api_with_no_command_leaves_export_unchanged()
+    public async Task A_feed_that_goes_away_while_enabled_turns_export_off()
     {
-        var (coordinator, settings) = Build();
-        settings.Command(true, "test");
-        settings.Release("test");
-        // Api controller without a command: price control off hands over to the API with none.
-        settings.SetPriceControl(true, "test");
-        settings.SetPriceControl(false, "test");
-
-        var status = await coordinator.ApplyAsync(Now, default);
-
-        Assert.Equal(GridExportController.Api, status.Controller);
-        Assert.Equal([ExportTarget.Unchanged], _control.Targets);
-        Assert.Equal(GridExportReason.KeptAsLastSet, status.Reason);
-    }
-
-    [Fact]
-    public async Task Api_command_is_applied()
-    {
-        var (coordinator, settings) = Build();
-        settings.Command(false, "test");
+        // Prices stored from before still cover now, but with no feed set up any more there is no price to go by.
+        _prices.Slots = [Slot(1m)];
+        var (coordinator, _) = Build();
+        _providers.Configured = false;
 
         var status = await coordinator.ApplyAsync(Now, default);
 
         Assert.Equal([ExportTarget.Off], _control.Targets);
-        Assert.Equal(GridExportReason.ApiCommand, status.Reason);
-    }
-
-    [Fact]
-    public async Task Inverter_controller_releases()
-    {
-        var (coordinator, _) = Build();
-
-        var status = await coordinator.ApplyAsync(Now, default);
-
-        Assert.Equal([ExportTarget.Release], _control.Targets);
-        Assert.Equal(GridExportReason.Released, status.Reason);
+        Assert.Equal(GridExportReason.NoPrice, status.Reason);
+        Assert.False(status.ExportOn);
+        Assert.False(status.PriceFeedConfigured);
     }
 
     [Fact]
     public async Task Disabled_still_reads_through_the_driver()
     {
-        var (coordinator, _) = Build(enabled: false, price: true);
+        var (coordinator, _) = Build(enabled: false);
 
         var status = await coordinator.ApplyAsync(Now, default);
 
         Assert.Equal([ExportTarget.Release], _control.Targets);
-        Assert.Equal(GridExportReason.Released, status.Reason);
+        Assert.Equal(GridExportReason.Disabled, status.Reason);
         Assert.False(status.Enabled);
+        Assert.Null(status.ExportOn);
     }
 
     [Fact]
@@ -158,6 +136,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
 
         Assert.Equal(GridExportReason.MayStillBeOff, status.Reason);
         Assert.False(status.Enabled);
+        Assert.True(status.HoldsExportOff);
     }
 
     [Fact]
@@ -219,12 +198,11 @@ public sealed class GridExportCoordinatorTests : IDisposable
     {
         _prices.Slots = [Slot(1m)];
         _control.AtZero = true;
-        var (coordinator, settings) = Build(price: true);
+        var (coordinator, _) = Build();
 
         var status = await coordinator.ApplyAsync(Now, default);
 
         Assert.Equal(GridExportReason.InverterAtZero, status.Reason);
-        Assert.Equal(GridExportCommandResult.RefusedInverterAtZero, settings.SetPriceControl(true, "test"));
     }
 
     [Fact]
@@ -255,21 +233,31 @@ public sealed class GridExportCoordinatorTests : IDisposable
     [Fact]
     public async Task The_maximum_is_always_passed_and_a_save_is_written_as_the_maximum()
     {
-        var (coordinator, settings) = Build();
-        settings.SetMaximum(6_000, "test");
+        var (coordinator, settings) = Build(enabled: false);
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetMaximum(6_000, "test"));
 
-        settings.Command(false, "test");
         await coordinator.ApplyAsync(Now, default);
-        settings.Command(true, "test");
-        await coordinator.ApplyAsync(Now.AddMinutes(1), default);
-        await coordinator.ApplyAsync(Now.AddMinutes(2), default);
-        settings.Release("test");
-        await coordinator.ApplyAsync(Now.AddMinutes(3), default);
+        settings.SetEnabled(true, "test");
+        _prices.Slots = [Slot(1m)];
+        await coordinator.ApplyAsync(Now, default);
+        settings.SetEnabled(false, "test");
+        await coordinator.ApplyAsync(Now, default);
 
-        // Off keeps the Save pending; the first On writes it; after that On is plain on.
-        Assert.Equal([ExportTarget.Off, ExportTarget.Maximum, ExportTarget.On, ExportTarget.Release], _control.Targets);
-        Assert.Equal([6_000, 6_000, 6_000, 6_000], _control.Maximums);
+        // Disabled, the Save is written at the next poll; enabled, the price switches it on; disabled again, Release.
+        Assert.Equal([ExportTarget.Maximum, ExportTarget.On, ExportTarget.Release], _control.Targets);
+        Assert.Equal([6_000, 6_000, 6_000], _control.Maximums);
         Assert.False(settings.MaximumPending);
+    }
+
+    [Fact]
+    public async Task Status_says_when_the_driver_holds_export_off()
+    {
+        var (coordinator, _) = Build();
+
+        Assert.False((await coordinator.ApplyAsync(Now, default)).HoldsExportOff);
+
+        _control.HoldsExportOff = true;
+        Assert.True((await coordinator.ApplyAsync(Now.AddMinutes(1), default)).HoldsExportOff);
     }
 
     [Fact]
@@ -281,10 +269,9 @@ public sealed class GridExportCoordinatorTests : IDisposable
         var options = Options.Create(new GridExportOptions { Enabled = false, DryRun = true });
 
         var (first, firstSettings) = BuildLive(inverter, options);
-        firstSettings.SetEnabled(true, "test");
+        Assert.Equal(GridExportCommandResult.Accepted, firstSettings.SetEnabled(true, "test"));
         firstSettings.SetDryRun(false, "test");
         firstSettings.SetMinimum(0.05m, "test");
-        Assert.Equal(GridExportCommandResult.Accepted, firstSettings.SetPriceControl(true, "test"));
 
         _prices.Slots = [Slot(0.01m)];
         var off = await first.ApplyAsync(Now, default);
@@ -297,7 +284,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
 
         // The restart: new instances over the same files and the same inverter.
         var (second, secondSettings) = BuildLive(inverter, options);
-        Assert.Equal(GridExportController.Price, secondSettings.Controller);
+        Assert.True(secondSettings.Enabled);
         Assert.Equal(7_500, secondSettings.MaximumExportWatts);
 
         var later = Now.AddMinutes(30);
@@ -401,20 +388,19 @@ public sealed class GridExportCoordinatorTests : IDisposable
     }
 
     [Fact]
-    public async Task Save_while_off_waits_for_on()
+    public async Task A_save_pending_from_before_enable_is_written_at_the_next_on()
     {
         var inverter = new LiveInverter(limit: 750);
-        var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = false }));
+        var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = false, DryRun = false }));
         settings.SetMinimum(0.05m, "test");
-        Assert.Equal(GridExportCommandResult.Accepted, settings.SetPriceControl(true, "test"));
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetMaximum(6_000, "test"));
+
+        // Enabled before the poll wrote the Save, with the price below the minimum: export goes off, the Save waits.
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(true, "test"));
         _prices.Slots = [Slot(0.01m)];
-        await coordinator.ApplyAsync(Now, default);
-        Assert.Equal(0, inverter.Limit);
+        var off = await coordinator.ApplyAsync(Now, default);
 
-        settings.SetMaximum(6_000, "test");
-        var stillOff = await coordinator.ApplyAsync(Now.AddMinutes(5), default);
-
-        Assert.False(stillOff.ExportOn);
+        Assert.False(off.ExportOn);
         Assert.Equal([(InverterRegisterMap.ExportLimitWrite, (ushort)0)], inverter.Writes);
         Assert.True(settings.MaximumPending);
 
@@ -434,36 +420,19 @@ public sealed class GridExportCoordinatorTests : IDisposable
     {
         var inverter = new LiveInverter(limit: 750);
         var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = false }));
-        settings.Command(false, "test");
+        settings.SetMinimum(0.05m, "test");
+        _prices.Slots = [Slot(0.01m)];
         await coordinator.ApplyAsync(Now, default);
         Assert.Equal(0, inverter.Limit);
         Assert.NotNull(StoredMarker());
 
         Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(false, "test"));
-        var status = await coordinator.ApplyAsync(Now.AddMinutes(5), default);
-        await coordinator.ApplyAsync(Now.AddMinutes(10), default);
+        var status = await coordinator.ApplyAsync(Now.AddMinutes(1), default);
+        await coordinator.ApplyAsync(Now.AddMinutes(2), default);
+        await coordinator.ApplyAsync(Now.AddMinutes(3), default);
 
-        Assert.Equal(GridExportReason.Released, status.Reason);
+        Assert.Equal(GridExportReason.Disabled, status.Reason);
         Assert.False(status.Enabled);
-        Assert.Equal(
-            [(InverterRegisterMap.ExportLimitWrite, (ushort)0), (InverterRegisterMap.ExportLimitWrite, (ushort)750)],
-            inverter.Writes);
-        Assert.Null(StoredMarker());
-    }
-
-    [Fact]
-    public async Task Hand_back_writes_the_maximum()
-    {
-        var inverter = new LiveInverter(limit: 750);
-        var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = false }));
-        settings.Command(false, "test");
-        await coordinator.ApplyAsync(Now, default);
-
-        Assert.Equal(GridExportCommandResult.Accepted, settings.Release("test"));
-        var released = await coordinator.ApplyAsync(Now.AddMinutes(5), default);
-        await coordinator.ApplyAsync(Now.AddMinutes(10), default);
-
-        Assert.Equal(GridExportReason.Released, released.Reason);
         Assert.Equal(
             [(InverterRegisterMap.ExportLimitWrite, (ushort)0), (InverterRegisterMap.ExportLimitWrite, (ushort)750)],
             inverter.Writes);
@@ -488,7 +457,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
 
         // Controlling with export on: the app's 5 kW is adopted too, not fought.
         settings.SetEnabled(true, "test");
-        settings.Command(true, "test");
+        _prices.Slots = [Slot(1m)];
         inverter.Limit = 500;
         await coordinator.ApplyAsync(Now.AddMinutes(2), default);
 
@@ -521,14 +490,16 @@ public sealed class GridExportCoordinatorTests : IDisposable
     {
         var inverter = new LiveInverter(limit: 750);
         var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = false }));
-        settings.Command(false, "test");
+        settings.SetMinimum(0.05m, "test");
+        _prices.Slots = [Slot(0.01m)];
         await coordinator.ApplyAsync(Now, default);
         Assert.Equal([(InverterRegisterMap.ExportLimitWrite, (ushort)0)], inverter.Writes);
 
         settings.SetDryRun(true, "test");
-        settings.Command(true, "test");
-        var on = await coordinator.ApplyAsync(Now.AddMinutes(5), default);
-        settings.Release("test");
+        var later = Now.AddMinutes(5);
+        _prices.Slots = [new ExportPrice(later.AddMinutes(-5), later.AddMinutes(5), 0.10m, "EUR")];
+        var on = await coordinator.ApplyAsync(later, default);
+        settings.SetEnabled(false, "test");
         var released = await coordinator.ApplyAsync(Now.AddMinutes(10), default);
 
         Assert.True(on.DryRun);
@@ -546,7 +517,8 @@ public sealed class GridExportCoordinatorTests : IDisposable
         // so the inverter is still at 0 and the marker is still stored: it must warn.
         var inverter = new LiveInverter(limit: 750);
         var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = false }));
-        settings.Command(false, "test");
+        settings.SetMinimum(0.05m, "test");
+        _prices.Slots = [Slot(0.01m)];
         await coordinator.ApplyAsync(Now, default);
 
         settings.SetDryRun(true, "test");
@@ -567,7 +539,6 @@ public sealed class GridExportCoordinatorTests : IDisposable
         var inverter = new LiveInverter(limit: 750);
         var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = true }));
         settings.SetMinimum(0.05m, "test");
-        Assert.Equal(GridExportCommandResult.Accepted, settings.SetPriceControl(true, "test"));
         _prices.Slots = [Slot(0.01m)];
         var simulated = await coordinator.ApplyAsync(Now, default);
         Assert.False(simulated.ExportOn);
@@ -575,7 +546,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
         Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(false, "test"));
         var status = await coordinator.ApplyAsync(Now.AddMinutes(5), default);
 
-        Assert.Equal(GridExportReason.Released, status.Reason);
+        Assert.Equal(GridExportReason.Disabled, status.Reason);
         Assert.Empty(inverter.Writes);
         Assert.Equal(750, inverter.Limit);
     }
@@ -592,7 +563,8 @@ public sealed class GridExportCoordinatorTests : IDisposable
             Options.Create(new GridExportOptions { Enabled = true, DryRun = false }),
             settings => new WriteGateModbusClient(
                 inverter, () => !switchedAtThatMoment && !settings.DryRun, NullLogger<WriteGateModbusClient>.Instance));
-        settings.Command(false, "test");
+        settings.SetMinimum(0.05m, "test");
+        _prices.Slots = [Slot(0.01m)];
 
         var refused = await coordinator.ApplyAsync(Now, default);
         settings.SetEnabled(false, "test");
@@ -602,7 +574,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
         Assert.NotNull(refused.LastWriteError);
         Assert.Empty(inverter.Writes);
         Assert.Null(StoredMarker());
-        Assert.Equal(GridExportReason.Released, after.Reason);
+        Assert.Equal(GridExportReason.Disabled, after.Reason);
     }
 
     private string? StoredMarker() =>
@@ -614,7 +586,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
         LiveInverter inverter, IOptions<GridExportOptions> options, Func<GridExportSettings, IModbusClient>? client = null)
     {
         Directory.CreateDirectory(_directory);
-        var providers = new Providers();
+        var providers = _providers;
         var settings = new GridExportSettings(
             options, providers, NullLogger<GridExportSettings>.Instance,
             new ChargeSettingsFile(Path.Combine(_directory, "charge-settings.json"), NullLogger<ChargeSettingsFile>.Instance));
@@ -630,10 +602,10 @@ public sealed class GridExportCoordinatorTests : IDisposable
 
     private static ExportPrice Slot(decimal price) => new(Now.AddMinutes(-5), Now.AddMinutes(5), price, "EUR");
 
-    // Price control at a minimum of 0.5, the maximum taken from a first reading, then dry run on.
+    // Export control on at a minimum of 0.5, the maximum taken from a first reading, then dry run on.
     private (GridExportCoordinator Coordinator, GridExportSettings Settings) AdoptedInDryRun(int maximum)
     {
-        var (coordinator, settings) = Build(price: true, minimum: 0.5m);
+        var (coordinator, settings) = Build(minimum: 0.5m);
         _prices.Slots = [Slot(1m)];
         _control.LimitWatts = maximum;
         coordinator.ApplyAsync(Now, default).GetAwaiter().GetResult();
@@ -642,21 +614,16 @@ public sealed class GridExportCoordinatorTests : IDisposable
         return (coordinator, settings);
     }
 
-    private (GridExportCoordinator Coordinator, GridExportSettings Settings) Build(bool enabled = true, bool price = false, decimal minimum = 0m)
+    private (GridExportCoordinator Coordinator, GridExportSettings Settings) Build(bool enabled = true, decimal minimum = 0m)
     {
         var options = Options.Create(new GridExportOptions { Enabled = enabled, DryRun = false });
-        var providers = new Providers();
         var settings = new GridExportSettings(
-            options, providers, NullLogger<GridExportSettings>.Instance,
+            options, _providers, NullLogger<GridExportSettings>.Instance,
             new ChargeSettingsFile(Path.Combine(_directory, "charge-settings.json"), NullLogger<ChargeSettingsFile>.Instance));
         settings.SetMinimum(minimum, "test");
-        if (price)
-        {
-            settings.SetPriceControl(true, "test");
-        }
 
         var coordinator = new GridExportCoordinator(
-            new FakeDriver(_control), settings, _prices, new Tariff(), providers, _holder,
+            new FakeDriver(_control), settings, _prices, new Tariff(), _providers, _holder,
             NullLogger<GridExportCoordinator>.Instance);
         return (coordinator, settings);
     }
@@ -763,9 +730,11 @@ public sealed class GridExportCoordinatorTests : IDisposable
 
     private sealed class Providers : IExternalProviders
     {
+        public bool Configured { get; set; } = true;
+
         public IReadOnlyList<ExternalProviderStatus> All =>
         [
-            new ExternalProviderStatus(ExportPriceContract.Kind, "Export price", "/providers/export-price", true, ExternalProviderState.Waiting, RememberedProviderId: "feed"),
+            new ExternalProviderStatus(ExportPriceContract.Kind, "Export price", "/providers/export-price", true, ExternalProviderState.Waiting, RememberedProviderId: Configured ? "feed" : null),
         ];
 
         public IReadOnlyList<PairingRequestView> Pairing => [];

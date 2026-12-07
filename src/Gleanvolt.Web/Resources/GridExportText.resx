@@ -32,18 +32,16 @@
     <value>Enable export control</value>
   </data>
   <data name="EnableHelp" xml:space="preserve">
-    <value>Lets Gleanvolt switch grid export on the inverter, by the export price or for an API client: it sets the inverter's export limit to 0 for off and to the maximum export power for on.</value>
+    <value>Gleanvolt switches export by the export price: below the minimum, or with no price for now, it sets the inverter's export limit to 0; at or above it, to the maximum export power. Unticking it stops that; if Gleanvolt has export off then, it sets the limit back to the maximum export power at the next poll. If Gleanvolt is stopped or uninstalled while export is off, the inverter stays at 0: untick this first and wait for the next poll. Needs an export price feed.</value>
+    <comment>The (i) tip of the Enable export control checkbox.</comment>
   </data>
   <data name="DryRunSwitch" xml:space="preserve">
     <value>Dry run</value>
     <comment>The dry-run checkbox.</comment>
   </data>
   <data name="DryRunHelp" xml:space="preserve">
-    <value>Gleanvolt decides and logs what it would do with grid export, but writes nothing to the inverter, not even a saved maximum export power. Untick it once the decisions look right.</value>
-  </data>
-  <data name="EnableFirst" xml:space="preserve">
-    <value>Enable export control to use these.</value>
-    <comment>Under the switches while export control is off: the controls below are disabled.</comment>
+    <value>Gleanvolt decides and logs, writes nothing to the inverter (Save included); a Save made now is written once dry run is unticked.</value>
+    <comment>The (i) tip of the Dry run checkbox.</comment>
   </data>
   <data name="ExportNow" xml:space="preserve">
     <value>Export now: {0} — {1}</value>
@@ -69,15 +67,6 @@
     <value>unknown</value>
     <comment>Export's state, in "Export now: unknown", when Gleanvolt has not read or written it.</comment>
   </data>
-  <data name="ReasonReleased" xml:space="preserve">
-    <value>Gleanvolt is not controlling export; the inverter's own setting applies.</value>
-  </data>
-  <data name="ReasonApiCommand" xml:space="preserve">
-    <value>set by an API client.</value>
-  </data>
-  <data name="ReasonKeptAsLastSet" xml:space="preserve">
-    <value>kept as last set, until an API client sends a command.</value>
-  </data>
   <data name="ReasonPriceAtOrAboveMinimum" xml:space="preserve">
     <value>price {0} is at or above your minimum {1}.</value>
     <comment>{0} is the export price now, {1} the minimum, both with their unit ("0.12 CZK/kWh").</comment>
@@ -90,10 +79,7 @@
     <value>no export price for now, so export is off.</value>
   </data>
   <data name="ReasonInverterAtZero" xml:space="preserve">
-    <value>the inverter's export limit is 0 and no maximum export power is known, so export cannot be switched on. Set the maximum export power below.</value>
-  </data>
-  <data name="ReasonMayStillBeOff" xml:space="preserve">
-    <value>Gleanvolt is not controlling export, and the inverter's export limit may still be 0.</value>
+    <value>the inverter's export limit is 0 and no maximum export power is known, so export cannot be switched on. Untick Enable export control and set the maximum export power below.</value>
   </data>
   <data name="DryRun" xml:space="preserve">
     <value>Dry run: Gleanvolt decides and logs, but writes nothing to the inverter.</value>
@@ -103,13 +89,11 @@
     <comment>{0} is the error, as the inverter's connection reported it (English).</comment>
   </data>
   <data name="PriceHeading" xml:space="preserve">
-    <value>Price control</value>
-  </data>
-  <data name="PriceControl" xml:space="preserve">
-    <value>Control export by price</value>
+    <value>Export price</value>
+    <comment>The heading of the section with the minimum export price.</comment>
   </data>
   <data name="NoFeed" xml:space="preserve">
-    <value>No export price feed is set up, so export cannot be controlled by price. Set one up in Settings, under Forecast &amp; prices.</value>
+    <value>No export price feed is set up, so export control cannot be switched on. Set one up in Settings, under Forecast &amp; prices.</value>
   </data>
   <data name="Minimum" xml:space="preserve">
     <value>Minimum export price</value>
@@ -127,45 +111,11 @@
     <value>The minimum must be a number from {0} to {1} per kWh.</value>
     <comment>{0} and {1} are the lowest and highest minimum allowed.</comment>
   </data>
-  <data name="NextPoll" xml:space="preserve">
-    <value>Changes take effect at the next poll, within one poll interval.</value>
-  </data>
   <data name="Saved" xml:space="preserve">
     <value>Saved. It takes effect at the next poll.</value>
   </data>
-  <data name="ControllerHeading" xml:space="preserve">
-    <value>Who controls export</value>
-  </data>
-  <data name="ControlledBy" xml:space="preserve">
-    <value>Controlled by: {0}</value>
-    <comment>{0} is price, an API client or the inverter.</comment>
-  </data>
-  <data name="ControllerPrice" xml:space="preserve">
-    <value>price</value>
-  </data>
-  <data name="ControllerApi" xml:space="preserve">
-    <value>an API client</value>
-  </data>
-  <data name="ControllerInverter" xml:space="preserve">
-    <value>the inverter</value>
-  </data>
-  <data name="HandBack" xml:space="preserve">
-    <value>Hand back to the inverter</value>
-  </data>
-  <data name="HandBackHelp" xml:space="preserve">
-    <value>Stops Gleanvolt switching export. If Gleanvolt has export off, it sets the inverter's export limit back to the maximum export power at the next poll.</value>
-  </data>
-  <data name="RefusedPriceControl" xml:space="preserve">
-    <value>Export is controlled by price; switch price control off first.</value>
-  </data>
-  <data name="RefusedNotAvailable" xml:space="preserve">
-    <value>Grid export control is not available: this inverter does not support it, or export control is switched off.</value>
-  </data>
-  <data name="RefusedInverterAtZero" xml:space="preserve">
-    <value>The inverter's export limit is 0 and no maximum export power is known, so export cannot be switched on. Set the maximum export power first.</value>
-  </data>
   <data name="RefusedNoPriceFeed" xml:space="preserve">
-    <value>Price control needs an export price feed, and none is set up.</value>
+    <value>Export control needs an export price feed, and none is set up.</value>
   </data>
   <data name="EnableTopic" xml:space="preserve">
     <value>export control</value>
@@ -176,12 +126,6 @@
   <data name="MinimumTopic" xml:space="preserve">
     <value>the minimum export price</value>
   </data>
-  <data name="ControllerTopic" xml:space="preserve">
-    <value>who controls export</value>
-  </data>
-  <data name="HandBackTopic" xml:space="preserve">
-    <value>handing export back</value>
-  </data>
   <data name="Maximum" xml:space="preserve">
     <value>Maximum export power</value>
   </data>
@@ -191,9 +135,6 @@
   <data name="MaximumTopic" xml:space="preserve">
     <value>the maximum export power</value>
   </data>
-  <data name="MaximumOnOff" xml:space="preserve">
-    <value>While Gleanvolt controls export, it switches the limit between 0 (export off) and this value (export on).</value>
-  </data>
   <data name="MaximumNotRead" xml:space="preserve">
     <value>not read yet</value>
     <comment>Shown in the empty box until the inverter's own limit is read.</comment>
@@ -202,24 +143,9 @@
     <value>The maximum export power must be from {0} to {1} kW.</value>
     <comment>{0} and {1} are the lowest and highest maximum allowed, in kW.</comment>
   </data>
-  <data name="EnableOff" xml:space="preserve">
-    <value>Switching it off stops that: if Gleanvolt has export off then, it sets the inverter's export limit back to the maximum export power at the next poll. If Gleanvolt is stopped or uninstalled while export is off, the inverter stays at 0: switch export control off first and wait for the next poll.</value>
-  </data>
-  <data name="ControllerHelp" xml:space="preserve">
-    <value>Price: Gleanvolt switches export by the export price. An API client: export follows the client's commands. The inverter: Gleanvolt does not switch export; it writes only a maximum export power you save.</value>
-  </data>
   <data name="MaximumHeading" xml:space="preserve">
     <value>Export limit</value>
     <comment>The heading of the section with the maximum export power and the inverter's export limit now.</comment>
-  </data>
-  <data name="MaximumIsLimit" xml:space="preserve">
-    <value>This is the inverter's export limit. Save writes it to the inverter at the next poll, as the SolaX app does, whoever controls export and also while export control is off; while Gleanvolt has export off, it is written when export is switched on. Dry run stops the write until it is unticked.</value>
-  </data>
-  <data name="MaximumApp" xml:space="preserve">
-    <value>A limit changed in the SolaX app shows here and becomes the maximum.</value>
-  </data>
-  <data name="MaximumGridOperator" xml:space="preserve">
-    <value>If your grid operator allows less export than your inverter can deliver, keep it at or below that limit.</value>
   </data>
   <data name="InverterLimitNotRead" xml:space="preserve">
     <value>Inverter's export limit now: not read yet.</value>
@@ -239,9 +165,6 @@
   <data name="SavedMaximumDryRun" xml:space="preserve">
     <value>Saved. Dry run is on, so it is only logged; it is written to the inverter once dry run is off.</value>
   </data>
-  <data name="SavedMaximumExportOff" xml:space="preserve">
-    <value>Saved. It is written to the inverter when export is switched on.</value>
-  </data>
   <data name="InverterLimit" xml:space="preserve">
     <value>Inverter's export limit now: {0} kW</value>
     <comment>{0} is the export limit read from the inverter at the last poll, in kW ("7.5").</comment>
@@ -249,5 +172,17 @@
   <data name="DryRunLimit" xml:space="preserve">
     <value>Dry run: Gleanvolt would set it to {0} kW.</value>
     <comment>Under the inverter's export limit now, in dry run, when the simulated limit differs from the real one. {0} is in kW ("0", "7.5").</comment>
+  </data>
+  <data name="MaximumHelp" xml:space="preserve">
+    <value>The inverter's export limit. While export control is off, Save writes it to the inverter at the next poll, like the SolaX app (also via the API); while on, Gleanvolt switches between 0 and this value and it cannot be changed. A change made in the SolaX app shows here. Take care with a limit set by the grid operator.</value>
+    <comment>The (i) tip of the maximum export power.</comment>
+  </data>
+  <data name="MaximumLocked" xml:space="preserve">
+    <value>Untick Enable export control to change it.</value>
+    <comment>Under the maximum export power while export control is on: the box and its Save are disabled.</comment>
+  </data>
+  <data name="RefusedWhileEnabled" xml:space="preserve">
+    <value>The maximum export power cannot be changed while export control is on. Untick Enable export control first.</value>
+    <comment>A Save of the maximum export power refused because export control was switched on meanwhile.</comment>
   </data>
 </root>
