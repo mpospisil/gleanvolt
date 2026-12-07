@@ -31,13 +31,13 @@
     <value>Zapnout řízení exportu</value>
   </data>
   <data name="EnableHelp" xml:space="preserve">
-    <value>Umožní Gleanvoltu zapínat a vypínat export do sítě na střídači podle ceny exportu nebo na pokyn klienta API. Než řízení vypnete nebo Gleanvolt odinstalujete, vypněte řízení podle ceny a export vraťte střídači: Gleanvolt po svém zastavení nastavení exportu na střídači neobnoví.</value>
+    <value>Umožní Gleanvoltu zapínat a vypínat export do sítě na střídači podle ceny exportu nebo na pokyn klienta API: pro vypnutí nastaví limit exportu na střídači na 0, pro zapnutí na maximální výkon exportu.</value>
   </data>
   <data name="DryRunSwitch" xml:space="preserve">
     <value>Zkušební režim</value>
   </data>
   <data name="DryRunHelp" xml:space="preserve">
-    <value>Gleanvolt rozhoduje o exportu do sítě a zapisuje do logu, co by udělal, ale do střídače nezapíše nic. Zrušte zaškrtnutí, až budou rozhodnutí vypadat správně.</value>
+    <value>Gleanvolt rozhoduje o exportu do sítě a zapisuje do logu, co by udělal, ale do střídače nezapíše nic, ani uložený maximální výkon exportu. Zrušte zaškrtnutí, až budou rozhodnutí vypadat správně.</value>
   </data>
   <data name="EnableFirst" xml:space="preserve">
     <value>Nejdřív zapněte řízení exportu.</value>
@@ -79,10 +79,10 @@
     <value>pro tuto chvíli není cena exportu, takže je export vypnutý.</value>
   </data>
   <data name="ReasonInverterAtZero" xml:space="preserve">
-    <value>limit exportu na střídači je nula, takže export nejde zapnout.</value>
+    <value>limit exportu na střídači je 0 a maximální výkon exportu není znám, takže export nejde zapnout. Nastavte maximální výkon exportu níže.</value>
   </data>
   <data name="ReasonMayStillBeOff" xml:space="preserve">
-    <value>řízení exportu do sítě je vypnuté a střídač může mít export stále vypnutý.</value>
+    <value>Gleanvolt export neřídí a limit exportu na střídači může být stále 0.</value>
   </data>
   <data name="DryRun" xml:space="preserve">
     <value>Zkušební režim: Gleanvolt rozhoduje a zapisuje do logu, ale do střídače nezapisuje nic.</value>
@@ -139,10 +139,7 @@
     <value>Vrátit export střídači</value>
   </data>
   <data name="HandBackHelp" xml:space="preserve">
-    <value>Zapíše zpět nastavení exportu, které měl střídač před Gleanvoltem.</value>
-  </data>
-  <data name="NoRestore" xml:space="preserve">
-    <value>Gleanvolt po svém zastavení nastavení exportu na střídači neobnoví: než Gleanvolt odinstalujete nebo řízení exportu vypnete, vypněte řízení podle ceny a export vraťte střídači.</value>
+    <value>Gleanvolt přestane export přepínat. Je-li export vypnutý, nastaví v dalším cyklu limit exportu na střídači zpět na maximální výkon exportu.</value>
   </data>
   <data name="RefusedPriceControl" xml:space="preserve">
     <value>Export se řídí podle ceny; nejdřív vypněte řízení podle ceny.</value>
@@ -151,7 +148,7 @@
     <value>Řízení exportu do sítě není k dispozici: tento střídač ho nepodporuje, nebo je řízení exportu vypnuté.</value>
   </data>
   <data name="RefusedInverterAtZero" xml:space="preserve">
-    <value>Limit exportu na střídači je nula, takže export nejde zapnout. Nejdřív nastavte limit exportu na střídači.</value>
+    <value>Limit exportu na střídači je 0 a maximální výkon exportu není znám, takže export nejde zapnout. Nejdřív nastavte maximální výkon exportu.</value>
   </data>
   <data name="RefusedNoPriceFeed" xml:space="preserve">
     <value>Řízení podle ceny potřebuje zdroj ceny exportu a žádný není nastaven.</value>
@@ -181,18 +178,54 @@
     <value>maximální výkon exportu</value>
   </data>
   <data name="MaximumOnOff" xml:space="preserve">
-    <value>Když Gleanvolt export zapne, nastaví limit exportu na střídači na tuto hodnotu; když ho vypne, na 0.</value>
-  </data>
-  <data name="MaximumStart" xml:space="preserve">
-    <value>Výchozí hodnota je vlastní limit exportu střídače, načtený při prvním řízení exportu Gleanvoltem.</value>
-  </data>
-  <data name="MaximumOverwritten" xml:space="preserve">
-    <value>Dokud export řídí Gleanvolt, limit změněný v aplikaci SolaX se přepíše touto hodnotou. Vrácení exportu střídači obnoví původní limit střídače.</value>
+    <value>Dokud export řídí Gleanvolt, přepíná limit mezi 0 (export vypnutý) a touto hodnotou (export zapnutý). Hodnota uložená při vypnutém exportu se zapíše, až se export zapne.</value>
   </data>
   <data name="MaximumNotRead" xml:space="preserve">
     <value>zatím nenačteno</value>
   </data>
   <data name="MaximumRange" xml:space="preserve">
     <value>Maximální výkon exportu musí být od {0} do {1} kW.</value>
+  </data>
+  <data name="EnableOff" xml:space="preserve">
+    <value>Vypnutím řízení to skončí: je-li export právě vypnutý, Gleanvolt v dalším cyklu nastaví limit exportu na střídači zpět na maximální výkon exportu. Když Gleanvolt zastavíte nebo odinstalujete ve chvíli, kdy je export vypnutý, zůstane střídač na 0: nejdřív vypněte řízení exportu a počkejte na další cyklus.</value>
+  </data>
+  <data name="ControllerHelp" xml:space="preserve">
+    <value>Cena: Gleanvolt přepíná export podle ceny exportu. Klient API: export se řídí příkazy klienta. Střídač: Gleanvolt export nepřepíná a střídač si ponechá svůj limit exportu.</value>
+  </data>
+  <data name="MaximumHeading" xml:space="preserve">
+    <value>Limit exportu</value>
+  </data>
+  <data name="MaximumIsLimit" xml:space="preserve">
+    <value>Je to limit exportu na střídači. Tlačítko Uložit ho v dalším cyklu zapíše do střídače, stejně jako nastavení v aplikaci SolaX: ať export řídí kdokoli, i když je řízení exportu vypnuté. Zabrání tomu jen zkušební režim.</value>
+  </data>
+  <data name="MaximumApp" xml:space="preserve">
+    <value>Limit změněný v aplikaci SolaX se zobrazí tady a stane se novým maximem.</value>
+  </data>
+  <data name="MaximumGridOperator" xml:space="preserve">
+    <value>Pokud vám distributor povoluje menší export, než střídač zvládne, nastavte nejvýš povolený limit.</value>
+  </data>
+  <data name="InverterLimit" xml:space="preserve">
+    <value>Limit exportu na střídači nyní: {0} kW</value>
+  </data>
+  <data name="InverterLimitNotRead" xml:space="preserve">
+    <value>Limit exportu na střídači nyní: zatím nenačteno.</value>
+  </data>
+  <data name="MaximumPendingNextPoll" xml:space="preserve">
+    <value>Uložené maximum se do střídače zapíše v dalším cyklu.</value>
+  </data>
+  <data name="MaximumPendingDryRun" xml:space="preserve">
+    <value>Uložené maximum se do střídače zapíše, až vypnete zkušební režim.</value>
+  </data>
+  <data name="MaximumPendingExportOff" xml:space="preserve">
+    <value>Uložené maximum se do střídače zapíše, až se export zapne.</value>
+  </data>
+  <data name="SavedMaximum" xml:space="preserve">
+    <value>Uloženo. Do střídače se zapíše v dalším cyklu.</value>
+  </data>
+  <data name="SavedMaximumDryRun" xml:space="preserve">
+    <value>Uloženo. Zkušební režim je zapnutý, takže se to jen zapíše do logu; do střídače se to zapíše, až zkušební režim vypnete.</value>
+  </data>
+  <data name="SavedMaximumExportOff" xml:space="preserve">
+    <value>Uloženo. Do střídače se zapíše, až se export zapne.</value>
   </data>
 </root>

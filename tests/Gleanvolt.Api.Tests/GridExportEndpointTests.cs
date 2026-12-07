@@ -19,7 +19,7 @@ public sealed class GridExportEndpointTests : IAsyncDisposable
             Enabled: true, Supported: true, DryRun: false, PriceFeedConfigured: feed,
             Controller: controller, ExportOn: exportOn, Reason: reason, PricePerKwh: 1.25m,
             MinimumPricePerKwh: 0.5m, Currency: "CZK", Since: Fixtures.Now.AddHours(-1),
-            LastWriteError: null, Timestamp: Fixtures.Now, MaximumExportWatts: 7_500));
+            LastWriteError: null, Timestamp: Fixtures.Now, MaximumExportWatts: 7_500, InverterLimitWatts: 6_000));
 
     [Fact]
     public async Task Status_reads_controller_reason_and_price()
@@ -38,6 +38,43 @@ public sealed class GridExportEndpointTests : IAsyncDisposable
         Assert.Equal(0.5, body.Number("minimumPricePerKwh"));
         Assert.Equal("CZK", body.Text("currency"));
         Assert.Equal(7.5, body.Number("maximumExportPowerKw"));
+    }
+
+    [Fact]
+    public async Task Response_has_inverter_limit()
+    {
+        var client = await _host.StartAsync();
+        Publish();
+
+        var body = await (await client.GetAsync("/api/v1/grid-export")).ReadAsync();
+
+        Assert.Equal(6.0, body.Number("inverterLimitKw"));
+    }
+
+    [Fact]
+    public async Task Put_maximum_while_disabled_is_accepted()
+    {
+        var client = await _host.StartAsync();
+        _host.GridExportSettings.Enabled = false;
+        Publish(GridExportController.Inverter, null, GridExportReason.Released);
+
+        var response = await client.PutAsJsonAsync("/api/v1/grid-export/settings", new { maximumExportPowerKw = 6.2 });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(["maximum:6200:API (tests)"], _host.GridExportSettings.Calls);
+        Assert.Equal(6_200, _host.GridExportSettings.MaximumExportWatts);
+    }
+
+    [Fact]
+    public async Task On_without_a_maximum_says_to_set_it()
+    {
+        var client = await _host.StartAsync();
+        _host.GridExportSettings.Result = GridExportCommandResult.RefusedInverterAtZero;
+
+        var response = await client.PostAsync("/api/v1/grid-export/on", null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("set maximumExportPowerKw first", (await response.ReadAsync()).Text("detail"));
     }
 
     [Fact]

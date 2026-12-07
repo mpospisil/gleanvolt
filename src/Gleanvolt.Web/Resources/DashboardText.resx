@@ -573,11 +573,11 @@
     <comment>A warning while grid export is off because no export price covers now.</comment>
   </data>
   <data name="GridExportMayStillBeOff" xml:space="preserve">
-    <value>Grid export control is switched off, and the inverter may still have export off. Enable it on the Grid export tab and hand export back to the inverter.</value>
-    <comment>A warning: the feature was switched off while Gleanvolt had export switched off on the inverter.</comment>
+    <value>The inverter may still have export off after Gleanvolt stopped controlling it. Untick dry run on the Grid export tab so Gleanvolt can set the export limit back.</value>
+    <comment>A warning: Gleanvolt stopped controlling export (switched off or handed back) while it had the inverter's export limit at 0, and has not set it back yet (dry run is on, or the write failed).</comment>
   </data>
   <data name="GridExportMayStillBeOffHere" xml:space="preserve">
-    <value>Grid export control is switched off, and the inverter may still have export off. Enable it above and hand export back to the inverter.</value>
+    <value>The inverter may still have export off after Gleanvolt stopped controlling it. Untick dry run above so Gleanvolt can set the export limit back.</value>
     <comment>The same warning on the Grid export page itself, where the enable switch is above.</comment>
   </data>
   <data name="GridExportOpenPage" xml:space="preserve">

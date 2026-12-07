@@ -16,8 +16,8 @@ internal static class GridExportEndpoints
     private const decimal MinimumLimit = 100m;
 
     private const string Applied =
-        "The change is applied at the next poll, within one poll interval. Stopping Gleanvolt does not "
-        + "restore the inverter's own export setting.";
+        "The change is applied at the next poll, within one poll interval. If Gleanvolt is stopped or "
+        + "uninstalled while it has export off, the inverter's export limit stays at 0.";
 
     internal static void MapGridExport(this IEndpointRouteBuilder api)
     {
@@ -30,8 +30,10 @@ internal static class GridExportEndpoints
             .WithDescription(
                 "Who decides whether the inverter exports to the grid (controller: inverter, api or price), "
                 + "whether export is on and why, the export price now, the minimum price under price "
-                + "control and the maximum export power written when export is on (null until it is set or "
-                + "taken from the inverter's own limit). 503 until the first poll completes.")
+                + "control, the maximum export power (the inverter's export limit Gleanvolt switches export on to; "
+                + "null until it is saved or read from the inverter) and the inverter's export limit as read at "
+                + "the last poll (inverterLimitKw, read also while export control is disabled). 503 until the "
+                + "first poll completes.")
             .Produces<GridExportResponse>()
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
@@ -111,18 +113,20 @@ internal static class GridExportEndpoints
                 + "maximum, priceControl), so one request can do all of them. A refused field stops the request with a 400, and the fields "
                 + "applied before it are kept. The configuration's GridExport:Enabled and GridExport:DryRun only seed the "
                 + "two switches; once set here or on the Grid export tab, the setting is kept. Disabling export "
-                + "control while Gleanvolt has export off leaves it off (reason mayStillBeOff): hand export back "
-                + "first. "
-                + "maximumExportPowerKw is the export limit written when export is switched on (0 when off); it "
-                + "starts at the inverter's own limit, taken the first time Gleanvolt applies export control, and "
-                + "is 0.1 kW up to the inverter's capacity (Pv:InverterCapacityKw) when set, else 655.35 kW: "
-                + "outside that it is 400. While Gleanvolt controls export, a limit changed on the inverter is "
-                + "overwritten with it; releasing control writes the inverter's original limit back, not this. "
+                + "control while Gleanvolt has export off writes the maximum export power back at the next poll; "
+                + "in dry run it is not written and the status reports reason mayStillBeOff until dry run is off. "
+                + "maximumExportPowerKw is the inverter's export limit: it is written to the inverter at the next "
+                + "poll, like setting it in the SolaX app, whoever controls export and also while export control "
+                + "is disabled. Only dry run stops the write; the value is then kept and written once dry run is "
+                + "off. While Gleanvolt has export off, it is written when export is switched on. Under "
+                + "Gleanvolt's control export switches between 0 and this value, and a limit changed in the SolaX "
+                + "app is taken over as the new maximum. It is 0.1 kW up to the inverter's capacity "
+                + "(Pv:InverterCapacityKw) when set, else 655.35 kW: outside that it is 400. "
                 + "Switching price control on needs export control enabled and an export price feed (400 "
                 + "without either); switching it off is always allowed. It is also refused with 400 once "
-                + "Gleanvolt has seen the inverter at an export limit of zero with nothing to restore; before that, "
-                + "price control is accepted and the status reports reason inverterAtZero when it would switch "
-                + "export on. Switching price control off moves control "
+                + "Gleanvolt, switching export on, found the inverter's export limit at 0 with no maximum export "
+                + "power known (the status then reports reason inverterAtZero): set maximumExportPowerKw first. "
+                + "Switching price control off moves control "
                 + "to API clients and leaves export as price control last set it (possibly off) until a client "
                 + "sends a command or releases control. "
                 + Applied)
@@ -141,9 +145,10 @@ internal static class GridExportEndpoints
             (settings, source) => settings.Command(false, source));
 
         MapCommand(api, "/grid-export/release", "gridExportRelease", "Stop controlling grid export",
-            "Writes the inverter's original export setting back and stops Gleanvolt controlling export. "
-            + "Refused with 409 while price control is on: switch it off first. Refused with 400 while export "
-            + "control is disabled, since nothing would write the original back: enable it first. " + Applied,
+            "Stops Gleanvolt controlling export; if it has export off, the maximum export power is written back "
+            + "as the inverter's export limit (not in dry run). Refused with 409 while price control is on: switch "
+            + "it off first. Refused with 400 while export control is disabled, since it is not controlling then. "
+            + Applied,
             (settings, source) => settings.Release(source));
     }
 
@@ -182,7 +187,8 @@ internal static class GridExportEndpoints
         GridExportCommandResult.RefusedNotAvailable => ApiResults.BadRequest(
             "Grid export control is not available: this inverter does not support it, or export control is switched off."),
         GridExportCommandResult.RefusedInverterAtZero => ApiResults.BadRequest(
-            "The inverter's export limit is zero, so export cannot be switched on. Raise it on the inverter first."),
+            "The inverter's export limit is 0 and no maximum export power is known, so export cannot be switched "
+            + "on: set maximumExportPowerKw first."),
         GridExportCommandResult.RefusedNoPriceFeed => ApiResults.BadRequest(
             "Price control needs an export price feed, and none is set up."),
         _ => ApiResults.BadRequest("The change was refused."),

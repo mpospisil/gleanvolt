@@ -9,7 +9,8 @@ namespace Gleanvolt.Web.Screenshots;
 /// <summary>
 /// The manual's picture of the Grid export page: a sunny June afternoon with a spot export price of 0.12 CZK/kWh,
 /// below the owner's minimum of 0.50 CZK/kWh, so price control has switched export off. Export control is
-/// enabled and out of dry run; the maximum export power is the inverter's own 7.5 kW.
+/// enabled and out of dry run; the maximum export power is 7.5 kW, and the inverter's export limit reads 0 kW because
+/// export is off.
 /// </summary>
 public sealed class GridExportScreenshots : ScreenshotTest
 {
@@ -36,7 +37,8 @@ public sealed class GridExportScreenshots : ScreenshotTest
             Since: new DateTimeOffset(2026, 6, 14, 13, 15, 0, TimeSpan.FromHours(2)),
             LastWriteError: null,
             Timestamp: Now,
-            MaximumExportWatts: 7_500));
+            MaximumExportWatts: 7_500,
+            InverterLimitWatts: 0));
 
         Services.AddSingleton(_status);
         Services.AddSingleton<IGridExportSettings>(

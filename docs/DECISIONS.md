@@ -4,6 +4,50 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-07 — The Maximum export power is the inverter's limit
+
+**Found.** The owner wants to see the inverter's export limit in Gleanvolt and set it from there, as in the SolaX app,
+accepting the risk. The design so far kept a hidden "original" limit for hand back and made the maximum a value Gleanvolt
+only wrote when it switched export on, so the box and the inverter could disagree with no way to tell. Spec: revision 3
+of `docs/superpowers/specs/2026-12-07-grid-export-control-design.md`.
+
+**Decided.** This supersedes, in the three records below, the stored original (and "hand back writes the original"),
+"a limit changed in the SolaX app is overwritten", the seed of the maximum, and the grid export half of the write gate.
+- **The box is the limit.** The Maximum export power is the inverter's export limit. **Save** (and `PUT
+  /grid-export/settings` `maximumExportPowerKw`) writes it at the next poll, like the SolaX app: under any controller and
+  while export control is off. The save is persisted as pending until written. Under Gleanvolt's control export switches
+  between 0 and it; a save made while Gleanvolt holds export off waits and is written when export turns on.
+- **App changes are adopted, not fought.** A non-zero reading that differs from the maximum, with no save pending, becomes
+  the maximum. A pending save wins over a reading (also across a restart).
+- **A marker replaces the stored original.** The driver persists that *it* set the limit to 0, before writing the 0
+  (rolled back if the write fails or is refused). When Gleanvolt stops controlling (hand back, or export control switched
+  off) and the marker is set with the limit at 0, it writes the maximum once and clears the marker. The marker also drives
+  `mayStillBeOff`. A held original from an earlier build counts as the marker; the old `solax:exportLimitOriginal` /
+  `solax:exportLimitWritten` keys are removed when it is cleared.
+- **Enabled no longer gates export writes; dry run does.** The inverter write gate is: battery hold live, **or** grid
+  export dry run off. What is written is decided by the coordinator (above), so with export control disabled it only ever
+  writes a pending save or the one-shot release.
+- **The inverter's reading is published every poll** (`inverterLimitKw`, "Inverter's export limit now" on the tab), also
+  while export control is off; reads are always allowed.
+- "On" with no maximum known (inverter at 0, nothing saved) is still `InverterAtZero`, now telling the owner to set the
+  maximum export power.
+
+**Consequences accepted.**
+- **Save writes while export control is disabled.** Dry run is the only thing that stops a Save; an owner who wants
+  nothing written leaves dry run on.
+- **A limit set in the SolaX app becomes the maximum** at the next poll, so Gleanvolt raises export to it afterwards.
+- **Stopping or uninstalling Gleanvolt while it has export off still leaves the inverter at 0.** Switching export
+  control off first (and waiting a poll) writes the maximum back; the Enable (i) and the manual say so.
+- **A Save made in dry run stays pending** (the box keeps the saved value) and is written at the first poll after dry run
+  is switched off, not discarded.
+- **The write gate opens for battery-hold writes too** when export control is disabled but its dry run is off. Checked:
+  the hold gates itself on `BatteryHold:Enabled` and passes its own dry run to the driver, so the gate was only a
+  backstop for it, and it was already open this way whenever export control was enabled and live.
+- **"On" now raises a 0 somebody else set**, when a maximum is known: a behaviour change from the earlier "leave a
+  foreign 0 alone". It follows from "export switches between 0 and the maximum": a 0 is "export off", whoever wrote it.
+
+---
+
 ## 2026-12-07 — The owner sets the export power Gleanvolt switches to
 
 **Found.** The owner wants to choose the export power Gleanvolt switches export on to, not only "whatever the inverter

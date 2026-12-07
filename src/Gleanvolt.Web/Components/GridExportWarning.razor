@@ -7,8 +7,9 @@
     Export switched off costs money while nobody looks, so it is not left to the page that controls it.
 
       NoPrice       -- Gleanvolt is in charge and has no price for now: it fails closed, export is off.
-      MayStillBeOff -- export control was switched off while Gleanvolt had export off; nothing will switch it back
-                       on until somebody enables it again on the Grid export tab and hands export back.
+      MayStillBeOff -- Gleanvolt stopped controlling export (switched off or handed back) while it had the
+                       inverter's export limit at 0, and has not set it back to the maximum yet: dry run is on, or
+                       the write failed. Unticking dry run lets it write the maximum at the next poll.
 
     Both link to the Grid export tab, where each is fixed.
 

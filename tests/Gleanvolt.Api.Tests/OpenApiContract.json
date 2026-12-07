@@ -592,6 +592,7 @@
       "dryRun": "boolean (required)",
       "enabled": "boolean (required)",
       "exportOn": "boolean? (required)",
+      "inverterLimitKw": "number|string(double)? (required)",
       "lastWriteError": "string? (required)",
       "maximumExportPowerKw": "number|string(double)? (required)",
       "minimumPricePerKwh": "number|string(double) (required)",
