@@ -4,6 +4,69 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-07 — Grid export control: off below a minimum export price, or by API
+
+**Why.** At negative or low export prices the owner would rather not export. The SolaX inverter has an export limit
+register; writing 0 stops export. Design `docs/superpowers/specs/2026-12-07-grid-export-control-design.md`, decisions in
+`docs/DECISIONS.md` (same date, two records).
+
+**What.** Export is off when the current slot's export price is below a minimum (price control), or when an API client
+says so; "hand back to the inverter" restores the original limit. Off by default (`GridExport:Enabled`), dry run by
+default (`GridExport:DryRun`).
+
+**How, by layer.**
+- Core: `GridExportPriceRule` (first covering slot, currency must match, no covering slot = off), `GridExport.cs`
+  (controller, reason, status, command result), `GridExportStatusHolder`, `IGridExportSettings`.
+- Inverter seam: `IExportControl` with `InverterCapabilities.HasExportControl` and a default-null `IInverterDriver.ExportControl`.
+  `SolaxExportControl` is stateful: it keeps the original limit in the state store (`solax:exportLimitOriginal`), writes
+  change-only, spaces repeated "off" writes (`ExportOffSpacing`), writes the original on "on" only, adopts a changed non-zero
+  cap instead of overwriting it, forgets an original whose zero-write failed, and refuses to write over a cap it could not
+  store. Dry run simulates in memory.
+- Hosting: `GridExportSettings` (lock, persisted in the charge settings file as three nullable fields; older files load as
+  nulls), `GridExportCoordinator` called from `PollingService` after the battery hold, failures logged and the loop continues.
+  Write permission: the client is writable iff the hold or the export control is live; each checks its own switch.
+  Startup line says whether the control is disabled, dry run or live.
+- API: `GET /grid-export`, `PUT /grid-export/settings`, `POST /grid-export/on|off|release`. 503 before the first poll,
+  409 when "on" is refused under price control, 400 for not available / inverter at zero / no feed / bad minimum.
+- Web: `/grid-export` page (status, price-control checkbox, minimum, "Hand back to the inverter"), `GridExportWarning` on the
+  Dashboard and the page (no price, export may still be off), nav link, Settings switches Enabled and DryRun (Settings only,
+  not the wizard). Price control can be switched off after its feed went.
+- Manual: `using/grid-export.mdx` en+cs, Settings pages, `battery-hold.mdx` no longer says the hold is the only writer,
+  screenshot `grid-export.png`.
+
+**Hardware quirks.** SolaX export limit: read at holding `0x00B6`, written with fc 0x06 at `0x0042`; reading `0x0042`
+returns an unrelated value, so the read and write maps differ. Units are tens of watts (750 = 7.5 kW). No unlock write on
+G4; the new value reads back within 1.5 s. The meter the inverter limits against is blind on L3, so a real export stop is
+unverified, and December has no export to test with.
+
+**Unverified; Pi plan.** After merge, local build on the Pi (not a release; ask first): enable with `DryRun=true`, watch a
+price crossing in the logs on a sunny day, then switch dry run off and check the grid import/export figures. Also check
+whether SolarGrid still raises the car's current while export is off. Huawei is not supported (see DECISIONS).
+
+**Files.**
+- Core: `Models/GridExport.cs`, `Models/GridExportStatusHolder.cs`, `Models/PvSystemSettings.cs`,
+  `Strategies/GridExportPriceRule.cs`, `Interfaces/IGridExportSettings.cs`.
+- Devices: `Gleanvolt.Devices/IExportControl.cs`, `IInverterDriver.cs`, `IInverterDriverFactory.cs`;
+  `Gleanvolt.Devices.Solax/SolaxExportControl.cs`, `SolaxInverterDriver.cs`, `InverterRegisterMap.cs`.
+- Hosting: `GridExport/GridExportCoordinator.cs`, `GridExportSettings.cs`, `ExportPriceFeed.cs`,
+  `Configuration/GridExportOptions.cs`, `BatteryHoldOptions.cs`, `GleanvoltHostingExtensions.cs`, `PollingService.cs`,
+  `Resume/ChargeSettingsFile.cs`; `.env.example`.
+- Api: `Contracts/GridExportContracts.cs`, `Endpoints/GridExportEndpoints.cs`, `ApiResults.cs`, `GleanvoltApi.cs`;
+  `docs/HTTP_API.md`.
+- Web: `Pages/GridExport.razor`, `Components/GridExportWarning.razor`, `Layout/GridExportNavLink.razor`, `MainLayout.razor`,
+  `Pages/Dashboard.razor`, `PvSystemEditorForm.razor`, `Resources/GridExportText(.cs).resx`, Dashboard/Settings/Shared
+  resx, `wwwroot/css/site.css`.
+- Manual: `docs/manual/` grid-export pages (en, cs), settings, battery-hold, sidebar, screenshots and fingerprints.
+- Tests: Core (`GridExportPriceRuleTests`), Devices.Solax (`SolaxExportControlTests`), Devices conformance, Hosting
+  (`GridExportCoordinatorTests`, `GridExportSettingsTests`, registration, editor), Api (`GridExportEndpointTests`, fakes,
+  `OpenApiContract.json`), Web (`GridExportPageTests`, editor form, fakes), Web.Screenshots (`GridExportScreenshots`).
+
+**Follow-up.** The OpenAPI copy in gleanvolt-mcp needs a refresh for the new endpoints.
+
+**Checked.** `DOTNET_USE_POLLING_FILE_WATCHER=true dotnet test -c Release` (whole solution, 12 test assemblies, no failures): Core 884, Devices 16, Devices.Solax 30, Devices.Huawei 60, Modbus 15, Infrastructure 160, Discovery 73, Providers 293, Hosting 1226, Api 167, Web 926, Web.Screenshots 34. `npm run screenshots:check` clean ("The screenshots show the UI as it is"). Nothing verified on hardware.
+
+---
+
 ## 2026-12-06 — The export price in the REST API
 
 **Why.** Since #520 the export price reaches the Energy page, but not the API: `/energy/*` carried no price or

@@ -4,6 +4,36 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-07 — Grid export control: fail closed, no restore on stop, its own write switch
+
+Design: `docs/superpowers/specs/2026-12-07-grid-export-control-design.md`. Gleanvolt switches grid export off
+when the export price is below the owner's minimum (or on API request) and back on afterwards, by writing the
+inverter's export limit (register facts in the SolaX record below).
+
+**Decided:**
+- **No price means export off.** Under price control, a current slot with no price (feed gone, slot missing,
+  currency mismatch) switches export off. This is the owner's decision: an unpriced hour may be a negative one.
+  The Dashboard and the Grid export page show a warning while that is the reason.
+- **Stopping Gleanvolt never restores the original limit.** Only "hand back to the inverter" does. A shutdown
+  cannot know whether the owner wants export back, and a restore on stop would race a crash or an uninstall.
+- **Its own write switch.** `GridExport:Enabled` and `GridExport:DryRun` (default dry run) are separate from the
+  battery hold's. The Modbus client is writable when either feature is live; each feature checks its own switch
+  before writing, so a live hold never makes a dry-run export control write.
+- **"On" writes only the stored original.** It never raises a limit the owner or grid operator lowered meanwhile:
+  if the register is non-zero and differs from the stored original, the new value is adopted as the original and
+  nothing is written. It refuses when the inverter is already at zero export (nothing to restore to).
+- **Huawei deferred.** Candidate: register 47415, enum 5 = zero export (from huawei-solar-lib); address and login
+  unverified, EMMA uses 40100–40109 instead, and there is no Huawei hardware here. Huawei reports
+  `HasExportControl = false`.
+
+**Consequences accepted:**
+- Uninstalling or stopping Gleanvolt while export is off leaves the inverter at zero export until the owner
+  hands back first or resets the limit in the inverter's installer settings. The Settings help and the manual say so.
+- A feed outage costs export income for its duration (fail closed over fail open).
+- Whether export really stops on all phases is unverified (meter blind on L3, no export in December).
+
+---
+
 ## 2026-12-07 — SolaX export limit: read at 0x00B6, written at 0x0042, in tens of watts, no unlock
 
 Grid export control (design `docs/superpowers/specs/2026-12-07-grid-export-control-design.md`) switches
