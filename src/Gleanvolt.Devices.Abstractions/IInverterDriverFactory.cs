@@ -107,8 +107,10 @@ public sealed record ModbusDefaults(int Port, byte UnitId, TimeSpan MinRequestIn
 public sealed record InverterDriverOptions
 {
     /// <summary>
-    /// Log the writes the battery hold would make instead of making them. The host also hands the driver a
-    /// client that refuses writes unless a feature is live, so this is about what the log says, not about safety.
+    /// Log the writes the battery hold would make instead of making them. The client the host hands the driver
+    /// refuses writes only while no writing feature is live: once one is (grid export control, say), the gate is
+    /// open for every write, so this flag (with the poll's BatteryHold:Enabled check) is what keeps the hold
+    /// itself from writing.
     /// </summary>
     public bool DryRun { get; init; }
 

@@ -17,7 +17,8 @@ client read-only at startup unless a feature was live, so a switch could not tak
   || (grid export Enabled && !DryRun, read live). A refused write is logged at Warning and throws
   `ModbusWriteRefusedException`; `SolaxExportControl` reports it as an error. `ReadOnlyModbusClient` stays for discovery
   and the PV system editor; `WriteProof` is removed.
-- While disabled, the API and page refuse on/off, release and switching price control on; switching it off is allowed.
+- While disabled, the API and page refuse on/off, release and switching price control on; switching it off and setting
+  the minimum are allowed.
 
 **Consequences accepted.**
 - A write is refused at write time, not structurally impossible from startup. Both directions are tested.

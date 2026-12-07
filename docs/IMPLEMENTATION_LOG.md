@@ -24,6 +24,9 @@ Enabled (off) and DryRun (on) are runtime settings persisted with the charge set
   cap instead of overwriting it, forgets an original whose zero-write failed, and refuses to write over a cap it could not
   store. Dry run simulates in memory: it reads an original a live run stored but never writes or forgets it (a simulated
   hand-back only stops seeing it), and a state store that fails to forget is reported as an error, never thrown.
+  `HoldsOriginal`, which the coordinator uses for the disabled-state "may still be off" warning, reports the persisted
+  original only, whatever the dry run: a simulated switch-off does not raise the warning, a simulated hand-back does not
+  clear it.
 - Hosting: `GridExportSettings` (lock, persisted in the charge settings file as three nullable fields; older files load as
   nulls), `GridExportCoordinator` called from `PollingService` after the battery hold, failures logged and the loop continues.
   Write permission is a runtime gate: the inverter client is `WriteGateModbusClient`, a write is allowed iff
@@ -42,7 +45,9 @@ Enabled (off) and DryRun (on) are runtime settings persisted with the charge set
 - Web: `/grid-export` page (status, setup with Enable export control and Dry run, price-control checkbox, minimum, "Hand back
   to the inverter"), `GridExportWarning` on the Dashboard and the page (no price, export may still be off), nav link. Setup is
   shown when the inverter supports it and an export price feed is paired (or control is not with the inverter). Settings
-  (Installation, Inverter) is unchanged from main. Price control can be switched off after its feed went.
+  (Installation, Inverter) is unchanged from main. Price control can be switched off after its feed went. While export
+  control is off the headline reads "Export control is off." (the may-still-be-off warning above stays), and price control
+  on and hand back are disabled; the minimum stays editable, as the API allows it then too.
 - Manual: `using/grid-export.mdx` en+cs (setup on the tab), `battery-hold.mdx` no longer says the hold is the only writer,
   screenshot `grid-export.png`.
 
@@ -79,7 +84,7 @@ whether SolarGrid still raises the car's current while export is off. Huawei is 
 
 **Follow-up.** The OpenAPI copy in gleanvolt-mcp needs a refresh for the new endpoints.
 
-**Checked.** `DOTNET_USE_POLLING_FILE_WATCHER=true dotnet test -c Release` (whole solution, 12 test assemblies, no failures): Core 884, Devices 16, Devices.Solax 37, Devices.Huawei 60, Modbus 15, Infrastructure 165, Discovery 73, Providers 293, Hosting 1238, Api 171, Web 927, Web.Screenshots 34. `npm run screenshots:check` clean ("The screenshots show the UI as it is"). Hardware: the register write test passed on the owner's inverter; the real export stop on all three phases is unverified.
+**Checked.** `DOTNET_USE_POLLING_FILE_WATCHER=true dotnet test -c Release` (whole solution, 12 test assemblies, no failures): Core 884, Devices 16, Devices.Solax 38, Devices.Huawei 60, Modbus 15, Infrastructure 165, Discovery 73, Providers 293, Hosting 1240, Api 171, Web 929, Web.Screenshots 34. `npm run screenshots:check` clean ("The screenshots show the UI as it is"). Hardware: the register write test passed on the owner's inverter; the real export stop on all three phases is unverified.
 
 ---
 
