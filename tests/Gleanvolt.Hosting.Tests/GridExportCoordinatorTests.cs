@@ -300,10 +300,63 @@ public sealed class GridExportCoordinatorTests : IDisposable
 
         settings.SetMaximum(6_000, "test");
         var status = await coordinator.ApplyAsync(Now, default);
+        await coordinator.ApplyAsync(Now.AddMinutes(1), default);
 
         Assert.Empty(inverter.Writes);
         Assert.Null(status.LastWriteError);
         Assert.Equal(750, inverter.Limit);
+
+        // Only simulated: the Save is still pending, and the inverter's 750 is not adopted over it.
+        Assert.True(settings.MaximumPending);
+        Assert.Equal(6_000, settings.MaximumExportWatts);
+    }
+
+    [Fact]
+    public async Task Save_in_dry_run_is_written_once_dry_run_is_off()
+    {
+        var inverter = new LiveInverter(limit: 750);
+        var (coordinator, settings) = BuildLive(
+            inverter,
+            Options.Create(new GridExportOptions { Enabled = false, DryRun = true }),
+            settings => new WriteGateModbusClient(inverter, () => !settings.DryRun, NullLogger<WriteGateModbusClient>.Instance));
+        settings.SetMaximum(6_000, "test");
+        await coordinator.ApplyAsync(Now, default);
+        Assert.Empty(inverter.Writes);
+
+        settings.SetDryRun(false, "test");
+        await coordinator.ApplyAsync(Now.AddMinutes(1), default);
+        await coordinator.ApplyAsync(Now.AddMinutes(2), default);
+
+        Assert.Equal([(InverterRegisterMap.ExportLimitWrite, (ushort)600)], inverter.Writes);
+        Assert.False(settings.MaximumPending);
+        Assert.Equal(6_000, settings.MaximumExportWatts);
+    }
+
+    [Fact]
+    public async Task A_save_made_during_the_write_of_another_is_written_next_poll()
+    {
+        var inverter = new LiveInverter(limit: 750);
+        var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = false, DryRun = false }));
+        settings.SetMaximum(6_000, "test");
+
+        // The owner saves 5 kW while the poll is writing 6 kW.
+        inverter.BeforeWrite = () =>
+        {
+            inverter.BeforeWrite = null;
+            settings.SetMaximum(5_000, "test");
+        };
+        await coordinator.ApplyAsync(Now, default);
+
+        Assert.True(settings.MaximumPending);
+        Assert.Equal(5_000, settings.MaximumExportWatts);
+
+        await coordinator.ApplyAsync(Now.AddMinutes(1), default);
+
+        Assert.Equal(
+            [(InverterRegisterMap.ExportLimitWrite, (ushort)600), (InverterRegisterMap.ExportLimitWrite, (ushort)500)],
+            inverter.Writes);
+        Assert.False(settings.MaximumPending);
+        Assert.Equal(5_000, settings.MaximumExportWatts);
     }
 
     [Fact]
@@ -574,8 +627,11 @@ public sealed class GridExportCoordinatorTests : IDisposable
         public Task<ushort[]> ReadInputRegistersAsync(ushort startAddress, ushort numberOfPoints, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException($"read input 0x{startAddress:X4}");
 
+        public Action? BeforeWrite { get; set; }
+
         public Task WriteSingleRegisterAsync(ushort address, ushort value, CancellationToken cancellationToken = default)
         {
+            BeforeWrite?.Invoke();
             Writes.Add((address, value));
             if (address == InverterRegisterMap.ExportLimitWrite)
             {

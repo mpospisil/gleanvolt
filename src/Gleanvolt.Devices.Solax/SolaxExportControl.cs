@@ -56,6 +56,9 @@ public sealed class SolaxExportControl : IExportControl
     private bool? _dryMarker;
     private DateTimeOffset? _dryLastWriteAt;
 
+    // A hand-back with no maximum to write is warned about once, not every poll.
+    private bool _warnedNoMaximum;
+
     public SolaxExportControl(IModbusClient client, IDriverStateStore state, ILogger logger, TimeSpan offSpacing)
     {
         ArgumentNullException.ThrowIfNull(client);
@@ -146,8 +149,11 @@ public sealed class SolaxExportControl : IExportControl
             case ExportTarget.Release when reading == 0 && Marked():
                 if (maximum is null)
                 {
-                    _logger.LogWarning(
+                    // Every poll would say it again while nothing changes: warned once, then at debug.
+                    _logger.Log(
+                        _warnedNoMaximum ? LogLevel.Debug : LogLevel.Warning,
                         "Gleanvolt set the SolaX export limit to 0, but no maximum export power is known to write back. Leaving it at 0.");
+                    _warnedNoMaximum = true;
                     break;
                 }
 

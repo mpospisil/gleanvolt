@@ -278,7 +278,11 @@ public sealed class GridExportSettingsTests : IDisposable
         Assert.True(after.MaximumPending);
         Assert.Equal(6_000, after.MaximumExportWatts);
 
-        after.ClearPendingMaximum();
+        // Written was another value (a Save landed meanwhile): still pending.
+        after.ClearPendingMaximum(5_000);
+        Assert.True(after.MaximumPending);
+
+        after.ClearPendingMaximum(6_000);
         Assert.False(after.MaximumPending);
         Assert.False(Build().MaximumPending);
     }

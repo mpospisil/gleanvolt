@@ -115,10 +115,12 @@ public sealed class GridExportCoordinator
         var state = await control.ApplyAsync(target, dryRun, maximum, now, cancellationToken);
         _settings.InverterAtZero = state.InverterAtZero;
 
-        if (pending && state.LimitWatts is { } written && SameLimit(written, maximum))
+        if (pending && !dryRun && state.LimitWatts is { } written && SameLimit(written, maximum))
         {
-            // The limit is the saved maximum now (written, simulated in dry run, or there already): the save is done.
-            _settings.ClearPendingMaximum();
+            // The limit is the saved maximum now (written, or there already): the save is done. A dry run only
+            // simulates it, so the save stays pending until dry run is off; and a Save made during this poll is
+            // not cleared by the value written before it.
+            _settings.ClearPendingMaximum(written);
         }
         else if (!pending && state.ReadWatts is > 0 and var read && !SameLimit(read, maximum))
         {

@@ -47,6 +47,12 @@ public interface IGridExportSettings
     int? MaximumExportWatts { get; }
 
     /// <summary>
+    /// Whether a saved maximum is still to be written to the inverter (it waits while Gleanvolt holds export off,
+    /// and through dry run); kept across a restart.
+    /// </summary>
+    bool MaximumPending { get; }
+
+    /// <summary>
     /// The highest maximum export power <see cref="SetMaximum"/> accepts now, in watts: the inverter's capacity
     /// (<c>Pv:InverterCapacityKw</c>) when it is set, else 655 350 W. The lowest is 100 W.
     /// </summary>

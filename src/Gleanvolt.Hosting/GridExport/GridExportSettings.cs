@@ -124,7 +124,6 @@ public sealed class GridExportSettings : IGridExportSettings
         get { lock (_gate) { return _maximum; } }
     }
 
-    /// <summary>Whether a saved maximum is still to be written to the inverter; kept across a restart.</summary>
     public bool MaximumPending
     {
         get { lock (_gate) { return _maximumPending; } }
@@ -177,12 +176,16 @@ public sealed class GridExportSettings : IGridExportSettings
             "Grid export maximum power taken from the inverter's export limit: {Watts} W (was {Before} W).", watts, before);
     }
 
-    /// <summary>Set by the coordinator once a saved maximum is written (or simulated, in dry run).</summary>
-    internal void ClearPendingMaximum()
+    /// <summary>
+    /// Set by the coordinator once a saved maximum is written to the inverter (never for a dry run's simulation).
+    /// Cleared only while the maximum is still <paramref name="writtenWatts"/> (in the register's tens of watts): a
+    /// Save made while the poll was writing stays pending, to be written at the next one.
+    /// </summary>
+    internal void ClearPendingMaximum(int writtenWatts)
     {
         lock (_gate)
         {
-            if (!_maximumPending)
+            if (!_maximumPending || _maximum is not { } maximum || Raw(maximum) != Raw(writtenWatts))
             {
                 return;
             }
@@ -191,6 +194,9 @@ public sealed class GridExportSettings : IGridExportSettings
             _file?.Update(saved => saved with { GridExportMaximumPending = false });
         }
     }
+
+    // The register holds tens of watts.
+    private static int Raw(int watts) => (int)Math.Round(watts / 10m, MidpointRounding.AwayFromZero);
 
     public GridExportCommandResult SetPriceControl(bool on, string source)
     {
