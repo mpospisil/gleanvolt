@@ -3,7 +3,6 @@ using Gleanvolt.Core.Interfaces;
 using Gleanvolt.Core.Models;
 using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Hosting.Resume;
-using Gleanvolt.Providers.Contracts.ExportPrice;
 
 namespace Gleanvolt.Hosting.GridExport;
 
@@ -84,8 +83,7 @@ public sealed class GridExportSettings : IGridExportSettings
         {
             if (on)
             {
-                // A provider that is remembered is a paired one; Find returns an entry for every kind this build has.
-                if (_providers.Find(ExportPriceContract.Kind)?.RememberedProviderId is null)
+                if (!ExportPriceFeed.IsConfigured(_providers))
                 {
                     return GridExportCommandResult.RefusedNoPriceFeed;
                 }

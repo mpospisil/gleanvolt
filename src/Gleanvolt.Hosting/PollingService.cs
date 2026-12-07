@@ -7,6 +7,7 @@ using Gleanvolt.Hosting.Chargers;
 using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Hosting.Fast;
 using Gleanvolt.Hosting.Forecasting;
+using Gleanvolt.Hosting.GridExport;
 using Gleanvolt.Hosting.Resume;
 using Gleanvolt.Hosting.SolarGrid;
 using Gleanvolt.Hosting.Targeting;
@@ -59,6 +60,7 @@ public sealed class PollingService : BackgroundService
     private readonly bool _chargeControlDryRun;
     private bool _noHoldInDryRunNoted;
     private readonly BatteryHoldOptions _batteryHoldOptions;
+    private readonly GridExportCoordinator? _gridExport;
     private readonly ForecastChargeOptions _forecastOptions;
     private readonly SolarGridProvider? _solarGrid;
 
@@ -144,8 +146,10 @@ public sealed class PollingService : BackgroundService
         IUntilFullSettings? untilFull = null,
         UntilFullSessionFile? untilFullSession = null,
         ChargeModeFile? modeFile = null,
-        ChargerAvailabilityMonitor? charger = null)
+        ChargerAvailabilityMonitor? charger = null,
+        GridExportCoordinator? gridExport = null)
     {
+        _gridExport = gridExport;
         _charger = charger;
         _untilFull = untilFull;
         _untilFullSession = untilFullSession;
@@ -343,6 +347,8 @@ public sealed class PollingService : BackgroundService
                     charging: result.State == ChargeControlState.Charging,
                     gridBridging: result.GridBridgeWatts > 0,
                     stoppingToken);
+
+                await ApplyGridExportAsync(state.Timestamp, stoppingToken);
 
                 _statusHolder.Set(new ChargeControlStatus(
                     Mode: mode,
@@ -775,6 +781,25 @@ public sealed class PollingService : BackgroundService
 
         _fastHold = false;
         _batteryHold.Set(false, "the FastNoBattery mode ending");
+    }
+
+    // Its own failure is logged and the poll goes on: the charge cycle has already run and must not be retried
+    // or skipped over an export write.
+    private async Task ApplyGridExportAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (_gridExport is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _gridExport.ApplyAsync(now, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Grid export control failed; will retry on next interval.");
+        }
     }
 
     /// <summary>
