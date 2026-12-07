@@ -253,6 +253,73 @@ public class SolaxExportControlTests
         Assert.False(result.Wrote);
     }
 
+    [Fact]
+    public void Dry_run_sees_an_original_stored_by_a_live_run()
+    {
+        var state = new InMemoryDriverStateStore();
+        state.Set(SolaxExportControl.OriginalKey, "5000");
+
+        var control = Control(Inverter(0), state, dryRun: true);
+
+        Assert.True(control.HoldsOriginal);
+    }
+
+    [Fact]
+    public async Task Dry_run_on_with_a_stored_original_reports_the_write_back_not_inverter_at_zero()
+    {
+        var client = Inverter(0);
+        var state = new InMemoryDriverStateStore();
+        state.Set(SolaxExportControl.OriginalKey, "5000");
+
+        var result = await Control(client, state, dryRun: true).ApplyAsync(ExportTarget.On, T0);
+
+        Assert.True(result is { InverterAtZero: false, Wrote: true, ExportOn: true, Error: null });
+        Assert.Empty(client.Writes);
+        Assert.Equal("5000", state.Get(SolaxExportControl.OriginalKey));
+    }
+
+    [Fact]
+    public async Task Dry_run_hand_back_reports_the_write_and_forgets_only_in_memory()
+    {
+        var client = Inverter(0);
+        var state = new InMemoryDriverStateStore();
+        state.Set(SolaxExportControl.OriginalKey, "5000");
+        var control = Control(client, state, dryRun: true);
+
+        var result = await control.ApplyAsync(ExportTarget.Original, T0);
+        var again = await control.ApplyAsync(ExportTarget.Original, T0.AddMinutes(5));
+
+        Assert.True(result is { ExportOn: true, Wrote: true, Error: null });
+        Assert.False(again.Wrote);
+        Assert.False(control.HoldsOriginal);
+        Assert.Empty(client.Writes);
+        Assert.Equal("5000", state.Get(SolaxExportControl.OriginalKey));
+    }
+
+    [Fact]
+    public async Task Hand_back_at_the_original_that_cannot_be_forgotten_is_an_error_not_an_exception()
+    {
+        var client = Inverter(5_000);
+
+        var result = await Control(client, new StoreFailingOnForget("5000")).ApplyAsync(ExportTarget.Original, T0);
+
+        Assert.NotNull(result.Error);
+        Assert.True(result is { ExportOn: true, Wrote: false });
+        Assert.Empty(client.Writes);
+    }
+
+    [Fact]
+    public async Task Hand_back_written_but_not_forgotten_is_an_error_not_an_exception()
+    {
+        var client = Inverter(0);
+
+        var result = await Control(client, new StoreFailingOnForget("5000")).ApplyAsync(ExportTarget.Original, T0);
+
+        Assert.NotNull(result.Error);
+        Assert.True(result is { ExportOn: true, Wrote: true });
+        AssertWrites(client, Limit(5_000));
+    }
+
     // A client whose 0x00B6 follows writes to 0x0042, as the inverter does; ReplayModbusClient does not.
     private sealed class LiveClient(ushort limit) : IModbusClient
     {
@@ -292,6 +359,20 @@ public class SolaxExportControlTests
         public string? Get(string key) => original;
 
         public void Set(string key, string? value) => throw new IOException("disk full");
+    }
+
+    // Keeps the original, but forgetting it (Set to null) fails.
+    private sealed class StoreFailingOnForget(string original) : IDriverStateStore
+    {
+        public string? Get(string key) => original;
+
+        public void Set(string key, string? value)
+        {
+            if (value is null)
+            {
+                throw new IOException("disk full");
+            }
+        }
     }
 
     private sealed class FailingStore : IDriverStateStore

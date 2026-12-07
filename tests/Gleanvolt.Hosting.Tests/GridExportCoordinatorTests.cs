@@ -3,9 +3,11 @@ using Microsoft.Extensions.Options;
 using Gleanvolt.Core.Interfaces;
 using Gleanvolt.Core.Models;
 using Gleanvolt.Devices;
+using Gleanvolt.Devices.Solax;
 using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Hosting.GridExport;
 using Gleanvolt.Hosting.Resume;
+using Gleanvolt.Modbus;
 using Gleanvolt.Providers.Contracts.ExportPrice;
 
 namespace Gleanvolt.Hosting.Tests;
@@ -169,6 +171,69 @@ public sealed class GridExportCoordinatorTests : IDisposable
         Assert.StartsWith("disabled", off.StartupSummary());
     }
 
+    [Fact]
+    public async Task End_to_end_price_control_switches_off_and_writes_the_original_back_after_a_restart()
+    {
+        // The real driver, state file, settings file, settings and coordinator; only the inverter is faked,
+        // and its 0x00B6 follows writes to 0x0042 as the real one does.
+        var inverter = new LiveInverter(limit: 5_000);
+        var options = Options.Create(new GridExportOptions { Enabled = true, DryRun = false });
+
+        var (first, firstSettings) = BuildLive(inverter, options);
+        firstSettings.SetMinimum(0.05m, "test");
+        Assert.Equal(GridExportCommandResult.Accepted, firstSettings.SetPriceControl(true, "test"));
+
+        _prices.Slots = [Slot(0.01m)];
+        var off = await first.ApplyAsync(Now, default);
+
+        Assert.Equal(GridExportReason.PriceBelowMinimum, off.Reason);
+        Assert.False(off.ExportOn);
+        Assert.Equal([(InverterRegisterMap.ExportLimitWrite, (ushort)0)], inverter.Writes);
+        Assert.Equal(0, inverter.Limit);
+        Assert.Equal("5000", new DriverStateFile(DriverStatePath, NullLogger<DriverStateFile>.Instance).Get(SolaxExportControl.OriginalKey));
+
+        // Stopping: the first instances are dropped and nothing calls them, so nothing is written.
+        Assert.Single(inverter.Writes);
+
+        // The restart: new instances over the same files and the same inverter.
+        var (second, secondSettings) = BuildLive(inverter, options);
+        Assert.Equal(GridExportController.Price, secondSettings.Controller);
+        Assert.Equal(0.05m, secondSettings.MinimumPricePerKwh);
+
+        var later = Now.AddMinutes(30);
+        _prices.Slots = [new ExportPrice(later.AddMinutes(-5), later.AddMinutes(5), 0.10m, "EUR")];
+        var on = await second.ApplyAsync(later, default);
+
+        Assert.Equal(GridExportReason.PriceAtOrAboveMinimum, on.Reason);
+        Assert.True(on.ExportOn);
+        Assert.Null(on.LastWriteError);
+        Assert.Equal(
+            [(InverterRegisterMap.ExportLimitWrite, (ushort)0), (InverterRegisterMap.ExportLimitWrite, (ushort)5_000)],
+            inverter.Writes);
+        Assert.Equal(5_000, inverter.Limit);
+    }
+
+    private string DriverStatePath => Path.Combine(_directory, "driver-state.json");
+
+    private (GridExportCoordinator Coordinator, GridExportSettings Settings) BuildLive(
+        LiveInverter inverter, IOptions<GridExportOptions> options)
+    {
+        Directory.CreateDirectory(_directory);
+        var providers = new Providers();
+        var settings = new GridExportSettings(
+            options, providers, NullLogger<GridExportSettings>.Instance,
+            new ChargeSettingsFile(Path.Combine(_directory, "charge-settings.json"), NullLogger<ChargeSettingsFile>.Instance));
+        var driver = new SolaxInverterDriver(inverter, options: new InverterDriverOptions
+        {
+            State = new DriverStateFile(DriverStatePath, NullLogger<DriverStateFile>.Instance),
+            ExportDryRun = false,
+        });
+        var coordinator = new GridExportCoordinator(
+            driver, settings, _prices, new Tariff(), providers, new GridExportStatusHolder(), options,
+            NullLogger<GridExportCoordinator>.Instance);
+        return (coordinator, settings);
+    }
+
     private static ExportPrice Slot(decimal price) => new(Now.AddMinutes(-5), Now.AddMinutes(5), price, "EUR");
 
     private (GridExportCoordinator Coordinator, GridExportSettings Settings) Build(bool enabled = true, bool price = false, decimal minimum = 0m)
@@ -188,6 +253,42 @@ public sealed class GridExportCoordinatorTests : IDisposable
             new FakeDriver(_control), settings, _prices, new Tariff(), providers, _holder, options,
             NullLogger<GridExportCoordinator>.Instance);
         return (coordinator, settings);
+    }
+
+    // A SolaX inverter's export limit: 0x00B6 reads what was last written to 0x0042.
+    private sealed class LiveInverter(ushort limit) : IModbusClient
+    {
+        public ushort Limit { get; private set; } = limit;
+
+        public List<(ushort Address, ushort Value)> Writes { get; } = [];
+
+        public bool IsConnected => true;
+
+        public Task ConnectAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task<ushort[]> ReadHoldingRegistersAsync(ushort startAddress, ushort numberOfPoints, CancellationToken cancellationToken = default) =>
+            startAddress == InverterRegisterMap.ExportLimitRead && numberOfPoints == 1
+                ? Task.FromResult(new[] { Limit })
+                : throw new NotSupportedException($"read 0x{startAddress:X4}");
+
+        public Task<ushort[]> ReadInputRegistersAsync(ushort startAddress, ushort numberOfPoints, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException($"read input 0x{startAddress:X4}");
+
+        public Task WriteSingleRegisterAsync(ushort address, ushort value, CancellationToken cancellationToken = default)
+        {
+            Writes.Add((address, value));
+            if (address == InverterRegisterMap.ExportLimitWrite)
+            {
+                Limit = value;
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task WriteMultipleRegistersAsync(ushort startAddress, ushort[] values, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException($"write 0x{startAddress:X4}");
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class FakeControl : IExportControl

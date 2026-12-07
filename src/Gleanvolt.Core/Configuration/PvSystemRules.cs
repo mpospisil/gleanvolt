@@ -42,7 +42,7 @@ public static partial class PvSystemRules
             DefaultInverterDriver,
             "SolaX",
             new ModbusDefaults(Port: 502, UnitId: 1, MinRequestInterval: TimeSpan.FromMilliseconds(250)),
-            new InverterCapabilities(HasBatteryHold: true, HasPhaseOutput: true)),
+            new InverterCapabilities(HasBatteryHold: true, HasPhaseOutput: true, HasExportControl: true)),
     ];
 
     [GeneratedRegex("^[a-z0-9][a-z0-9_-]{0,47}$")]

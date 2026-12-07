@@ -15,7 +15,8 @@ namespace Gleanvolt.Devices.Solax;
 /// fails means no write. 0 is never stored as the original.</item>
 /// <item>A non-zero reading that differs from the stored original (someone changed the cap) replaces it.</item>
 /// <item>Switching off again is spaced; switching on never is.</item>
-/// <item>Dry-run logs the write and keeps the would-be state in memory.</item>
+/// <item>Dry-run logs the write and keeps the would-be state in memory. It reads an original a live run
+/// stored, but never writes or forgets it.</item>
 /// </list>
 /// </summary>
 public sealed class SolaxExportControl : IExportControl
@@ -33,9 +34,11 @@ public sealed class SolaxExportControl : IExportControl
 
     // Dry-run stores and writes nothing, so what it would have is kept here. It reports the would-be state:
     // after the first simulated write the limit is read from here, not from the real register, so it stops
-    // following the inverter (a cap changed by someone else is not seen until dry-run is turned off).
+    // following the inverter (a cap changed by someone else is not seen until dry-run is turned off). An
+    // original a live run stored is read, never changed: a simulated hand-back only stops seeing it.
     private ushort? _dryOriginal;
     private ushort? _dryLimit;
+    private bool _dryForgotten;
 
     public SolaxExportControl(IModbusClient client, IDriverStateStore state, ILogger logger, bool dryRun, TimeSpan offSpacing)
     {
@@ -120,9 +123,9 @@ public sealed class SolaxExportControl : IExportControl
 
             case ExportTarget.Original when original is { } stored:
                 write = reading != stored ? stored : null;
-                if (write is null)
+                if (write is null && TryForget("The export setting is back to the original") is { } notForgotten)
                 {
-                    Forget();
+                    return new ExportControlState(reading > 0, false, false, notForgotten);
                 }
 
                 break;
@@ -142,7 +145,7 @@ public sealed class SolaxExportControl : IExportControl
             if (storedNow)
             {
                 // Stored only for this write, which did not happen: nothing was changed, so nothing to give back.
-                TryForget();
+                TryForget("The export limit could not be written");
             }
 
             return new ExportControlState(reading > 0, false, false, $"The export limit could not be written: {ex.Message}");
@@ -151,7 +154,7 @@ public sealed class SolaxExportControl : IExportControl
         _lastWriteAt = now;
         if (target == ExportTarget.Original)
         {
-            Forget();
+            error = TryForget("The original export setting was written back") ?? error;
         }
 
         return new ExportControlState(value > 0, true, false, error);
@@ -205,10 +208,13 @@ public sealed class SolaxExportControl : IExportControl
 
     private ushort? Original() =>
         _dryRun
-            ? _dryOriginal
-            : ushort.TryParse(_state.Get(OriginalKey), NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value != 0
-                ? value
-                : null;
+            ? _dryOriginal ?? (_dryForgotten ? null : Stored())
+            : Stored();
+
+    private ushort? Stored() =>
+        ushort.TryParse(_state.Get(OriginalKey), NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value != 0
+            ? value
+            : null;
 
     private void SetOriginal(ushort value)
     {
@@ -221,24 +227,30 @@ public sealed class SolaxExportControl : IExportControl
         _state.Set(OriginalKey, value.ToString(CultureInfo.InvariantCulture));
     }
 
-    private void TryForget()
+    // Forgets the stored original; a store that fails is reported, never thrown, so ApplyAsync does not throw.
+    private string? TryForget(string what)
     {
         try
         {
             Forget();
+            return null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(ex, "The stored original export limit could not be forgotten after a failed write.");
+            _logger.LogWarning(ex, "{What}, but the stored original export limit could not be forgotten.", what);
+            return $"{what}, but the stored original export limit could not be forgotten: {ex.Message}";
         }
     }
 
     private void Forget()
     {
-        _dryOriginal = null;
-        if (!_dryRun)
+        if (_dryRun)
         {
-            _state.Set(OriginalKey, null);
+            _dryOriginal = null;
+            _dryForgotten = true;
+            return;
         }
+
+        _state.Set(OriginalKey, null);
     }
 }
