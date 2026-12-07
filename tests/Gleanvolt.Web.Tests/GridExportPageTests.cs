@@ -28,8 +28,8 @@ public class GridExportPageTests : PageTest
         + "wait for the next poll. Needs an export price feed.";
 
     private const string DryRunTip =
-        "Gleanvolt decides and logs, writes nothing to the inverter (Save included); a Save made now is written "
-        + "once dry run is unticked.";
+        "Gleanvolt decides and logs, writes nothing to the inverter (Save included); a Save made now is kept and "
+        + "written later, after dry run is unticked; the line under the box says when.";
 
     private const string MaximumTip =
         "The inverter's export limit. While export control is off, Save writes it to the inverter at the next poll, "

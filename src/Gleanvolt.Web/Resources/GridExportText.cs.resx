@@ -37,7 +37,7 @@
     <value>Zkušební režim</value>
   </data>
   <data name="DryRunHelp" xml:space="preserve">
-    <value>Gleanvolt rozhoduje a zapisuje do logu, ale do střídače nezapíše nic (ani po tlačítku Uložit); co teď uložíte, se zapíše, až zkušební režim vypnete.</value>
+    <value>Gleanvolt rozhoduje a zapisuje do logu, ale do střídače nezapíše nic (ani po tlačítku Uložit); co teď uložíte, se zapíše později, po vypnutí zkušebního režimu; kdy, říká řádek pod polem.</value>
   </data>
   <data name="ExportNow" xml:space="preserve">
     <value>Export nyní: {0} — {1}</value>

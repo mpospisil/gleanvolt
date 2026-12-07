@@ -40,7 +40,7 @@
     <comment>The dry-run checkbox.</comment>
   </data>
   <data name="DryRunHelp" xml:space="preserve">
-    <value>Gleanvolt decides and logs, writes nothing to the inverter (Save included); a Save made now is written once dry run is unticked.</value>
+    <value>Gleanvolt decides and logs, writes nothing to the inverter (Save included); a Save made now is kept and written later, after dry run is unticked; the line under the box says when.</value>
     <comment>The (i) tip of the Dry run checkbox.</comment>
   </data>
   <data name="ExportNow" xml:space="preserve">
