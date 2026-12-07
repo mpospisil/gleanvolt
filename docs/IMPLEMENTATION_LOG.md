@@ -78,7 +78,7 @@ Enabled (off) and DryRun (on) are runtime settings persisted with the charge set
   while a save is pending `#grid-export-maximum-pending` saying it is written at the next poll, once dry run is off, or
   when export is switched on). The box follows `MaximumExportWatts` live (an adopted app change shows) unless the owner has
   typed in it and not saved. After Save the message says when it is written; in dry run that it is only logged. Out of
-  range says the range in kW; `min`/`max` are written invariant. A refused Save (enabled meanwhile) or Enable (no feed)
+  range says the range in kW; `min`/`max` are written invariant. Ticking Enable (here or through the API) drops a typed, unsaved maximum, so the locked box shows the real one; a refused Enable redraws its box (`@key`) unticked. Disabled number boxes and secondary buttons in `.control` get the site's disabled look (`site.css`), which also greys the disabled Cancel/Discard buttons on other pages' screenshots. A refused Save (enabled meanwhile) or Enable (no feed)
   says why. While export control is off the headline reads "Export control is off." Tooltips: Enable (switches by price;
   unticking writes the maximum back if export is off; stopped/uninstalled while off leaves 0; needs a feed), Dry run
   (nothing written, Save included; a Save is written once unticked), the minimum, the maximum (the inverter's limit; Save
@@ -127,7 +127,7 @@ whether SolarGrid still raises the car's current while export is off. Huawei is 
 **Follow-up.** The OpenAPI copies in gleanvolt-mcp and gleanvolt-ha need a refresh for the grid export endpoints
 (`GET /grid-export`, `PUT /grid-export/settings`).
 
-**Checked.** `DOTNET_USE_POLLING_FILE_WATCHER=true dotnet test -c Release` (whole solution, 12 test assemblies, no failures): Core 884, Devices 16, Devices.Solax 43, Devices.Huawei 60, Modbus 15, Infrastructure 165, Discovery 73, Providers 293, Hosting 1259, Api 174, Web 951, Web.Screenshots 34. `npm run screenshots:check` clean ("The screenshots show the UI as it is"). Hardware: the register write test passed on the owner's inverter; the real export stop on all three phases is unverified.
+**Checked.** `DOTNET_USE_POLLING_FILE_WATCHER=true dotnet test -c Release` (whole solution, 12 test assemblies, no failures): Core 884, Devices 16, Devices.Solax 43, Devices.Huawei 60, Modbus 15, Infrastructure 165, Discovery 73, Providers 293, Hosting 1260, Api 174, Web 953, Web.Screenshots 34. `npm run screenshots:check` clean ("The screenshots show the UI as it is"). Hardware: the register write test passed on the owner's inverter; the real export stop on all three phases is unverified.
 
 ---
 

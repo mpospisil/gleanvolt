@@ -534,12 +534,13 @@ public class GridExportPageTests : PageTest
             "No export price feed is set up, so export control cannot be switched on. Set one up in Settings, under Forecast & prices.",
             page.Find("#grid-export-no-feed").TextContent.Trim());
 
-        // bUnit changes a disabled box too: the refusal is said, and nothing is switched on.
+        // bUnit changes a disabled box too: the refusal is said, nothing is switched on, and the box is unticked.
         box.Change(true);
 
         Assert.False(_settings.Enabled);
         Assert.Contains("error", page.Find("#grid-export-message").ClassList);
         Assert.Equal("Export control needs an export price feed, and none is set up.", page.Find("#grid-export-message").TextContent.Trim());
+        Assert.False(page.Find("#grid-export-enabled").HasAttribute("checked"));
     }
 
     [Fact]
@@ -577,6 +578,45 @@ public class GridExportPageTests : PageTest
         Assert.False(page.Find("#grid-export-maximum").HasAttribute("disabled"));
         Assert.False(page.Find("#grid-export-save-maximum").HasAttribute("disabled"));
         Assert.Empty(page.FindAll("#grid-export-maximum-locked"));
+    }
+
+    [Fact]
+    public void A_typed_maximum_not_saved_is_dropped_when_enabled()
+    {
+        _settings.Enabled = false;
+        _settings.MaximumExportWatts = 7_500;
+        _holder.Set(GridExportStatuses.Make(enabled: false));
+        var page = Render<GridExport>();
+        page.Find("#grid-export-maximum").Change("6");
+
+        page.Find("#grid-export-enabled").Change(true);
+
+        // Locked, and showing what Gleanvolt switches to, not the value typed and never saved.
+        Assert.True(page.Find("#grid-export-maximum").HasAttribute("disabled"));
+        Assert.Equal("7.5", page.Find("#grid-export-maximum").GetAttribute("value"));
+        Assert.Empty(_settings.Maximums);
+
+        // And it follows the poll again: an app change adopted meanwhile shows.
+        _settings.MaximumExportWatts = 6_500;
+        _holder.Set(GridExportStatuses.Make(maximumWatts: 6_500));
+        page.WaitForAssertion(() => Assert.Equal("6.5", page.Find("#grid-export-maximum").GetAttribute("value")));
+    }
+
+    [Fact]
+    public void A_typed_maximum_is_dropped_when_enabled_elsewhere()
+    {
+        _settings.Enabled = false;
+        _settings.MaximumExportWatts = 7_500;
+        _holder.Set(GridExportStatuses.Make(enabled: false));
+        var page = Render<GridExport>();
+        page.Find("#grid-export-maximum").Change("6");
+
+        // Enabled through the API: the next poll locks the box with the maximum in it.
+        _settings.Enabled = true;
+        _holder.Set(GridExportStatuses.Make());
+
+        page.WaitForAssertion(() => Assert.True(page.Find("#grid-export-maximum").HasAttribute("disabled")));
+        Assert.Equal("7.5", page.Find("#grid-export-maximum").GetAttribute("value"));
     }
 
     [Fact]

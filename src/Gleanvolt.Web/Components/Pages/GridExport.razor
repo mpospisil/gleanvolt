@@ -56,7 +56,7 @@ else
         <div class="control">
             <div class="control-head">
                 <label>
-                    <input type="checkbox" id="grid-export-enabled" checked="@_enabled"
+                    <input type="checkbox" id="grid-export-enabled" @key="_enabledKey" checked="@_enabled"
                            disabled="@(!_enabled && !_status.PriceFeedConfigured)"
                            @onchange="OnEnabledChanged" />
                     @GridExportText.Enable
@@ -177,6 +177,9 @@ else
 
     // The owner has typed in the maximum box and not saved: a poll leaves the box alone until Save.
     private bool _maximumEdited;
+
+    // Changed when a click on Enable export control is refused, so the box is drawn anew without the click's tick.
+    private int _enabledKey;
     private bool _enabled;
     private bool _dryRun;
     private string? _message;
@@ -199,7 +202,12 @@ else
         _status = status;
 
         // An API client may have switched one since; the boxes follow.
+        var wasEnabled = _enabled;
         _enabled = Settings.Enabled;
+        if (_enabled && !wasEnabled)
+        {
+            DropTypedMaximum();
+        }
         _dryRun = Settings.DryRun;
 
         // The maximum follows the settings (a limit set in the SolaX app is adopted at a poll), unless the owner is
@@ -247,21 +255,30 @@ else
     };
 
     // Shown at once; the coordinator follows at the next poll. Switching on is refused without a feed.
-    private async Task OnEnabledChanged(ChangeEventArgs e)
+    private void OnEnabledChanged(ChangeEventArgs e)
     {
-        _enabled = e.Value is true;
-        var result = Settings.SetEnabled(_enabled, Source);
+        var result = Settings.SetEnabled(e.Value is true, Source);
         Say(result);
 
         if (result != GridExportCommandResult.Accepted)
         {
-            // Refused: the box goes back. Rendered once as ticked first, or the browser keeps the tick the click
-            // made, since the render tree would not have changed.
-            StateHasChanged();
-            await Task.Yield();
+            // Refused: the box goes back. Its render tree would not change (unticked before and after), so the
+            // browser would keep the tick the click made; a new key makes a new box, unticked.
+            _enabledKey++;
         }
 
         _enabled = Settings.Enabled;
+        if (_enabled)
+        {
+            DropTypedMaximum();
+        }
+    }
+
+    // Switched on: the box is locked and shows the maximum Gleanvolt switches to, not a value typed and not saved.
+    private void DropTypedMaximum()
+    {
+        _maximumEdited = false;
+        _maximum = Settings.MaximumExportWatts / 1000m;
     }
 
     private void OnDryRunChanged(ChangeEventArgs e)

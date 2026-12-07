@@ -64,6 +64,17 @@ public sealed class GridExportSettingsTests : IDisposable
     }
 
     [Fact]
+    public void Enable_again_without_a_feed_is_accepted_while_already_on()
+    {
+        // A client re-sending all its settings after the feed went: an unchanged field is no error.
+        var settings = Build(enabled: true);
+        _providers.Remembered = null;
+
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(true, "test"));
+        Assert.True(settings.Enabled);
+    }
+
+    [Fact]
     public void Save_refused_while_enabled()
     {
         var settings = Build(enabled: true);

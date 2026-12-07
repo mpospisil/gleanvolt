@@ -185,15 +185,15 @@ public sealed class GridExportSettings : IGridExportSettings
 
     public GridExportCommandResult SetEnabled(bool on, string source)
     {
-        // Export control on is price control, so it needs a feed; switching off is always allowed, the way out once
-        // a feed went away.
-        if (on && !ExportPriceFeed.IsConfigured(_providers))
-        {
-            return GridExportCommandResult.RefusedNoPriceFeed;
-        }
-
         lock (_gate)
         {
+            // Export control on is price control, so switching it on needs a feed. Switching off is always allowed,
+            // the way out once a feed went away; and "on" while already on changes nothing, so it is no error.
+            if (on && !_enabled && !ExportPriceFeed.IsConfigured(_providers))
+            {
+                return GridExportCommandResult.RefusedNoPriceFeed;
+            }
+
             _enabled = on;
             _file?.Update(saved => saved with { GridExportEnabled = on });
         }

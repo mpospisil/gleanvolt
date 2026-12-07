@@ -32,7 +32,8 @@ back.
 **Consequences accepted.** No automation can switch export on or off through the API any more: Home Assistant can only
 change the settings (enable, dry run, minimum, maximum), so export follows the price whenever it is enabled. Changing the
 maximum means unticking export control first, which writes the maximum back if export was off. A file from an earlier
-build with the API in control and export control enabled now runs price control.
+build with export control enabled now runs price control, whoever controlled export in it (the API, or nobody), and live
+if its dry run was off: check the Pi's charge settings file before deploying a build of this.
 
 ---
 
