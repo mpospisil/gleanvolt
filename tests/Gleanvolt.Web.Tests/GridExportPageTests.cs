@@ -240,11 +240,12 @@ public class GridExportPageTests : PageTest
         _holder.Set(GridExportStatuses.Make(enabled: false, controller: GridExportController.Api, reason: GridExportReason.KeptAsLastSet));
         var page = Render<GridExport>();
 
-        // The status still shows, the controls do not work, and one line says why.
-        Assert.Contains("Export now:", page.Find("#grid-export-now").TextContent);
+        // The headline says control is off, the controls do not work, and one line says why. The minimum is
+        // only configuration, so it can still be set.
+        Assert.Equal("Export control is off.", page.Find("#grid-export-now").TextContent.Trim());
         Assert.True(page.Find("#grid-export-price-control").HasAttribute("disabled"));
-        Assert.True(page.Find("#grid-export-minimum").HasAttribute("disabled"));
-        Assert.True(page.Find("#grid-export-save-minimum").HasAttribute("disabled"));
+        Assert.False(page.Find("#grid-export-minimum").HasAttribute("disabled"));
+        Assert.False(page.Find("#grid-export-save-minimum").HasAttribute("disabled"));
         Assert.True(page.Find("#grid-export-hand-back").HasAttribute("disabled"));
         Assert.Equal("Enable export control to use these.", page.Find("#grid-export-enable-first").TextContent.Trim());
 
@@ -255,6 +256,33 @@ public class GridExportPageTests : PageTest
         Assert.False(page.Find("#grid-export-save-minimum").HasAttribute("disabled"));
         Assert.False(page.Find("#grid-export-hand-back").HasAttribute("disabled"));
         Assert.Empty(page.FindAll("#grid-export-enable-first"));
+    }
+
+    [Fact]
+    public void The_minimum_can_be_saved_while_disabled()
+    {
+        _settings.Enabled = false;
+        _holder.Set(GridExportStatuses.Make(enabled: false));
+        var page = Render<GridExport>();
+
+        // Checked first: bUnit would click a disabled button too.
+        Assert.False(page.Find("#grid-export-minimum").HasAttribute("disabled"));
+        Assert.False(page.Find("#grid-export-save-minimum").HasAttribute("disabled"));
+        page.Find("#grid-export-minimum").Change("0.75");
+        page.Find("#grid-export-save-minimum").Click();
+
+        Assert.Equal([(0.75m, "Web UI")], _settings.Minimums);
+    }
+
+    [Fact]
+    public void Disabled_headline_says_control_is_off_and_keeps_the_may_still_be_off_warning()
+    {
+        _settings.Enabled = false;
+        _holder.Set(GridExportStatuses.Make(enabled: false, exportOn: null, reason: GridExportReason.MayStillBeOff));
+        var page = Render<GridExport>();
+
+        Assert.Equal("Export control is off.", page.Find("#grid-export-now").TextContent.Trim());
+        Assert.Contains("may still have export off", page.Find("#grid-export-warning").TextContent);
     }
 
     [Fact]

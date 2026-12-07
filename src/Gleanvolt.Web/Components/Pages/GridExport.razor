@@ -19,8 +19,9 @@
     Stopping Gleanvolt leaves export as it is (no restore on shutdown: with Gleanvolt gone nothing knows the price),
     so the page says so beside the enable switch and the hand-back button.
 
-    While export control is off, the controls below the switches are disabled, with one line saying why. Unticking
-    price control is the exception: it is the way out of price control left on, and stays open.
+    While export control is off, the headline says so and the controls below the switches are disabled, with one
+    line saying why. Two exceptions stay open: unticking price control, the way out of price control left on, and
+    the minimum, which is only configuration (the REST API takes it then too).
 *@
 
 <SiteTitle Page="@GridExportText.PageTitle" />
@@ -104,9 +105,9 @@ else
             </div>
             <div class="actions">
                 <input id="grid-export-minimum" type="number" step="0.01" min="@(-MinimumLimit)" max="@MinimumLimit"
-                       disabled="@(!_enabled)" @bind="_minimum" @bind:event="onchange" />
+                       @bind="_minimum" @bind:event="onchange" />
                 <span>@Units.PriceUnit(_status.Currency)</span>
-                <button type="button" class="secondary" id="grid-export-save-minimum" disabled="@(!_enabled)" @onclick="SaveMinimum">@GridExportText.SaveMinimum</button>
+                <button type="button" class="secondary" id="grid-export-save-minimum" @onclick="SaveMinimum">@GridExportText.SaveMinimum</button>
             </div>
             <p class="muted">@GridExportText.MinimumBelow @GridExportText.MinimumNoPrice</p>
         </div>
@@ -178,8 +179,14 @@ else
     }));
 
     // "Export now: off (since 13:15) — price 0.12 CZK/kWh is below your minimum 0.50 CZK/kWh."
+    // While export control is off, just that: the warning above says when export may still be off.
     private string Headline(GridExportStatus status)
     {
+        if (!status.Enabled)
+        {
+            return GridExportText.ControlOff;
+        }
+
         var state = status.ExportOn switch
         {
             true => GridExportText.StateOn,

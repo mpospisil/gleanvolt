@@ -61,6 +61,10 @@
     <value>off</value>
     <comment>Export's state, in "Export now: off".</comment>
   </data>
+  <data name="ControlOff" xml:space="preserve">
+    <value>Export control is off.</value>
+    <comment>The page headline, in place of "Export now: ...", while grid export control is switched off.</comment>
+  </data>
   <data name="StateUnknown" xml:space="preserve">
     <value>unknown</value>
     <comment>Export's state, in "Export now: unknown", when Gleanvolt has not read or written it.</comment>

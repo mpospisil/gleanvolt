@@ -54,6 +54,9 @@
   <data name="StateOff" xml:space="preserve">
     <value>vypnutý</value>
   </data>
+  <data name="ControlOff" xml:space="preserve">
+    <value>Řízení exportu je vypnuté.</value>
+  </data>
   <data name="StateUnknown" xml:space="preserve">
     <value>neznámý</value>
   </data>
