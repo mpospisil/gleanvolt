@@ -170,4 +170,19 @@
   <data name="RefusedNoPriceFeed" xml:space="preserve">
     <value>Price control needs an export price feed, and none is set up.</value>
   </data>
+  <data name="EnableTopic" xml:space="preserve">
+    <value>export control</value>
+  </data>
+  <data name="DryRunTopic" xml:space="preserve">
+    <value>dry run</value>
+  </data>
+  <data name="MinimumTopic" xml:space="preserve">
+    <value>the minimum export price</value>
+  </data>
+  <data name="ControllerTopic" xml:space="preserve">
+    <value>who controls export</value>
+  </data>
+  <data name="HandBackTopic" xml:space="preserve">
+    <value>handing export back</value>
+  </data>
 </root>

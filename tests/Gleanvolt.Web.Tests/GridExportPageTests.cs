@@ -233,6 +233,33 @@ public class GridExportPageTests : PageTest
     }
 
     [Fact]
+    public void Detailed_descriptions_are_in_tips()
+    {
+        _settings.Enabled = true;
+        _settings.Controller = GridExportController.Api;
+        _holder.Set(GridExportStatuses.Make(enabled: true, controller: GridExportController.Api, reason: GridExportReason.ApiCommand));
+        var page = Render<GridExport>();
+
+        // Enable, dry run, the minimum, who controls export and hand back each carry an (i); the long help
+        // is in them, not in a muted line under the control.
+        var tips = page.FindComponents<InfoTip>().Select(tip => tip.Markup).ToList();
+        Assert.Equal(5, tips.Count);
+        Assert.Contains(tips, tip => tip.Contains("Lets Gleanvolt switch grid export"));
+        Assert.Contains(tips, tip => tip.Contains("writes nothing to the inverter. Untick it"));
+        Assert.Contains(tips, tip => tip.Contains("Below it Gleanvolt switches export off"));
+        Assert.Contains(tips, tip => tip.Contains("Writes back the export setting"));
+        Assert.Contains(tips, tip => tip.Contains("does not restore the inverter's export setting when it stops: before"));
+
+        var outsideTips = string.Join(" ", page.FindAll("p.muted, span.muted")
+            .Where(element => element.Closest("details.info") is null)
+            .Select(element => element.TextContent));
+        Assert.DoesNotContain("Lets Gleanvolt switch", outsideTips);
+        Assert.DoesNotContain("Below it Gleanvolt", outsideTips);
+        Assert.DoesNotContain("Writes back the export setting", outsideTips);
+        Assert.DoesNotContain("next poll", outsideTips);
+    }
+
+    [Fact]
     public void Controls_disabled_until_enabled()
     {
         _settings.Enabled = false;

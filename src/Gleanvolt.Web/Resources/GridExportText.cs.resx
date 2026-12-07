@@ -156,4 +156,19 @@
   <data name="RefusedNoPriceFeed" xml:space="preserve">
     <value>Řízení podle ceny potřebuje zdroj ceny exportu a žádný není nastaven.</value>
   </data>
+  <data name="EnableTopic" xml:space="preserve">
+    <value>řízení exportu</value>
+  </data>
+  <data name="DryRunTopic" xml:space="preserve">
+    <value>zkušební režim</value>
+  </data>
+  <data name="MinimumTopic" xml:space="preserve">
+    <value>minimální cena exportu</value>
+  </data>
+  <data name="ControllerTopic" xml:space="preserve">
+    <value>kdo řídí export</value>
+  </data>
+  <data name="HandBackTopic" xml:space="preserve">
+    <value>vrácení exportu střídači</value>
+  </data>
 </root>

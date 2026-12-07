@@ -17,7 +17,8 @@
     the inverter only follows at the next poll.
 
     Stopping Gleanvolt leaves export as it is (no restore on shutdown: with Gleanvolt gone nothing knows the price),
-    so the page says so beside the enable switch and the hand-back button.
+    so the page says so in the (i) beside the enable switch, the hand-back button and "Who controls export". Detailed
+    descriptions sit in (i) tips, as on Charging plan; what is true now (dry run, no feed, enable first) stays visible.
 
     While export control is off, the headline says so and the controls below the switches are disabled, with one
     line saying why. Two exceptions stay open: unticking price control, the way out of price control left on, and
@@ -44,19 +45,28 @@ else
         <h2>@GridExportText.SetupHeading</h2>
 
         <div class="control">
-            <label>
-                <input type="checkbox" id="grid-export-enabled" checked="@_enabled" @onchange="OnEnabledChanged" />
-                @GridExportText.Enable
-            </label>
-            <p class="muted">@GridExportText.EnableHelp</p>
+            <div class="control-head">
+                <label>
+                    <input type="checkbox" id="grid-export-enabled" checked="@_enabled" @onchange="OnEnabledChanged" />
+                    @GridExportText.Enable
+                </label>
+                <InfoTip Topic="@GridExportText.EnableTopic">
+                    <p>@GridExportText.EnableHelp</p>
+                    <p>@GridExportText.NextPoll</p>
+                </InfoTip>
+            </div>
         </div>
 
         <div class="control">
-            <label>
-                <input type="checkbox" id="grid-export-dry-run-switch" checked="@_dryRun" @onchange="OnDryRunChanged" />
-                @GridExportText.DryRunSwitch
-            </label>
-            <p class="muted">@GridExportText.DryRunHelp</p>
+            <div class="control-head">
+                <label>
+                    <input type="checkbox" id="grid-export-dry-run-switch" checked="@_dryRun" @onchange="OnDryRunChanged" />
+                    @GridExportText.DryRunSwitch
+                </label>
+                <InfoTip Topic="@GridExportText.DryRunTopic">
+                    <p>@GridExportText.DryRunHelp</p>
+                </InfoTip>
+            </div>
         </div>
     </section>
 
@@ -102,6 +112,10 @@ else
         <div class="control">
             <div class="control-head">
                 <label for="grid-export-minimum">@GridExportText.Minimum</label>
+                <InfoTip Topic="@GridExportText.MinimumTopic">
+                    <p>@GridExportText.MinimumBelow</p>
+                    <p>@GridExportText.MinimumNoPrice</p>
+                </InfoTip>
             </div>
             <div class="actions">
                 <input id="grid-export-minimum" type="number" step="0.01" min="@(-MinimumLimit)" max="@MinimumLimit"
@@ -109,12 +123,17 @@ else
                 <span>@Units.PriceUnit(_status.Currency)</span>
                 <button type="button" class="secondary" id="grid-export-save-minimum" @onclick="SaveMinimum">@GridExportText.SaveMinimum</button>
             </div>
-            <p class="muted">@GridExportText.MinimumBelow @GridExportText.MinimumNoPrice</p>
         </div>
     </section>
 
     <section class="controls" id="grid-export-controller">
-        <h2>@GridExportText.ControllerHeading</h2>
+        <div class="plan-head">
+            <h2>@GridExportText.ControllerHeading</h2>
+            <InfoTip Topic="@GridExportText.ControllerTopic">
+                <p>@GridExportText.NoRestore</p>
+                <p>@GridExportText.NextPoll</p>
+            </InfoTip>
+        </div>
 
         <p>@Localized.Format(GridExportText.ControlledBy, ControllerName(Settings.Controller))</p>
 
@@ -123,14 +142,13 @@ else
         {
             <div class="actions">
                 <button type="button" class="secondary" id="grid-export-hand-back" disabled="@(!_enabled)" @onclick="HandBack">@GridExportText.HandBack</button>
-                <span class="muted">@GridExportText.HandBackHelp</span>
+                <InfoTip Topic="@GridExportText.HandBackTopic">
+                    <p>@GridExportText.HandBackHelp</p>
+                    <p>@GridExportText.NoRestore</p>
+                </InfoTip>
             </div>
         }
-
-        <p class="muted">@GridExportText.NoRestore</p>
     </section>
-
-    <p class="muted" id="grid-export-next-poll">@GridExportText.NextPoll</p>
 
     @if (_message is { } message)
     {

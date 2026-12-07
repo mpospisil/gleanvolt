@@ -48,6 +48,9 @@ Enabled (off) and DryRun (on) are runtime settings persisted with the charge set
   (Installation, Inverter) is unchanged from main. Price control can be switched off after its feed went. While export
   control is off the headline reads "Export control is off." (the may-still-be-off warning above stays), and price control
   on and hand back are disabled; the minimum stays editable, as the API allows it then too.
+  Detailed descriptions are in (i) tips (`InfoTip`), as on Charging plan: enable, dry run, the minimum, "Who controls
+  export" and hand back; the next-poll and no-restore notes moved into them. What is true now (dry run, no feed, enable
+  first) stays visible.
 - Manual: `using/grid-export.mdx` en+cs (setup on the tab), `battery-hold.mdx` no longer says the hold is the only writer,
   screenshot `grid-export.png`.
 
