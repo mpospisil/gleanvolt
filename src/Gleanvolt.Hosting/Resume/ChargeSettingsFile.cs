@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Gleanvolt.Core.Models;
 
 namespace Gleanvolt.Hosting.Resume;
 
@@ -25,6 +26,16 @@ public sealed record SavedChargeSettings
 
     /// <summary>Low tariff only for SolarGrid.</summary>
     public bool? SolarGridLowTariffOnly { get; init; }
+
+    /// <summary>Who controls grid export; null until somebody chooses.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public GridExportController? GridExportController { get; init; }
+
+    /// <summary>The lowest export price, per kWh, at which export is on under price control.</summary>
+    public decimal? GridExportMinimumPricePerKwh { get; init; }
+
+    /// <summary>The state an API client last commanded.</summary>
+    public bool? GridExportApiCommand { get; init; }
 }
 
 /// <summary>
