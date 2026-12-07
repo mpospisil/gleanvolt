@@ -241,3 +241,29 @@ lives on the Grid export tab, the way the charge mode lives on Charging plan.
 - **The cost accepted:** a write while export control is off is refused at the moment of writing, rather than made
   impossible from startup. Tests cover both directions.
 - Disabling while export is off leaves it off, and the `MayStillBeOff` warning says to enable and hand back.
+
+## Revision 2026-12-07 (2): a maximum export power the owner sets
+
+**Why.** The owner wants to set the export power Gleanvolt switches to, not only "whatever the inverter had". Under
+Gleanvolt's control (price or API), export **on** writes the owner's **maximum export power**, export **off** writes 0.
+
+**Decided with the owner.**
+- An edit box on the Grid export tab, in kW: **Maximum export power**.
+- Its default is the inverter's current limit, taken the first time Gleanvolt applies export control (enabled, dry run or
+  live), so no installation's cap is raised by surprise. On the owner's site that is 7.5 kW.
+
+**My calls (stated to the owner, not objected to).**
+- Range 0.1 kW up to the inverter's capacity (`Pv:InverterCapacityKw`) when set, else the register maximum (655.35 kW).
+  Out of range is refused (`GridExportCommandResult.RefusedOutOfRange`; HTTP 400).
+- While Gleanvolt controls export, its maximum wins: a limit changed in the SolaX app is overwritten at the next "on"
+  poll. The tooltip says so.
+- **Hand back** still writes the inverter's own original limit (as before Gleanvolt), not the maximum.
+- An inverter that reads 0 with no stored original is still refused (`InverterAtZero`): somebody else zeroed it.
+- This replaces "On never raises a cap": the owner can now raise it, on purpose, in the box.
+
+**Driver.** `ApplyAsync(target, dryRun, maximumWatts, now, ct)`; `maximumWatts` null keeps the old "restore the
+original" behaviour. The original is stored before *any* first write, not only before 0. A reading that equals the last
+value Gleanvolt wrote (persisted) or the maximum asked for is not "a cap changed by someone else". The state reports the
+limit and the original in watts so the coordinator can seed the default.
+
+**API.** `GET /grid-export` gains `maximumExportPowerKw` (null until seeded); `PUT /grid-export/settings` takes it.
