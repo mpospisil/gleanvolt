@@ -22,15 +22,15 @@
 
 ## Review Focus
 
-1. **Switching Enabled off while export is off:** the gate closes and nothing can restore. Expect `MayStillBeOff` on the Dashboard, linking to `/grid-export`. → Task R1 test `Disabling_while_off_warns_and_writes_nothing`.
-2. **Dry run turned on mid-flight:** the next poll writes nothing to the register or the state store. → Task R1 test `Dry_run_switched_on_at_runtime_stops_writes`.
-3. **Battery hold live, grid export off:** hold writes still pass the gate, and export control writes nothing (its own switch). → Task R1 test `Gate_passes_for_the_hold_alone`.
-4. **Restart:** persisted Enabled/DryRun win over config seeds. → Task R1 test `Switches_survive_a_restart_and_beat_the_config_seed`.
-5. **Tab visibility with export control disabled:** the tab is still listed when a feed is paired, so the owner can enable it. → Task R2 test `Nav_link_shown_with_a_feed_even_when_disabled`.
+1. **Switching Enabled off while export is off:** the gate closes and nothing can restore. Expect `MayStillBeOff` on the Dashboard, linking to `/grid-export`. → Task 1 test `Disabling_while_off_warns_and_writes_nothing`.
+2. **Dry run turned on mid-flight:** the next poll writes nothing to the register or the state store. → Task 1 test `Dry_run_switched_on_at_runtime_stops_writes`.
+3. **Battery hold live, grid export off:** hold writes still pass the gate, and export control writes nothing (its own switch). → Task 1 test `Gate_passes_for_the_hold_alone`.
+4. **Restart:** persisted Enabled/DryRun win over config seeds. → Task 1 test `Switches_survive_a_restart_and_beat_the_config_seed`.
+5. **Tab visibility with export control disabled:** the tab is still listed when a feed is paired, so the owner can enable it. → Task 2 test `Nav_link_shown_with_a_feed_even_when_disabled`.
 
 ---
 
-### Task R1: Runtime switches and the write gate
+### Task 1: Runtime switches and the write gate
 
 **Files:**
 - Modify: `src/Gleanvolt.Core/Interfaces/IGridExportSettings.cs`: add `bool Enabled { get; }`, `bool DryRun { get; }`, `GridExportCommandResult SetEnabled(bool on, string source)`, `GridExportCommandResult SetDryRun(bool on, string source)` (always `Accepted`).
@@ -48,7 +48,7 @@
 - [ ] **Step 4:** Run the same command, then the full suites of those projects plus `dotnet build -c Release`, and confirm they pass.
 - [ ] **Step 5:** Commit `Grid export: runtime enable and dry run, inverter write gate`.
 
-### Task R2: The tab, the API, and Settings put back
+### Task 2: The tab, the API, and Settings put back
 
 **Files:**
 - Revert to `origin/main`: `src/Gleanvolt.Core/Models/PvSystemSettings.cs`, `src/Gleanvolt.Web/Components/PvSystemEditorForm.razor`, `src/Gleanvolt.Web/Resources/SettingsText.resx` + `.cs.resx`, `src/Gleanvolt.Web/wwwroot/css/site.css` (keep any rule the Grid export page itself still uses, moved where the page's styles live), `tests/Gleanvolt.Web.Tests/PvSystemEditorFormTests.cs`, `tests/Gleanvolt.Hosting.Tests/PvSystemEditorTests.cs`, `docs/manual/src/content/docs/{en,cs}/setting-up/settings.mdx`, `docs/manual/src/assets/screenshots/settings-installation.png` (and its fingerprint, via the screenshot run). Use `git checkout origin/main -- <file>`, then fix anything that no longer compiles.
@@ -65,7 +65,7 @@
 - [ ] **Step 4:** Run the full Web (Release), Api and Hosting test projects and `npm run screenshots:check`, and confirm they pass and the check is clean. Confirm `git diff origin/main -- <reverted files>` is empty.
 - [ ] **Step 5:** Commit `Grid export: setup on its tab; Settings as before` (the manual may be a second commit).
 
-### Task R3: Notes and verification
+### Task 3: Notes and verification
 
 - [ ] **Step 1:** `docs/DECISIONS.md`: a new record at the top, "The inverter write permission becomes a runtime gate". Cover what changed from the structural read-only client, why (owner: setup on the tab, no restart), and the consequence accepted (refused at write time, tested both ways; the hold is unchanged).
 - [ ] **Step 2:** `docs/IMPLEMENTATION_LOG.md`: update the top grid-export entry in place (Settings → tab, runtime switches, write gate, files, Checked line). Also correct its "Nothing verified on hardware" to say the register write test passed on the owner's inverter and only the real export stop is unverified.
