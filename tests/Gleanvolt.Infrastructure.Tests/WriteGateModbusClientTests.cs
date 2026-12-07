@@ -12,13 +12,14 @@ public class WriteGateModbusClientTests
         new(inner, mayWrite, NullLogger<WriteGateModbusClient>.Instance);
 
     [Fact]
-    public async Task Writes_are_dropped_while_the_rule_refuses()
+    public async Task Writes_are_refused_with_an_exception_while_the_rule_refuses()
     {
         var inner = new FakeModbusClient();
         var gate = Gate(inner, () => false);
 
-        await gate.WriteSingleRegisterAsync(0x42, 0);
-        await gate.WriteMultipleRegistersAsync(0x42, [1, 2]);
+        // Thrown, not swallowed: the caller must see a failed write, not record one that never happened.
+        await Assert.ThrowsAsync<ModbusWriteRefusedException>(() => gate.WriteSingleRegisterAsync(0x42, 0));
+        await Assert.ThrowsAsync<ModbusWriteRefusedException>(() => gate.WriteMultipleRegistersAsync(0x42, [1, 2]));
 
         Assert.Empty(inner.Writes);
         Assert.False(gate.MayWrite);
@@ -43,11 +44,11 @@ public class WriteGateModbusClientTests
         var open = false;
         var gate = Gate(inner, () => open);
 
-        await gate.WriteSingleRegisterAsync(0x42, 1);
+        await Assert.ThrowsAsync<ModbusWriteRefusedException>(() => gate.WriteSingleRegisterAsync(0x42, 1));
         open = true;
         await gate.WriteSingleRegisterAsync(0x42, 2);
         open = false;
-        await gate.WriteSingleRegisterAsync(0x42, 3);
+        await Assert.ThrowsAsync<ModbusWriteRefusedException>(() => gate.WriteSingleRegisterAsync(0x42, 3));
 
         Assert.Equal([((ushort)0x42, (ushort)2)], inner.Writes);
     }
@@ -77,7 +78,8 @@ public class WriteGateModbusClientTests
         var unit = Gate(tcp, () => open).ForUnit(0);
 
         await unit.ReadHoldingRegistersAsync(31657, 2);
-        await unit.WriteSingleRegisterAsync(40000, 1);
+        await Assert.ThrowsAsync<ModbusWriteRefusedException>(() => unit.WriteSingleRegisterAsync(40000, 1));
+        await Assert.ThrowsAsync<ModbusWriteRefusedException>(() => unit.WriteMultipleRegistersAsync(40000, [1, 2]));
         Assert.Equal(new byte[] { 0 }, server.UnitIds);
 
         open = true;

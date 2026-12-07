@@ -110,6 +110,23 @@ public class SolaxExportControlTests
     }
 
     [Fact]
+    public async Task A_zero_write_refused_by_the_write_gate_stores_no_original_and_reports_an_error()
+    {
+        // The gate refuses when export control was switched off between the decision and the write: nothing
+        // was changed, so nothing may be left behind to give back (no false "export may still be off").
+        var state = new InMemoryDriverStateStore();
+        var control = Control(new FailingWriteClient(Inverter(5_000), new ModbusWriteRefusedException("writes are off")), state);
+
+        var result = await control.ApplyAsync(ExportTarget.Off, false, T0);
+
+        Assert.NotNull(result.Error);
+        Assert.Contains("writes are off", result.Error);
+        Assert.False(result.Wrote);
+        Assert.False(control.HoldsOriginal);
+        Assert.Null(state.Get(SolaxExportControl.OriginalKey));
+    }
+
+    [Fact]
     public async Task A_failed_zero_write_keeps_an_original_from_an_earlier_call()
     {
         var state = new InMemoryDriverStateStore();
@@ -413,7 +430,7 @@ public class SolaxExportControlTests
         public void Set(string key, string? value) => throw new IOException("disk full");
     }
 
-    private sealed class FailingWriteClient(IModbusClient inner) : IModbusClient
+    private sealed class FailingWriteClient(IModbusClient inner, Exception? failure = null) : IModbusClient
     {
         public bool IsConnected => inner.IsConnected;
 
@@ -426,10 +443,10 @@ public class SolaxExportControlTests
             inner.ReadInputRegistersAsync(startAddress, numberOfPoints, cancellationToken);
 
         public Task WriteSingleRegisterAsync(ushort address, ushort value, CancellationToken cancellationToken = default) =>
-            throw new IOException("link down");
+            Task.FromException(failure ?? new IOException("link down"));
 
         public Task WriteMultipleRegistersAsync(ushort startAddress, ushort[] values, CancellationToken cancellationToken = default) =>
-            throw new IOException("link down");
+            Task.FromException(failure ?? new IOException("link down"));
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }

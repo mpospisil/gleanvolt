@@ -15,8 +15,19 @@ namespace Gleanvolt.Hosting.Tests;
 /// How the composition root wires the installation (issue #111). Resolving a Modbus client here is
 /// safe: constructing one opens no socket, and nothing started is a hosted service.
 /// </summary>
-public class PvSystemRegistrationTests
+public sealed class PvSystemRegistrationTests : IDisposable
 {
+    // Where the grid export switches are kept by the tests that change them.
+    private readonly string _directory = Path.Combine(Path.GetTempPath(), $"grid-export-registration-{Guid.NewGuid():N}");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_directory))
+        {
+            Directory.Delete(_directory, recursive: true);
+        }
+    }
+
     private static ServiceProvider Build(params (string Key, string? Value)[] settings)
     {
         var builder = WebApplication.CreateSlimBuilder();
@@ -131,10 +142,10 @@ public class PvSystemRegistrationTests
         Assert.False(provider.GetRequiredService<GridExportSettings>().WritesLive);
     }
 
-    // The grid export switches are kept in the charge settings file: a temporary one, so a test that changes them
-    // writes nothing beside the test assembly and reads nothing another run left there.
-    private static ServiceProvider BuildWithSettingsFile(params (string Key, string? Value)[] settings) =>
+    // The grid export switches are kept in the charge settings file: one in a temporary directory removed after
+    // the test, so a test that changes them writes nothing beside the test assembly and reads nothing another run left.
+    private ServiceProvider BuildWithSettingsFile(params (string Key, string? Value)[] settings) =>
         BuildWithPvDevices([
-            ("ChargeControl:SettingsStatePath", Path.Combine(Path.GetTempPath(), $"grid-export-registration-{Guid.NewGuid():N}.json")),
+            ("ChargeControl:SettingsStatePath", Path.Combine(_directory, "charge-settings.json")),
             .. settings]);
 }

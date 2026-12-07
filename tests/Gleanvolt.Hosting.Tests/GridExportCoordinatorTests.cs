@@ -7,6 +7,7 @@ using Gleanvolt.Devices.Solax;
 using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Hosting.GridExport;
 using Gleanvolt.Hosting.Resume;
+using Gleanvolt.Infrastructure.Modbus;
 using Gleanvolt.Modbus;
 using Gleanvolt.Providers.Contracts.ExportPrice;
 
@@ -273,17 +274,42 @@ public sealed class GridExportCoordinatorTests : IDisposable
         Assert.Equal("5000", new DriverStateFile(DriverStatePath, NullLogger<DriverStateFile>.Instance).Get(SolaxExportControl.OriginalKey));
     }
 
+    [Fact]
+    public async Task A_write_refused_at_the_moment_of_a_switch_leaves_no_false_warning()
+    {
+        // The poll decided to switch export off while it was live, and export control was disabled before its
+        // write reached the gate: the gate refuses, so no original may be left behind to warn about.
+        var inverter = new LiveInverter(limit: 5_000);
+        var switchedAtThatMoment = true;
+        var (coordinator, settings) = BuildLive(
+            inverter,
+            Options.Create(new GridExportOptions { Enabled = true, DryRun = false }),
+            settings => new WriteGateModbusClient(
+                inverter, () => !switchedAtThatMoment && settings.WritesLive, NullLogger<WriteGateModbusClient>.Instance));
+        settings.Command(false, "test");
+
+        var refused = await coordinator.ApplyAsync(Now, default);
+        settings.SetEnabled(false, "test");
+        switchedAtThatMoment = false;
+        var after = await coordinator.ApplyAsync(Now.AddMinutes(5), default);
+
+        Assert.NotNull(refused.LastWriteError);
+        Assert.Empty(inverter.Writes);
+        Assert.Null(new DriverStateFile(DriverStatePath, NullLogger<DriverStateFile>.Instance).Get(SolaxExportControl.OriginalKey));
+        Assert.Equal(GridExportReason.Released, after.Reason);
+    }
+
     private string DriverStatePath => Path.Combine(_directory, "driver-state.json");
 
     private (GridExportCoordinator Coordinator, GridExportSettings Settings) BuildLive(
-        LiveInverter inverter, IOptions<GridExportOptions> options)
+        LiveInverter inverter, IOptions<GridExportOptions> options, Func<GridExportSettings, IModbusClient>? client = null)
     {
         Directory.CreateDirectory(_directory);
         var providers = new Providers();
         var settings = new GridExportSettings(
             options, providers, NullLogger<GridExportSettings>.Instance,
             new ChargeSettingsFile(Path.Combine(_directory, "charge-settings.json"), NullLogger<ChargeSettingsFile>.Instance));
-        var driver = new SolaxInverterDriver(inverter, options: new InverterDriverOptions
+        var driver = new SolaxInverterDriver(client?.Invoke(settings) ?? inverter, options: new InverterDriverOptions
         {
             State = new DriverStateFile(DriverStatePath, NullLogger<DriverStateFile>.Instance),
         });

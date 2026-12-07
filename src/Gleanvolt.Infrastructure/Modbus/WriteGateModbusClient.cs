@@ -8,9 +8,10 @@ namespace Gleanvolt.Infrastructure.Modbus;
 /// at the moment of every write. Reads and connection handling pass straight through.
 ///
 /// The inverter's client: the battery hold and grid export control write to it, and whether either may is
-/// decided at runtime (grid export is switched on the Grid export tab). A refused write is logged and not
-/// sent, as <see cref="ReadOnlyModbusClient"/> does: callers are expected to skip writes they may not make,
-/// so a refusal here means a caller missed its guard.
+/// decided at runtime (grid export is switched on the Grid export tab). A refused write is logged, not sent,
+/// and thrown as <see cref="ModbusWriteRefusedException"/>, so the caller sees a failed write rather than
+/// recording a change that never happened. Usually a caller skips writes it may not make; a refusal here
+/// most often means a switch changed between the caller's decision and its write.
 /// </summary>
 public sealed class WriteGateModbusClient : IModbusClient
 {
@@ -53,44 +54,29 @@ public sealed class WriteGateModbusClient : IModbusClient
         }
 
         _logger.LogWarning(
-            "Writes are off: suppressed a write of {Value} to register {Address}. Nothing was sent to the device, but a caller should have skipped this write.",
+            "Refused a write of {Value} to register {Address}: no feature that writes to the inverter is live at this moment (its setting may have just changed). Nothing was sent.",
             value, address);
-        return Task.CompletedTask;
+        return Task.FromException(new ModbusWriteRefusedException(
+            $"Writes to the inverter are off at this moment; the write to register {address} was not sent."));
     }
 
     public Task WriteMultipleRegistersAsync(ushort startAddress, ushort[] values, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(values);
         if (_mayWrite())
         {
             return _inner.WriteMultipleRegistersAsync(startAddress, values, cancellationToken);
         }
 
         _logger.LogWarning(
-            "Writes are off: suppressed a write of {Count} register(s) starting at {Address}. Nothing was sent to the device, but a caller should have skipped this write.",
+            "Refused a write of {Count} register(s) starting at {Address}: no feature that writes to the inverter is live at this moment (its setting may have just changed). Nothing was sent.",
             values.Length, startAddress);
-        return Task.CompletedTask;
+        return Task.FromException(new ModbusWriteRefusedException(
+            $"Writes to the inverter are off at this moment; the write of {values.Length} register(s) at {startAddress} was not sent."));
     }
 
     /// <summary>Another unit on the same connection, behind the same rule.</summary>
     public IModbusClient ForUnit(byte unitId) => new WriteGateModbusClient(new UnitScope(_inner.ForUnit(unitId)), _mayWrite, _logger);
 
     public ValueTask DisposeAsync() => _inner.DisposeAsync();
-
-    // A unit view's disposal must not reach the shared connection; the view's own is a no-op on the real
-    // client, but this does not rely on it.
-    private sealed class UnitScope(IModbusClient view) : IModbusClient
-    {
-        public bool IsConnected => view.IsConnected;
-        public Task ConnectAsync(CancellationToken cancellationToken = default) => view.ConnectAsync(cancellationToken);
-        public Task<ushort[]> ReadHoldingRegistersAsync(ushort startAddress, ushort numberOfPoints, CancellationToken cancellationToken = default) =>
-            view.ReadHoldingRegistersAsync(startAddress, numberOfPoints, cancellationToken);
-        public Task<ushort[]> ReadInputRegistersAsync(ushort startAddress, ushort numberOfPoints, CancellationToken cancellationToken = default) =>
-            view.ReadInputRegistersAsync(startAddress, numberOfPoints, cancellationToken);
-        public Task WriteSingleRegisterAsync(ushort address, ushort value, CancellationToken cancellationToken = default) =>
-            view.WriteSingleRegisterAsync(address, value, cancellationToken);
-        public Task WriteMultipleRegistersAsync(ushort startAddress, ushort[] values, CancellationToken cancellationToken = default) =>
-            view.WriteMultipleRegistersAsync(startAddress, values, cancellationToken);
-        public IModbusClient ForUnit(byte unitId) => view.ForUnit(unitId);
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-    }
 }

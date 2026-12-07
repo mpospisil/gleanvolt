@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Gleanvolt.Core.Interfaces;
@@ -180,11 +181,38 @@ public sealed class GridExportSettingsTests : IDisposable
         Assert.False(third.WritesLive);
     }
 
-    private GridExportSettings Build(bool enabled = true, bool dryRun = true, string? path = null) => new(
+    [Fact]
+    public void A_restored_switch_that_overrides_the_config_seed_is_logged_at_startup()
+    {
+        Build(enabled: false, dryRun: true).SetEnabled(true, "test");
+
+        var quiet = new CapturingLogger();
+        Build(enabled: true, dryRun: true, logger: quiet);
+        Assert.DoesNotContain(quiet.Messages, message => message.Contains("only seed"));
+
+        var told = new CapturingLogger();
+        Build(enabled: false, dryRun: true, logger: told);
+        Assert.Contains(told.Messages, message => message.Contains("enabled, dry run on, as last set") && message.Contains("GridExport:Enabled=False"));
+    }
+
+    private GridExportSettings Build(bool enabled = true, bool dryRun = true, string? path = null, ILogger<GridExportSettings>? logger = null) => new(
         Options.Create(new GridExportOptions { Enabled = enabled, DryRun = dryRun }),
         _providers,
-        NullLogger<GridExportSettings>.Instance,
+        logger ?? NullLogger<GridExportSettings>.Instance,
         new ChargeSettingsFile(path ?? SettingsPath, NullLogger<ChargeSettingsFile>.Instance));
+
+    private sealed class CapturingLogger : ILogger<GridExportSettings>
+    {
+        public List<string> Messages { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Messages.Add(formatter(state, exception));
+    }
 
     private sealed class Providers : IExternalProviders
     {

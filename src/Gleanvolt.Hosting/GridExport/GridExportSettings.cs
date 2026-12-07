@@ -46,6 +46,17 @@ public sealed class GridExportSettings : IGridExportSettings
         _minimum = saved?.GridExportMinimumPricePerKwh ?? 0m;
         _apiCommand = _controller == GridExportController.Api ? saved?.GridExportApiCommand : null;
 
+        if (_enabled != options.Value.Enabled || _dryRun != options.Value.DryRun)
+        {
+            // Configuration only seeds the switches; say so when what was last set overrides it.
+            _logger.LogInformation(
+                "Grid export control {Enabled}, dry run {DryRun}, as last set; the configuration's GridExport:Enabled={ConfiguredEnabled}, GridExport:DryRun={ConfiguredDryRun} only seed the first default.",
+                _enabled ? "enabled" : "disabled",
+                _dryRun ? "on" : "off",
+                options.Value.Enabled,
+                options.Value.DryRun);
+        }
+
         if (saved?.GridExportController is not null)
         {
             _logger.LogInformation(
