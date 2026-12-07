@@ -74,6 +74,7 @@ export default defineConfig({
               ],
             },
             { slug: 'using/battery-hold' },
+            { slug: 'using/grid-export' },
             { slug: 'using/sessions' },
             { slug: 'using/energy' },
             { slug: 'using/forecast' },

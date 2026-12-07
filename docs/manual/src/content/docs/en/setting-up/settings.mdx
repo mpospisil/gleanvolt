@@ -40,11 +40,17 @@ Your home and your devices.
   the inverter's register snapshot. **Advanced** opens by itself when one of them is waiting for a
   restart, or when a save was refused.
 
+  Under the inverter, **Grid export control** lets Gleanvolt switch export to the grid on the inverter,
+  and **Grid export dry run** makes it only decide and log, writing nothing. See
+  [Grid export](../../using/grid-export/). Before you untick **Grid export control**, hand export back to
+  the inverter on the **Grid export** page: Gleanvolt does not restore the inverter's export setting when
+  it stops.
+
   If you change the **Currency**, prices you entered are not converted: after the restart, check the
   prices on the [grid tariff](../grid-tariff/) and any fee in a plugin, such as the
   [export price](../export-price/) plugin's.
 
-  ![The Installation section: the site's name and address, location, time zone and panels, the home battery, the inverter with its address, and Advanced folded.](../../../../assets/screenshots/settings-installation.png)
+  ![The Installation section: the site's name and address, location, time zone and panels, the home battery, the inverter with its address and the two grid export switches, and Advanced folded.](../../../../assets/screenshots/settings-installation.png)
 
 - **Charger**: the charger plugin, whether it is connected, and its page, where the charger's IP address
   and settings are. See [Your charger](../charger/).

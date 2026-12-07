@@ -1,0 +1,73 @@
+---
+title: Grid export
+description: Switch export to the grid off while the export price is too low, or let your own automation switch it.
+---
+
+**Grid export** switches export to the grid on and off on your inverter. With a spot export price, energy
+you send to the grid is sometimes worth almost nothing, and at a negative price it costs you money.
+Gleanvolt can switch export off while the price is below a minimum you set, and back on when it reaches
+it. If you prefer your own logic, for example in Home Assistant, an API client can switch export instead.
+
+With export off, the inverter still covers the house, the home battery and the car. It only stops
+sending the rest to the grid, and turns the panels down instead.
+
+![The Grid export page: export is off because the price, 0.12 CZK/kWh, is below the minimum of 0.50 CZK/kWh; Control export by price is ticked.](../../../../assets/screenshots/grid-export.png)
+
+## Before you start
+
+- **A SolaX inverter.** Other inverters don't support it yet.
+- **Switch it on in Settings.** On **Settings**, **Installation**, in the **Inverter** section: tick
+  **Grid export control**, and untick **Grid export dry run** once you are happy with what it decides.
+  Both apply after a restart. See [The Settings page](../../setting-up/settings/#installation).
+- **For price control, an export price.** Set up the [export price](../../setting-up/export-price/)
+  plugin. An API client needs no price.
+
+**Grid export** appears in the menu when the control is switched on, and there is an export price or an
+API client in control.
+
+:::tip[Dry run first]
+In dry run, Gleanvolt decides and logs what it would do, but writes nothing to the inverter. The page
+says so. Leave it on for a day and check that export would have been off when you expected.
+:::
+
+## Control export by price
+
+1. Open **Grid export**.
+2. Enter the **Minimum export price**, in your currency per kWh, and press **Save**. It can be zero
+   ("never pay to export") or negative.
+3. Tick **Control export by price**.
+
+Below the minimum, Gleanvolt switches export off on the inverter. At or above it, export is on. The top
+of the page says whether export is on now, why, and since when.
+
+Changes take effect at the next poll, within a few seconds.
+
+:::caution[No price, no export]
+When Gleanvolt controls export and has no export price for the current slot, export is **off**: "No
+export price for now: export is blocked." This shows on the Overview too. Check the export price plugin
+on **Settings**, **Forecast & prices**.
+:::
+
+## Let an API client switch it
+
+Untick **Control export by price**. Export stays as price control last set it, and **Controlled by**
+says **an API client**. An API client can now switch export on and off. While price control is on, the
+API client's commands are refused.
+
+## Hand export back to the inverter
+
+**Hand back to the inverter** writes back the export setting the inverter had before Gleanvolt first
+changed it, and Gleanvolt stops controlling export. The button is there while an API client is in
+control; under price control, untick **Control export by price** first.
+
+## Before you switch it off or uninstall Gleanvolt
+
+**Gleanvolt does not restore the inverter's export setting when it stops.** If you stop Gleanvolt, or
+untick **Grid export control** in Settings, while export is off, it stays off. So first:
+
+1. Untick **Control export by price**.
+2. Press **Hand back to the inverter**, and wait for the next poll.
+3. Then untick **Grid export control** in Settings, or uninstall.
+
+If you forgot, the Overview warns: "Grid export control is switched off, and the inverter may still
+have export off." Switch the control back on, hand export back, then switch it off.
