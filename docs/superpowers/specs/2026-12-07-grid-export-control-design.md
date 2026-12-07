@@ -1,0 +1,215 @@
+# Grid export control — design
+
+Date: 2026-12-07. Builds on [the export price feed](2026-12-05-export-price-feed-design.md) and
+[export price in the REST API](2026-12-06-export-price-api-design.md).
+
+## Why
+
+With a spot export price, exported energy is sometimes worth almost nothing, and at times of negative prices
+exporting costs the owner money. Gleanvolt already knows the price of every slot. It should be able to switch
+grid export off on the inverter when the price is below a minimum the owner sets, and back on when it reaches
+it. Owners who prefer their own logic (Home Assistant, a script) should be able to switch export through the
+REST API instead.
+
+## Goals
+
+- **Price control:** with an export price feed configured and an inverter that supports it, the owner sets a
+  minimum export price; Gleanvolt keeps export on while the current slot's price is at or above it, off while
+  it is below.
+- **Fail closed:** when Gleanvolt is in charge and has no price for the current slot, export is off, and the
+  web UI says so and why.
+- **API control:** when price control is off, an API client switches export on or off.
+- Export is decided by price (or the API client) alone.
+
+Non-goals:
+- Any link to the charge modes. Surplus solar that the inverter throttles while export is off is not routed
+  to the car or otherwise planned for (owner's decision: the inverter serves the house and the car first;
+  SolaX exports only what is not needed at home).
+- Partial limits (export up to N W). Export is on or off.
+- MQTT, Home Assistant entities, the MCP server and the HA integration. Follow-ups in their own repos, after
+  the API exists.
+- Charger, car or feed plugin changes. Plugin SDK changes.
+
+Anti-goals:
+- A second writer on the inverter's Modbus connection.
+- Export silently left off without the UI saying so.
+- Writing the inverter every poll.
+- Gleanvolt putting export back on just because it is unsure.
+
+## Approaches
+
+- **A. Inside the existing polling loop (chosen).** `PollingService` already applies the battery hold every
+  poll. Export control follows it: work out the wanted state, write only on a change. One writer, one
+  sequence, no locking. API calls and setting changes record what is wanted; the next poll applies it, so a
+  change takes effect within one poll interval.
+- B. A separate background service, timed to slot boundaries. More precise to the second, but a second
+  writer on the same Modbus client (needs locking) with its own failure handling.
+- C. SolaX remote power-control command (lapses on its own). Same command block as the battery hold, so the
+  two would overwrite each other. Ruled out.
+
+The owner chose A.
+
+## Design
+
+### Who controls export
+
+One persisted value, the **controller** of export:
+
+| Controller | Who decides | Set by |
+|---|---|---|
+| `Inverter` | Nobody: Gleanvolt does not write, the inverter's own (original) setting applies | The default; "Hand back to the inverter" |
+| `Api` | The last API command (on/off) | An API on/off command while not `Price`; switching price control off |
+| `Price` | The price rule below | The owner switching price control on (web UI or API settings) |
+
+Rules (decided with the owner):
+- API on/off commands are **refused while `Price`** (HTTP 409 with a message saying price control is on).
+- The owner can switch price control on at any time, including while `Api`. Gleanvolt takes over at the next
+  poll; the API client's last command is dropped.
+- Switching price control off moves to `Api` and leaves export **as price control last set it**, until a
+  client sends a command.
+- **Hand back to the inverter** (web UI button, and an API call) writes the inverter's original setting back
+  and moves to `Inverter`. This is the only time the original is restored.
+- **Stopping Gleanvolt leaves export as it is.** No restore on shutdown (unlike Huawei's battery hold): with
+  Gleanvolt not running nothing knows the price, and under price control export must stay off. The web UI
+  next to the switch and the manual say so: switch control off and hand back before uninstalling.
+- After a restart, the controller and its wanted state come back from disk and are reapplied on the first
+  poll.
+
+### The price rule (`Price`)
+
+A pure function in Core: `(slot price or none, minimum price) → (on | off, reason)`.
+
+- price ≥ minimum → on (reason `PriceAtOrAboveMinimum`)
+- price < minimum → off (`PriceBelowMinimum`)
+- no slot covers now → off (`NoPrice`)
+- the covering slot is in a currency other than the site's (the owner changed it) → off (`NoPrice`) (my
+  call, fail closed)
+
+The current price is the stored slot covering "now" from `IExportPriceStore` (the store, not the provider's
+connection: a published slot stays valid when the provider disconnects). The minimum is a decimal per kWh in
+the site currency and may be negative or zero. Default when first enabled: 0 (my call: the obvious "never
+pay to export").
+
+If the owner removes the export price provider while `Price`, there are simply no prices: export off with
+`NoPrice`, warning shown. The Grid export page stays visible in that state so it can be switched off.
+
+### Inverter capability
+
+`Gleanvolt.Devices.Abstractions`:
+
+- `InverterCapabilities` gains `HasExportControl`.
+- `IInverterDriver.ExportControl` → `IExportControl?`, present exactly when the flag is true.
+- `IExportControl`:
+  - `Task<ExportControlState> ApplyAsync(bool exportAllowed, CancellationToken)`: reconciles; writes only
+    when the inverter's setting must change. Stores the original (via `IDriverStateStore`) before its first
+    write; a store that fails means no write (as `HuaweiBatteryHold`).
+  - `Task RestoreOriginalAsync(CancellationToken)`: writes the stored original back and forgets it.
+  - No `ReleaseOnShutdownAsync` equivalent: nothing happens on shutdown.
+
+"Export off" means the inverter's own zero-export (feed-in limit 0): the house, battery and car keep being
+served, solar is throttled by the inverter.
+
+**SolaX (X1/X3 Hybrid G4):** the export control user limit holding register (`0x0042` in protocol V3.21, W).
+Off = 0, on = the stored original. To be confirmed against the protocol and on the Pi before anything else
+is built on it; the result goes in DECISIONS.md.
+
+**Huawei SUN2000:** active power control mode (`47415`, with `47416`/`47418` for the limits), off = "zero
+power grid connection". Same confirmation; if it cannot be confirmed in this change, Huawei reports
+`HasExportControl = false` and support follows separately.
+
+Whether these registers are EEPROM-backed is not known. Writing only on a change keeps it to a handful a day
+(a few price crossings). The driver spaces turning-off writes like `HuaweiBatteryHold.MinArmInterval`;
+turning export back on is never delayed (builder's call on the exact interval).
+
+**What "on" writes (my call, to protect a grid operator's cap):** the inverter's own original export limit,
+never a value Gleanvolt picks.
+- The original is read and stored before the first write. If the register already reads 0 with nothing
+  stored (the owner runs zero export), price control and API "on" are refused with "the inverter is set to
+  zero export; set its export limit first". "Off" is still allowed.
+- With "on" wanted and nothing stored yet, the driver reads the register; non-zero means export is already
+  on and nothing is written.
+- While export is on, a non-zero reading that differs from the stored original (somebody changed the cap in
+  the SolaX app or installer menu) becomes the new original, logged.
+
+**Write permission (owner's choice: a separate switch).** Today the inverter's Modbus client is writable only
+when `BatteryHold:Enabled` and not `BatteryHold:DryRun` (`GleanvoltHostingExtensions`), and
+`BatteryHoldOptions` documents the hold as the only inverter writer. This changes to:
+- New options `GridExport:Enabled` (default false) and `GridExport:DryRun` (default true), editable on
+  Settings as well as in configuration, like the hold's.
+- The client is writable when either feature is enabled and out of dry run. Each feature checks its own
+  switch before writing, so the hold's switch never lets export control write and vice versa. Comments and
+  `BatteryHoldOptions` docs that say the hold is the only writer are updated.
+- With `GridExport:Enabled` false the Grid export page is not listed. With dry run on, the page and API
+  status say "dry run: Gleanvolt would switch export off" and nothing is written.
+
+### In the polling loop
+
+After the battery hold in `PollingService`, every poll:
+
+1. Controller `Inverter` → nothing.
+2. Work out wanted: `Api` → the stored command; `Price` → the price rule.
+3. `IExportControl.ApplyAsync(wanted)`; a failed write is logged and retried next poll, and the status shows
+   it.
+4. Publish an `ExportControlStatus` for the UI and API: controller, wanted (on/off), what was last written
+   successfully, reason, current price and minimum, since when, last write error.
+
+Persisted settings (controller, minimum price, last API command) live beside the charge settings
+(`ChargeSettingsFile` or a sibling file, builder's call), written on change only.
+
+### Web UI
+
+A new page **Grid export** (`/grid-export`), in the navigation only when `GridExport:Enabled`, the inverter
+has `HasExportControl`, and either an export price provider is configured or the controller is not
+`Inverter` (otherwise it is not listed; Settings can mention why). Price control can be switched on only
+with a provider configured; API control needs none.
+
+```
+Grid export
+  Export now: OFF — price 0.12 CZK/kWh is below your minimum 0.50 CZK/kWh   (since 13:15)
+
+  [x] Control export by price
+      Minimum export price  [ 0.50 ] CZK/kWh
+      Below it Gleanvolt switches export off on the inverter; at or above it, on.
+      Without a price for the current slot, export is off.
+
+  Controlled by: price  |  API client  |  the inverter
+  [ Hand back to the inverter ]   Writes back the export setting the inverter had before Gleanvolt.
+  Gleanvolt does not restore it when it stops.
+```
+
+- When export is off for `NoPrice`, a warning banner on the **Dashboard** and on this page: "No export price
+  for now (last known slot ended 14:00): export is blocked." (my call: it costs money while nobody looks).
+- Interactive (live), as the rest of Gleanvolt.Web; every string in `<Area>Text.resx` and `.cs.resx`; "export"
+  stays "export" in Czech.
+
+### REST API
+
+- `GET /api/v1/grid-export`: the `ExportControlStatus` above. Always available; 404 when the inverter has no
+  export control (builder's call on 404 vs. a status with `supported: false`; prefer the latter if the
+  existing status endpoints do that).
+- `PUT /api/v1/grid-export/settings`: `{ priceControl: bool, minimumPricePerKwh: decimal }`. Always allowed,
+  same effect as the web UI.
+- `POST /api/v1/grid-export/on` and `/off`: the client's command. 409 while `Price`. Moves `Inverter` → `Api`.
+- `POST /api/v1/grid-export/release`: hand back to the inverter.
+- Exact shapes follow the existing endpoint patterns; OpenAPI snapshot updated.
+
+## What is left to the builder
+
+Exact type and file names; where the persisted settings file lives; the spacing interval for writes; the
+404-vs-flag choice above; how the status reaches the web UI (follow the battery hold's path).
+
+## Verification on the Pi (after the first deploy)
+
+- Register confirmation (above), before code relies on it; record in DECISIONS.md.
+- With the meter blind on L3 (0x86 reads 0 W), check that zero export actually stops export on all phases
+  and does not over-throttle solar.
+- On a sunny midday with export off: does SolarGrid still raise the car's current? If yes, nothing more is
+  needed; if not, that is a separate issue (non-goal here).
+
+## Also to change
+
+- Tests: the price rule (at, above, below, negative minimum, no slot); controller transitions (API refused
+  while Price, takeover drops the command, off keeps state, release restores); driver write-on-change and
+  original storage; API endpoints.
+- `docs/HTTP_API.md`, the user manual en+cs (new page, screenshots, `screenshots:check`).
+- `docs/DECISIONS.md` (registers, fail-closed and no-restore-on-shutdown), `docs/IMPLEMENTATION_LOG.md`.
