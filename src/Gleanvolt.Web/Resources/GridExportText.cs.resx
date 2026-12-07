@@ -34,7 +34,7 @@
     <value>Umožní Gleanvoltu zapínat a vypínat export do sítě na střídači podle ceny exportu nebo na pokyn klienta API. Než řízení vypnete nebo Gleanvolt odinstalujete, vypněte řízení podle ceny a export vraťte střídači: Gleanvolt po svém zastavení nastavení exportu na střídači neobnoví.</value>
   </data>
   <data name="DryRunSwitch" xml:space="preserve">
-    <value>Zkušební režim: rozhodovat a zapisovat do logu, do střídače nic nezapisovat</value>
+    <value>Zkušební režim</value>
   </data>
   <data name="DryRunHelp" xml:space="preserve">
     <value>Gleanvolt rozhoduje o exportu do sítě a zapisuje do logu, co by udělal, ale do střídače nezapíše nic. Zrušte zaškrtnutí, až budou rozhodnutí vypadat správně.</value>

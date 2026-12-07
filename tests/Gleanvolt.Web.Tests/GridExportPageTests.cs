@@ -224,7 +224,7 @@ public class GridExportPageTests : PageTest
         var box = page.Find("#grid-export-dry-run-switch");
 
         Assert.True(box.HasAttribute("checked"));
-        Assert.Contains("Dry run: decide and log, write nothing", page.Find("#grid-export-setup").TextContent);
+        Assert.Contains("Dry run", page.Find("#grid-export-setup").TextContent);
 
         box.Change(false);
 

@@ -35,7 +35,7 @@
     <value>Lets Gleanvolt switch grid export on the inverter, by the export price or for an API client. Before you switch this off or uninstall Gleanvolt, switch price control off and hand export back to the inverter: Gleanvolt does not restore the inverter's export setting when it stops.</value>
   </data>
   <data name="DryRunSwitch" xml:space="preserve">
-    <value>Dry run: decide and log, write nothing</value>
+    <value>Dry run</value>
     <comment>The dry-run checkbox.</comment>
   </data>
   <data name="DryRunHelp" xml:space="preserve">
