@@ -159,6 +159,16 @@ public sealed class GridExportCoordinatorTests : IDisposable
         Assert.Equal(GridExportCommandResult.RefusedInverterAtZero, settings.SetPriceControl(true, "test"));
     }
 
+    [Fact]
+    public void Startup_summary_says_whether_it_writes()
+    {
+        var (coordinator, _) = Build();
+        Assert.Contains("live — writing", coordinator.StartupSummary());
+        Assert.Contains("supports", coordinator.StartupSummary());
+        var (off, _) = Build(enabled: false);
+        Assert.StartsWith("disabled", off.StartupSummary());
+    }
+
     private static ExportPrice Slot(decimal price) => new(Now.AddMinutes(-5), Now.AddMinutes(5), price, "EUR");
 
     private (GridExportCoordinator Coordinator, GridExportSettings Settings) Build(bool enabled = true, bool price = false, decimal minimum = 0m)

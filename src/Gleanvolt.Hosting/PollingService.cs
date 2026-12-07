@@ -215,10 +215,15 @@ public sealed class PollingService : BackgroundService
 
         _logger.LogInformation(
             "Battery discharge hold at startup: {Enabled}{Detail}",
-            _batteryHoldOptions.Enabled ? "enabled" : "disabled (no inverter writes are possible)",
+            _batteryHoldOptions.Enabled ? "enabled" : "disabled",
             _batteryHoldOptions.Enabled
                 ? $", hold off — the battery charges and discharges normally until asked otherwise ({(_batteryHoldOptions.DryRun ? "dry run — no writes" : "live — writing to the inverter")})"
                 : string.Empty);
+
+        if (_gridExport is not null)
+        {
+            _logger.LogInformation("Grid export control at startup: {Summary}", _gridExport.StartupSummary());
+        }
 
         PrepareResume();
 

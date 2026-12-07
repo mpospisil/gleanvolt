@@ -46,6 +46,21 @@ public sealed class GridExportCoordinator
         _logger = logger;
     }
 
+    /// <summary>One line for the startup log: whether it is on, whether it writes, and whether the inverter can.</summary>
+    public string StartupSummary()
+    {
+        var supported = _driver.Capabilities.HasExportControl && _driver.ExportControl is not null;
+        var support = supported ? "the inverter supports it" : "the inverter does not support it";
+        if (!_options.Enabled)
+        {
+            return $"disabled ({support})";
+        }
+
+        return _options.DryRun
+            ? $"enabled, dry run — no writes ({support})"
+            : $"enabled, live — writing to the inverter ({support})";
+    }
+
     /// <summary>One poll's worth: decide, apply, publish. Returns what was published.</summary>
     public async Task<GridExportStatus> ApplyAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
