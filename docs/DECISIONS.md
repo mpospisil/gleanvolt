@@ -4,6 +4,37 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-07 — The owner sets the export power Gleanvolt switches to
+
+**Found.** The owner wants to choose the export power Gleanvolt switches export on to, not only "whatever the inverter
+had". The first design wrote only the stored original on "on" and never raised a cap (record below, "On writes only the
+stored original"); this replaces that rule.
+
+**Decided.**
+- A **Maximum export power** (kW on the Grid export tab and in `PUT /grid-export/settings` as `maximumExportPowerKw`,
+  watts inside). Under Gleanvolt's control, export on writes it and export off writes 0.
+- Its default is the inverter's own limit (the stored original, else the reading), taken the first time Gleanvolt
+  applies export control, enabled, live or dry run. Until then it is null and the box is empty. A value somebody set is
+  never overwritten by the seed. On the owner's site it is 7.5 kW.
+- Range 100 W up to `Pv:InverterCapacityKw` × 1000 when set, else 655 350 W (the register's maximum). Out of range is
+  `RefusedOutOfRange`: HTTP 400 naming the range, and a message with the range on the tab. Settable while export control
+  is off, like the minimum.
+- While Gleanvolt controls export its maximum wins: a limit changed in the SolaX app is overwritten at the next "on"
+  poll. A reading equal to the last value Gleanvolt wrote, or to the maximum asked for, is not "a cap changed by someone
+  else". The tab's (i) says so.
+- Hand back is unchanged: it writes the inverter's own original limit, not the maximum. An inverter at 0 with no stored
+  original is still refused (`InverterAtZero`).
+
+**Consequences accepted.**
+- An owner can raise a grid operator's cap on purpose, in the box. The manual warns to keep the maximum within the
+  operator's limit.
+- A changed inverter capacity bounds the maximum only after a restart (`pv-system.json` is read at startup). A maximum
+  saved before is not re-checked against a lowered capacity, at the restart or later: set it again.
+- The seed is not range-checked: it is the inverter's own value, so an inverter limit above the configured capacity is
+  kept as the default.
+
+---
+
 ## 2026-12-07 — The inverter write permission becomes a runtime gate
 
 **Found.** The owner tested the first grid export build: the register write works on his inverter (0, then 750
@@ -44,7 +75,7 @@ inverter's export limit (register facts in the SolaX record below).
 - **Its own write switch.** `GridExport:Enabled` and `GridExport:DryRun` (default dry run) are separate from the
   battery hold's. The Modbus client is writable when either feature is live; each feature checks its own switch
   before writing, so a live hold never makes a dry-run export control write.
-- **"On" writes only the stored original.** It never raises a limit the owner or grid operator lowered meanwhile:
+- **"On" writes only the stored original.** (Replaced: the owner's maximum export power, record above.) It never raises a limit the owner or grid operator lowered meanwhile:
   if the register is non-zero and differs from the stored original, the new value is adopted as the original and
   nothing is written. It refuses when the inverter is already at zero export (nothing to restore to).
 - **Huawei deferred.** Candidate: register 47415, enum 5 = zero export (from huawei-solar-lib); address and login

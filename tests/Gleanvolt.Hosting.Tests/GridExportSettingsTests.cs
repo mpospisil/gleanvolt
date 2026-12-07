@@ -252,6 +252,7 @@ public sealed class GridExportSettingsTests : IDisposable
         var capacity = new PvMonitor(new PvSystemOptions { InverterCapacityKw = 15 });
         var capped = Build(pv: capacity);
 
+        Assert.Equal(15_000, capped.MaximumExportWattsLimit);
         Assert.Equal(GridExportCommandResult.Accepted, capped.SetMaximum(15_000, "test"));
         Assert.Equal(GridExportCommandResult.RefusedOutOfRange, capped.SetMaximum(15_100, "test"));
         Assert.Equal(15_000, capped.MaximumExportWatts);
@@ -260,6 +261,7 @@ public sealed class GridExportSettingsTests : IDisposable
 
         // Read when the maximum is set, not once at construction.
         capacity.Value = new PvSystemOptions();
+        Assert.Equal(655_350, capped.MaximumExportWattsLimit);
         Assert.Equal(GridExportCommandResult.Accepted, capped.SetMaximum(15_100, "test"));
 
         var unset = Build(path: Path.Combine(_directory, "other.json"));

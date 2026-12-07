@@ -5,6 +5,7 @@
 @inject GridExportStatusHolder StatusHolder
 @inject IGridExportSettings Settings
 @inject TimeProvider Time
+@using System.Globalization
 
 @*
     Grid export control: switching it on and dry run, whether the inverter exports to the grid now and why, price
@@ -22,7 +23,7 @@
 
     While export control is off, the headline says so and the controls below the switches are disabled, with one
     line saying why. Two exceptions stay open: unticking price control, the way out of price control left on, and
-    the minimum, which is only configuration (the REST API takes it then too).
+    the minimum and the maximum, which are only configuration (the REST API takes them then too).
 *@
 
 <SiteTitle Page="@GridExportText.PageTitle" />
@@ -124,6 +125,26 @@ else
                 <button type="button" class="secondary" id="grid-export-save-minimum" @onclick="SaveMinimum">@GridExportText.SaveMinimum</button>
             </div>
         </div>
+
+        @* Empty until set or taken from the inverter's own limit at the first poll that controls export. *@
+        <div class="control">
+            <div class="control-head">
+                <label for="grid-export-maximum">@GridExportText.Maximum</label>
+                <InfoTip Topic="@GridExportText.MaximumTopic">
+                    <p>@GridExportText.MaximumOnOff</p>
+                    <p>@GridExportText.MaximumStart</p>
+                    <p>@GridExportText.MaximumOverwritten</p>
+                </InfoTip>
+            </div>
+            <div class="actions">
+                <input id="grid-export-maximum" type="number" step="0.1" min="@MaximumLow.ToString(CultureInfo.InvariantCulture)"
+                       max="@MaximumHigh.ToString(CultureInfo.InvariantCulture)"
+                       placeholder="@GridExportText.MaximumNotRead"
+                       @bind="_maximum" @bind:event="onchange" />
+                <span>kW</span>
+                <button type="button" class="secondary" id="grid-export-save-maximum" @onclick="SaveMaximum">@GridExportText.SaveMaximum</button>
+            </div>
+        </div>
     </section>
 
     <section class="controls" id="grid-export-controller">
@@ -167,6 +188,7 @@ else
 
     private GridExportStatus? _status;
     private decimal _minimum;
+    private decimal? _maximum;
     private bool _priceControl;
     private bool _enabled;
     private bool _dryRun;
@@ -177,6 +199,7 @@ else
     {
         _status = StatusHolder.Current;
         _minimum = Settings.MinimumPricePerKwh;
+        _maximum = Settings.MaximumExportWatts / 1000m;
         _priceControl = Settings.Controller == GridExportController.Price;
         _enabled = Settings.Enabled;
         _dryRun = Settings.DryRun;
@@ -193,6 +216,9 @@ else
         _priceControl = Settings.Controller == GridExportController.Price;
         _enabled = Settings.Enabled;
         _dryRun = Settings.DryRun;
+
+        // The first poll that controls export takes the maximum from the inverter; an empty box shows it.
+        _maximum ??= Settings.MaximumExportWatts / 1000m;
         StateHasChanged();
     }));
 
@@ -283,6 +309,20 @@ else
         Say(Settings.SetMinimum(_minimum, Source));
     }
 
+    // The bounds Settings applies: 100 W up to the inverter's capacity, or the register's maximum.
+    private const decimal MaximumLow = 0.1m;
+
+    private decimal MaximumHigh => Settings.MaximumExportWattsLimit / 1000m;
+
+    private void SaveMaximum()
+    {
+        // Rounded to whole watts here; the range is the settings' to check.
+        var result = _maximum is { } kw && Math.Abs(kw) <= int.MaxValue / 1000m
+            ? Settings.SetMaximum((int)Math.Round(kw * 1000m, MidpointRounding.AwayFromZero), Source)
+            : GridExportCommandResult.RefusedOutOfRange;
+        Say(result);
+    }
+
     private void HandBack() => Say(Settings.Release(Source));
 
     private void Say(GridExportCommandResult result)
@@ -295,6 +335,7 @@ else
             GridExportCommandResult.RefusedNotAvailable => GridExportText.RefusedNotAvailable,
             GridExportCommandResult.RefusedInverterAtZero => GridExportText.RefusedInverterAtZero,
             GridExportCommandResult.RefusedNoPriceFeed => GridExportText.RefusedNoPriceFeed,
+            GridExportCommandResult.RefusedOutOfRange => Localized.Format(GridExportText.MaximumRange, MaximumLow, MaximumHigh),
             _ => result.ToString(),
         };
     }

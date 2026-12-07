@@ -37,6 +37,7 @@ public sealed class GridExportEndpointTests : IAsyncDisposable
         Assert.Equal(1.25, body.Number("pricePerKwh"));
         Assert.Equal(0.5, body.Number("minimumPricePerKwh"));
         Assert.Equal("CZK", body.Text("currency"));
+        Assert.Equal(7.5, body.Number("maximumExportPowerKw"));
     }
 
     [Fact]
@@ -139,6 +140,67 @@ public sealed class GridExportEndpointTests : IAsyncDisposable
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Empty(_host.GridExportSettings.Calls);
+    }
+
+    [Fact]
+    public async Task Settings_set_maximum_export_power()
+    {
+        var client = await _host.StartAsync();
+        Publish(GridExportController.Inverter, null, GridExportReason.Released);
+
+        var response = await client.PutAsJsonAsync(
+            "/api/v1/grid-export/settings",
+            new { priceControl = true, minimumPricePerKwh = 0.8, maximumExportPowerKw = 6.2 });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        // After the minimum, before price control.
+        Assert.Equal(
+            ["minimum:0.8:API (tests)", "maximum:6200:API (tests)", "price:True:API (tests)"],
+            _host.GridExportSettings.Calls);
+        Assert.Equal(7.5, (await response.ReadAsync()).Number("maximumExportPowerKw"));
+    }
+
+    [Fact]
+    public async Task Maximum_out_of_range_is_400()
+    {
+        var client = await _host.StartAsync();
+        _host.GridExportSettings.MaximumExportWattsLimit = 10_000;
+        _host.GridExportSettings.Result = GridExportCommandResult.RefusedOutOfRange;
+
+        var response = await client.PutAsJsonAsync(
+            "/api/v1/grid-export/settings", new { maximumExportPowerKw = 12, priceControl = true });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("between 0.1 and 10 kW", (await response.ReadAsync()).Text("detail"));
+        // Refused before price control.
+        Assert.Equal(["maximum:12000:API (tests)"], _host.GridExportSettings.Calls);
+    }
+
+    [Fact]
+    public async Task Maximum_too_large_for_watts_is_400()
+    {
+        var client = await _host.StartAsync();
+
+        var response = await client.PutAsJsonAsync(
+            "/api/v1/grid-export/settings", new { maximumExportPowerKw = 1e15 });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(_host.GridExportSettings.Calls);
+    }
+
+    [Fact]
+    public async Task Status_reads_the_maximum_and_null_before_it_is_seeded()
+    {
+        var client = await _host.StartAsync();
+        _host.GridExport.Set(new GridExportStatus(
+            Enabled: true, Supported: true, DryRun: true, PriceFeedConfigured: true,
+            Controller: GridExportController.Inverter, ExportOn: null, Reason: GridExportReason.Released,
+            PricePerKwh: null, MinimumPricePerKwh: 0m, Currency: "CZK", Since: null,
+            LastWriteError: null, Timestamp: Fixtures.Now, MaximumExportWatts: null));
+
+        var body = await (await client.GetAsync("/api/v1/grid-export")).ReadAsync();
+
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, body.GetProperty("maximumExportPowerKw").ValueKind);
     }
 
     [Fact]

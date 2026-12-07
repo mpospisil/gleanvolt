@@ -8,10 +8,12 @@ Reverse-chronological. Newest entry at the top.
 
 **Why.** At negative or low export prices the owner would rather not export. The SolaX inverter has an export limit
 register; writing 0 stops export. Design `docs/superpowers/specs/2026-12-07-grid-export-control-design.md`, decisions in
-`docs/DECISIONS.md` (same date, three records; the write gate supersedes the separate write switch).
+`docs/DECISIONS.md` (same date, four records; the write gate supersedes the separate write switch, and the owner's
+maximum export power replaces "on writes only the stored original").
 
 **What.** Export is off when the current slot's export price is below a minimum (price control), or when an API client
-says so; "hand back to the inverter" restores the original limit. Setup is on the Grid export tab, not in Settings:
+says so; "hand back to the inverter" restores the original limit. Export on writes the owner's **maximum export
+power** (default: the inverter's own limit, taken the first time Gleanvolt applies export control), export off writes 0. Setup is on the Grid export tab, not in Settings:
 Enabled (off) and DryRun (on) are runtime settings persisted with the charge settings; `GridExport:Enabled` /
 `GridExport:DryRun` only seed them, and a change applies at the next poll.
 
@@ -27,6 +29,15 @@ Enabled (off) and DryRun (on) are runtime settings persisted with the charge set
   `HoldsOriginal`, which the coordinator uses for the disabled-state "may still be off" warning, reports the persisted
   original only, whatever the dry run: a simulated switch-off does not raise the warning, a simulated hand-back does not
   clear it.
+- Maximum export power (spec revision 2026-12-07 (2)): `ApplyAsync(target, dryRun, maximumWatts, now, ct)`; a null
+  maximum keeps the old "restore the original". The original is stored before any first write, not only before 0. A
+  reading equal to the last value Gleanvolt wrote (persisted, `solax:exportLimitWritten`) or to the maximum asked for is
+  not a cap changed by someone else; any other changed reading is still adopted as the original, and the maximum is
+  written over it while Gleanvolt controls export. The state reports `LimitWatts`/`OriginalWatts`; the coordinator seeds
+  `GridExportSettings.SeedMaximum` from the original, else a non-zero reading, only while unset. `SetMaximum` takes
+  100 W .. `Pv:InverterCapacityKw`×1000 (else 655 350 W), `RefusedOutOfRange` outside; `MaximumExportWattsLimit` exposes
+  the upper bound for the API message and the tab. Persisted as `GridExportMaximumWatts` in the charge settings file;
+  `GridExportStatus.MaximumExportWatts` (trailing, optional).
 - Hosting: `GridExportSettings` (lock, persisted in the charge settings file as three nullable fields; older files load as
   nulls), `GridExportCoordinator` called from `PollingService` after the battery hold, failures logged and the loop continues.
   Write permission is a runtime gate: the inverter client is `WriteGateModbusClient`, a write is allowed iff
@@ -38,7 +49,9 @@ Enabled (off) and DryRun (on) are runtime settings persisted with the charge set
   409 when "on" is refused under price control, 400 for not available / inverter at zero / no feed / bad minimum.
   While disabled, on/off, release and switching price control on are refused (400 `RefusedNotAvailable`); switching
   price control off is always allowed. `PUT /grid-export/settings` takes `enabled`, `dryRun`, `minimumPricePerKwh`,
-  `priceControl` in that order; fields before a refused one are kept.
+  `maximumExportPowerKw`, `priceControl` in that order; fields before a refused one are kept. `maximumExportPowerKw`
+  (kW, decimal) is also in `GET /grid-export` (null until seeded); out of range is a 400 naming the allowed range
+  ("between 0.1 and 10 kW"), checked before anything is applied when it would overflow watts.
   Release writes the original back and moves control to the inverter; switching price control off moves it to `api` and
   leaves export as price control last set it. The at-zero 400 applies once the inverter was seen at zero with nothing to
   restore; before that the status reports `inverterAtZero`.
@@ -47,12 +60,16 @@ Enabled (off) and DryRun (on) are runtime settings persisted with the charge set
   shown when the inverter supports it and an export price feed is paired (or control is not with the inverter). Settings
   (Installation, Inverter) is unchanged from main. Price control can be switched off after its feed went. While export
   control is off the headline reads "Export control is off." (the may-still-be-off warning above stays), and price control
-  on and hand back are disabled; the minimum stays editable, as the API allows it then too.
-  Detailed descriptions are in (i) tips (`InfoTip`), as on Charging plan: enable, dry run, the minimum, "Who controls
+  on and hand back are disabled; the minimum and the maximum stay editable, as the API allows them then too. The
+  **Maximum export power** box (`#grid-export-maximum`, kW, step 0.1, its own Save) sits under the minimum: empty with a
+  "not read yet" placeholder until seeded, filled at the first status that carries it; out of range says the range
+  in kW; its `min`/`max` attributes are written invariant (a Czech viewer would otherwise get "0,1"). Its (i) says on writes it, off writes 0, it starts at the inverter's limit, an app change is overwritten while
+  Gleanvolt controls export, and hand back restores the original.
+  Detailed descriptions are in (i) tips (`InfoTip`), as on Charging plan: enable, dry run, the minimum, the maximum, "Who controls
   export" and hand back; the next-poll and no-restore notes moved into them. What is true now (dry run, no feed, enable
   first) stays visible.
-- Manual: `using/grid-export.mdx` en+cs (setup on the tab), `battery-hold.mdx` no longer says the hold is the only writer,
-  screenshot `grid-export.png`.
+- Manual: `using/grid-export.mdx` en+cs (setup on the tab, a "Maximum export power" part with a grid-operator caution),
+  `battery-hold.mdx` no longer says the hold is the only writer, screenshot `grid-export.png` (shows 7.5 kW).
 
 **Hardware quirks.** SolaX export limit: read at holding `0x00B6`, written with fc 0x06 at `0x0042`; reading `0x0042`
 returns an unrelated value, so the read and write maps differ. Units are tens of watts (750 = 7.5 kW). No unlock write on
@@ -66,7 +83,7 @@ whether SolarGrid still raises the car's current while export is off. Huawei is 
 
 **Files.**
 - Core: `Models/GridExport.cs`, `Models/GridExportStatusHolder.cs`, `Models/PvSystemSettings.cs`, `Configuration/PvSystemRules.cs`,
-  `Strategies/GridExportPriceRule.cs`, `Interfaces/IGridExportSettings.cs`.
+  `Strategies/GridExportPriceRule.cs`, `Interfaces/IGridExportSettings.cs` (maximum, its limit, `SetMaximum`).
 - Devices: `Gleanvolt.Devices/IExportControl.cs`, `IInverterDriver.cs`, `IInverterDriverFactory.cs`;
   `Gleanvolt.Devices.Solax/SolaxExportControl.cs`, `SolaxInverterDriver.cs`, `InverterRegisterMap.cs`.
 - Hosting: `GridExport/GridExportCoordinator.cs`, `GridExportSettings.cs`, `ExportPriceFeed.cs`,
@@ -80,14 +97,15 @@ whether SolarGrid still raises the car's current while export is off. Huawei is 
   `Pages/Dashboard.razor`, `Resources/GridExportText(.cs).resx`, Dashboard/Shared
   resx, `wwwroot/css/site.css`.
 - Manual: `docs/manual/` grid-export pages (en, cs), battery-hold, sidebar, screenshots and fingerprints.
+- Notes: `docs/DECISIONS.md` (four 2026-12-07 grid export records), this entry.
 - Tests: Core (`GridExportPriceRuleTests`), Devices.Solax (`SolaxExportControlTests`), Devices conformance, Hosting
   (`GridExportCoordinatorTests` incl. an end-to-end test over the real driver, state file and settings file across a
   restart, `GridExportSettingsTests`, registration), Infrastructure (`WriteGateModbusClientTests`), Api
   (`GridExportEndpointTests`, fakes, `OpenApiContract.json`), Web (`GridExportPageTests`, fakes), Web.Screenshots (`GridExportScreenshots`).
 
-**Follow-up.** The OpenAPI copy in gleanvolt-mcp needs a refresh for the new endpoints.
+**Follow-up.** The OpenAPI copy in gleanvolt-mcp needs a refresh for the new endpoints and `maximumExportPowerKw`.
 
-**Checked.** `DOTNET_USE_POLLING_FILE_WATCHER=true dotnet test -c Release` (whole solution, 12 test assemblies, no failures): Core 884, Devices 16, Devices.Solax 38, Devices.Huawei 60, Modbus 15, Infrastructure 165, Discovery 73, Providers 293, Hosting 1240, Api 171, Web 929, Web.Screenshots 34. `npm run screenshots:check` clean ("The screenshots show the UI as it is"). Hardware: the register write test passed on the owner's inverter; the real export stop on all three phases is unverified.
+**Checked.** `DOTNET_USE_POLLING_FILE_WATCHER=true dotnet test -c Release` (whole solution, 12 test assemblies, no failures): Core 884, Devices 16, Devices.Solax 49, Devices.Huawei 60, Modbus 15, Infrastructure 165, Discovery 73, Providers 293, Hosting 1254, Api 175, Web 936, Web.Screenshots 34. `npm run screenshots:check` clean ("The screenshots show the UI as it is"). Hardware: the register write test passed on the owner's inverter; the real export stop on all three phases is unverified.
 
 ---
 

@@ -42,6 +42,12 @@ public interface IGridExportSettings
     int? MaximumExportWatts { get; }
 
     /// <summary>
+    /// The highest maximum export power <see cref="SetMaximum"/> accepts now, in watts: the inverter's capacity
+    /// (<c>Pv:InverterCapacityKw</c>) when it is set, else 655 350 W. The lowest is 100 W.
+    /// </summary>
+    int MaximumExportWattsLimit { get; }
+
+    /// <summary>
     /// Sets the maximum export power, from 100 W up to the inverter's capacity (<c>Pv:InverterCapacityKw</c>) when it
     /// is set, else 655 350 W (the register's maximum); outside that it is
     /// <see cref="GridExportCommandResult.RefusedOutOfRange"/>. Allowed while export control is off.

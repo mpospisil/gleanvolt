@@ -127,13 +127,15 @@ public sealed class GridExportSettings : IGridExportSettings
         get { lock (_gate) { return _maximum; } }
     }
 
+    // Read each time, not once at construction: the options follow a configuration reload.
+    public int MaximumExportWattsLimit =>
+        _pv?.CurrentValue.InverterCapacityKw is double kw and > 0
+            ? (int)Math.Min(Math.Round(kw * 1000, MidpointRounding.AwayFromZero), RegisterMaximumWatts)
+            : RegisterMaximumWatts;
+
     public GridExportCommandResult SetMaximum(int watts, string source)
     {
-        // Read now, not once at construction: the options follow a configuration reload.
-        var upper = _pv?.CurrentValue.InverterCapacityKw is double kw and > 0
-            ? (int)Math.Round(kw * 1000, MidpointRounding.AwayFromZero)
-            : RegisterMaximumWatts;
-        if (watts < MinimumMaximumWatts || watts > Math.Min(upper, RegisterMaximumWatts))
+        if (watts < MinimumMaximumWatts || watts > MaximumExportWattsLimit)
         {
             return GridExportCommandResult.RefusedOutOfRange;
         }

@@ -16,6 +16,7 @@ namespace Gleanvolt.Api.Contracts;
 /// <param name="Since">When <c>exportOn</c> last changed, or null when not known.</param>
 /// <param name="LastWriteError">The last failure to write to the inverter, or null.</param>
 /// <param name="Timestamp">When this status was made.</param>
+/// <param name="MaximumExportPowerKw">The export limit, in kW, Gleanvolt writes when it switches export on. Null until it is set or the first poll that applies export control takes it from the inverter's own limit.</param>
 public sealed record GridExportResponse(
     bool Enabled,
     bool Supported,
@@ -29,20 +30,27 @@ public sealed record GridExportResponse(
     string Currency,
     DateTimeOffset? Since,
     string? LastWriteError,
-    DateTimeOffset Timestamp)
+    DateTimeOffset Timestamp,
+    decimal? MaximumExportPowerKw)
 {
     internal static GridExportResponse From(GridExportStatus s) => new(
         s.Enabled, s.Supported, s.DryRun, s.PriceFeedConfigured, s.Controller, s.ExportOn, s.Reason,
-        s.PricePerKwh, s.MinimumPricePerKwh, s.Currency, s.Since, s.LastWriteError, s.Timestamp);
+        s.PricePerKwh, s.MinimumPricePerKwh, s.Currency, s.Since, s.LastWriteError, s.Timestamp,
+        s.MaximumExportWatts / 1000m);
 }
 
 /// <summary>
-/// Changes to grid export control: its two switches and price control. A field left out is left as it is. Each
+/// Changes to grid export control: its two switches, the minimum price, the maximum export power and price control. A field left out is left as it is. Each
 /// takes effect at the next poll; the configuration's <c>GridExport:Enabled</c>/<c>DryRun</c> only seed the switches.
 /// </summary>
 /// <param name="PriceControl">True to let the export spot price switch export, false to move control to API clients, leaving export as price control last set it until a command or a release.</param>
 /// <param name="MinimumPricePerKwh">The lowest export price, per kWh in the site currency, at which export is on. Between -100 and 100.</param>
 /// <param name="Enabled">True to let Gleanvolt switch grid export on the inverter; false stops it writing, leaving export as it was last set.</param>
 /// <param name="DryRun">True to decide and report without writing to the inverter, false to write.</param>
+/// <param name="MaximumExportPowerKw">The export limit, in kW, Gleanvolt writes when it switches export on. From 0.1 up to the inverter's capacity (<c>Pv:InverterCapacityKw</c>) when it is set, else 655.35.</param>
 public sealed record GridExportSettingsRequest(
-    bool? PriceControl, decimal? MinimumPricePerKwh, bool? Enabled = null, bool? DryRun = null);
+    bool? PriceControl,
+    decimal? MinimumPricePerKwh,
+    bool? Enabled = null,
+    bool? DryRun = null,
+    decimal? MaximumExportPowerKw = null);

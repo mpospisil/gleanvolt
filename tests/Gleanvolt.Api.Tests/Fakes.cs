@@ -560,6 +560,8 @@ internal sealed class FakeGridExportSettings : IGridExportSettings
 
     public int? MaximumExportWatts { get; set; }
 
+    public int MaximumExportWattsLimit { get; set; } = 655_350;
+
     public GridExportCommandResult SetMaximum(int watts, string source)
     {
         Calls.Add($"maximum:{watts}:{source}");

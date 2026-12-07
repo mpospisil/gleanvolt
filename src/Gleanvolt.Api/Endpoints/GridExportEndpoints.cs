@@ -29,8 +29,9 @@ internal static class GridExportEndpoints
             .WithSummary("Grid export control status")
             .WithDescription(
                 "Who decides whether the inverter exports to the grid (controller: inverter, api or price), "
-                + "whether export is on and why, the export price now and the minimum price under price "
-                + "control. 503 until the first poll completes.")
+                + "whether export is on and why, the export price now, the minimum price under price "
+                + "control and the maximum export power written when export is on (null until it is set or "
+                + "taken from the inverter's own limit). 503 until the first poll completes.")
             .Produces<GridExportResponse>()
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
@@ -40,9 +41,11 @@ internal static class GridExportEndpoints
             IGridExportSettings settings,
             GridExportStatusHolder holder) =>
         {
-            if (body.Enabled is null && body.DryRun is null && body.PriceControl is null && body.MinimumPricePerKwh is null)
+            if (body.Enabled is null && body.DryRun is null && body.PriceControl is null && body.MinimumPricePerKwh is null
+                && body.MaximumExportPowerKw is null)
             {
-                return ApiResults.BadRequest("Give at least one of enabled, dryRun, minimumPricePerKwh and priceControl.");
+                return ApiResults.BadRequest(
+                    "Give at least one of enabled, dryRun, minimumPricePerKwh, maximumExportPowerKw and priceControl.");
             }
 
             if (body.MinimumPricePerKwh is { } minimum && Math.Abs(minimum) > MinimumLimit)
@@ -51,10 +54,16 @@ internal static class GridExportEndpoints
                     $"minimumPricePerKwh must be between -{MinimumLimit} and {MinimumLimit} per kWh.");
             }
 
+            // A value too large for watts is out of range before anything is applied.
+            if (body.MaximumExportPowerKw is { } kw && Math.Abs(kw) > int.MaxValue / 1000m)
+            {
+                return MaximumOutOfRange(settings);
+            }
+
             var source = http.Source();
 
-            // The switches first, then the minimum, then price control, so one request can set it all up. The
-            // switches are always accepted.
+            // The switches first, then the minimum, then the maximum, then price control, so one request can set it
+            // all up. The switches are always accepted.
             if (body.Enabled is { } enabled)
             {
                 settings.SetEnabled(enabled, source);
@@ -71,6 +80,20 @@ internal static class GridExportEndpoints
                 return refused;
             }
 
+            if (body.MaximumExportPowerKw is { } maximumKw)
+            {
+                var result = settings.SetMaximum((int)Math.Round(maximumKw * 1000m, MidpointRounding.AwayFromZero), source);
+                if (result == GridExportCommandResult.RefusedOutOfRange)
+                {
+                    return MaximumOutOfRange(settings);
+                }
+
+                if (Refusal(result) is { } refusedMaximum)
+                {
+                    return refusedMaximum;
+                }
+            }
+
             if (body.PriceControl is { } on
                 && Refusal(settings.SetPriceControl(on, source)) is { } refusedControl)
             {
@@ -82,14 +105,19 @@ internal static class GridExportEndpoints
             .WithName("setGridExportSettings")
             .WithSummary("Set up grid export control")
             .WithDescription(
-                "Enable or disable grid export control, switch its dry run, switch price control on or off and "
-                + "set the minimum export price; a field left out is left as it is, and a body with none is 400. "
-                + "They are applied in that order (enabled, dryRun, the minimum, priceControl), so one request "
-                + "can do all of them. A refused field stops the request with a 400, and the fields "
+                "Enable or disable grid export control, switch its dry run, set the minimum export price and the "
+                + "maximum export power, and switch price control on or off; a field left out is left as it is, and "
+                + "a body with none is 400. They are applied in that order (enabled, dryRun, the minimum, the "
+                + "maximum, priceControl), so one request can do all of them. A refused field stops the request with a 400, and the fields "
                 + "applied before it are kept. The configuration's GridExport:Enabled and GridExport:DryRun only seed the "
                 + "two switches; once set here or on the Grid export tab, the setting is kept. Disabling export "
                 + "control while Gleanvolt has export off leaves it off (reason mayStillBeOff): hand export back "
                 + "first. "
+                + "maximumExportPowerKw is the export limit written when export is switched on (0 when off); it "
+                + "starts at the inverter's own limit, taken the first time Gleanvolt applies export control, and "
+                + "is 0.1 kW up to the inverter's capacity (Pv:InverterCapacityKw) when set, else 655.35 kW: "
+                + "outside that it is 400. While Gleanvolt controls export, a limit changed on the inverter is "
+                + "overwritten with it; releasing control writes the inverter's original limit back, not this. "
                 + "Switching price control on needs export control enabled and an export price feed (400 "
                 + "without either); switching it off is always allowed. It is also refused with 400 once "
                 + "Gleanvolt has seen the inverter at an export limit of zero with nothing to restore; before that, "
@@ -135,6 +163,10 @@ internal static class GridExportEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+    private static IResult MaximumOutOfRange(IGridExportSettings settings) => ApiResults.BadRequest(
+        FormattableString.Invariant(
+            $"maximumExportPowerKw must be between 0.1 and {settings.MaximumExportWattsLimit / 1000m:0.###} kW."));
 
     // The status as it stands: the change itself lands at the next poll. Nothing published yet is 204.
     private static IResult Current(GridExportStatusHolder holder) =>

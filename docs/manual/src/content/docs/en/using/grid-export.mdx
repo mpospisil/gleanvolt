@@ -11,7 +11,7 @@ it. If you prefer your own logic, for example in Home Assistant, an API client c
 With export off, the inverter still covers the house, the home battery and the car. It only stops
 sending the rest to the grid, and turns the panels down instead.
 
-![The Grid export page: Enable export control is ticked and dry run is off; export is off because the price, 0.12 CZK/kWh, is below the minimum of 0.50 CZK/kWh; Control export by price is ticked.](../../../../assets/screenshots/grid-export.png)
+![The Grid export page: Enable export control is ticked and dry run is off; export is off because the price, 0.12 CZK/kWh, is below the minimum of 0.50 CZK/kWh; Control export by price is ticked; the maximum export power is 7.5 kW.](../../../../assets/screenshots/grid-export.png)
 
 ## Before you start
 
@@ -31,9 +31,9 @@ Grid export control starts switched off and in dry run. At the top of **Grid exp
 
 Both take effect at the next poll; no restart is needed. While export control is off, the top of the page
 says "Export control is off." and the controls below are greyed out: "Enable export control to use these."
-The **Minimum export price** is the exception: you can set it at any time.
+The **Minimum export price** and the **Maximum export power** are the exceptions: you can set them at any time.
 
-Each switch, the minimum, **Who controls export** and **Hand back to the inverter** have an **ⓘ** that
+Each switch, the minimum, the maximum, **Who controls export** and **Hand back to the inverter** have an **ⓘ** that
 explains them.
 
 :::tip[Dry run first]
@@ -58,6 +58,22 @@ Changes take effect at the next poll, within a few seconds.
 When Gleanvolt controls export and has no export price for the current slot, export is **off**: "No
 export price for now: export is blocked." This shows on the Overview too. Check the export price plugin
 on **Settings**, **Forecast & prices**.
+:::
+
+## Maximum export power
+
+When Gleanvolt switches export on, it sets the inverter's export limit to the **Maximum export power**;
+when it switches export off, to 0. It starts at the inverter's own export limit, read the first time
+Gleanvolt controls export (also in dry run), so nothing is raised by surprise. Until then the box is
+empty.
+
+To change it, enter the power in kW and press **Save**. It must be from 0.1 kW up to your inverter's
+capacity. While Gleanvolt controls export, a limit changed in the SolaX app is overwritten with this one.
+**Hand back to the inverter** restores the inverter's original limit, not this one.
+
+:::caution[Your grid operator's limit]
+If your grid operator allows less export than your inverter can deliver, keep the maximum at or below
+that limit.
 :::
 
 ## Let an API client switch it

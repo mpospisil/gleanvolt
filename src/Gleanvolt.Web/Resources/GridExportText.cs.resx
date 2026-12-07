@@ -171,4 +171,28 @@
   <data name="HandBackTopic" xml:space="preserve">
     <value>vrácení exportu střídači</value>
   </data>
+  <data name="Maximum" xml:space="preserve">
+    <value>Maximální výkon exportu</value>
+  </data>
+  <data name="SaveMaximum" xml:space="preserve">
+    <value>Uložit</value>
+  </data>
+  <data name="MaximumTopic" xml:space="preserve">
+    <value>maximální výkon exportu</value>
+  </data>
+  <data name="MaximumOnOff" xml:space="preserve">
+    <value>Když Gleanvolt export zapne, nastaví limit exportu na střídači na tuto hodnotu; když ho vypne, na 0.</value>
+  </data>
+  <data name="MaximumStart" xml:space="preserve">
+    <value>Výchozí hodnota je vlastní limit exportu střídače, načtený při prvním řízení exportu Gleanvoltem.</value>
+  </data>
+  <data name="MaximumOverwritten" xml:space="preserve">
+    <value>Dokud export řídí Gleanvolt, limit změněný v aplikaci SolaX se přepíše touto hodnotou. Vrácení exportu střídači obnoví původní limit střídače.</value>
+  </data>
+  <data name="MaximumNotRead" xml:space="preserve">
+    <value>zatím nenačteno</value>
+  </data>
+  <data name="MaximumRange" xml:space="preserve">
+    <value>Maximální výkon exportu musí být od {0} do {1} kW.</value>
+  </data>
 </root>

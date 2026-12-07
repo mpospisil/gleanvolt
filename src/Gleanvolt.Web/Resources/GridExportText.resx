@@ -185,4 +185,30 @@
   <data name="HandBackTopic" xml:space="preserve">
     <value>handing export back</value>
   </data>
+  <data name="Maximum" xml:space="preserve">
+    <value>Maximum export power</value>
+  </data>
+  <data name="SaveMaximum" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="MaximumTopic" xml:space="preserve">
+    <value>the maximum export power</value>
+  </data>
+  <data name="MaximumOnOff" xml:space="preserve">
+    <value>When Gleanvolt switches export on, it sets the inverter's export limit to this; when it switches export off, to 0.</value>
+  </data>
+  <data name="MaximumStart" xml:space="preserve">
+    <value>It starts at the inverter's own export limit, read the first time Gleanvolt controls export.</value>
+  </data>
+  <data name="MaximumOverwritten" xml:space="preserve">
+    <value>While Gleanvolt controls export, a limit changed in the SolaX app is overwritten with this one. Handing export back restores the inverter's original limit.</value>
+  </data>
+  <data name="MaximumNotRead" xml:space="preserve">
+    <value>not read yet</value>
+    <comment>Shown in the empty box until the inverter's own limit is read.</comment>
+  </data>
+  <data name="MaximumRange" xml:space="preserve">
+    <value>The maximum export power must be from {0} to {1} kW.</value>
+    <comment>{0} and {1} are the lowest and highest maximum allowed, in kW.</comment>
+  </data>
 </root>

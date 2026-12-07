@@ -593,6 +593,7 @@
       "enabled": "boolean (required)",
       "exportOn": "boolean? (required)",
       "lastWriteError": "string? (required)",
+      "maximumExportPowerKw": "number|string(double)? (required)",
       "minimumPricePerKwh": "number|string(double) (required)",
       "priceFeedConfigured": "boolean (required)",
       "pricePerKwh": "number|string(double)? (required)",
@@ -604,6 +605,7 @@
     "GridExportSettingsRequest": {
       "dryRun": "boolean?",
       "enabled": "boolean?",
+      "maximumExportPowerKw": "number|string(double)?",
       "minimumPricePerKwh": "number|string(double)? (required)",
       "priceControl": "boolean? (required)"
     },

@@ -198,6 +198,118 @@ public class GridExportPageTests : PageTest
     }
 
     [Fact]
+    public void Maximum_can_be_saved()
+    {
+        _settings.MaximumExportWatts = 7_500;
+        _holder.Set(GridExportStatuses.Make());
+        var page = Render<GridExport>();
+
+        Assert.Equal("7.5", page.Find("#grid-export-maximum").GetAttribute("value"));
+        Assert.Equal("0.1", page.Find("#grid-export-maximum").GetAttribute("min"));
+        Assert.Equal("655.35", page.Find("#grid-export-maximum").GetAttribute("max"));
+        page.Find("#grid-export-maximum").Change("6.2");
+        page.Find("#grid-export-save-maximum").Click();
+
+        Assert.Equal([(6_200, "Web UI")], _settings.Maximums);
+        Assert.DoesNotContain("error", page.Find("#grid-export-message").ClassList);
+    }
+
+    [Fact]
+    public void Maximum_bounds_are_invariant_in_czech()
+    {
+        _settings.MaximumExportWatts = 7_500;
+        _holder.Set(GridExportStatuses.Make());
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("cs");
+
+        try
+        {
+            // HTML number attributes take a dot whatever the viewer's language.
+            var box = Render<GridExport>().Find("#grid-export-maximum");
+            Assert.Equal("0.1", box.GetAttribute("min"));
+            Assert.Equal("655.35", box.GetAttribute("max"));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    [Fact]
+    public void Maximum_out_of_range_shows_the_range()
+    {
+        _settings.MaximumExportWatts = 7_500;
+        _settings.MaximumExportWattsLimit = 10_000;
+        _settings.Result = GridExportCommandResult.RefusedOutOfRange;
+        _holder.Set(GridExportStatuses.Make());
+        var page = Render<GridExport>();
+
+        page.Find("#grid-export-maximum").Change("12");
+        page.Find("#grid-export-save-maximum").Click();
+
+        var message = page.Find("#grid-export-message");
+        Assert.Contains("error", message.ClassList);
+        Assert.Equal("The maximum export power must be from 0.1 to 10 kW.", message.TextContent.Trim());
+    }
+
+    [Fact]
+    public void Maximum_empty_until_seeded()
+    {
+        _settings.MaximumExportWatts = null;
+        _holder.Set(GridExportStatuses.Make(maximumWatts: null));
+        var page = Render<GridExport>();
+
+        var box = page.Find("#grid-export-maximum");
+        Assert.True(string.IsNullOrEmpty(box.GetAttribute("value")));
+        Assert.False(string.IsNullOrEmpty(box.GetAttribute("placeholder")));
+
+        // Saving nothing saves nothing.
+        page.Find("#grid-export-save-maximum").Click();
+        Assert.Empty(_settings.Maximums);
+        Assert.Contains("error", page.Find("#grid-export-message").ClassList);
+
+        // The poll that first controls export takes the inverter's own limit; the box follows.
+        _settings.MaximumExportWatts = 7_500;
+        _holder.Set(GridExportStatuses.Make());
+        page.WaitForAssertion(() => Assert.Equal("7.5", page.Find("#grid-export-maximum").GetAttribute("value")));
+    }
+
+    [Fact]
+    public void Maximum_help_is_in_a_tip()
+    {
+        _settings.MaximumExportWatts = 7_500;
+        _holder.Set(GridExportStatuses.Make());
+        var page = Render<GridExport>();
+
+        var head = page.Find("#grid-export-maximum").Closest(".control")!.QuerySelector(".control-head")!;
+        Assert.Contains("Maximum export power", head.QuerySelector("label")!.TextContent);
+        var tip = page.FindComponents<InfoTip>().Single(t => t.Markup.Contains("the maximum export power"));
+        Assert.Contains("overwritten", tip.Markup);
+        Assert.Contains("original", tip.Markup);
+
+        var outsideTips = string.Join(" ", page.FindAll("p.muted, span.muted")
+            .Where(element => element.Closest("details.info") is null)
+            .Select(element => element.TextContent));
+        Assert.DoesNotContain("overwritten", outsideTips);
+    }
+
+    [Fact]
+    public void The_maximum_can_be_saved_while_disabled()
+    {
+        _settings.Enabled = false;
+        _settings.MaximumExportWatts = 7_500;
+        _holder.Set(GridExportStatuses.Make(enabled: false));
+        var page = Render<GridExport>();
+
+        Assert.False(page.Find("#grid-export-maximum").HasAttribute("disabled"));
+        Assert.False(page.Find("#grid-export-save-maximum").HasAttribute("disabled"));
+        page.Find("#grid-export-maximum").Change("5");
+        page.Find("#grid-export-save-maximum").Click();
+
+        Assert.Equal([(5_000, "Web UI")], _settings.Maximums);
+    }
+
+    [Fact]
     public void Enable_checkbox_calls_settings()
     {
         _settings.Enabled = false;
@@ -240,10 +352,10 @@ public class GridExportPageTests : PageTest
         _holder.Set(GridExportStatuses.Make(enabled: true, controller: GridExportController.Api, reason: GridExportReason.ApiCommand));
         var page = Render<GridExport>();
 
-        // Enable, dry run, the minimum, who controls export and hand back each carry an (i); the long help
-        // is in them, not in a muted line under the control.
+        // Enable, dry run, the minimum, the maximum, who controls export and hand back each carry an (i); the
+        // long help is in them, not in a muted line under the control.
         var tips = page.FindComponents<InfoTip>().Select(tip => tip.Markup).ToList();
-        Assert.Equal(5, tips.Count);
+        Assert.Equal(6, tips.Count);
         Assert.Contains(tips, tip => tip.Contains("Lets Gleanvolt switch grid export"));
         Assert.Contains(tips, tip => tip.Contains("writes nothing to the inverter. Untick it"));
         Assert.Contains(tips, tip => tip.Contains("Below it Gleanvolt switches export off"));

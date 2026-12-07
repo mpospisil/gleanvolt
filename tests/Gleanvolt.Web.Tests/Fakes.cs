@@ -1551,6 +1551,8 @@ internal sealed class FakeGridExportSettings(
 
     public int? MaximumExportWatts { get; set; }
 
+    public int MaximumExportWattsLimit { get; set; } = 655_350;
+
     public List<(int Watts, string Source)> Maximums { get; } = [];
 
     public GridExportCommandResult SetMaximum(int watts, string source)

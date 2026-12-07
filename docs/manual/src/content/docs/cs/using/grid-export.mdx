@@ -11,7 +11,7 @@ přednost vlastní logice, například v Home Assistantu, může export přepín
 S vypnutým exportem střídač dál pokrývá dům, domácí baterii i auto. Jen přestane posílat zbytek do sítě
 a místo toho omezí výkon panelů.
 
-![Stránka Export do sítě: Zapnout řízení exportu je zaškrtnuté a zkušební režim vypnutý; export je vypnutý, protože cena 0,12 CZK/kWh je pod minimem 0,50 CZK/kWh; Řídit export podle ceny je zaškrtnuté.](../../../../assets/screenshots/grid-export.png)
+![Stránka Export do sítě: Zapnout řízení exportu je zaškrtnuté a zkušební režim vypnutý; export je vypnutý, protože cena 0,12 CZK/kWh je pod minimem 0,50 CZK/kWh; Řídit export podle ceny je zaškrtnuté; maximální výkon exportu je 7,5 kW.](../../../../assets/screenshots/grid-export.png)
 
 ## Než začnete
 
@@ -31,9 +31,9 @@ export řídí klient API.
 
 Obojí se projeví v dalším cyklu, restart není potřeba. Dokud je řízení exportu vypnuté, nahoře na stránce
 je „Řízení exportu je vypnuté.“ a ovládací prvky pod tím jsou zašedlé: „Nejdřív zapněte řízení exportu.“
-Výjimkou je **Minimální cena exportu**: tu můžete nastavit kdykoli.
+Výjimkou je **Minimální cena exportu** a **Maximální výkon exportu**: ty můžete nastavit kdykoli.
 
-U obou přepínačů, u minimální ceny, u **Kdo řídí export** a u **Vrátit export střídači** je **ⓘ**, které je
+U obou přepínačů, u minimální ceny, u maximálního výkonu, u **Kdo řídí export** a u **Vrátit export střídači** je **ⓘ**, které je
 vysvětlí.
 
 :::tip[Nejdřív zkušební režim]
@@ -58,6 +58,20 @@ Změny se projeví v dalším cyklu, během několika sekund.
 Když Gleanvolt export řídí a pro aktuální interval nemá cenu exportu, je export **vypnutý**: „Pro tuto
 chvíli není cena exportu: export je zablokovaný.“ Zobrazí se to i v Přehledu. Zkontrolujte plugin ceny
 exportu v **Nastavení**, **Předpověď a ceny**.
+:::
+
+## Maximální výkon exportu
+
+Když Gleanvolt export zapne, nastaví limit exportu na střídači na **Maximální výkon exportu**; když ho
+vypne, na 0. Výchozí hodnota je vlastní limit exportu střídače, načtený při prvním řízení exportu
+Gleanvoltem (i ve zkušebním režimu), takže se nic nezvýší nečekaně. Do té doby je pole prázdné.
+
+Hodnotu změníte tak, že zadáte výkon v kW a stisknete **Uložit**. Musí být od 0,1 kW do výkonu vašeho
+střídače. Dokud export řídí Gleanvolt, limit změněný v aplikaci SolaX se přepíše touto hodnotou.
+**Vrátit export střídači** obnoví původní limit střídače, ne tuto hodnotu.
+
+:::caution[Limit od distributora]
+Pokud vám distributor povoluje menší export, než střídač zvládne, nechte maximum na tomto limitu nebo pod ním.
 :::
 
 ## Přepínání klientem API
