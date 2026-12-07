@@ -60,7 +60,7 @@ public class GridExportPageTests : PageTest
         var warning = Render<GridExport>().Find("#grid-export-warning");
 
         Assert.Equal(
-            "The inverter may still have export off after Gleanvolt stopped controlling it. Untick dry run above so Gleanvolt can set the export limit back.",
+            "The inverter may still have export off after Gleanvolt stopped controlling it. Untick dry run below so Gleanvolt can set the export limit back.",
             warning.TextContent.Trim());
         Assert.Null(warning.QuerySelector("a"));
     }

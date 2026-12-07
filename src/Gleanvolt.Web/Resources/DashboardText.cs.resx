@@ -556,7 +556,7 @@
     <value>Střídač může mít export stále vypnutý, i když ho Gleanvolt už neřídí. Zrušte zkušební režim na záložce Export do sítě, aby Gleanvolt mohl limit exportu nastavit zpět.</value>
   </data>
   <data name="GridExportMayStillBeOffHere" xml:space="preserve">
-    <value>Střídač může mít export stále vypnutý, i když ho Gleanvolt už neřídí. Zrušte zkušební režim výše, aby Gleanvolt mohl limit exportu nastavit zpět.</value>
+    <value>Střídač může mít export stále vypnutý, i když ho Gleanvolt už neřídí. Zrušte zkušební režim níže, aby Gleanvolt mohl limit exportu nastavit zpět.</value>
   </data>
   <data name="GridExportOpenPage" xml:space="preserve">
     <value>Otevřít Export do sítě</value>

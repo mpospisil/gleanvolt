@@ -577,7 +577,7 @@
     <comment>A warning: Gleanvolt stopped controlling export (switched off or handed back) while it had the inverter's export limit at 0, and has not set it back yet (dry run is on, or the write failed).</comment>
   </data>
   <data name="GridExportMayStillBeOffHere" xml:space="preserve">
-    <value>The inverter may still have export off after Gleanvolt stopped controlling it. Untick dry run above so Gleanvolt can set the export limit back.</value>
+    <value>The inverter may still have export off after Gleanvolt stopped controlling it. Untick dry run below so Gleanvolt can set the export limit back.</value>
     <comment>The same warning on the Grid export page itself, where the enable switch is above.</comment>
   </data>
   <data name="GridExportOpenPage" xml:space="preserve">
