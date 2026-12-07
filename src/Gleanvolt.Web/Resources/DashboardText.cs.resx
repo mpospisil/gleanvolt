@@ -561,4 +561,10 @@
   <data name="GridExportOpenPage" xml:space="preserve">
     <value>Otevřít Export do sítě</value>
   </data>
+  <data name="GridExportMayStillBeOffRetry" xml:space="preserve">
+    <value>Střídač může mít export stále vypnutý, i když ho Gleanvolt už neřídí: Gleanvolt zatím nemohl limit exportu nastavit zpět. Podívejte se na chybu na záložce Export do sítě, nebo tam nastavte maximální výkon exportu; Gleanvolt to zkusí znovu v dalším cyklu.</value>
+  </data>
+  <data name="GridExportMayStillBeOffRetryHere" xml:space="preserve">
+    <value>Střídač může mít export stále vypnutý, i když ho Gleanvolt už neřídí: Gleanvolt zatím nemohl limit exportu nastavit zpět. Podívejte se na chybu níže, nebo níže nastavte maximální výkon exportu; Gleanvolt to zkusí znovu v dalším cyklu.</value>
+  </data>
 </root>

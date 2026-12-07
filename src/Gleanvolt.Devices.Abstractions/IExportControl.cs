@@ -41,8 +41,13 @@ public enum ExportTarget
 /// The export limit in watts as read at the start of this call, before any write (in dry-run, as simulated); null
 /// when the inverter could not be read. A value that is neither 0 nor the maximum was set by somebody else.
 /// </param>
+/// <param name="RegisterWatts">
+/// The inverter's real export limit in watts after this call: what the register holds, also in dry-run (where
+/// nothing is written, so it is the register as read, not the simulated limit); null when it could not be read.
+/// </param>
 public sealed record ExportControlState(
-    bool? ExportOn, bool Wrote, bool InverterAtZero, string? Error, int? LimitWatts = null, int? ReadWatts = null);
+    bool? ExportOn, bool Wrote, bool InverterAtZero, string? Error, int? LimitWatts = null, int? ReadWatts = null,
+    int? RegisterWatts = null);
 
 /// <summary>
 /// Switching grid export on the inverter. The limit is a lasting setting: the driver keeps no original, but marks

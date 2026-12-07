@@ -174,6 +174,47 @@ public sealed class GridExportCoordinatorTests : IDisposable
     }
 
     [Fact]
+    public async Task Dry_run_reports_the_real_register_and_the_simulated_limit_apart()
+    {
+        // Price below the minimum: dry run "switches off" (simulated 0) while the register still holds 7.5 kW.
+        var (coordinator, settings) = AdoptedInDryRun(7_500);
+        _prices.Slots = [Slot(0.1m)];
+        _control.LimitWatts = 0;
+        _control.RegisterWatts = 7_500;
+
+        var status = await coordinator.ApplyAsync(Now, default);
+
+        Assert.Equal(7_500, status.InverterLimitWatts);
+        Assert.Equal(0, status.DryRunLimitWatts);
+        Assert.Equal(7_500, settings.MaximumExportWatts);
+    }
+
+    [Fact]
+    public async Task A_register_reading_beside_a_simulated_limit_is_not_adopted()
+    {
+        // In dry run the simulated limit is the maximum; the real register differs. Neither becomes a new maximum:
+        // the simulation is Gleanvolt's own value, and the register is not what the decisions run on.
+        var (coordinator, settings) = AdoptedInDryRun(7_500);
+        _prices.Slots = [Slot(1m)];
+        _control.LimitWatts = 7_500;
+        _control.RegisterWatts = 9_000;
+
+        var status = await coordinator.ApplyAsync(Now, default);
+
+        Assert.Equal(7_500, settings.MaximumExportWatts);
+        Assert.Equal(9_000, status.InverterLimitWatts);
+    }
+
+    [Fact]
+    public async Task Out_of_dry_run_there_is_no_simulated_limit()
+    {
+        _control.LimitWatts = 7_500;
+        var (coordinator, _) = Build(enabled: false);
+
+        Assert.Null((await coordinator.ApplyAsync(Now, default)).DryRunLimitWatts);
+    }
+
+    [Fact]
     public async Task Inverter_at_zero_is_reported_and_remembered()
     {
         _prices.Slots = [Slot(1m)];
@@ -589,6 +630,18 @@ public sealed class GridExportCoordinatorTests : IDisposable
 
     private static ExportPrice Slot(decimal price) => new(Now.AddMinutes(-5), Now.AddMinutes(5), price, "EUR");
 
+    // Price control at a minimum of 0.5, the maximum taken from a first reading, then dry run on.
+    private (GridExportCoordinator Coordinator, GridExportSettings Settings) AdoptedInDryRun(int maximum)
+    {
+        var (coordinator, settings) = Build(price: true, minimum: 0.5m);
+        _prices.Slots = [Slot(1m)];
+        _control.LimitWatts = maximum;
+        coordinator.ApplyAsync(Now, default).GetAwaiter().GetResult();
+        Assert.Equal(maximum, settings.MaximumExportWatts);
+        settings.SetDryRun(true, "test");
+        return (coordinator, settings);
+    }
+
     private (GridExportCoordinator Coordinator, GridExportSettings Settings) Build(bool enabled = true, bool price = false, decimal minimum = 0m)
     {
         var options = Options.Create(new GridExportOptions { Enabled = enabled, DryRun = false });
@@ -658,6 +711,9 @@ public sealed class GridExportCoordinatorTests : IDisposable
         public List<int?> Maximums { get; } = [];
         public int? LimitWatts { get; set; }
 
+        // The real register; unset, it is the limit after the call (live) or LimitWatts (dry run, nothing written).
+        public int? RegisterWatts { get; set; }
+
         public Task<ExportControlState> ApplyAsync(
             ExportTarget target, bool dryRun, int? maximumWatts, DateTimeOffset now, CancellationToken cancellationToken = default)
         {
@@ -667,7 +723,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
             var limit = Error is null && target == ExportTarget.Maximum ? maximumWatts : LimitWatts;
             return Task.FromResult(new ExportControlState(
                 Error is null ? target is ExportTarget.On or ExportTarget.Maximum or ExportTarget.Release : null,
-                Error is null, AtZero, Error, limit, LimitWatts));
+                Error is null, AtZero, Error, limit, LimitWatts, RegisterWatts ?? (dryRun ? LimitWatts : limit)));
         }
     }
 

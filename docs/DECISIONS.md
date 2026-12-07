@@ -28,7 +28,14 @@ of `docs/superpowers/specs/2026-12-07-grid-export-control-design.md`.
   export dry run off. What is written is decided by the coordinator (above), so with export control disabled it only ever
   writes a pending save or the one-shot release.
 - **The inverter's reading is published every poll** (`inverterLimitKw`, "Inverter's export limit now" on the tab), also
-  while export control is off; reads are always allowed.
+  while export control is off; reads are always allowed. It is the **real register, also in dry run**: the driver reads
+  the register every call and reports it (`ExportControlState.RegisterWatts`), while its dry-run decisions keep running
+  on the simulated limit. In dry run the status also carries the simulated limit (`DryRunLimitWatts`), and the tab says
+  "Dry run: Gleanvolt would set it to … kW." when the two differ. Adoption still uses the reading the decisions run on
+  (`ReadWatts`), so a simulated value (0 or the maximum) is never adopted, and a register value beside a simulation is
+  not either.
+- The "may still be off" warning is chosen by dry run: on, it says to untick dry run; off, that Gleanvolt could not set
+  the limit back yet (see the error, or set the maximum export power) and tries again at the next poll.
 - "On" with no maximum known (inverter at 0, nothing saved) is still `InverterAtZero`, now telling the owner to set the
   maximum export power.
 

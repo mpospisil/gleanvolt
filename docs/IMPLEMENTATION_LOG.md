@@ -32,8 +32,10 @@ Enabled (off) and DryRun (on) are runtime settings persisted with the charge set
   (tens of watts); repeated "off" writes are spaced (`ExportOffSpacing`). A legacy `solax:exportLimitOriginal` counts as the
   marker; both legacy keys are removed when it is cleared. Dry run keeps the marker in memory only and never writes.
   `HoldsExportOff` reports the persisted marker only, so a simulated switch-off does not raise "may still be off" and a
-  simulated release does not clear it. `ExportControlState` reports `LimitWatts` (after the call) and `ReadWatts` (the
-  reading before it), and `InverterAtZero` when "on" was asked with the inverter at 0 and no maximum given.
+  simulated release does not clear it. The real register is read every call, also in dry run, where the decisions run on
+  the simulated limit. `ExportControlState` reports `LimitWatts` (after the call) and `ReadWatts` (the reading before it),
+  both simulated in dry run, `RegisterWatts` (the real register after the call), and `InverterAtZero` when "on" was asked
+  with the inverter at 0 and no maximum given.
 - Maximum export power (spec revisions 2 and 3): `IGridExportSettings.MaximumExportWatts`, `MaximumExportWattsLimit`,
   `MaximumPending`, `SetMaximum` (= Save; 100 W .. `Pv:InverterCapacityKw`×1000, else 655 350 W, `RefusedOutOfRange`
   outside; allowed under any controller and while disabled). Persisted as `GridExportMaximumWatts` and
@@ -42,8 +44,9 @@ Enabled (off) and DryRun (on) are runtime settings persisted with the charge set
   on. A pending save is cleared only once the limit is the saved value and not in dry run, and only if no newer save landed
   during the poll (`ClearPendingMaximum(written)`); a save made in dry run stays pending and is written at the first poll
   after dry run is off. With no save pending, a non-zero `ReadWatts` that differs from the maximum is adopted
-  (`AdoptMaximum`). `GridExportStatus.MaximumExportWatts` and `InverterLimitWatts` (trailing, optional; the reading is
-  published every poll, also while disabled).
+  (`AdoptMaximum`; never from the real register beside a simulation). `GridExportStatus.MaximumExportWatts`,
+  `InverterLimitWatts` (the real register, published every poll, also while disabled and in dry run) and
+  `DryRunLimitWatts` (the simulated limit in dry run), all trailing and optional.
 - Hosting: `GridExportSettings` (lock, persisted in the charge settings file as three nullable fields; older files load as
   nulls), `GridExportCoordinator` called from `PollingService` after the battery hold, failures logged and the loop continues.
   Write permission is a runtime gate: the inverter client is `WriteGateModbusClient`, a write is allowed iff
@@ -70,7 +73,8 @@ Enabled (off) and DryRun (on) are runtime settings persisted with the charge set
   on and hand back are disabled; the minimum and the maximum stay editable, as the API allows them then too. The
   **Maximum export power** has its own section, "Export limit" (`#grid-export-maximum-section`, after Price control,
   before Who controls export): the box (`#grid-export-maximum`, kW, step 0.1, its own Save, enabled while export control is
-  off), a visible line `#grid-export-inverter-limit` "Inverter's export limit now: 7.5 kW" (or "not read yet"), and while a
+  off), a visible line `#grid-export-inverter-limit` "Inverter's export limit now: 7.5 kW" (or "not read yet"; the real register, also in dry run), when
+  dry run would set a different limit `#grid-export-dry-run-limit` "Dry run: Gleanvolt would set it to 0 kW.", and while a
   save is pending `#grid-export-maximum-pending` saying it is written at the next poll, once dry run is off, or when export
   is switched on. The box follows `MaximumExportWatts` live (an adopted app change shows) unless the owner has typed in it
   and not saved. After Save the message says when it is written; in dry run that it is only logged. Out of range says the
@@ -81,7 +85,8 @@ Enabled (off) and DryRun (on) are runtime settings persisted with the charge set
   switched between 0 and it, app changes show here, a grid operator's cap), "Who controls export" and hand back (stops
   switching and sets the limit back to the maximum). No "original"/"no restore" text is left. What is true now (dry run,
   no feed, enable first, the limit now, a pending save) stays visible. The may-still-be-off warning (Dashboard and tab)
-  now says to untick dry run so Gleanvolt can set the limit back.
+  is chosen by dry run: on, untick dry run so Gleanvolt can set the limit back; off, Gleanvolt could not set it back yet
+  (see the error, or set the maximum export power) and tries again at the next poll.
 - Manual: `using/grid-export.mdx` en+cs (setup on the tab; "Maximum export power" as the inverter's limit, Save, app
   changes, a grid-operator caution; hand back and switching off write the maximum back; stopping or uninstalling while
   export is off leaves 0), `battery-hold.mdx` no longer says the hold is the only writer, screenshot `grid-export.png`
@@ -122,7 +127,7 @@ whether SolarGrid still raises the car's current while export is off. Huawei is 
 **Follow-up.** The OpenAPI copy in gleanvolt-mcp needs a refresh for the new endpoints, `maximumExportPowerKw` and
 `inverterLimitKw`.
 
-**Checked.** `DOTNET_USE_POLLING_FILE_WATCHER=true dotnet test -c Release` (whole solution, 12 test assemblies, no failures): Core 884, Devices 16, Devices.Solax 41, Devices.Huawei 60, Modbus 15, Infrastructure 165, Discovery 73, Providers 293, Hosting 1264, Api 178, Web 948, Web.Screenshots 34. `npm run screenshots:check` clean ("The screenshots show the UI as it is"). Hardware: the register write test passed on the owner's inverter; the real export stop on all three phases is unverified.
+**Checked.** `DOTNET_USE_POLLING_FILE_WATCHER=true dotnet test -c Release` (whole solution, 12 test assemblies, no failures): Core 884, Devices 16, Devices.Solax 43, Devices.Huawei 60, Modbus 15, Infrastructure 165, Discovery 73, Providers 293, Hosting 1267, Api 178, Web 953, Web.Screenshots 34. `npm run screenshots:check` clean ("The screenshots show the UI as it is"). Hardware: the register write test passed on the owner's inverter; the real export stop on all three phases is unverified.
 
 ---
 

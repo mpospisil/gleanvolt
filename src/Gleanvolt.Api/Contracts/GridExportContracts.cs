@@ -17,7 +17,7 @@ namespace Gleanvolt.Api.Contracts;
 /// <param name="LastWriteError">The last failure to write to the inverter, or null.</param>
 /// <param name="Timestamp">When this status was made.</param>
 /// <param name="MaximumExportPowerKw">The maximum export power, in kW: the inverter's export limit as saved here or on the Grid export tab, or as read from the inverter (a limit changed in the SolaX app is taken over). Gleanvolt switches export between 0 and this value. Null until it is saved or read from the inverter.</param>
-/// <param name="InverterLimitKw">The inverter's export limit as read at the last poll (in dry run, as simulated), in kW; read also while export control is off. Null when it could not be read.</param>
+/// <param name="InverterLimitKw">The inverter's real export limit as read at the last poll, in kW, also in dry run (where nothing is written); read also while export control is off. Null when it could not be read.</param>
 public sealed record GridExportResponse(
     bool Enabled,
     bool Supported,

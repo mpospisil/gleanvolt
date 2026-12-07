@@ -68,7 +68,11 @@ public sealed record GridExportDecision(bool ExportOn, GridExportReason Reason);
 /// value written when export is switched on. Null until saved or read from the inverter.
 /// </param>
 /// <param name="InverterLimitWatts">
-/// The inverter's export limit as read (in dry run, as simulated) this poll, in watts; null when it could not be read.
+/// The inverter's real export limit this poll, in watts: the register, also in dry run (nothing is written then);
+/// null when it could not be read.
+/// </param>
+/// <param name="DryRunLimitWatts">
+/// In dry run, the limit Gleanvolt would have set (simulated), in watts; null out of dry run or when not read.
 /// </param>
 public sealed record GridExportStatus(
     bool Enabled,
@@ -85,7 +89,8 @@ public sealed record GridExportStatus(
     string? LastWriteError,
     DateTimeOffset Timestamp,
     int? MaximumExportWatts = null,
-    int? InverterLimitWatts = null);
+    int? InverterLimitWatts = null,
+    int? DryRunLimitWatts = null);
 
 /// <summary>The outcome of a request to change grid export control.</summary>
 public enum GridExportCommandResult

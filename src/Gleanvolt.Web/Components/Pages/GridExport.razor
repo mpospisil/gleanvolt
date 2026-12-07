@@ -21,7 +21,8 @@
     The maximum export power is the inverter's export limit: Save writes it at the next poll, like the SolaX app,
     whoever controls export and while export control is off; only dry run stops it. Under control Gleanvolt switches
     between 0 and it, and a limit changed in the SolaX app is adopted as the maximum, so the box follows the
-    settings live unless the owner is typing in it. The limit read at the last poll is shown under it.
+    settings live unless the owner is typing in it. The register as read at the last poll is shown under it, also in
+    dry run, with what dry run would set it to when that differs.
 
     Stopping or uninstalling Gleanvolt while it has export off leaves the inverter at 0 (with Gleanvolt gone nothing
     writes the maximum back), so the enable switch's (i) says so. Detailed descriptions sit in (i) tips, as on
@@ -160,6 +161,10 @@ else
                 <button type="button" class="secondary" id="grid-export-save-maximum" @onclick="SaveMaximum">@GridExportText.SaveMaximum</button>
             </div>
             <p id="grid-export-inverter-limit">@InverterLimit(_status)</p>
+            @if (_status is { DryRun: true, DryRunLimitWatts: { } would } && would != _status.InverterLimitWatts)
+            {
+                <p class="muted" id="grid-export-dry-run-limit">@Localized.Format(GridExportText.DryRunLimit, Kw(would))</p>
+            }
             @if (Settings.MaximumPending)
             {
                 <p class="muted" id="grid-export-maximum-pending">@PendingText()</p>
@@ -386,11 +391,13 @@ else
         _ => GridExportText.MaximumPendingNextPoll,
     };
 
-    // "Inverter's export limit now: 7.5 kW", from the last poll's reading (in dry run, as simulated).
+    // "Inverter's export limit now: 7.5 kW", the register as read at the last poll (also in dry run).
     private static string InverterLimit(GridExportStatus status) =>
         status.InverterLimitWatts is { } watts
-            ? Localized.Format(GridExportText.InverterLimit, (watts / 1000m).ToString("#,0.##", CultureInfo.CurrentCulture))
+            ? Localized.Format(GridExportText.InverterLimit, Kw(watts))
             : GridExportText.InverterLimitNotRead;
+
+    private static string Kw(int watts) => (watts / 1000m).ToString("#,0.##", CultureInfo.CurrentCulture);
 
     private void HandBack() => Say(Settings.Release(Source));
 

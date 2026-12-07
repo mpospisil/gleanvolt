@@ -301,6 +301,32 @@ public class SolaxExportControlTests
     }
 
     [Fact]
+    public async Task Dry_run_after_a_simulated_zero_still_reports_the_real_register()
+    {
+        var client = Inverter(750);
+        var control = Control(client, new InMemoryDriverStateStore());
+
+        var off = await control.ApplyAsync(ExportTarget.Off, true, 7_500, T0);
+        var next = await control.ApplyAsync(ExportTarget.Off, true, 7_500, T0.AddMinutes(5));
+
+        // The decisions follow the simulated 0; the register is read every call and reported as it is.
+        Assert.True(off is { LimitWatts: 0, ReadWatts: 7_500, RegisterWatts: 7_500 });
+        Assert.True(next is { ExportOn: false, Wrote: false, LimitWatts: 0, ReadWatts: 0, RegisterWatts: 7_500 });
+        Assert.Empty(client.Writes);
+    }
+
+    [Fact]
+    public async Task A_live_write_reports_the_register_as_written()
+    {
+        var client = new LiveClient(750);
+        var control = Control(client, new InMemoryDriverStateStore());
+
+        var off = await control.ApplyAsync(ExportTarget.Off, false, 7_500, T0);
+
+        Assert.True(off is { LimitWatts: 0, RegisterWatts: 0 });
+    }
+
+    [Fact]
     public async Task Dry_run_release_clears_the_marker_only_in_memory()
     {
         var client = Inverter(0);

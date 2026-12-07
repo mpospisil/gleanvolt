@@ -32,7 +32,7 @@ internal static class GridExportEndpoints
                 + "whether export is on and why, the export price now, the minimum price under price "
                 + "control, the maximum export power (the inverter's export limit Gleanvolt switches export on to; "
                 + "null until it is saved or read from the inverter) and the inverter's export limit as read at "
-                + "the last poll (inverterLimitKw, read also while export control is disabled). 503 until the "
+                + "the last poll (inverterLimitKw, the real register, also while export control is disabled and in dry run). 503 until the "
                 + "first poll completes.")
             .Produces<GridExportResponse>()
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);

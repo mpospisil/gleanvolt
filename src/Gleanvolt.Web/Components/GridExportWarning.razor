@@ -9,7 +9,8 @@
       NoPrice       -- Gleanvolt is in charge and has no price for now: it fails closed, export is off.
       MayStillBeOff -- Gleanvolt stopped controlling export (switched off or handed back) while it had the
                        inverter's export limit at 0, and has not set it back to the maximum yet: dry run is on, or
-                       the write failed. Unticking dry run lets it write the maximum at the next poll.
+                       the write failed. In dry run it says to untick dry run; out of it, that Gleanvolt could
+                       not set it back yet (the error, or no maximum export power) and tries again at the next poll.
 
     Both link to the Grid export tab, where each is fixed.
 
@@ -22,8 +23,7 @@
     var noPrice = status.Reason == GridExportReason.NoPrice;
 
     <div id="grid-export-warning" class="alert attention" role="alert">
-        @(noPrice ? DashboardText.GridExportNoPrice
-            : Links ? DashboardText.GridExportMayStillBeOff : DashboardText.GridExportMayStillBeOffHere)
+        @(noPrice ? DashboardText.GridExportNoPrice : MayStillBeOff(status))
         @if (Links)
         {
             @(" ")<a class="button-link" href="/grid-export">@DashboardText.GridExportOpenPage</a>
@@ -37,6 +37,10 @@
     /// may-still-be-off warning points to the switch above instead of to the tab.
     /// </summary>
     [Parameter] public bool Links { get; set; } = true;
+
+    private string MayStillBeOff(GridExportStatus status) => status.DryRun
+        ? Links ? DashboardText.GridExportMayStillBeOff : DashboardText.GridExportMayStillBeOffHere
+        : Links ? DashboardText.GridExportMayStillBeOffRetry : DashboardText.GridExportMayStillBeOffRetryHere;
 
     // The viewer's culture, for the renders the poll asks for (#290).
     private readonly ViewerCulture _viewer = new();

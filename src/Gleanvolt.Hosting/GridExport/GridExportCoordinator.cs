@@ -75,7 +75,7 @@ public sealed class GridExportCoordinator
 
         if (control is null)
         {
-            return Publish(now, enabled, dryRun, supported, controller, minimum, null, GridExportReason.Released, null, null, null);
+            return Publish(now, enabled, dryRun, supported, controller, minimum, null, GridExportReason.Released, null, null, null, null);
         }
 
         var controlling = enabled && controller != GridExportController.Inverter;
@@ -147,7 +147,8 @@ public sealed class GridExportCoordinator
 
         // Not controlling while disabled: whether export is on is the inverter's business, not reported.
         var exportOn = enabled ? state.ExportOn : null;
-        return Publish(now, enabled, dryRun, supported, controller, minimum, exportOn, why, price, state.Error, state.LimitWatts);
+        return Publish(now, enabled, dryRun, supported, controller, minimum, exportOn, why, price, state.Error, state.RegisterWatts,
+            dryRun ? state.LimitWatts : null);
     }
 
     // Export on: a pending save is written over whatever the limit reads; otherwise only a zero is raised.
@@ -174,7 +175,7 @@ public sealed class GridExportCoordinator
 
     private GridExportStatus Publish(
         DateTimeOffset now, bool enabled, bool dryRun, bool supported, GridExportController controller, decimal minimum,
-        bool? exportOn, GridExportReason reason, decimal? price, string? error, int? inverterLimit)
+        bool? exportOn, GridExportReason reason, decimal? price, string? error, int? inverterLimit, int? dryRunLimit)
     {
         if (exportOn != _lastExportOn)
         {
@@ -197,7 +198,8 @@ public sealed class GridExportCoordinator
             LastWriteError: error,
             Timestamp: now,
             MaximumExportWatts: _settings.MaximumExportWatts,
-            InverterLimitWatts: inverterLimit);
+            InverterLimitWatts: inverterLimit,
+            DryRunLimitWatts: dryRunLimit);
         _holder.Set(status);
         return status;
     }

@@ -22,7 +22,9 @@ namespace Gleanvolt.Devices.Solax;
 /// <item>A 0 somebody else set is not marked: <see cref="ExportTarget.On"/> raises it to the maximum when one is
 /// given, else reports <see cref="ExportControlState.InverterAtZero"/>.</item>
 /// <item>Switching off again is spaced; switching on never is.</item>
-/// <item>Dry-run, decided per call, logs the write and keeps the would-be limit and marker in memory, reading a
+/// <item>Dry-run, decided per call, logs the write and keeps the would-be limit and marker in memory (decisions use
+/// the would-be limit; the real register is still read every call and reported as
+/// <see cref="ExportControlState.RegisterWatts"/>), reading a
 /// marker a live run stored but never setting or clearing it. A call whose dry run differs from the last call's
 /// drops that simulated state and starts fresh from the inverter and the store.</item>
 /// </list>
@@ -50,8 +52,8 @@ public sealed class SolaxExportControl : IExportControl
     private bool _dryRun;
 
     // Dry-run stores and writes nothing, so what it would have is kept here. After the first simulated write the
-    // limit is read from here, not from the real register, so it stops following the inverter until dry-run is
-    // turned off. The marker: null follows the store, true/false is the simulated one.
+    // decisions use this limit, not the real register (which is still read and reported), so they stop following
+    // the inverter until dry-run is turned off. The marker: null follows the store, true/false is the simulated one.
     private ushort? _dryLimit;
     private bool? _dryMarker;
     private DateTimeOffset? _dryLastWriteAt;
@@ -90,19 +92,25 @@ public sealed class SolaxExportControl : IExportControl
             _dryLastWriteAt = null;
         }
 
-        ushort reading;
+        // The real register is always read, also in dry run, so the owner sees what the inverter holds; the
+        // decisions below work on the simulated limit once dry run has "written" one.
+        ushort register;
         try
         {
-            reading = await ReadLimitAsync(cancellationToken).ConfigureAwait(false);
+            var registers = await _client.ReadHoldingRegistersAsync(InverterRegisterMap.ExportLimitRead, 1, cancellationToken).ConfigureAwait(false);
+            register = registers[0];
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return new ExportControlState(null, false, false, $"The export limit could not be read: {ex.Message}");
         }
 
-        // The outcome, with the limit after this call and as read, in watts.
+        var reading = _dryLimit ?? register;
+
+        // The outcome, with the limit after this call and as read (both simulated in dry run), and the real
+        // register after it (in dry run nothing was written, so as read), in watts.
         ExportControlState State(bool? exportOn, bool wrote, bool atZero, string? error, ushort limit) =>
-            new(exportOn, wrote, atZero, error, limit * 10, reading * 10);
+            new(exportOn, wrote, atZero, error, limit * 10, reading * 10, (_dryRun ? register : limit) * 10);
 
         ushort? write = null;
         var atZero = false;
@@ -201,17 +209,6 @@ public sealed class SolaxExportControl : IExportControl
 
         var error = value > 0 && Marked() ? TryClearMarker("The export limit was written") : null;
         return State(value > 0, true, false, error, value);
-    }
-
-    private async Task<ushort> ReadLimitAsync(CancellationToken cancellationToken)
-    {
-        if (_dryLimit is { } would)
-        {
-            return would;
-        }
-
-        var registers = await _client.ReadHoldingRegistersAsync(InverterRegisterMap.ExportLimitRead, 1, cancellationToken).ConfigureAwait(false);
-        return registers[0];
     }
 
     private async Task WriteLimitAsync(ushort reading, ushort value, CancellationToken cancellationToken)

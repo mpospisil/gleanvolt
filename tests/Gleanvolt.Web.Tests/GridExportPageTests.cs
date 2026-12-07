@@ -55,7 +55,7 @@ public class GridExportPageTests : PageTest
     public void May_still_be_off_on_the_tab_points_to_the_switch_above()
     {
         _settings.Enabled = false;
-        _holder.Set(GridExportStatuses.Make(enabled: false, controller: GridExportController.Api, exportOn: null, reason: GridExportReason.MayStillBeOff));
+        _holder.Set(GridExportStatuses.Make(enabled: false, dryRun: true, controller: GridExportController.Api, exportOn: null, reason: GridExportReason.MayStillBeOff));
 
         var warning = Render<GridExport>().Find("#grid-export-warning");
 
@@ -63,6 +63,45 @@ public class GridExportPageTests : PageTest
             "The inverter may still have export off after Gleanvolt stopped controlling it. Untick dry run above so Gleanvolt can set the export limit back.",
             warning.TextContent.Trim());
         Assert.Null(warning.QuerySelector("a"));
+    }
+
+    [Fact]
+    public void May_still_be_off_out_of_dry_run_says_it_tries_again()
+    {
+        _settings.Enabled = false;
+        _holder.Set(GridExportStatuses.Make(enabled: false, dryRun: false, controller: GridExportController.Api, exportOn: null,
+            reason: GridExportReason.MayStillBeOff, error: "Modbus timeout"));
+
+        var warning = Render<GridExport>().Find("#grid-export-warning");
+
+        Assert.Equal(
+            "The inverter may still have export off after Gleanvolt stopped controlling it: Gleanvolt could not set the export limit back yet. See the error below, or set the maximum export power below; Gleanvolt tries again at the next poll.",
+            warning.TextContent.Trim());
+        Assert.DoesNotContain("dry run", warning.TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Dry_run_says_what_it_would_set_the_limit_to()
+    {
+        _settings.DryRun = true;
+        _holder.Set(GridExportStatuses.Make(dryRun: true, exportOn: false, reason: GridExportReason.PriceBelowMinimum,
+            inverterLimitWatts: 7_500, dryRunLimitWatts: 0));
+        var page = Render<GridExport>();
+
+        // The real register, not the simulation; and the simulation beside it.
+        Assert.Equal("Inverter's export limit now: 7.5 kW", page.Find("#grid-export-inverter-limit").TextContent.Trim());
+        Assert.Equal("Dry run: Gleanvolt would set it to 0 kW.", page.Find("#grid-export-dry-run-limit").TextContent.Trim());
+    }
+
+    [Theory]
+    [InlineData(true, 7_500)]
+    [InlineData(false, 0)]
+    public void No_dry_run_line_when_it_would_not_differ_or_out_of_dry_run(bool dryRun, int simulated)
+    {
+        _settings.DryRun = dryRun;
+        _holder.Set(GridExportStatuses.Make(dryRun: dryRun, inverterLimitWatts: 7_500, dryRunLimitWatts: simulated));
+
+        Assert.Empty(Render<GridExport>().FindAll("#grid-export-dry-run-limit"));
     }
 
     [Fact]
@@ -285,7 +324,8 @@ public class GridExportPageTests : PageTest
         Assert.Contains("Maximum export power", head.QuerySelector("label")!.TextContent);
         var tip = head.QuerySelector("details.info")!.TextContent;
         Assert.Contains("This is the inverter's export limit", tip);
-        Assert.Contains("as setting it in the SolaX app does", tip);
+        Assert.Contains("as the SolaX app does", tip);
+        Assert.Contains("while Gleanvolt has export off, it is written when export is switched on", tip);
         Assert.Contains("between 0 (export off) and this value (export on)", tip);
         Assert.Contains("A limit changed in the SolaX app shows here", tip);
         Assert.Contains("grid operator", tip);
@@ -666,12 +706,25 @@ public class GridExportDashboardTests : PageTest
     [Fact]
     public void May_still_be_off_links_to_the_tab()
     {
-        _holder.Set(GridExportStatuses.Make(enabled: false, controller: GridExportController.Inverter, exportOn: null, reason: GridExportReason.MayStillBeOff));
+        _holder.Set(GridExportStatuses.Make(enabled: false, dryRun: true, controller: GridExportController.Inverter, exportOn: null, reason: GridExportReason.MayStillBeOff));
 
         var warning = Render<Dashboard>().Find("#grid-export-warning");
 
         Assert.Contains(
             "The inverter may still have export off after Gleanvolt stopped controlling it. Untick dry run on the Grid export tab so Gleanvolt can set the export limit back.",
+            warning.TextContent);
+        Assert.Equal("/grid-export", warning.QuerySelector("a")!.GetAttribute("href"));
+    }
+
+    [Fact]
+    public void May_still_be_off_out_of_dry_run_says_it_tries_again()
+    {
+        _holder.Set(GridExportStatuses.Make(enabled: false, dryRun: false, controller: GridExportController.Inverter, exportOn: null, reason: GridExportReason.MayStillBeOff));
+
+        var warning = Render<Dashboard>().Find("#grid-export-warning");
+
+        Assert.Contains(
+            "The inverter may still have export off after Gleanvolt stopped controlling it: Gleanvolt could not set the export limit back yet. See the error on the Grid export tab, or set the maximum export power there; Gleanvolt tries again at the next poll.",
             warning.TextContent);
         Assert.Equal("/grid-export", warning.QuerySelector("a")!.GetAttribute("href"));
     }

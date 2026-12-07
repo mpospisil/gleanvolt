@@ -63,17 +63,20 @@ exportu v **Nastavení**, **Předpověď a ceny**.
 ## Maximální výkon exportu
 
 **Maximální výkon exportu** v části **Limit exportu** je limit exportu na střídači. Pod ním řádek
-„Limit exportu na střídači nyní“ ukazuje limit, který Gleanvolt načetl v posledním cyklu. Pole je
-prázdné, dokud Gleanvolt limit nenačte nebo dokud nějaký neuložíte.
+„Limit exportu na střídači nyní“ ukazuje limit, který Gleanvolt načetl ze střídače v posledním cyklu, i ve
+zkušebním režimu. Když by Gleanvolt ve zkušebním režimu nastavil jiný limit, řádek pod ním to řekne:
+„Zkušební režim: Gleanvolt by ho nastavil na 0 kW.“ Pole je prázdné, dokud Gleanvolt limit nenačte nebo
+dokud nějaký neuložíte.
 
 Hodnotu změníte tak, že zadáte výkon v kW a stisknete **Uložit**. Musí být od 0,1 kW do výkonu vašeho
 střídače. Gleanvolt ji v dalším cyklu zapíše do střídače, stejně jako nastavení v aplikaci SolaX: ať
-export řídí kdokoli, i když je řízení exportu vypnuté. Zabrání tomu jen zkušební režim: pak se jen
-zapíše do logu a do střídače se zapíše, až zrušíte zaškrtnutí **Zkušební režim**. Dokud zapsaná není,
+export řídí kdokoli, i když je řízení exportu vypnuté. Když má Gleanvolt export vypnutý, zapíše se, až
+se export zapne. Zkušební režim zápis zastaví: pak se hodnota jen zapíše do logu a do střídače se zapíše,
+až zrušíte zaškrtnutí **Zkušební režim**. Dokud zapsaná není,
 řádek pod polem říká, kdy se zapíše.
 
 Dokud export řídí Gleanvolt, přepíná limit mezi 0 (export vypnutý) a touto hodnotou (export zapnutý).
-Hodnota uložená při vypnutém exportu se zapíše, až se export zapne. Když limit změníte v aplikaci SolaX,
+Když limit změníte v aplikaci SolaX,
 Gleanvolt ho převezme: zobrazí se tady jako nové maximum.
 
 :::caution[Limit od distributora]
@@ -88,14 +91,14 @@ nastavilo, a **Řídí** ukazuje **klient API**. Klient API teď může export z
 
 ## Vrácení exportu střídači
 
-**Vrátit export střídači** ukončí přepínání exportu Gleanvoltem. Je-li export právě vypnutý, Gleanvolt
+**Vrátit export střídači** ukončí přepínání exportu Gleanvoltem. Má-li Gleanvolt export právě vypnutý,
 v dalším cyklu nastaví limit exportu na střídači zpět na maximální výkon exportu. Tlačítko je na stránce,
 když export řídí klient API; při řízení podle ceny nejdřív zrušte zaškrtnutí **Řídit export podle ceny**.
 
 ## Vypnutí řízení nebo odinstalace Gleanvoltu
 
-Zrušení zaškrtnutí **Zapnout řízení exportu** ukončí přepínání exportu stejně: je-li export vypnutý,
-Gleanvolt v dalším cyklu nastaví limit zpět na maximální výkon exportu.
+Zrušení zaškrtnutí **Zapnout řízení exportu** ukončí přepínání exportu stejně: má-li Gleanvolt export
+vypnutý, v dalším cyklu nastaví limit zpět na maximální výkon exportu.
 
 **Když Gleanvolt zastavíte nebo odinstalujete ve chvíli, kdy je export vypnutý, zůstane střídač na 0**:
 nic už limit zpět nenastaví. Proto nejdřív:
@@ -103,7 +106,10 @@ nic už limit zpět nenastaví. Proto nejdřív:
 1. Zrušte zaškrtnutí **Zapnout řízení exportu** a počkejte na další cyklus.
 2. Pak Gleanvolt zastavte nebo odinstalujte.
 
-Pokud Gleanvolt limit zpět nastavit nemohl (je zapnutý zkušební režim, nebo zápis selhal), Přehled
-upozorní: „Střídač může mít export stále vypnutý, i když ho Gleanvolt už neřídí. Zrušte zkušební režim
-na záložce Export do sítě, aby Gleanvolt mohl limit exportu nastavit zpět.“ Jeho odkaz otevře **Export do
-sítě**.
+Pokud Gleanvolt limit zpět nastavit nemohl, Přehled upozorní a jeho odkaz otevře **Export do sítě**:
+
+- Se zapnutým zkušebním režimem: „Střídač může mít export stále vypnutý, i když ho Gleanvolt už neřídí.
+  Zrušte zkušební režim na záložce Export do sítě, aby Gleanvolt mohl limit exportu nastavit zpět.“
+- S vypnutým zkušebním režimem (zápis selhal, nebo maximální výkon exportu není znám): „… Gleanvolt zatím
+  nemohl limit exportu nastavit zpět. Podívejte se na chybu na záložce Export do sítě, nebo tam nastavte
+  maximální výkon exportu; Gleanvolt to zkusí znovu v dalším cyklu.“

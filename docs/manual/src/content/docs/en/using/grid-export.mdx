@@ -64,16 +64,18 @@ on **Settings**, **Forecast & prices**.
 ## Maximum export power
 
 The **Maximum export power**, under **Export limit**, is the inverter's export limit. Below it, "Inverter's
-export limit now" shows the limit Gleanvolt read at the last poll. The box is empty until Gleanvolt has
-read a limit or you have saved one.
+export limit now" shows the limit Gleanvolt read from the inverter at the last poll, also in dry run. In
+dry run, when Gleanvolt would have set a different limit, a line under it says so: "Dry run: Gleanvolt
+would set it to 0 kW." The box is empty until Gleanvolt has read a limit or you have saved one.
 
 To change it, enter the power in kW and press **Save**. It must be from 0.1 kW up to your inverter's
 capacity. Gleanvolt writes it to the inverter at the next poll, as setting it in the SolaX app does:
-whoever controls export, and also while export control is off. Only dry run stops it: then it is logged,
-and written once you untick **Dry run**. Until it is written, a line under the box says when it will be.
+whoever controls export, and also while export control is off. While Gleanvolt has export off, it is
+written when export is switched on. Dry run stops the write: then it is logged, and written once you
+untick **Dry run**. Until it is written, a line under the box says when it will be.
 
 While Gleanvolt controls export, it switches the limit between 0 (export off) and this value (export on).
-A value saved while export is off is written when export is switched on. If you change the limit in the
+If you change the limit in the
 SolaX app, Gleanvolt takes it over: it shows here as the new maximum.
 
 :::caution[Your grid operator's limit]
@@ -89,15 +91,15 @@ API client's commands are refused.
 
 ## Hand export back to the inverter
 
-**Hand back to the inverter** stops Gleanvolt switching export. If export is off at that moment,
-Gleanvolt sets the inverter's export limit back to the maximum export power at the next poll. The button
+**Hand back to the inverter** stops Gleanvolt switching export. If Gleanvolt has export off at that
+moment, it sets the inverter's export limit back to the maximum export power at the next poll. The button
 is there while an API client is in control; under price control, untick **Control export by price**
 first.
 
 ## Switch it off or uninstall Gleanvolt
 
-Unticking **Enable export control** stops Gleanvolt switching export, the same way: if export is off,
-Gleanvolt sets the limit back to the maximum export power at the next poll.
+Unticking **Enable export control** stops Gleanvolt switching export, the same way: if Gleanvolt has
+export off, it sets the limit back to the maximum export power at the next poll.
 
 **If you stop or uninstall Gleanvolt while export is off, the inverter stays at 0**: nothing is left to
 set it back. So first:
@@ -105,6 +107,10 @@ set it back. So first:
 1. Untick **Enable export control**, and wait for the next poll.
 2. Then stop or uninstall Gleanvolt.
 
-If Gleanvolt could not set the limit back (dry run is on, or the write failed), the Overview warns: "The
-inverter may still have export off after Gleanvolt stopped controlling it. Untick dry run on the Grid
-export tab so Gleanvolt can set the export limit back." Its link opens **Grid export**.
+If Gleanvolt could not set the limit back, the Overview warns, and its link opens **Grid export**:
+
+- With dry run on: "The inverter may still have export off after Gleanvolt stopped controlling it. Untick
+  dry run on the Grid export tab so Gleanvolt can set the export limit back."
+- With dry run off (the write failed, or no maximum export power is known): "… Gleanvolt could not set the
+  export limit back yet. See the error on the Grid export tab, or set the maximum export power there;
+  Gleanvolt tries again at the next poll."
