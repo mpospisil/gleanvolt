@@ -98,6 +98,7 @@ public abstract class InverterDriverConformanceTests<TFactory>
 
             Assert.Equal(factory.Capabilities, driver.Capabilities);
             Assert.Equal(driver.Capabilities.HasBatteryHold, driver.BatteryHold is not null);
+            Assert.Equal(driver.Capabilities.HasExportControl, driver.ExportControl is not null);
             Assert.Equal(driver.Capabilities.HasPhaseOutput, reading.InverterOutputPerPhase is not null);
         }
     }

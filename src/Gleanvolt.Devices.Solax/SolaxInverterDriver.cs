@@ -32,17 +32,26 @@ public sealed class SolaxInverterDriver : IInverterDriver
             options.DryRun,
             options.HoldCommandDuration,
             options.HoldRetargetThresholdWatts);
+
+        ExportControl = new SolaxExportControl(
+            client,
+            options.State ?? new InMemoryDriverStateStore(),
+            loggers.CreateLogger<SolaxExportControl>(),
+            options.ExportDryRun,
+            options.ExportOffSpacing);
     }
 
     /// <summary>The input register "Test connection" reads: the battery's state of charge.</summary>
     public static ushort ProbeRegister => InverterRegisterMap.BatteryCapacity.Address;
 
-    /// <summary>What the SolaX family supports: the hold, and the inverter's output per phase.</summary>
-    public static InverterCapabilities SolaxCapabilities { get; } = new(HasBatteryHold: true, HasPhaseOutput: true);
+    /// <summary>What the SolaX family supports: the hold, the inverter's output per phase, and export control.</summary>
+    public static InverterCapabilities SolaxCapabilities { get; } = new(HasBatteryHold: true, HasPhaseOutput: true, HasExportControl: true);
 
     public InverterCapabilities Capabilities => SolaxCapabilities;
 
     public IBatteryDischargeControl BatteryHold { get; }
+
+    public IExportControl ExportControl { get; }
 
     /// <summary>
     /// Whether <paramref name="value"/>, read from <see cref="ProbeRegister"/>, could be a state of charge.
@@ -226,6 +235,7 @@ public sealed class SolaxInverterDriverFactory : IInverterDriverFactory
         [
             new RegisterRange(RegisterTable.Input, InverterRegisterMap.TelemetryBlockStart, InverterRegisterMap.TelemetryBlockCount),
             new RegisterRange(RegisterTable.Holding, InverterRegisterMap.SerialNumberStart, InverterRegisterMap.SerialNumberCount),
+            new RegisterRange(RegisterTable.Holding, InverterRegisterMap.ExportLimitRead, 1),
         ],
         SerialNumber: new RegisterRange(RegisterTable.Holding, InverterRegisterMap.SerialNumberStart, InverterRegisterMap.SerialNumberCount),
         SerialPrefixLength: SolaxInverterDriver.ModelPrefixLength);

@@ -133,4 +133,13 @@ public sealed record InverterDriverOptions
     /// changes nothing lasting, and for tests.
     /// </summary>
     public IDriverStateStore? State { get; init; }
+
+    /// <summary>
+    /// Log the export-limit writes instead of making them (dry-run for grid export control). On unless the
+    /// host turns it off.
+    /// </summary>
+    public bool ExportDryRun { get; init; } = true;
+
+    /// <summary>The shortest time between an export-limit write and the next switch off.</summary>
+    public TimeSpan ExportOffSpacing { get; init; } = TimeSpan.FromMinutes(1);
 }

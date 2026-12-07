@@ -1,0 +1,215 @@
+using System.Globalization;
+using Microsoft.Extensions.Logging;
+using Gleanvolt.Modbus;
+
+namespace Gleanvolt.Devices.Solax;
+
+/// <summary>
+/// SolaX grid export control: the export control user limit, read at
+/// <see cref="InverterRegisterMap.ExportLimitRead"/> and written at
+/// <see cref="InverterRegisterMap.ExportLimitWrite"/>. The raw value is in tens of watts (750 = 7.5 kW); it
+/// is stored and written as it is read, never scaled. Writing 0 switches export off.
+///
+/// <list type="bullet">
+/// <item>The original is stored (<see cref="IDriverStateStore"/>) <i>before</i> 0 is written; a store that
+/// fails means no write. 0 is never stored as the original.</item>
+/// <item>A non-zero reading that differs from the stored original (someone changed the cap) replaces it.</item>
+/// <item>Switching off again is spaced; switching on never is.</item>
+/// <item>Dry-run logs the write and keeps the would-be state in memory.</item>
+/// </list>
+/// </summary>
+public sealed class SolaxExportControl : IExportControl
+{
+    /// <summary>The state key the original export limit is kept under.</summary>
+    public const string OriginalKey = "solax:exportLimitOriginal";
+
+    private readonly IModbusClient _client;
+    private readonly IDriverStateStore _state;
+    private readonly ILogger _logger;
+    private readonly bool _dryRun;
+    private readonly TimeSpan _offSpacing;
+
+    private DateTimeOffset? _lastWriteAt;
+
+    // Dry-run stores and writes nothing, so what it would have is kept here.
+    private ushort? _dryOriginal;
+    private ushort? _dryLimit;
+
+    public SolaxExportControl(IModbusClient client, IDriverStateStore state, ILogger logger, bool dryRun, TimeSpan offSpacing)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(logger);
+        _client = client;
+        _state = state;
+        _logger = logger;
+        _dryRun = dryRun;
+        _offSpacing = offSpacing;
+    }
+
+    public bool HoldsOriginal => Original() is not null;
+
+    public async Task<ExportControlState> ApplyAsync(
+        ExportTarget target, DateTimeOffset now, CancellationToken cancellationToken = default)
+    {
+        ushort reading;
+        try
+        {
+            reading = await ReadLimitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return new ExportControlState(null, false, false, $"The export limit could not be read: {ex.Message}");
+        }
+
+        var error = AdoptChangedCap(reading);
+
+        var original = Original();
+        ushort? write = null;
+        var atZero = false;
+
+        switch (target)
+        {
+            case ExportTarget.Off when reading > 0:
+                if (_lastWriteAt is { } last && now - last < _offSpacing)
+                {
+                    _logger.LogDebug("SolaX export control: not switching export off within {Spacing} of the last write.", _offSpacing);
+                    break;
+                }
+
+                if (original is null)
+                {
+                    try
+                    {
+                        // Stored first: if it cannot be kept, 0 is not written.
+                        SetOriginal(reading);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        return new ExportControlState(reading > 0, false, false, $"The original export limit could not be stored, so export was left as it is: {ex.Message}");
+                    }
+                }
+
+                write = 0;
+                break;
+
+            case ExportTarget.On:
+                if (original is { } restore)
+                {
+                    write = reading != restore ? restore : null;
+                }
+                else if (reading == 0)
+                {
+                    atZero = true;
+                    _logger.LogWarning(
+                        "Export was asked for, but the SolaX export limit reads 0 and no original is stored: it was set by someone else. Leaving it alone.");
+                }
+
+                break;
+
+            case ExportTarget.Original when original is { } stored:
+                write = reading != stored ? stored : null;
+                if (write is null)
+                {
+                    Forget();
+                }
+
+                break;
+        }
+
+        if (write is not { } value)
+        {
+            return new ExportControlState(reading > 0, false, atZero, error);
+        }
+
+        try
+        {
+            await WriteLimitAsync(reading, value, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return new ExportControlState(reading > 0, false, false, $"The export limit could not be written: {ex.Message}");
+        }
+
+        _lastWriteAt = now;
+        if (target == ExportTarget.Original)
+        {
+            Forget();
+        }
+
+        return new ExportControlState(value > 0, true, false, error);
+    }
+
+    // Someone changed a cap that was not zero: that is the setting to give back, not the one stored.
+    private string? AdoptChangedCap(ushort reading)
+    {
+        if (reading == 0 || Original() is not { } stored || stored == reading)
+        {
+            return null;
+        }
+
+        _logger.LogInformation(
+            "The SolaX export limit now reads {Reading} (x10 W), not the stored original {Stored}: keeping {Reading} as the original.",
+            reading, stored, reading);
+        try
+        {
+            SetOriginal(reading);
+            return null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return $"The changed export limit could not be stored: {ex.Message}";
+        }
+    }
+
+    private async Task<ushort> ReadLimitAsync(CancellationToken cancellationToken)
+    {
+        if (_dryLimit is { } would)
+        {
+            return would;
+        }
+
+        var registers = await _client.ReadHoldingRegistersAsync(InverterRegisterMap.ExportLimitRead, 1, cancellationToken).ConfigureAwait(false);
+        return registers[0];
+    }
+
+    private async Task WriteLimitAsync(ushort reading, ushort value, CancellationToken cancellationToken)
+    {
+        if (_dryRun)
+        {
+            _logger.LogInformation("[DRY RUN] would write the SolaX export limit: {From} -> {To} (x10 W).", reading, value);
+            _dryLimit = value;
+            return;
+        }
+
+        _logger.LogInformation("Writing the SolaX export limit: {From} -> {To} (x10 W).", reading, value);
+        await _client.WriteSingleRegisterAsync(InverterRegisterMap.ExportLimitWrite, value, cancellationToken).ConfigureAwait(false);
+    }
+
+    private ushort? Original() =>
+        _dryRun
+            ? _dryOriginal
+            : ushort.TryParse(_state.Get(OriginalKey), NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value != 0
+                ? value
+                : null;
+
+    private void SetOriginal(ushort value)
+    {
+        if (_dryRun)
+        {
+            _dryOriginal = value;
+            return;
+        }
+
+        _state.Set(OriginalKey, value.ToString(CultureInfo.InvariantCulture));
+    }
+
+    private void Forget()
+    {
+        _dryOriginal = null;
+        if (!_dryRun)
+        {
+            _state.Set(OriginalKey, null);
+        }
+    }
+}
