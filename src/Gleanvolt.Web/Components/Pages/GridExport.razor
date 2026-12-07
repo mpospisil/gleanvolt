@@ -52,11 +52,13 @@ else
     <section class="controls" id="grid-export-price">
         <h2>@GridExportText.PriceHeading</h2>
 
+        @* Without a feed price control cannot be switched on, but it can always be switched off: a feed that went
+           away under price control leaves export blocked, and unticking is the way out. *@
         <div class="control">
             <label>
                 <input type="checkbox" id="grid-export-price-control"
                        checked="@_priceControl"
-                       disabled="@(!_status.PriceFeedConfigured)"
+                       disabled="@(!_status.PriceFeedConfigured && Settings.Controller != GridExportController.Price)"
                        @onchange="OnPriceControlChanged" />
                 @GridExportText.PriceControl
             </label>

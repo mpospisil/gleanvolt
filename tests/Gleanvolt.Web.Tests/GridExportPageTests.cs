@@ -86,6 +86,23 @@ public class GridExportPageTests : PageTest
     }
 
     [Fact]
+    public void Price_control_can_be_switched_off_after_its_feed_went()
+    {
+        _holder.Set(GridExportStatuses.Make(priceFeed: false, exportOn: false, reason: GridExportReason.NoPrice, price: null));
+
+        var page = Render<GridExport>();
+        var box = page.Find("#grid-export-price-control");
+
+        Assert.False(box.HasAttribute("disabled"));
+        Assert.True(box.HasAttribute("checked"));
+        Assert.Contains("No export price feed is set up", page.Find("#grid-export-no-feed").TextContent);
+
+        box.Change(false);
+
+        Assert.Equal([(false, "Web UI")], _settings.PriceControls);
+    }
+
+    [Fact]
     public void Ticking_price_control_calls_settings()
     {
         _settings.Controller = GridExportController.Api;
