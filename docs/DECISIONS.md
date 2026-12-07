@@ -4,7 +4,31 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-07 — The inverter write permission becomes a runtime gate
+
+**Found.** The owner tested the first grid export build: the register write works on his inverter (0, then 750
+restored), but he wants setup (enable, dry run) on the Grid export tab with no restart. The first design made the inverter
+client read-only at startup unless a feature was live, so a switch could not take effect without a restart.
+
+**Decided.**
+- Enabled and DryRun are runtime settings, persisted with the charge settings; `GridExport:Enabled` / `DryRun` only seed
+  them (off / on). A change applies at the next poll. Settings (Installation, Inverter) is unchanged from main.
+- The inverter client is a `WriteGateModbusClient`: a write is allowed iff (`BatteryHold:Enabled` && !`BatteryHold:DryRun`)
+  || (grid export Enabled && !DryRun, read live). A refused write is logged at Warning and throws
+  `ModbusWriteRefusedException`; `SolaxExportControl` reports it as an error. `ReadOnlyModbusClient` stays for discovery
+  and the PV system editor; `WriteProof` is removed.
+- While disabled, the API and page refuse on/off, release and switching price control on; switching it off is allowed.
+
+**Consequences accepted.**
+- A write is refused at write time, not structurally impossible from startup. Both directions are tested.
+- The battery hold is unchanged: its own switches decide its writes.
+- A switch flipped mid-poll drops that one write as an error; the next poll retries.
+
+---
+
 ## 2026-12-07 — Grid export control: fail closed, no restore on stop, its own write switch
+
+Superseded in part: the "separate write switch" below is replaced by the runtime write gate (record above).
 
 Design: `docs/superpowers/specs/2026-12-07-grid-export-control-design.md`. Gleanvolt switches grid export off
 when the export price is below the owner's minimum (or on API request) and back on afterwards, by writing the
