@@ -296,3 +296,28 @@ accepting the risk. Gleanvolt keeps no hidden "original" any more: the **Maximum
   now telling the owner to set the maximum export power.
 - The inverter write gate becomes: battery hold live, **or** grid export dry run off. Export control's Enabled no longer
   gates writes; the coordinator writes only what this section allows.
+
+## Revision 2026-12-07 (4): one switch; the API is the tab
+
+**Why.** The owner: the API can do what the Grid export tab can do, nothing more. Without separate API on/off commands,
+"Enable export control" *is* price control.
+
+**Decided with the owner.**
+- **Enable export control** ticked: Gleanvolt switches export by price — 0 below the minimum or with no price for now,
+  the maximum export power at or above it. Ticking it needs an export price feed (refused otherwise).
+- Unticked: Gleanvolt does not switch export. If it had export off then, it writes the maximum once at the next poll.
+  Afterwards the inverter's limit is what the owner saves.
+- **Maximum export power** and its **Save** (tab and API alike) only while export control is unticked; while ticked the
+  box shows the value, disabled, and an API change is refused (409). Dry run stops every write.
+- Removed: the **Control export by price** checkbox, **Who controls export**, **Hand back to the inverter**, the
+  `Api`/`Inverter`/`Price` controller and the API command state, `POST /grid-export/on|off|release`, the
+  `priceControl` request field.
+- Kept: the minimum price (editable any time), the inverter's live limit line, `GET /grid-export`,
+  `PUT /grid-export/settings` with `enabled`, `dryRun`, `minimumPricePerKwh`, `maximumExportPowerKw`.
+
+**My calls.**
+- The persisted settings file may still hold the old controller/API-command fields: they are ignored on read. A file
+  from an earlier build whose controller was `Price` with Enabled true behaves the same now.
+- A Save pending from before Enable was ticked stays pending and is written at the next "on".
+- The tab is shown when the inverter supports export control and an export price feed is configured, or while
+  Gleanvolt still holds export off (so the owner can get back to it).
