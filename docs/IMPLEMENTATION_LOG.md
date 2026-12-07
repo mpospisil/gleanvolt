@@ -21,13 +21,17 @@ default (`GridExport:DryRun`).
   `SolaxExportControl` is stateful: it keeps the original limit in the state store (`solax:exportLimitOriginal`), writes
   change-only, spaces repeated "off" writes (`ExportOffSpacing`), writes the original on "on" only, adopts a changed non-zero
   cap instead of overwriting it, forgets an original whose zero-write failed, and refuses to write over a cap it could not
-  store. Dry run simulates in memory.
+  store. Dry run simulates in memory: it reads an original a live run stored but never writes or forgets it (a simulated
+  hand-back only stops seeing it), and a state store that fails to forget is reported as an error, never thrown.
 - Hosting: `GridExportSettings` (lock, persisted in the charge settings file as three nullable fields; older files load as
   nulls), `GridExportCoordinator` called from `PollingService` after the battery hold, failures logged and the loop continues.
   Write permission: the client is writable iff the hold or the export control is live; each checks its own switch.
   Startup line says whether the control is disabled, dry run or live.
 - API: `GET /grid-export`, `PUT /grid-export/settings`, `POST /grid-export/on|off|release`. 503 before the first poll,
   409 when "on" is refused under price control, 400 for not available / inverter at zero / no feed / bad minimum.
+  Release writes the original back and moves control to the inverter; switching price control off moves it to `api` and
+  leaves export as price control last set it. The at-zero 400 applies once the inverter was seen at zero with nothing to
+  restore; before that the status reports `inverterAtZero`.
 - Web: `/grid-export` page (status, price-control checkbox, minimum, "Hand back to the inverter"), `GridExportWarning` on the
   Dashboard and the page (no price, export may still be off), nav link, Settings switches Enabled and DryRun (Settings only,
   not the wizard). Price control can be switched off after its feed went.
@@ -44,7 +48,7 @@ price crossing in the logs on a sunny day, then switch dry run off and check the
 whether SolarGrid still raises the car's current while export is off. Huawei is not supported (see DECISIONS).
 
 **Files.**
-- Core: `Models/GridExport.cs`, `Models/GridExportStatusHolder.cs`, `Models/PvSystemSettings.cs`,
+- Core: `Models/GridExport.cs`, `Models/GridExportStatusHolder.cs`, `Models/PvSystemSettings.cs`, `Configuration/PvSystemRules.cs`,
   `Strategies/GridExportPriceRule.cs`, `Interfaces/IGridExportSettings.cs`.
 - Devices: `Gleanvolt.Devices/IExportControl.cs`, `IInverterDriver.cs`, `IInverterDriverFactory.cs`;
   `Gleanvolt.Devices.Solax/SolaxExportControl.cs`, `SolaxInverterDriver.cs`, `InverterRegisterMap.cs`.
@@ -58,12 +62,13 @@ whether SolarGrid still raises the car's current while export is off. Huawei is 
   resx, `wwwroot/css/site.css`.
 - Manual: `docs/manual/` grid-export pages (en, cs), settings, battery-hold, sidebar, screenshots and fingerprints.
 - Tests: Core (`GridExportPriceRuleTests`), Devices.Solax (`SolaxExportControlTests`), Devices conformance, Hosting
-  (`GridExportCoordinatorTests`, `GridExportSettingsTests`, registration, editor), Api (`GridExportEndpointTests`, fakes,
+  (`GridExportCoordinatorTests` incl. an end-to-end test over the real driver, state file and settings file across a
+  restart, `GridExportSettingsTests`, registration, editor), Api (`GridExportEndpointTests`, fakes,
   `OpenApiContract.json`), Web (`GridExportPageTests`, editor form, fakes), Web.Screenshots (`GridExportScreenshots`).
 
 **Follow-up.** The OpenAPI copy in gleanvolt-mcp needs a refresh for the new endpoints.
 
-**Checked.** `DOTNET_USE_POLLING_FILE_WATCHER=true dotnet test -c Release` (whole solution, 12 test assemblies, no failures): Core 884, Devices 16, Devices.Solax 30, Devices.Huawei 60, Modbus 15, Infrastructure 160, Discovery 73, Providers 293, Hosting 1226, Api 167, Web 926, Web.Screenshots 34. `npm run screenshots:check` clean ("The screenshots show the UI as it is"). Nothing verified on hardware.
+**Checked.** `DOTNET_USE_POLLING_FILE_WATCHER=true dotnet test -c Release` (whole solution, 12 test assemblies, no failures): Core 884, Devices 16, Devices.Solax 35, Devices.Huawei 60, Modbus 15, Infrastructure 160, Discovery 73, Providers 293, Hosting 1227, Api 167, Web 926, Web.Screenshots 34. `npm run screenshots:check` clean ("The screenshots show the UI as it is"). Nothing verified on hardware.
 
 ---
 

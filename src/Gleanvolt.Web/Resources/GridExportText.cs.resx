@@ -118,7 +118,7 @@
     <value>střídač</value>
   </data>
   <data name="HandBack" xml:space="preserve">
-    <value>Vrátit střídači</value>
+    <value>Vrátit export střídači</value>
   </data>
   <data name="HandBackHelp" xml:space="preserve">
     <value>Zapíše zpět nastavení exportu, které měl střídač před Gleanvoltem.</value>

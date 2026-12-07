@@ -37,6 +37,6 @@ public sealed record GridExportResponse(
 }
 
 /// <summary>Changes to grid export price control. A field left out is left as it is.</summary>
-/// <param name="PriceControl">True to let the export spot price switch export, false to hand control back to the inverter.</param>
+/// <param name="PriceControl">True to let the export spot price switch export, false to move control to API clients, leaving export as price control last set it until a command or a release.</param>
 /// <param name="MinimumPricePerKwh">The lowest export price, per kWh in the site currency, at which export is on. Between -100 and 100.</param>
 public sealed record GridExportSettingsRequest(bool? PriceControl, decimal? MinimumPricePerKwh);

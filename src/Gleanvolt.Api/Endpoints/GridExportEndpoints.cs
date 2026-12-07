@@ -73,8 +73,12 @@ internal static class GridExportEndpoints
             .WithDescription(
                 "Switch price control on or off and set the minimum export price; a field left out is left "
                 + "as it is. The minimum is applied before price control, so one request can do both. "
-                + "Price control needs an export price feed (400 without one) and a non-zero export limit "
-                + "on the inverter (400 at zero). Switching it off hands control back to the inverter. "
+                + "Price control needs an export price feed (400 without one). It is also refused with 400 once "
+                + "Gleanvolt has seen the inverter at an export limit of zero with nothing to restore; before that, "
+                + "price control is accepted and the status reports reason inverterAtZero when it would switch "
+                + "export on. Switching price control off moves control "
+                + "to API clients and leaves export as price control last set it (possibly off) until a client "
+                + "sends a command or releases control. "
                 + Applied)
             .Produces<GridExportResponse>()
             .Produces(StatusCodes.Status204NoContent)
@@ -91,8 +95,8 @@ internal static class GridExportEndpoints
             (settings, source) => settings.Command(false, source));
 
         MapCommand(api, "/grid-export/release", "gridExportRelease", "Stop controlling grid export",
-            "Stops Gleanvolt controlling export and leaves the inverter as it is. Refused with 409 while price "
-            + "control is on: switch it off first. " + Applied,
+            "Writes the inverter's original export setting back and stops Gleanvolt controlling export. "
+            + "Refused with 409 while price control is on: switch it off first. " + Applied,
             (settings, source) => settings.Release(source));
     }
 

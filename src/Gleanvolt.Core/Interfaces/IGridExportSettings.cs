@@ -17,7 +17,11 @@ public interface IGridExportSettings
     /// <summary>The state an API client commanded, or null under <see cref="GridExportController.Api"/> to keep the last one set.</summary>
     bool? ApiCommand { get; }
 
-    /// <summary>Turns price control on, or hands control back when <paramref name="on"/> is false.</summary>
+    /// <summary>
+    /// Turns price control on, or, when <paramref name="on"/> is false, moves control to
+    /// <see cref="GridExportController.Api"/> and leaves export as price control last set it (possibly off)
+    /// until a command or a <see cref="Release"/>.
+    /// </summary>
     GridExportCommandResult SetPriceControl(bool on, string source);
 
     /// <summary>Sets the minimum export price.</summary>
@@ -26,6 +30,9 @@ public interface IGridExportSettings
     /// <summary>Commands export on or off; refused under price control.</summary>
     GridExportCommandResult Command(bool exportOn, string source);
 
-    /// <summary>Stops controlling export and leaves the inverter as it is.</summary>
+    /// <summary>
+    /// Writes the inverter's original export setting back and stops controlling export
+    /// (<see cref="GridExportController.Inverter"/>); refused while price control is on.
+    /// </summary>
     GridExportCommandResult Release(string source);
 }

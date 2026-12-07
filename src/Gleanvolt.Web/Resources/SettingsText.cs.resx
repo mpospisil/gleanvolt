@@ -1109,7 +1109,7 @@
     <value>Zkušební režim exportu do sítě</value>
   </data>
   <data name="HelpGridExportEnabled" xml:space="preserve">
-    <value>Umožní Gleanvoltu zapínat a vypínat export do sítě na střídači, podle ceny exportu nebo na pokyn klienta API, na stránce Export do sítě. Než tuto volbu vypnete nebo Gleanvolt odinstalujete, vypněte tam řízení a export vraťte střídači: Gleanvolt po svém zastavení nastavení exportu na střídači neobnoví.</value>
+    <value>Umožní Gleanvoltu zapínat a vypínat export do sítě na střídači podle ceny exportu nebo na pokyn klienta API; ovládá se na stránce Export do sítě. Než tuto volbu vypnete nebo Gleanvolt odinstalujete, vypněte tam řízení a export vraťte střídači: Gleanvolt po svém zastavení nastavení exportu na střídači neobnoví.</value>
   </data>
   <data name="HelpGridExportDryRun" xml:space="preserve">
     <value>Gleanvolt rozhoduje o exportu do sítě a zapisuje do logu, co by udělal, ale do střídače nezapíše nic. Zrušte zaškrtnutí, až budou rozhodnutí vypadat správně.</value>
