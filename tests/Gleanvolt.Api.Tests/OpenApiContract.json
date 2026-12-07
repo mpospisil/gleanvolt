@@ -602,6 +602,8 @@
       "timestamp": "string(date-time) (required)"
     },
     "GridExportSettingsRequest": {
+      "dryRun": "boolean?",
+      "enabled": "boolean?",
       "minimumPricePerKwh": "number|string(double)? (required)",
       "priceControl": "boolean? (required)"
     },

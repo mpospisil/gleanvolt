@@ -1726,12 +1726,6 @@ button.link:hover {
     font-size: 1rem;
 }
 
-/* A switch (grid export control) sits at the start of its field, not stretched across it. */
-.pv-field input[type="checkbox"] {
-    width: auto;
-    margin: 0.4rem 0;
-}
-
 .pv-field input:disabled,
 .pv-field select:disabled {
     color: var(--muted);

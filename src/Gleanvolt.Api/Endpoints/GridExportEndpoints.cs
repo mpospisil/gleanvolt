@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.Routing;
 namespace Gleanvolt.Api.Endpoints;
 
 /// <summary>
-/// Whether the inverter exports to the grid: read who decides and what was decided, switch price control,
-/// or command export on and off as an API client.
+/// Whether the inverter exports to the grid: read who decides and what was decided, enable export control and
+/// its dry run, switch price control, or command export on and off as an API client.
 /// </summary>
 internal static class GridExportEndpoints
 {
@@ -40,9 +40,9 @@ internal static class GridExportEndpoints
             IGridExportSettings settings,
             GridExportStatusHolder holder) =>
         {
-            if (body.PriceControl is null && body.MinimumPricePerKwh is null)
+            if (body.Enabled is null && body.DryRun is null && body.PriceControl is null && body.MinimumPricePerKwh is null)
             {
-                return ApiResults.BadRequest("Give priceControl, minimumPricePerKwh or both.");
+                return ApiResults.BadRequest("Give at least one of enabled, dryRun, minimumPricePerKwh and priceControl.");
             }
 
             if (body.MinimumPricePerKwh is { } minimum && Math.Abs(minimum) > MinimumLimit)
@@ -53,7 +53,18 @@ internal static class GridExportEndpoints
 
             var source = http.Source();
 
-            // The minimum first, so one request can set it and switch price control on.
+            // The switches first, then the minimum, then price control, so one request can set it all up. The
+            // switches are always accepted.
+            if (body.Enabled is { } enabled)
+            {
+                settings.SetEnabled(enabled, source);
+            }
+
+            if (body.DryRun is { } dryRun)
+            {
+                settings.SetDryRun(dryRun, source);
+            }
+
             if (body.MinimumPricePerKwh is { } value
                 && Refusal(settings.SetMinimum(value, source)) is { } refused)
             {
@@ -69,10 +80,15 @@ internal static class GridExportEndpoints
             return Current(holder);
         })
             .WithName("setGridExportSettings")
-            .WithSummary("Set grid export price control")
+            .WithSummary("Set up grid export control")
             .WithDescription(
-                "Switch price control on or off and set the minimum export price; a field left out is left "
-                + "as it is. The minimum is applied before price control, so one request can do both. "
+                "Enable or disable grid export control, switch its dry run, switch price control on or off and "
+                + "set the minimum export price; a field left out is left as it is, and a body with none is 400. "
+                + "They are applied in that order (enabled, dryRun, the minimum, priceControl), so one request "
+                + "can do all of them. The configuration's GridExport:Enabled and GridExport:DryRun only seed the "
+                + "two switches; once set here or on the Grid export tab, the setting is kept. Disabling export "
+                + "control while Gleanvolt has export off leaves it off (reason mayStillBeOff): hand export back "
+                + "first. "
                 + "Price control needs an export price feed (400 without one). It is also refused with 400 once "
                 + "Gleanvolt has seen the inverter at an export limit of zero with nothing to restore; before that, "
                 + "price control is accepted and the status reports reason inverterAtZero when it would switch "
@@ -129,7 +145,7 @@ internal static class GridExportEndpoints
         GridExportCommandResult.RefusedPriceControl => ApiResults.Conflict(
             "Export is controlled by price; switch price control off first."),
         GridExportCommandResult.RefusedNotAvailable => ApiResults.BadRequest(
-            "Grid export control is not available: this inverter does not support it, or it is switched off in the settings."),
+            "Grid export control is not available: this inverter does not support it, or export control is switched off."),
         GridExportCommandResult.RefusedInverterAtZero => ApiResults.BadRequest(
             "The inverter's export limit is zero, so export cannot be switched on. Raise it on the inverter first."),
         GridExportCommandResult.RefusedNoPriceFeed => ApiResults.BadRequest(

@@ -7,16 +7,20 @@
 @inject TimeProvider Time
 
 @*
-    Grid export control: whether the inverter exports to the grid now and why, price control and its minimum, who
-    controls export, and the way back to the inverter's own setting.
+    Grid export control: switching it on and dry run, whether the inverter exports to the grid now and why, price
+    control and its minimum, who controls export, and the way back to the inverter's own setting. Setup lives here,
+    not in Settings, the way the charge mode lives on Charging plan: both switches take effect at the next poll.
 
     Two sources, on purpose. What export is doing comes from the status the poll publishes (GridExportStatusHolder),
     followed live like the Overview follows ChargeControlStatusHolder. What the owner chose -- who controls export, the
-    minimum -- comes from IGridExportSettings, the same seam the REST API uses, so a click shows at once even though
+    minimum, the two switches -- comes from IGridExportSettings, the same seam the REST API uses, so a click shows at once even though
     the inverter only follows at the next poll.
 
     Stopping Gleanvolt leaves export as it is (no restore on shutdown: with Gleanvolt gone nothing knows the price),
-    so the page says so beside the hand-back button.
+    so the page says so beside the enable switch and the hand-back button.
+
+    While export control is off, the controls below the switches are disabled, with one line saying why. Unticking
+    price control is the exception: it is the way out of price control left on, and stays open.
 *@
 
 <SiteTitle Page="@GridExportText.PageTitle" />
@@ -29,12 +33,32 @@
 {
     <p class="muted">@GridExportText.NoPollYet</p>
 }
-else if (!_status.Enabled || !_status.Supported)
+else if (!_status.Supported)
 {
-    <p class="muted" id="grid-export-unavailable">@(_status.Supported ? GridExportText.NotEnabled : GridExportText.NotSupported)</p>
+    <p class="muted" id="grid-export-unavailable">@GridExportText.NotSupported</p>
 }
 else
 {
+    <section class="controls" id="grid-export-setup">
+        <h2>@GridExportText.SetupHeading</h2>
+
+        <div class="control">
+            <label>
+                <input type="checkbox" id="grid-export-enabled" checked="@_enabled" @onchange="OnEnabledChanged" />
+                @GridExportText.Enable
+            </label>
+            <p class="muted">@GridExportText.EnableHelp</p>
+        </div>
+
+        <div class="control">
+            <label>
+                <input type="checkbox" id="grid-export-dry-run-switch" checked="@_dryRun" @onchange="OnDryRunChanged" />
+                @GridExportText.DryRunSwitch
+            </label>
+            <p class="muted">@GridExportText.DryRunHelp</p>
+        </div>
+    </section>
+
     <section class="controls" id="grid-export-status">
         <p class="headline" id="grid-export-now">@Headline(_status)</p>
 
@@ -49,16 +73,22 @@ else
         }
     </section>
 
+    @if (!_enabled)
+    {
+        <p class="muted" id="grid-export-enable-first">@GridExportText.EnableFirst</p>
+    }
+
     <section class="controls" id="grid-export-price">
         <h2>@GridExportText.PriceHeading</h2>
 
-        @* Without a feed price control cannot be switched on, but it can always be switched off: a feed that went
-           away under price control leaves export blocked, and unticking is the way out. *@
+        @* Without a feed, or with export control off, price control cannot be switched on, but it can always be
+           switched off: a feed that went away under price control leaves export blocked, and unticking is the way
+           out. *@
         <div class="control">
             <label>
                 <input type="checkbox" id="grid-export-price-control"
                        checked="@_priceControl"
-                       disabled="@(!_status.PriceFeedConfigured && Settings.Controller != GridExportController.Price)"
+                       disabled="@(Settings.Controller != GridExportController.Price && (!_enabled || !_status.PriceFeedConfigured))"
                        @onchange="OnPriceControlChanged" />
                 @GridExportText.PriceControl
             </label>
@@ -74,9 +104,9 @@ else
             </div>
             <div class="actions">
                 <input id="grid-export-minimum" type="number" step="0.01" min="@(-MinimumLimit)" max="@MinimumLimit"
-                       @bind="_minimum" @bind:event="onchange" />
+                       disabled="@(!_enabled)" @bind="_minimum" @bind:event="onchange" />
                 <span>@Units.PriceUnit(_status.Currency)</span>
-                <button type="button" class="secondary" id="grid-export-save-minimum" @onclick="SaveMinimum">@GridExportText.SaveMinimum</button>
+                <button type="button" class="secondary" id="grid-export-save-minimum" disabled="@(!_enabled)" @onclick="SaveMinimum">@GridExportText.SaveMinimum</button>
             </div>
             <p class="muted">@GridExportText.MinimumBelow @GridExportText.MinimumNoPrice</p>
         </div>
@@ -91,7 +121,7 @@ else
         @if (Settings.Controller == GridExportController.Api)
         {
             <div class="actions">
-                <button type="button" class="secondary" id="grid-export-hand-back" @onclick="HandBack">@GridExportText.HandBack</button>
+                <button type="button" class="secondary" id="grid-export-hand-back" disabled="@(!_enabled)" @onclick="HandBack">@GridExportText.HandBack</button>
                 <span class="muted">@GridExportText.HandBackHelp</span>
             </div>
         }
@@ -119,6 +149,8 @@ else
     private GridExportStatus? _status;
     private decimal _minimum;
     private bool _priceControl;
+    private bool _enabled;
+    private bool _dryRun;
     private string? _message;
     private bool _messageIsError;
 
@@ -127,6 +159,8 @@ else
         _status = StatusHolder.Current;
         _minimum = Settings.MinimumPricePerKwh;
         _priceControl = Settings.Controller == GridExportController.Price;
+        _enabled = Settings.Enabled;
+        _dryRun = Settings.DryRun;
         StatusHolder.Updated += OnStatusUpdated;
     }
 
@@ -136,8 +170,10 @@ else
     {
         _status = status;
 
-        // An API client may have switched price control since; the box follows.
+        // An API client may have switched price control or a switch since; the boxes follow.
         _priceControl = Settings.Controller == GridExportController.Price;
+        _enabled = Settings.Enabled;
+        _dryRun = Settings.DryRun;
         StateHasChanged();
     }));
 
@@ -195,6 +231,19 @@ else
             await Task.Yield();
             _priceControl = Settings.Controller == GridExportController.Price;
         }
+    }
+
+    // Always accepted, and shown at once; the coordinator follows at the next poll.
+    private void OnEnabledChanged(ChangeEventArgs e)
+    {
+        Say(Settings.SetEnabled(e.Value is true, Source));
+        _enabled = Settings.Enabled;
+    }
+
+    private void OnDryRunChanged(ChangeEventArgs e)
+    {
+        Say(Settings.SetDryRun(e.Value is true, Source));
+        _dryRun = Settings.DryRun;
     }
 
     private void SaveMinimum()

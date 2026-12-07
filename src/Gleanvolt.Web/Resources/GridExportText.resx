@@ -22,11 +22,28 @@
   <data name="NoPollYet" xml:space="preserve">
     <value>No poll has completed yet.</value>
   </data>
-  <data name="NotEnabled" xml:space="preserve">
-    <value>Grid export control is switched off. Switch it on in Settings, in the Inverter section; it applies after a restart.</value>
-  </data>
   <data name="NotSupported" xml:space="preserve">
     <value>This inverter cannot switch grid export.</value>
+  </data>
+  <data name="SetupHeading" xml:space="preserve">
+    <value>Export control</value>
+  </data>
+  <data name="Enable" xml:space="preserve">
+    <value>Enable export control</value>
+  </data>
+  <data name="EnableHelp" xml:space="preserve">
+    <value>Lets Gleanvolt switch grid export on the inverter, by the export price or for an API client. Before you switch this off or uninstall Gleanvolt, switch price control off and hand export back to the inverter: Gleanvolt does not restore the inverter's export setting when it stops.</value>
+  </data>
+  <data name="DryRunSwitch" xml:space="preserve">
+    <value>Dry run: decide and log, write nothing</value>
+    <comment>The dry-run checkbox.</comment>
+  </data>
+  <data name="DryRunHelp" xml:space="preserve">
+    <value>Gleanvolt decides and logs what it would do with grid export, but writes nothing to the inverter. Untick it once the decisions look right.</value>
+  </data>
+  <data name="EnableFirst" xml:space="preserve">
+    <value>Enable export control to use these.</value>
+    <comment>Under the switches while export control is off: the controls below are disabled.</comment>
   </data>
   <data name="ExportNow" xml:space="preserve">
     <value>Export now: {0} — {1}</value>
@@ -135,13 +152,13 @@
     <value>Writes back the export setting the inverter had before Gleanvolt.</value>
   </data>
   <data name="NoRestore" xml:space="preserve">
-    <value>Gleanvolt does not restore the inverter's export setting when it stops: before you uninstall Gleanvolt or switch grid export control off in Settings, switch price control off and hand export back to the inverter.</value>
+    <value>Gleanvolt does not restore the inverter's export setting when it stops: before you uninstall Gleanvolt or switch export control off, switch price control off and hand export back to the inverter.</value>
   </data>
   <data name="RefusedPriceControl" xml:space="preserve">
     <value>Export is controlled by price; switch price control off first.</value>
   </data>
   <data name="RefusedNotAvailable" xml:space="preserve">
-    <value>Grid export control is not available: this inverter does not support it, or it is switched off in Settings.</value>
+    <value>Grid export control is not available: this inverter does not support it, or export control is switched off.</value>
   </data>
   <data name="RefusedInverterAtZero" xml:space="preserve">
     <value>The inverter's export limit is zero, so export cannot be switched on. Set its export limit on the inverter first.</value>

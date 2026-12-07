@@ -3,7 +3,7 @@ using Gleanvolt.Core.Models;
 namespace Gleanvolt.Api.Contracts;
 
 /// <summary>The state of grid export control: who decides whether the inverter exports, and what it decided.</summary>
-/// <param name="Enabled">Whether grid export control is switched on in the settings.</param>
+/// <param name="Enabled">Whether grid export control is enabled, on the Grid export tab or through <c>PUT /grid-export/settings</c>.</param>
 /// <param name="Supported">Whether the inverter supports it.</param>
 /// <param name="DryRun">True when decisions are made and reported but nothing is written to the inverter.</param>
 /// <param name="PriceFeedConfigured">Whether an export price feed is set up, which price control needs.</param>
@@ -36,7 +36,13 @@ public sealed record GridExportResponse(
         s.PricePerKwh, s.MinimumPricePerKwh, s.Currency, s.Since, s.LastWriteError, s.Timestamp);
 }
 
-/// <summary>Changes to grid export price control. A field left out is left as it is.</summary>
+/// <summary>
+/// Changes to grid export control: its two switches and price control. A field left out is left as it is. Each
+/// takes effect at the next poll; the configuration's <c>GridExport:Enabled</c>/<c>DryRun</c> only seed the switches.
+/// </summary>
 /// <param name="PriceControl">True to let the export spot price switch export, false to move control to API clients, leaving export as price control last set it until a command or a release.</param>
 /// <param name="MinimumPricePerKwh">The lowest export price, per kWh in the site currency, at which export is on. Between -100 and 100.</param>
-public sealed record GridExportSettingsRequest(bool? PriceControl, decimal? MinimumPricePerKwh);
+/// <param name="Enabled">True to let Gleanvolt switch grid export on the inverter; false stops it writing, leaving export as it was last set.</param>
+/// <param name="DryRun">True to decide and report without writing to the inverter, false to write.</param>
+public sealed record GridExportSettingsRequest(
+    bool? PriceControl, decimal? MinimumPricePerKwh, bool? Enabled = null, bool? DryRun = null);

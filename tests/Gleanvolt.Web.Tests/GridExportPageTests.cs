@@ -25,6 +25,8 @@ public class GridExportPageTests : PageTest
         Services.AddSingleton(_holder);
         Services.AddSingleton<IGridExportSettings>(_settings);
         Services.AddSingleton<TimeProvider>(new FixedTimeProvider(new DateTimeOffset(2026, 8, 12, 12, 0, 0, TimeSpan.Zero), Prague));
+        _settings.Enabled = true;
+        _settings.DryRun = false;
     }
 
     [Fact]
@@ -182,22 +184,100 @@ public class GridExportPageTests : PageTest
     }
 
     [Fact]
-    public void Says_when_grid_export_control_is_switched_off()
+    public void Enable_checkbox_calls_settings()
     {
+        _settings.Enabled = false;
         _holder.Set(GridExportStatuses.Make(enabled: false, controller: GridExportController.Inverter, exportOn: null, reason: GridExportReason.Released));
-
         var page = Render<GridExport>();
+        var box = page.Find("#grid-export-enabled");
 
-        Assert.Contains("switched off", page.Find("#grid-export-unavailable").TextContent);
-        Assert.Empty(page.FindAll("#grid-export-price-control"));
+        Assert.False(box.HasAttribute("checked"));
+        Assert.Contains("does not restore the inverter's export setting", page.Find("#grid-export-setup").TextContent);
+
+        box.Change(true);
+
+        Assert.Equal([(true, "Web UI")], _settings.EnabledChanges);
+        Assert.True(page.Find("#grid-export-enabled").HasAttribute("checked"));
+        Assert.Contains("next poll", page.Find("#grid-export-message").TextContent);
     }
 
     [Fact]
-    public void Nav_link_hidden_when_disabled()
+    public void Dry_run_checkbox_calls_settings()
     {
-        _holder.Set(GridExportStatuses.Make(enabled: false));
+        _settings.DryRun = true;
+        _holder.Set(GridExportStatuses.Make(dryRun: true));
+        var page = Render<GridExport>();
+        var box = page.Find("#grid-export-dry-run-switch");
 
-        Assert.Empty(Render<GridExportNavLink>().FindAll("a"));
+        Assert.True(box.HasAttribute("checked"));
+        Assert.Contains("Dry run: decide and log, write nothing", page.Find("#grid-export-setup").TextContent);
+
+        box.Change(false);
+
+        Assert.Equal([(false, "Web UI")], _settings.DryRunChanges);
+        Assert.False(page.Find("#grid-export-dry-run-switch").HasAttribute("checked"));
+    }
+
+    [Fact]
+    public void Controls_disabled_until_enabled()
+    {
+        _settings.Enabled = false;
+        _settings.Controller = GridExportController.Api;
+        _holder.Set(GridExportStatuses.Make(enabled: false, controller: GridExportController.Api, reason: GridExportReason.KeptAsLastSet));
+        var page = Render<GridExport>();
+
+        // The status still shows, the controls do not work, and one line says why.
+        Assert.Contains("Export now:", page.Find("#grid-export-now").TextContent);
+        Assert.True(page.Find("#grid-export-price-control").HasAttribute("disabled"));
+        Assert.True(page.Find("#grid-export-minimum").HasAttribute("disabled"));
+        Assert.True(page.Find("#grid-export-save-minimum").HasAttribute("disabled"));
+        Assert.True(page.Find("#grid-export-hand-back").HasAttribute("disabled"));
+        Assert.Equal("Enable export control to use these.", page.Find("#grid-export-enable-first").TextContent.Trim());
+
+        page.Find("#grid-export-enabled").Change(true);
+
+        Assert.False(page.Find("#grid-export-price-control").HasAttribute("disabled"));
+        Assert.False(page.Find("#grid-export-minimum").HasAttribute("disabled"));
+        Assert.False(page.Find("#grid-export-save-minimum").HasAttribute("disabled"));
+        Assert.False(page.Find("#grid-export-hand-back").HasAttribute("disabled"));
+        Assert.Empty(page.FindAll("#grid-export-enable-first"));
+    }
+
+    [Fact]
+    public void Price_control_can_be_unticked_while_disabled()
+    {
+        // The owner's way out: price control left on when export control was switched off.
+        _settings.Enabled = false;
+        _holder.Set(GridExportStatuses.Make(enabled: false));
+        var page = Render<GridExport>();
+        var box = page.Find("#grid-export-price-control");
+
+        Assert.False(box.HasAttribute("disabled"));
+        box.Change(false);
+
+        Assert.Equal([(false, "Web UI")], _settings.PriceControls);
+    }
+
+    [Fact]
+    public void Says_when_the_inverter_cannot_switch_export()
+    {
+        _holder.Set(GridExportStatuses.Make(supported: false));
+
+        var page = Render<GridExport>();
+
+        Assert.Contains("cannot switch grid export", page.Find("#grid-export-unavailable").TextContent);
+        Assert.Empty(page.FindAll("#grid-export-enabled"));
+    }
+
+    [Fact]
+    public void Nav_link_shown_with_a_feed_even_when_disabled()
+    {
+        _holder.Set(GridExportStatuses.Make(enabled: false, controller: GridExportController.Inverter, priceFeed: true));
+
+        var links = Render<GridExportNavLink>().FindAll("a");
+
+        Assert.Single(links);
+        Assert.Equal("/grid-export", links[0].GetAttribute("href"));
     }
 
     [Theory]
@@ -206,7 +286,8 @@ public class GridExportPageTests : PageTest
     [InlineData(true, true, false, GridExportController.Price, true)]
     [InlineData(true, true, false, GridExportController.Api, true)]
     [InlineData(true, false, true, GridExportController.Price, false)]
-    [InlineData(false, true, true, GridExportController.Price, false)]
+    [InlineData(false, true, true, GridExportController.Price, true)]
+    [InlineData(false, true, false, GridExportController.Inverter, false)]
     public void Nav_link_shown_only_where_there_is_something_to_control(
         bool enabled, bool supported, bool priceFeed, GridExportController controller, bool shown)
     {
@@ -249,16 +330,16 @@ public class GridExportDashboardTests : PageTest
     }
 
     [Fact]
-    public void Dashboard_warns_when_export_may_still_be_off()
+    public void May_still_be_off_links_to_the_tab()
     {
         _holder.Set(GridExportStatuses.Make(enabled: false, controller: GridExportController.Inverter, exportOn: null, reason: GridExportReason.MayStillBeOff));
 
         var warning = Render<Dashboard>().Find("#grid-export-warning");
 
         Assert.Contains(
-            "Grid export control is switched off, and the inverter may still have export off. Switch it back on and hand export back to the inverter.",
+            "Grid export control is switched off, and the inverter may still have export off. Enable it on the Grid export tab and hand export back to the inverter.",
             warning.TextContent);
-        Assert.Equal("/settings", warning.QuerySelector("a")!.GetAttribute("href"));
+        Assert.Equal("/grid-export", warning.QuerySelector("a")!.GetAttribute("href"));
     }
 
     [Fact]

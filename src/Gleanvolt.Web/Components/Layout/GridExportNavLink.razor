@@ -3,10 +3,11 @@
 @inject IServiceProvider Services
 
 @*
-    The Grid export link, only where there is something to control: the feature switched on, an inverter that can
-    switch export, and either an export price feed or a controller other than the inverter (an API client, or price
-    control left on after its feed went, which the page has to be reachable to switch off). Hidden before the first
-    poll, since the status is what says so. Asked for rather than injected, as the layout wraps every page.
+    The Grid export link, only where there is something to control: an inverter that can switch export, and either
+    an export price feed or a controller other than the inverter (an API client, or price control left on after its
+    feed went, which the page has to be reachable to switch off). Shown whether export control is enabled or not:
+    the page is where it is enabled. Hidden before the first poll, since the status is what says so. Asked for
+    rather than injected, as the layout wraps every page.
 *@
 
 @if (Shown(_status))
@@ -22,7 +23,7 @@
 
     /// <summary>Whether the navigation lists the Grid export page for <paramref name="status"/>.</summary>
     internal static bool Shown(GridExportStatus? status) =>
-        status is { Enabled: true, Supported: true }
+        status is { Supported: true }
         && (status.PriceFeedConfigured || status.Controller != GridExportController.Inverter);
 
     protected override void OnInitialized()

@@ -90,6 +90,36 @@ public sealed class GridExportEndpointTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Settings_set_enabled_and_dry_run()
+    {
+        var client = await _host.StartAsync();
+        Publish(GridExportController.Inverter, null, GridExportReason.Released);
+
+        var response = await client.PutAsJsonAsync(
+            "/api/v1/grid-export/settings",
+            new { priceControl = true, minimumPricePerKwh = 0.8, dryRun = false, enabled = true });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        // Enabled, then dry run, then the minimum, then price control: one request can set export control up.
+        Assert.Equal(
+            ["enabled:True:API (tests)", "dryRun:False:API (tests)", "minimum:0.8:API (tests)", "price:True:API (tests)"],
+            _host.GridExportSettings.Calls);
+        Assert.True(_host.GridExportSettings.Enabled);
+        Assert.False(_host.GridExportSettings.DryRun);
+    }
+
+    [Fact]
+    public async Task Settings_can_switch_only_dry_run()
+    {
+        var client = await _host.StartAsync();
+
+        var response = await client.PutAsJsonAsync("/api/v1/grid-export/settings", new { dryRun = true });
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(["dryRun:True:API (tests)"], _host.GridExportSettings.Calls);
+    }
+
+    [Fact]
     public async Task Settings_with_nothing_to_change_is_400()
     {
         var client = await _host.StartAsync();

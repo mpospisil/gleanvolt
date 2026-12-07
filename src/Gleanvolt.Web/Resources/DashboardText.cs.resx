@@ -553,12 +553,9 @@
     <value>Pro tuto chvíli není cena exportu: export je zablokovaný.</value>
   </data>
   <data name="GridExportMayStillBeOff" xml:space="preserve">
-    <value>Řízení exportu do sítě je vypnuté a střídač může mít export stále vypnutý. Řízení znovu zapněte a export vraťte střídači.</value>
+    <value>Řízení exportu do sítě je vypnuté a střídač může mít export stále vypnutý. Zapněte ho na záložce Export do sítě a export vraťte střídači.</value>
   </data>
   <data name="GridExportOpenPage" xml:space="preserve">
     <value>Otevřít Export do sítě</value>
-  </data>
-  <data name="GridExportOpenSettings" xml:space="preserve">
-    <value>Otevřít Nastavení</value>
   </data>
 </root>

@@ -21,11 +21,26 @@
   <data name="NoPollYet" xml:space="preserve">
     <value>Zatím neproběhlo žádné čtení.</value>
   </data>
-  <data name="NotEnabled" xml:space="preserve">
-    <value>Řízení exportu do sítě je vypnuté. Zapnete ho v Nastavení, v části Střídač; projeví se po restartu.</value>
-  </data>
   <data name="NotSupported" xml:space="preserve">
     <value>Tento střídač neumí export do sítě vypnout.</value>
+  </data>
+  <data name="SetupHeading" xml:space="preserve">
+    <value>Řízení exportu</value>
+  </data>
+  <data name="Enable" xml:space="preserve">
+    <value>Zapnout řízení exportu</value>
+  </data>
+  <data name="EnableHelp" xml:space="preserve">
+    <value>Umožní Gleanvoltu zapínat a vypínat export do sítě na střídači podle ceny exportu nebo na pokyn klienta API. Než řízení vypnete nebo Gleanvolt odinstalujete, vypněte řízení podle ceny a export vraťte střídači: Gleanvolt po svém zastavení nastavení exportu na střídači neobnoví.</value>
+  </data>
+  <data name="DryRunSwitch" xml:space="preserve">
+    <value>Zkušební režim: rozhodovat a zapisovat do logu, do střídače nic nezapisovat</value>
+  </data>
+  <data name="DryRunHelp" xml:space="preserve">
+    <value>Gleanvolt rozhoduje o exportu do sítě a zapisuje do logu, co by udělal, ale do střídače nezapíše nic. Zrušte zaškrtnutí, až budou rozhodnutí vypadat správně.</value>
+  </data>
+  <data name="EnableFirst" xml:space="preserve">
+    <value>Pro použití těchto voleb zapněte řízení exportu.</value>
   </data>
   <data name="ExportNow" xml:space="preserve">
     <value>Export nyní: {0} — {1}</value>
@@ -124,13 +139,13 @@
     <value>Zapíše zpět nastavení exportu, které měl střídač před Gleanvoltem.</value>
   </data>
   <data name="NoRestore" xml:space="preserve">
-    <value>Gleanvolt po svém zastavení nastavení exportu na střídači neobnoví: než Gleanvolt odinstalujete nebo řízení exportu do sítě v Nastavení vypnete, vypněte řízení podle ceny a export vraťte střídači.</value>
+    <value>Gleanvolt po svém zastavení nastavení exportu na střídači neobnoví: než Gleanvolt odinstalujete nebo řízení exportu vypnete, vypněte řízení podle ceny a export vraťte střídači.</value>
   </data>
   <data name="RefusedPriceControl" xml:space="preserve">
     <value>Export se řídí podle ceny; nejdřív vypněte řízení podle ceny.</value>
   </data>
   <data name="RefusedNotAvailable" xml:space="preserve">
-    <value>Řízení exportu do sítě není k dispozici: tento střídač ho nepodporuje, nebo je vypnuté v Nastavení.</value>
+    <value>Řízení exportu do sítě není k dispozici: tento střídač ho nepodporuje, nebo je řízení exportu vypnuté.</value>
   </data>
   <data name="RefusedInverterAtZero" xml:space="preserve">
     <value>Limit exportu na střídači je nula, takže export nejde zapnout. Nejdřív nastavte limit exportu na střídači.</value>

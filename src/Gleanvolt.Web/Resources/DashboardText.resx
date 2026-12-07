@@ -573,15 +573,11 @@
     <comment>A warning while grid export is off because no export price covers now.</comment>
   </data>
   <data name="GridExportMayStillBeOff" xml:space="preserve">
-    <value>Grid export control is switched off, and the inverter may still have export off. Switch it back on and hand export back to the inverter.</value>
+    <value>Grid export control is switched off, and the inverter may still have export off. Enable it on the Grid export tab and hand export back to the inverter.</value>
     <comment>A warning: the feature was switched off while Gleanvolt had export switched off on the inverter.</comment>
   </data>
   <data name="GridExportOpenPage" xml:space="preserve">
     <value>Open Grid export</value>
-    <comment>A link from the no-price warning to the Grid export page.</comment>
-  </data>
-  <data name="GridExportOpenSettings" xml:space="preserve">
-    <value>Open Settings</value>
-    <comment>A link from the may-still-be-off warning to Settings, where grid export control is switched on.</comment>
+    <comment>A link from a grid export warning to the Grid export page.</comment>
   </data>
 </root>

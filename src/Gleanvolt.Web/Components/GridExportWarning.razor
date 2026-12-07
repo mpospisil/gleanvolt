@@ -7,8 +7,10 @@
     Export switched off costs money while nobody looks, so it is not left to the page that controls it.
 
       NoPrice       -- Gleanvolt is in charge and has no price for now: it fails closed, export is off.
-      MayStillBeOff -- the feature was switched off while Gleanvolt had export off; nothing will switch it back on
-                       until somebody switches the feature on again and hands export back to the inverter.
+      MayStillBeOff -- export control was switched off while Gleanvolt had export off; nothing will switch it back
+                       on until somebody enables it again on the Grid export tab and hands export back.
+
+    Both link to the Grid export tab, where each is fixed.
 
     Follows the poll through GridExportStatusHolder, as the Overview follows ChargeControlStatusHolder. Asked for
     rather than injected: a host without grid export control has nothing to say here.
@@ -22,7 +24,7 @@
         @(noPrice ? DashboardText.GridExportNoPrice : DashboardText.GridExportMayStillBeOff)
         @if (Links)
         {
-            @(" ")<a class="button-link" href="@(noPrice ? "/grid-export" : "/settings")">@(noPrice ? DashboardText.GridExportOpenPage : DashboardText.GridExportOpenSettings)</a>
+            @(" ")<a class="button-link" href="/grid-export">@DashboardText.GridExportOpenPage</a>
         }
     </div>
 }
