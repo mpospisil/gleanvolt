@@ -46,6 +46,8 @@
                     <NavLink href="/charging-plan">@SharedText.NavChargingPlan</NavLink>
                     <NavLink href="/sessions">@SharedText.NavSessions</NavLink>
                     <NavLink href="/energy">@SharedText.NavEnergy</NavLink>
+                    @* Only where grid export control is on and has something to control. *@
+                    <GridExportNavLink />
                     <NavLink href="/forecast">@SharedText.NavForecast</NavLink>
                     @* The installation and the controller's health, behind one link (#255): the two pages
                        an owner opens least, and the reason seven links fit beside the name. *@

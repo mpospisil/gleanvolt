@@ -258,21 +258,21 @@ public static class GleanvoltHostingExtensions
         {
             services.AddKeyedSingleton<IModbusClient>(ModbusClientKeys.Inverter, (provider, _) =>
             {
-                // The battery discharge hold is the only thing that ever writes to the inverter, so the
-                // client is writable only while that feature is both enabled and out of dry-run. With
-                // BatteryHold:Enabled false — the default — an inverter write is structurally impossible,
-                // not merely skipped.
+                // Two features write to the inverter: the battery discharge hold and grid export control. The
+                // client is writable only while at least one of them is both enabled and out of dry-run. With
+                // both disabled -- the default -- an inverter write is structurally impossible, not merely skipped.
                 var batteryHold = provider.GetRequiredService<IOptions<BatteryHoldOptions>>().Value;
+                var gridExport = provider.GetRequiredService<IOptions<GridExportOptions>>().Value;
                 return WriteProof(
                     provider,
                     new ModbusTcpClient(site.Inverter.Connection.ToEndpoint()),
-                    batteryHold.Enabled && !batteryHold.DryRun);
+                    (batteryHold.Enabled && !batteryHold.DryRun) || (gridExport.Enabled && !gridExport.DryRun));
             });
         }
 
         // The inverter's driver (issues #317, #318): the one Pv:Inverter:Driver names, which the resolver
         // has already checked is one of these. It gets the inverter's client as registered above --
-        // read-only unless the battery hold may write -- and never opens a socket of its own.
+        // read-only unless the battery hold or grid export control may write -- and never opens a socket of its own.
         foreach (var make in InverterDrivers.Factories)
         {
             services.AddSingleton(provider => make(provider.GetRequiredService<ILoggerFactory>()));
@@ -292,11 +292,13 @@ public static class GleanvoltHostingExtensions
         services.AddSingleton<IInverterDriver>(provider =>
         {
             var batteryHold = provider.GetRequiredService<IOptions<BatteryHoldOptions>>().Value;
+            var gridExport = provider.GetRequiredService<IOptions<GridExportOptions>>().Value;
             return InverterDriverFactory(provider).Create(
                 provider.GetRequiredKeyedService<IModbusClient>(ModbusClientKeys.Inverter),
                 new InverterDriverOptions
                 {
                     DryRun = batteryHold.DryRun,
+                    ExportDryRun = gridExport.DryRun,
                     HoldCommandDuration = batteryHold.Duration,
                     HoldRetargetThresholdWatts = batteryHold.TargetChangeThresholdWatts,
                     Topology = provider.GetRequiredService<PvSystemInfo>().InverterTopology,
@@ -714,6 +716,20 @@ public static class GleanvoltHostingExtensions
         services.AddSingleton<IBatteryDischargeControl>(provider =>
             provider.GetRequiredService<IInverterDriver>().BatteryHold
             ?? new NoBatteryHold(provider.GetRequiredService<ILogger<NoBatteryHold>>()));
+
+        // Grid export control: switches the inverter's export limit by export spot price or on an API client's
+        // command. Off by default and a dry run when on, like the hold. One settings instance serves the
+        // coordinator (concrete) and the API/web (interface).
+        services.Configure<GridExportOptions>(configuration.GetSection(GridExportOptions.SectionName));
+        services.AddSingleton(provider => new Gleanvolt.Hosting.GridExport.GridExportSettings(
+            provider.GetRequiredService<IOptions<GridExportOptions>>(),
+            provider.GetRequiredService<IExternalProviders>(),
+            provider.GetRequiredService<ILogger<Gleanvolt.Hosting.GridExport.GridExportSettings>>(),
+            provider.GetRequiredService<Gleanvolt.Hosting.Resume.ChargeSettingsFile>()));
+        services.AddSingleton<IGridExportSettings>(provider =>
+            provider.GetRequiredService<Gleanvolt.Hosting.GridExport.GridExportSettings>());
+        services.AddSingleton<GridExportStatusHolder>();
+        services.AddSingleton<Gleanvolt.Hosting.GridExport.GridExportCoordinator>();
 
         services.AddHostedService<PollingService>();
 

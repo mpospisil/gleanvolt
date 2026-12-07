@@ -21,6 +21,12 @@ public interface IInverterDriver
     IBatteryDischargeControl? BatteryHold { get; }
 
     /// <summary>
+    /// Switching grid export on and off, or null when the family cannot. Present exactly when
+    /// <see cref="InverterCapabilities.HasExportControl"/> is true.
+    /// </summary>
+    IExportControl? ExportControl => null;
+
+    /// <summary>
     /// One telemetry poll. Connects first if the client is not connected. Throws when the inverter cannot
     /// be read: without the inverter there is no telemetry worth reporting.
     /// </summary>
@@ -43,7 +49,10 @@ public interface IInverterDriver
 /// Whether readings carry the inverter's output per phase (<see cref="InverterReading.InverterOutputPerPhase"/>
 /// is not null). The correction for a grid meter blind on one phase needs it.
 /// </param>
-public sealed record InverterCapabilities(bool HasBatteryHold, bool HasPhaseOutput);
+/// <param name="HasExportControl">
+/// Whether the family can switch grid export on and off (<see cref="IInverterDriver.ExportControl"/> is not null).
+/// </param>
+public sealed record InverterCapabilities(bool HasBatteryHold, bool HasPhaseOutput, bool HasExportControl = false);
 
 /// <summary>
 /// One inverter poll in the contract's units and signs: watts and percent, with grid <b>import positive</b>

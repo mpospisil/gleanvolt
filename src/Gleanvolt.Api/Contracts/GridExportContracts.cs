@@ -1,0 +1,42 @@
+using Gleanvolt.Core.Models;
+
+namespace Gleanvolt.Api.Contracts;
+
+/// <summary>The state of grid export control: who decides whether the inverter exports, and what it decided.</summary>
+/// <param name="Enabled">Whether grid export control is switched on in the settings.</param>
+/// <param name="Supported">Whether the inverter supports it.</param>
+/// <param name="DryRun">True when decisions are made and reported but nothing is written to the inverter.</param>
+/// <param name="PriceFeedConfigured">Whether an export price feed is set up, which price control needs.</param>
+/// <param name="Controller">Who decides: <c>inverter</c> (Gleanvolt leaves it alone), <c>api</c> (a client commands it) or <c>price</c> (the export spot price).</param>
+/// <param name="ExportOn">Whether export is on, or null when unknown or not controlled.</param>
+/// <param name="Reason">Why export is on or off, or why Gleanvolt is not deciding.</param>
+/// <param name="PricePerKwh">The export price now, or null when none covers now. May be negative.</param>
+/// <param name="MinimumPricePerKwh">The lowest price at which export is on under price control.</param>
+/// <param name="Currency">ISO 4217 code of the site currency.</param>
+/// <param name="Since">When <c>exportOn</c> last changed, or null when not known.</param>
+/// <param name="LastWriteError">The last failure to write to the inverter, or null.</param>
+/// <param name="Timestamp">When this status was made.</param>
+public sealed record GridExportResponse(
+    bool Enabled,
+    bool Supported,
+    bool DryRun,
+    bool PriceFeedConfigured,
+    GridExportController Controller,
+    bool? ExportOn,
+    GridExportReason Reason,
+    decimal? PricePerKwh,
+    decimal MinimumPricePerKwh,
+    string Currency,
+    DateTimeOffset? Since,
+    string? LastWriteError,
+    DateTimeOffset Timestamp)
+{
+    internal static GridExportResponse From(GridExportStatus s) => new(
+        s.Enabled, s.Supported, s.DryRun, s.PriceFeedConfigured, s.Controller, s.ExportOn, s.Reason,
+        s.PricePerKwh, s.MinimumPricePerKwh, s.Currency, s.Since, s.LastWriteError, s.Timestamp);
+}
+
+/// <summary>Changes to grid export price control. A field left out is left as it is.</summary>
+/// <param name="PriceControl">True to let the export spot price switch export, false to move control to API clients, leaving export as price control last set it until a command or a release.</param>
+/// <param name="MinimumPricePerKwh">The lowest export price, per kWh in the site currency, at which export is on. Between -100 and 100.</param>
+public sealed record GridExportSettingsRequest(bool? PriceControl, decimal? MinimumPricePerKwh);

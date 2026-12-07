@@ -74,6 +74,9 @@ which is the thing a client is generated from. Everything else is behind the key
 | `POST /charging/start/targeted` | Start a targeted charge under an edited plan's limits. Same body as the preview. |
 | `POST /charging/stop` | Stop charging and clear any standing target. |
 | `PUT /battery-hold` | Arm or release the battery discharge hold. |
+| `GET /grid-export` | Who controls [grid export](#grid-export), whether it is on and why, and the export price against the minimum. |
+| `PUT /grid-export/settings` | Switch export price control on or off and set the minimum export price. |
+| `POST /grid-export/on`, `/off`, `/release` | Command export on or off as an API client, or write the inverter's original setting back and stop controlling it. 409 under price control. |
 | `GET /charging/low-tariff-only` | Whether `fastNoBattery` and `solarGrid` wait for low tariff, and whether there is a tariff for them to act on (`tariffKnown`). |
 | `PUT /charging/low-tariff-only` | Set either or both; a field left out is left as it is. Applies from the next poll, to a running mode too, and is kept across restarts. Accepted with no tariff set up, which the answer's `tariffKnown` shows. |
 | `GET /charging/settings` | **Minimum battery SOC**, **SOC resume margin** and **Min solar surplus** as the controller is using them now (`minBatterySocPercent`, `socResumeMarginPercent`, `minSolarSurplusWatts`): the runtime values, which start from configuration and follow a change made from the web UI, Home Assistant or the API. `/status` carries the same object as `settings`. |
@@ -227,6 +230,23 @@ was in before. Read the flag, not the status code.
 `PUT /battery-hold` is refused with 409 when `BatteryHold:Enabled` is false. `batteryHold.active` is
 **what was last written to the inverter, not a read-back**, so judge whether a hold is in force by
 `batteryPowerWatts`.
+
+## Grid export
+
+Where the inverter supports it, Gleanvolt can switch grid export on and off: by the export spot price, or
+on a client's command. `controller` says who decides: `inverter` (Gleanvolt has given the original setting back and leaves it alone),
+`api` or `price`. Everything here applies at the next poll, within one poll interval, and **stopping
+Gleanvolt does not restore the inverter's own setting**.
+
+| Endpoint | Does |
+|---|---|
+| `GET /grid-export` | `controller`, `exportOn`, `reason`, the export price now (`pricePerKwh`), `minimumPricePerKwh`, `currency`, `since`, `lastWriteError`, and whether it is `enabled`, `supported`, a `dryRun` and has a `priceFeedConfigured`. 503 until the first poll completes. |
+| `PUT /grid-export/settings` | `{"priceControl": true, "minimumPricePerKwh": 0.8}`; a field left out is left as it is, both left out is a 400. The minimum is applied first, so one request can set it and switch on. It must be within -100 to 100 per kWh. Price control without an export price feed is a 400. It is also a 400 once Gleanvolt has seen the inverter's export limit at zero with nothing to restore; before that, price control is accepted and the status reports `reason` `inverterAtZero` when it would switch export on. `priceControl: false` moves control to `api` and leaves export as price control last set it (possibly off) until a client sends a command or releases control. |
+| `POST /grid-export/on`, `/off` | Command export as an API client. **409** while price control is on: switch it off first. 400 when export control is not available. |
+| `POST /grid-export/release` | Write the inverter's original export setting back and stop controlling export (`controller` becomes `inverter`). 409 under price control. |
+
+Each answers 200 with the status as it stands (the change itself lands at the next poll), or 204 when no
+poll has published one yet.
 
 ## What it does not do
 

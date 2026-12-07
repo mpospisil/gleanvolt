@@ -596,4 +596,7 @@
   <data name="PluginHelpMoreLink" xml:space="preserve">
     <value>Více o pluginech</value>
   </data>
+  <data name="NavGridExport" xml:space="preserve">
+    <value>Export do sítě</value>
+  </data>
 </root>

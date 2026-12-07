@@ -198,7 +198,7 @@
         (PvEditorSection.Location, SettingsText.GroupLocation, [PvSystemSettingKeys.Latitude, PvSystemSettingKeys.Longitude, PvSystemSettingKeys.TimeZone, PvSystemSettingKeys.Currency, PvSystemSettingKeys.AzimuthDegrees, PvSystemSettingKeys.TiltDegrees]),
         (PvEditorSection.Capacity, SettingsText.GroupCapacity, [PvSystemSettingKeys.CapacityKwp, PvSystemSettingKeys.InverterCapacityKw, PvSystemSettingKeys.LossFactor]),
         (PvEditorSection.HomeBattery, SettingsText.GroupHomeBattery, [PvSystemSettingKeys.HomeBatteryCapacityKWh, PvSystemSettingKeys.HomeBatteryChargeEfficiency]),
-        (PvEditorSection.Inverter, SettingsText.Inverter, [PvSystemSettingKeys.InverterDriver, PvSystemSettingKeys.InverterTopology, PvSystemSettingKeys.InverterModel, PvSystemSettingKeys.InverterHost, PvSystemSettingKeys.InverterPort, PvSystemSettingKeys.InverterUnitId, PvSystemSettingKeys.InverterUnmeteredGridPhase]),
+        (PvEditorSection.Inverter, SettingsText.Inverter, [PvSystemSettingKeys.InverterDriver, PvSystemSettingKeys.InverterTopology, PvSystemSettingKeys.InverterModel, PvSystemSettingKeys.InverterHost, PvSystemSettingKeys.InverterPort, PvSystemSettingKeys.InverterUnitId, PvSystemSettingKeys.InverterUnmeteredGridPhase, PvSystemSettingKeys.GridExportEnabled, PvSystemSettingKeys.GridExportDryRun]),
     ];
 
     private static Dictionary<string, string> Labels => new(StringComparer.OrdinalIgnoreCase)
@@ -225,6 +225,8 @@
         [PvSystemSettingKeys.InverterPort] = SettingsText.FieldInverterPort,
         [PvSystemSettingKeys.InverterUnitId] = SettingsText.FieldInverterUnitId,
         [PvSystemSettingKeys.InverterUnmeteredGridPhase] = SettingsText.FieldUnmeteredPhase,
+        [PvSystemSettingKeys.GridExportEnabled] = SettingsText.FieldGridExportEnabled,
+        [PvSystemSettingKeys.GridExportDryRun] = SettingsText.FieldGridExportDryRun,
     };
 
     // What each field means, first in its (i): the label alone does not say what a value is used for,
@@ -253,6 +255,8 @@
         [PvSystemSettingKeys.InverterPort] = SettingsText.HelpPort,
         [PvSystemSettingKeys.InverterUnitId] = SettingsText.HelpUnitId,
         [PvSystemSettingKeys.InverterUnmeteredGridPhase] = SettingsText.HelpUnmeteredPhase,
+        [PvSystemSettingKeys.GridExportEnabled] = SettingsText.HelpGridExportEnabled,
+        [PvSystemSettingKeys.GridExportDryRun] = SettingsText.HelpGridExportDryRun,
     };
 
     private static Dictionary<string, string> Hints => new(StringComparer.OrdinalIgnoreCase)
@@ -336,6 +340,11 @@
                     }
                 </select>
             }
+            else if (IsSwitch(key))
+            {
+                <input id="@id" type="checkbox" disabled="@(!Editable || _busy)" checked="@SwitchValue(key)"
+                       @onchange="e => SetSwitch(key, e.Value is true)" />
+            }
             else if (key == PvSystemSettingKeys.Currency)
             {
                 <select id="@id" disabled="@(!Editable || _busy)" value="@SelectedCurrency"
@@ -378,18 +387,27 @@
             {
                 <span class="field-note" id="pv-currency-not-converted">@SettingsText.NoteCurrencyNotConverted</span>
             }
+            @if (key == PvSystemSettingKeys.GridExportEnabled && SelectedDriver is { Capabilities.HasExportControl: false })
+            {
+                <span class="field-note" id="pv-grid-export-unsupported">@SettingsText.NoteGridExportUnsupported</span>
+            }
+            else if (key == PvSystemSettingKeys.GridExportEnabled && SwitchOf(key, setting.Running))
+            {
+                @* Switching it off leaves export as Gleanvolt last set it: said where the switch is. *@
+                <span class="field-note" id="pv-grid-export-hand-back">@SettingsText.NoteGridExportHandBack</span>
+            }
             @if (key == PvSystemSettingKeys.InverterTopology && SelectedTopologyId == EmmaTopology)
             {
                 <span class="field-note" id="pv-emma-one-client">@SettingsText.NoteEmmaOneClient</span>
             }
             @if (setting.IsPending)
             {
-                <span class="field-pending">@Localized.Format(SettingsText.RunningRestartToApply, Show(setting.Running))</span>
+                <span class="field-pending">@Localized.Format(SettingsText.RunningRestartToApply, Show(key, setting.Running))</span>
             }
             @if (setting.IsEdited && Editable)
             {
                 <button type="button" class="link revert" disabled="@_busy" @onclick="() => Revert(key)">
-                    @Localized.Format(SettingsText.RevertTo, Show(setting.Underlying))
+                    @Localized.Format(SettingsText.RevertTo, Show(key, setting.Underlying))
                 </button>
             }
         </div>
@@ -411,9 +429,29 @@
     private bool AdvancedOpen =>
         _advancedOpened |= _problems.Count > 0 || AdvancedKeys.Any(key => _settings[key].IsPending);
 
-    // A field the selected driver has no use for is not shown: the topology, for a driver reached one way.
+    // A field the selected driver has no use for is not shown: the topology, for a driver reached one way. The grid
+    // export switches only on Settings: setup is about reaching the devices, and the feature is for later.
     private bool Shown(string key) =>
-        key != PvSystemSettingKeys.InverterTopology || SelectedDriver is { Topologies.Count: > 0 };
+        (key != PvSystemSettingKeys.InverterTopology || SelectedDriver is { Topologies.Count: > 0 })
+        && (Folds || !IsSwitch(key));
+
+    private static bool IsSwitch(string key) => PvSystemSettingKeys.Switches.Contains(key, StringComparer.OrdinalIgnoreCase);
+
+    // What an unset switch means, as its options class defaults it: grid export off, and in dry run.
+    private static bool SwitchDefault(string key) =>
+        string.Equals(key, PvSystemSettingKeys.GridExportDryRun, StringComparison.OrdinalIgnoreCase);
+
+    private static bool SwitchOf(string key, string? value) =>
+        bool.TryParse(value?.Trim(), out var on) ? on : SwitchDefault(key);
+
+    private bool SwitchValue(string key) => SwitchOf(key, _values.GetValueOrDefault(key));
+
+    // As for the driver: ticking a switch back to what is configured -- its default, when unset -- is not an edit.
+    private void SetSwitch(string key, bool on)
+    {
+        var configured = _settings[key].Saved ?? string.Empty;
+        _values[key] = on == SwitchOf(key, configured) ? configured : on ? "true" : "false";
+    }
 
     // The topology the form has selected, as an id: empty means the driver's first, as in configuration.
     private string SelectedTopologyId =>
@@ -663,6 +701,10 @@
     }
 
     private static string Show(string? value) => string.IsNullOrWhiteSpace(value) ? Missing : value;
+
+    // A switch reads on or off, its default when unset; anything else as it is.
+    private static string Show(string key, string? value) =>
+        IsSwitch(key) ? (SwitchOf(key, value) ? SettingsText.SwitchOn : SettingsText.SwitchOff) : Show(value);
 
     private static string SourceName(ConfiguredSetting setting) => setting.Source switch
     {

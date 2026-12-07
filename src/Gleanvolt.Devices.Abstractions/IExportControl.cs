@@ -1,0 +1,40 @@
+namespace Gleanvolt.Devices;
+
+/// <summary>Where the controller wants grid export to be.</summary>
+public enum ExportTarget
+{
+    /// <summary>Leave it as it is; read only.</summary>
+    Unchanged,
+
+    /// <summary>Export allowed: the original limit goes back if Gleanvolt had switched export off.</summary>
+    On,
+
+    /// <summary>Export blocked: the limit is written as 0, after the original is stored.</summary>
+    Off,
+
+    /// <summary>Hand the setting back: the original is written and forgotten.</summary>
+    Original,
+}
+
+/// <summary>What <see cref="IExportControl.ApplyAsync"/> found and did.</summary>
+/// <param name="ExportOn">Whether export is allowed after this call; null when the inverter could not be read.</param>
+/// <param name="Wrote">Whether a write was made (in dry-run, would have been made).</param>
+/// <param name="InverterAtZero">
+/// Export was asked for, but the inverter reads 0 and no original is stored: the zero is not Gleanvolt's, so
+/// there is nothing to restore.
+/// </param>
+/// <param name="Error">What went wrong, when something did; the call does not throw for it.</param>
+public sealed record ExportControlState(bool? ExportOn, bool Wrote, bool InverterAtZero, string? Error);
+
+/// <summary>
+/// Switching grid export on the inverter. The setting is lasting, so the original is stored before it is
+/// changed and written back on request.
+/// </summary>
+public interface IExportControl
+{
+    /// <summary>An original is stored, i.e. Gleanvolt has changed the setting.</summary>
+    bool HoldsOriginal { get; }
+
+    /// <summary>Reads the setting and moves it towards <paramref name="target"/>. Writes only on a change.</summary>
+    Task<ExportControlState> ApplyAsync(ExportTarget target, DateTimeOffset now, CancellationToken cancellationToken = default);
+}

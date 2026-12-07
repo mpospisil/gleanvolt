@@ -47,6 +47,20 @@ public static class InverterRegisterMap
     public static readonly RegisterDescriptor PowerControlBlockStart =
         new((ushort)InverterControlRegister.PowerControlBlockStart, nameof(PowerControlBlockStart), "");
 
+    /// <summary>
+    /// The export control user limit, <b>read</b> here (holding, function 0x03), in tens of watts (750 = 7.5 kW).
+    /// SolaX's read and write maps differ: this is not the address it is written at
+    /// (<see cref="ExportLimitWrite"/>), and reading that one returns an unrelated value. Confirmed on an
+    /// X3-HYB-G4 PRO; see docs/DECISIONS.md.
+    /// </summary>
+    public const ushort ExportLimitRead = 0x00B6;
+
+    /// <summary>
+    /// The export control user limit, <b>written</b> here (function 0x06, one register), in tens of watts.
+    /// No unlock write is needed on G4. Never read it.
+    /// </summary>
+    public const ushort ExportLimitWrite = 0x0042;
+
     // --- Identity: Holding Registers (function code 0x03), read-only in practice. ---
 
     /// <summary>

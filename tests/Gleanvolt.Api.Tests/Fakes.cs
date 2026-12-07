@@ -509,3 +509,57 @@ internal sealed class FakeChargingSettings : IForecastRuntimeSettings, ISolarGri
         MinSurplusWatts = watts;
     }
 }
+
+internal sealed class FakeGridExportSettings : IGridExportSettings
+{
+    public List<string> Calls { get; } = [];
+
+    public GridExportCommandResult Result { get; set; } = GridExportCommandResult.Accepted;
+
+    public GridExportController Controller { get; set; } = GridExportController.Inverter;
+
+    public decimal MinimumPricePerKwh { get; set; }
+
+    public bool? ApiCommand { get; set; }
+
+    public GridExportCommandResult SetPriceControl(bool on, string source)
+    {
+        Calls.Add($"price:{on}:{source}");
+        if (Result == GridExportCommandResult.Accepted)
+        {
+            Controller = on ? GridExportController.Price : GridExportController.Inverter;
+        }
+
+        return Result;
+    }
+
+    public GridExportCommandResult SetMinimum(decimal perKwh, string source)
+    {
+        Calls.Add($"minimum:{perKwh}:{source}");
+        MinimumPricePerKwh = perKwh;
+        return Result;
+    }
+
+    public GridExportCommandResult Command(bool exportOn, string source)
+    {
+        Calls.Add($"command:{exportOn}:{source}");
+        if (Result == GridExportCommandResult.Accepted)
+        {
+            Controller = GridExportController.Api;
+            ApiCommand = exportOn;
+        }
+
+        return Result;
+    }
+
+    public GridExportCommandResult Release(string source)
+    {
+        Calls.Add($"release:{source}");
+        if (Result == GridExportCommandResult.Accepted)
+        {
+            Controller = GridExportController.Inverter;
+        }
+
+        return Result;
+    }
+}

@@ -2,9 +2,9 @@ namespace Gleanvolt.Hosting.Configuration;
 
 /// <summary>
 /// Configuration for the battery discharge hold (issue #20). Bound from the <c>"BatteryHold"</c>
-/// section. Disabled by default: this is the only feature that writes to the <b>inverter</b>, and the
-/// register addresses and field layout must be verified against your device before it is safe to
-/// enable (see <c>InverterControlRegister</c> and docs/DECISIONS.md).
+/// section. Disabled by default: this is one of two features that write to the <b>inverter</b> (the other is
+/// grid export control, <see cref="GridExportOptions"/>), and the register addresses and field layout must be
+/// verified against your device before it is safe to enable (see <c>InverterControlRegister</c> and docs/DECISIONS.md).
 /// </summary>
 public sealed class BatteryHoldOptions
 {
@@ -13,7 +13,7 @@ public sealed class BatteryHoldOptions
     /// <summary>
     /// Master switch for the feature, off by default. While it is false the feature is entirely inert
     /// — no Home Assistant switch is published, the poll loop skips it, and the inverter's Modbus
-    /// client is wrapped read-only so no inverter write is even possible.
+    /// client is wrapped read-only so no inverter write is even possible (unless grid export control may write).
     ///
     /// <para>It does not arm the hold: the hold itself always starts off, and only Home Assistant (or
     /// the forecast mode's own floor guard) turns it on.</para>

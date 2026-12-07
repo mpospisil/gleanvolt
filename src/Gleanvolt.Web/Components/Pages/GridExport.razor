@@ -1,0 +1,227 @@
+@page "/grid-export"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@implements IDisposable
+@inject GridExportStatusHolder StatusHolder
+@inject IGridExportSettings Settings
+@inject TimeProvider Time
+
+@*
+    Grid export control: whether the inverter exports to the grid now and why, price control and its minimum, who
+    controls export, and the way back to the inverter's own setting.
+
+    Two sources, on purpose. What export is doing comes from the status the poll publishes (GridExportStatusHolder),
+    followed live like the Overview follows ChargeControlStatusHolder. What the owner chose -- who controls export, the
+    minimum -- comes from IGridExportSettings, the same seam the REST API uses, so a click shows at once even though
+    the inverter only follows at the next poll.
+
+    Stopping Gleanvolt leaves export as it is (no restore on shutdown: with Gleanvolt gone nothing knows the price),
+    so the page says so beside the hand-back button.
+*@
+
+<SiteTitle Page="@GridExportText.PageTitle" />
+
+<h1>@GridExportText.Title</h1>
+
+<GridExportWarning Links="false" />
+
+@if (_status is null)
+{
+    <p class="muted">@GridExportText.NoPollYet</p>
+}
+else if (!_status.Enabled || !_status.Supported)
+{
+    <p class="muted" id="grid-export-unavailable">@(_status.Supported ? GridExportText.NotEnabled : GridExportText.NotSupported)</p>
+}
+else
+{
+    <section class="controls" id="grid-export-status">
+        <p class="headline" id="grid-export-now">@Headline(_status)</p>
+
+        @if (_status.DryRun)
+        {
+            <p class="muted" id="grid-export-dry-run">@GridExportText.DryRun</p>
+        }
+
+        @if (_status.LastWriteError is { } error)
+        {
+            <p class="error" id="grid-export-error" role="alert">@Localized.Format(GridExportText.LastWriteError, error)</p>
+        }
+    </section>
+
+    <section class="controls" id="grid-export-price">
+        <h2>@GridExportText.PriceHeading</h2>
+
+        @* Without a feed price control cannot be switched on, but it can always be switched off: a feed that went
+           away under price control leaves export blocked, and unticking is the way out. *@
+        <div class="control">
+            <label>
+                <input type="checkbox" id="grid-export-price-control"
+                       checked="@_priceControl"
+                       disabled="@(!_status.PriceFeedConfigured && Settings.Controller != GridExportController.Price)"
+                       @onchange="OnPriceControlChanged" />
+                @GridExportText.PriceControl
+            </label>
+            @if (!_status.PriceFeedConfigured)
+            {
+                <p class="muted" id="grid-export-no-feed">@GridExportText.NoFeed</p>
+            }
+        </div>
+
+        <div class="control">
+            <div class="control-head">
+                <label for="grid-export-minimum">@GridExportText.Minimum</label>
+            </div>
+            <div class="actions">
+                <input id="grid-export-minimum" type="number" step="0.01" min="@(-MinimumLimit)" max="@MinimumLimit"
+                       @bind="_minimum" @bind:event="onchange" />
+                <span>@Units.PriceUnit(_status.Currency)</span>
+                <button type="button" class="secondary" id="grid-export-save-minimum" @onclick="SaveMinimum">@GridExportText.SaveMinimum</button>
+            </div>
+            <p class="muted">@GridExportText.MinimumBelow @GridExportText.MinimumNoPrice</p>
+        </div>
+    </section>
+
+    <section class="controls" id="grid-export-controller">
+        <h2>@GridExportText.ControllerHeading</h2>
+
+        <p>@Localized.Format(GridExportText.ControlledBy, ControllerName(Settings.Controller))</p>
+
+        @* Under price control the way back is to untick it; under the inverter there is nothing to hand back. *@
+        @if (Settings.Controller == GridExportController.Api)
+        {
+            <div class="actions">
+                <button type="button" class="secondary" id="grid-export-hand-back" @onclick="HandBack">@GridExportText.HandBack</button>
+                <span class="muted">@GridExportText.HandBackHelp</span>
+            </div>
+        }
+
+        <p class="muted">@GridExportText.NoRestore</p>
+    </section>
+
+    <p class="muted" id="grid-export-next-poll">@GridExportText.NextPoll</p>
+
+    @if (_message is { } message)
+    {
+        <p class="@(_messageIsError ? "error" : "muted")" id="grid-export-message" role="status">@message</p>
+    }
+}
+
+@code {
+    // The same bounds as the REST API's PUT /grid-export/settings.
+    private const decimal MinimumLimit = 100m;
+
+    private const string Source = "Web UI";
+
+    // The viewer's culture, for the renders the poll asks for (#290).
+    private readonly ViewerCulture _viewer = new();
+
+    private GridExportStatus? _status;
+    private decimal _minimum;
+    private bool _priceControl;
+    private string? _message;
+    private bool _messageIsError;
+
+    protected override void OnInitialized()
+    {
+        _status = StatusHolder.Current;
+        _minimum = Settings.MinimumPricePerKwh;
+        _priceControl = Settings.Controller == GridExportController.Price;
+        StatusHolder.Updated += OnStatusUpdated;
+    }
+
+    public void Dispose() => StatusHolder.Updated -= OnStatusUpdated;
+
+    private void OnStatusUpdated(GridExportStatus status) => _ = InvokeAsync(_viewer.Wrap(() =>
+    {
+        _status = status;
+
+        // An API client may have switched price control since; the box follows.
+        _priceControl = Settings.Controller == GridExportController.Price;
+        StateHasChanged();
+    }));
+
+    // "Export now: off (since 13:15) — price 0.12 CZK/kWh is below your minimum 0.50 CZK/kWh."
+    private string Headline(GridExportStatus status)
+    {
+        var state = status.ExportOn switch
+        {
+            true => GridExportText.StateOn,
+            false => GridExportText.StateOff,
+            null => GridExportText.StateUnknown,
+        };
+        if (status.Since is { } since)
+        {
+            state += " " + Localized.Format(GridExportText.Since, TimeZoneInfo.ConvertTime(since, Time.LocalTimeZone).ToString("HH:mm"));
+        }
+
+        return Localized.Format(GridExportText.ExportNow, state, Reason(status));
+    }
+
+    private static string Reason(GridExportStatus status) => status.Reason switch
+    {
+        GridExportReason.Released => GridExportText.ReasonReleased,
+        GridExportReason.ApiCommand => GridExportText.ReasonApiCommand,
+        GridExportReason.KeptAsLastSet => GridExportText.ReasonKeptAsLastSet,
+        GridExportReason.PriceAtOrAboveMinimum => Localized.Format(GridExportText.ReasonPriceAtOrAboveMinimum,
+            Units.PricePerKwh(status.PricePerKwh, status.Currency), Units.PricePerKwh(status.MinimumPricePerKwh, status.Currency)),
+        GridExportReason.PriceBelowMinimum => Localized.Format(GridExportText.ReasonPriceBelowMinimum,
+            Units.PricePerKwh(status.PricePerKwh, status.Currency), Units.PricePerKwh(status.MinimumPricePerKwh, status.Currency)),
+        GridExportReason.NoPrice => GridExportText.ReasonNoPrice,
+        GridExportReason.InverterAtZero => GridExportText.ReasonInverterAtZero,
+        GridExportReason.MayStillBeOff => GridExportText.ReasonMayStillBeOff,
+        _ => status.Reason.ToString(),
+    };
+
+    private static string ControllerName(GridExportController controller) => controller switch
+    {
+        GridExportController.Price => GridExportText.ControllerPrice,
+        GridExportController.Api => GridExportText.ControllerApi,
+        _ => GridExportText.ControllerInverter,
+    };
+
+    private async Task OnPriceControlChanged(ChangeEventArgs e)
+    {
+        var on = e.Value is true;
+        _priceControl = on;
+        var result = Settings.SetPriceControl(on, Source);
+        Say(result);
+
+        if (result != GridExportCommandResult.Accepted)
+        {
+            // Refused: the box goes back. Rendered once as ticked first, or the browser keeps the tick the click
+            // made, since the render tree would not have changed.
+            StateHasChanged();
+            await Task.Yield();
+            _priceControl = Settings.Controller == GridExportController.Price;
+        }
+    }
+
+    private void SaveMinimum()
+    {
+        if (Math.Abs(_minimum) > MinimumLimit)
+        {
+            _message = Localized.Format(GridExportText.MinimumRange, -MinimumLimit, MinimumLimit);
+            _messageIsError = true;
+            return;
+        }
+
+        Say(Settings.SetMinimum(_minimum, Source));
+    }
+
+    private void HandBack() => Say(Settings.Release(Source));
+
+    private void Say(GridExportCommandResult result)
+    {
+        _messageIsError = result != GridExportCommandResult.Accepted;
+        _message = result switch
+        {
+            GridExportCommandResult.Accepted => GridExportText.Saved,
+            GridExportCommandResult.RefusedPriceControl => GridExportText.RefusedPriceControl,
+            GridExportCommandResult.RefusedNotAvailable => GridExportText.RefusedNotAvailable,
+            GridExportCommandResult.RefusedInverterAtZero => GridExportText.RefusedInverterAtZero,
+            GridExportCommandResult.RefusedNoPriceFeed => GridExportText.RefusedNoPriceFeed,
+            _ => result.ToString(),
+        };
+    }
+}

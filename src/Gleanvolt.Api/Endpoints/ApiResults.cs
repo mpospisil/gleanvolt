@@ -45,6 +45,12 @@ internal static class ApiResults
         detail: detail,
         statusCode: StatusCodes.Status409Conflict);
 
+    /// <summary>The request is fine but conflicts with how things are set right now.</summary>
+    internal static IResult Conflict(string detail) => Results.Problem(
+        title: "Conflict",
+        detail: detail,
+        statusCode: StatusCodes.Status409Conflict);
+
     /// <summary>Nothing by that identifier.</summary>
     internal static IResult NotFound(string detail) => Results.Problem(
         title: "Not found",

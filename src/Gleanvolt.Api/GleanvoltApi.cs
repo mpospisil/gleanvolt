@@ -153,6 +153,7 @@ public static class GleanvoltApi
         group.MapForecast();
         group.MapPlans();
         group.MapControl();
+        group.MapGridExport();
         group.MapTariff();
         group.MapProviders();
 

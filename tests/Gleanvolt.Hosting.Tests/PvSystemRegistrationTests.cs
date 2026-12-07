@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Gleanvolt.Core.Models;
 using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Infrastructure;
+using Gleanvolt.Infrastructure.Modbus;
 using Gleanvolt.Devices;
 using Gleanvolt.Modbus;
 
@@ -84,5 +85,35 @@ public class PvSystemRegistrationTests
         var error = Assert.ThrowsAny<InvalidOperationException>(() => Build(("Pv:Name", "Nowhere")));
 
         Assert.Contains("Pv:Inverter:Host", error.Message);
+    }
+
+    [Fact]
+    public async Task Inverter_client_is_read_only_when_grid_export_is_a_dry_run()
+    {
+        await using var provider = BuildWithPvDevices(
+            ("BatteryHold:Enabled", "false"),
+            ("GridExport:Enabled", "true"),
+            ("GridExport:DryRun", "true"));
+
+        Assert.IsType<ReadOnlyModbusClient>(provider.GetRequiredKeyedService<IModbusClient>(ModbusClientKeys.Inverter));
+    }
+
+    [Fact]
+    public async Task Inverter_client_is_writable_for_grid_export_alone()
+    {
+        await using var provider = BuildWithPvDevices(
+            ("BatteryHold:Enabled", "false"),
+            ("GridExport:Enabled", "true"),
+            ("GridExport:DryRun", "false"));
+
+        Assert.IsNotType<ReadOnlyModbusClient>(provider.GetRequiredKeyedService<IModbusClient>(ModbusClientKeys.Inverter));
+    }
+
+    [Fact]
+    public async Task Inverter_client_is_read_only_when_both_features_are_disabled()
+    {
+        await using var provider = BuildWithPvDevices(("BatteryHold:Enabled", "false"), ("GridExport:Enabled", "false"));
+
+        Assert.IsType<ReadOnlyModbusClient>(provider.GetRequiredKeyedService<IModbusClient>(ModbusClientKeys.Inverter));
     }
 }

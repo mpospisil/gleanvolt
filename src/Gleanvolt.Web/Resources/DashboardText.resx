@@ -567,4 +567,21 @@
   <data name="ChargerUnavailable" xml:space="preserve">
     <value>Gleanvolt can't control the charger since {0:HH:mm}: {1}</value>
   </data>
+  <!-- Grid export warnings (GridExportWarning) -->
+  <data name="GridExportNoPrice" xml:space="preserve">
+    <value>No export price for now: export is blocked.</value>
+    <comment>A warning while grid export is off because no export price covers now.</comment>
+  </data>
+  <data name="GridExportMayStillBeOff" xml:space="preserve">
+    <value>Grid export control is switched off, and the inverter may still have export off. Switch it back on and hand export back to the inverter.</value>
+    <comment>A warning: the feature was switched off while Gleanvolt had export switched off on the inverter.</comment>
+  </data>
+  <data name="GridExportOpenPage" xml:space="preserve">
+    <value>Open Grid export</value>
+    <comment>A link from the no-price warning to the Grid export page.</comment>
+  </data>
+  <data name="GridExportOpenSettings" xml:space="preserve">
+    <value>Open Settings</value>
+    <comment>A link from the may-still-be-off warning to Settings, where grid export control is switched on.</comment>
+  </data>
 </root>

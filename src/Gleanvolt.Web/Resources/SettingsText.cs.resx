@@ -1102,4 +1102,28 @@
   <data name="ExportPriceIntro" xml:space="preserve">
     <value>Kolik dostáváte za energii poslanou do sítě, z pluginu. Podmínky nastavíte na jeho stránce níže.</value>
   </data>
+  <data name="FieldGridExportEnabled" xml:space="preserve">
+    <value>Řízení exportu do sítě</value>
+  </data>
+  <data name="FieldGridExportDryRun" xml:space="preserve">
+    <value>Zkušební režim exportu do sítě</value>
+  </data>
+  <data name="HelpGridExportEnabled" xml:space="preserve">
+    <value>Umožní Gleanvoltu zapínat a vypínat export do sítě na střídači podle ceny exportu nebo na pokyn klienta API; ovládá se na stránce Export do sítě. Než tuto volbu vypnete nebo Gleanvolt odinstalujete, vypněte tam řízení a export vraťte střídači: Gleanvolt po svém zastavení nastavení exportu na střídači neobnoví.</value>
+  </data>
+  <data name="HelpGridExportDryRun" xml:space="preserve">
+    <value>Gleanvolt rozhoduje o exportu do sítě a zapisuje do logu, co by udělal, ale do střídače nezapíše nic. Zrušte zaškrtnutí, až budou rozhodnutí vypadat správně.</value>
+  </data>
+  <data name="NoteGridExportHandBack" xml:space="preserve">
+    <value>Než tuto volbu vypnete, vraťte export střídači na stránce Export do sítě.</value>
+  </data>
+  <data name="NoteGridExportUnsupported" xml:space="preserve">
+    <value>Tento střídač neumí export do sítě vypnout, takže volba nemá žádný účinek.</value>
+  </data>
+  <data name="SwitchOn" xml:space="preserve">
+    <value>zapnuto</value>
+  </data>
+  <data name="SwitchOff" xml:space="preserve">
+    <value>vypnuto</value>
+  </data>
 </root>

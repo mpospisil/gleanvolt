@@ -1,0 +1,160 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Gleanvolt.Core.Interfaces;
+using Gleanvolt.Core.Models;
+using Gleanvolt.Hosting.Configuration;
+using Gleanvolt.Hosting.GridExport;
+using Gleanvolt.Hosting.Resume;
+using Gleanvolt.Providers.Contracts.ExportPrice;
+
+namespace Gleanvolt.Hosting.Tests;
+
+/// <summary>Who controls grid export, the minimum price and the last API command, and that they survive a restart.</summary>
+public sealed class GridExportSettingsTests : IDisposable
+{
+    private readonly string _directory = Path.Combine(Path.GetTempPath(), $"grid-export-{Guid.NewGuid():N}");
+    private readonly Providers _providers = new() { Remembered = "feed" };
+
+    private string SettingsPath => Path.Combine(_directory, "charge-settings.json");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_directory))
+        {
+            Directory.Delete(_directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Defaults_to_inverter_with_minimum_zero()
+    {
+        var settings = Build();
+
+        Assert.Equal(GridExportController.Inverter, settings.Controller);
+        Assert.Equal(0m, settings.MinimumPricePerKwh);
+        Assert.Null(settings.ApiCommand);
+    }
+
+    [Fact]
+    public void Api_commands_are_refused_under_price_control()
+    {
+        var settings = Build();
+        settings.SetPriceControl(true, "test");
+
+        Assert.Equal(GridExportCommandResult.RefusedPriceControl, settings.Command(true, "test"));
+        Assert.Equal(GridExportCommandResult.RefusedPriceControl, settings.Release("test"));
+        Assert.Equal(GridExportController.Price, settings.Controller);
+    }
+
+    [Fact]
+    public void Price_control_takes_over_and_drops_the_api_command()
+    {
+        var settings = Build();
+        Assert.Equal(GridExportCommandResult.Accepted, settings.Command(true, "test"));
+        Assert.Equal(GridExportController.Api, settings.Controller);
+        Assert.True(settings.ApiCommand);
+
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetPriceControl(true, "test"));
+
+        Assert.Equal(GridExportController.Price, settings.Controller);
+        Assert.Null(settings.ApiCommand);
+    }
+
+    [Fact]
+    public void Switching_price_control_off_keeps_export_as_last_set()
+    {
+        var settings = Build();
+        settings.SetPriceControl(true, "test");
+
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetPriceControl(false, "test"));
+
+        Assert.Equal(GridExportController.Api, settings.Controller);
+        Assert.Null(settings.ApiCommand);
+    }
+
+    [Fact]
+    public void Release_hands_back_to_the_inverter()
+    {
+        var settings = Build();
+        settings.Command(false, "test");
+
+        Assert.Equal(GridExportCommandResult.Accepted, settings.Release("test"));
+
+        Assert.Equal(GridExportController.Inverter, settings.Controller);
+        Assert.Null(settings.ApiCommand);
+    }
+
+    [Fact]
+    public void Price_control_needs_an_export_price_feed()
+    {
+        _providers.Remembered = null;
+        var settings = Build();
+
+        Assert.Equal(GridExportCommandResult.RefusedNoPriceFeed, settings.SetPriceControl(true, "test"));
+        Assert.Equal(GridExportController.Inverter, settings.Controller);
+    }
+
+    [Fact]
+    public void Price_control_is_refused_while_the_inverter_is_at_zero()
+    {
+        var settings = Build();
+        settings.InverterAtZero = true;
+
+        Assert.Equal(GridExportCommandResult.RefusedInverterAtZero, settings.SetPriceControl(true, "test"));
+    }
+
+    [Fact]
+    public void Commands_are_refused_when_the_feature_is_off()
+    {
+        var settings = Build(enabled: false);
+
+        Assert.Equal(GridExportCommandResult.RefusedNotAvailable, settings.Command(true, "test"));
+    }
+
+    [Fact]
+    public void Settings_survive_a_restart()
+    {
+        var before = Build();
+        before.SetMinimum(0.05m, "test");
+        before.Command(true, "test");
+
+        var after = Build();
+
+        Assert.Equal(GridExportController.Api, after.Controller);
+        Assert.Equal(0.05m, after.MinimumPricePerKwh);
+        Assert.True(after.ApiCommand);
+
+        after.SetPriceControl(true, "test");
+        var third = Build();
+        Assert.Equal(GridExportController.Price, third.Controller);
+        Assert.Null(third.ApiCommand);
+    }
+
+    private GridExportSettings Build(bool enabled = true) => new(
+        Options.Create(new GridExportOptions { Enabled = enabled }),
+        _providers,
+        NullLogger<GridExportSettings>.Instance,
+        new ChargeSettingsFile(SettingsPath, NullLogger<ChargeSettingsFile>.Instance));
+
+    private sealed class Providers : IExternalProviders
+    {
+        public string? Remembered { get; set; }
+
+        public IReadOnlyList<ExternalProviderStatus> All =>
+        [
+            new ExternalProviderStatus(ExportPriceContract.Kind, "Export price", "/providers/export-price", true, ExternalProviderState.Waiting, RememberedProviderId: Remembered),
+        ];
+
+        public IReadOnlyList<PairingRequestView> Pairing => [];
+
+        public event Action? Changed { add { } remove { } }
+
+        public Task<string> CreateTokenAsync() => throw new NotSupportedException();
+
+        public string? ReadToken() => null;
+
+        public Task<bool> AcceptPairingAsync(string id) => throw new NotSupportedException();
+
+        public void RejectPairing(string id) => throw new NotSupportedException();
+    }
+}

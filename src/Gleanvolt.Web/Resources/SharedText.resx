@@ -642,4 +642,8 @@
   <data name="PluginHelpMoreLink" xml:space="preserve">
     <value>More about plugins</value>
   </data>
+  <data name="NavGridExport" xml:space="preserve">
+    <value>Grid export</value>
+    <comment>The navigation link to the Grid export page.</comment>
+  </data>
 </root>
