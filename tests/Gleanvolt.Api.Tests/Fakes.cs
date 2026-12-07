@@ -522,6 +522,24 @@ internal sealed class FakeGridExportSettings : IGridExportSettings
 
     public bool? ApiCommand { get; set; }
 
+    public bool Enabled { get; set; }
+
+    public bool DryRun { get; set; } = true;
+
+    public GridExportCommandResult SetEnabled(bool on, string source)
+    {
+        Calls.Add($"enabled:{on}:{source}");
+        Enabled = on;
+        return GridExportCommandResult.Accepted;
+    }
+
+    public GridExportCommandResult SetDryRun(bool on, string source)
+    {
+        Calls.Add($"dryRun:{on}:{source}");
+        DryRun = on;
+        return GridExportCommandResult.Accepted;
+    }
+
     public GridExportCommandResult SetPriceControl(bool on, string source)
     {
         Calls.Add($"price:{on}:{source}");

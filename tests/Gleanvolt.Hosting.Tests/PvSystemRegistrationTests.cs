@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Gleanvolt.Core.Models;
 using Gleanvolt.Hosting.Configuration;
+using Gleanvolt.Hosting.GridExport;
 using Gleanvolt.Infrastructure;
 using Gleanvolt.Infrastructure.Modbus;
 using Gleanvolt.Devices;
@@ -88,32 +89,52 @@ public class PvSystemRegistrationTests
     }
 
     [Fact]
-    public async Task Inverter_client_is_read_only_when_grid_export_is_a_dry_run()
+    public async Task Gate_refuses_with_nothing_live()
     {
-        await using var provider = BuildWithPvDevices(
+        await using var provider = BuildWithSettingsFile(
             ("BatteryHold:Enabled", "false"),
             ("GridExport:Enabled", "true"),
             ("GridExport:DryRun", "true"));
 
-        Assert.IsType<ReadOnlyModbusClient>(provider.GetRequiredKeyedService<IModbusClient>(ModbusClientKeys.Inverter));
+        var gate = Assert.IsType<WriteGateModbusClient>(provider.GetRequiredKeyedService<IModbusClient>(ModbusClientKeys.Inverter));
+        Assert.False(gate.MayWrite);
     }
 
     [Fact]
-    public async Task Inverter_client_is_writable_for_grid_export_alone()
+    public async Task Gate_passes_once_export_is_enabled_and_live()
     {
-        await using var provider = BuildWithPvDevices(
-            ("BatteryHold:Enabled", "false"),
-            ("GridExport:Enabled", "true"),
-            ("GridExport:DryRun", "false"));
+        await using var provider = BuildWithSettingsFile(("BatteryHold:Enabled", "false"));
+        var gate = Assert.IsType<WriteGateModbusClient>(provider.GetRequiredKeyedService<IModbusClient>(ModbusClientKeys.Inverter));
+        var settings = provider.GetRequiredService<GridExportSettings>();
+        Assert.False(gate.MayWrite);
 
-        Assert.IsNotType<ReadOnlyModbusClient>(provider.GetRequiredKeyedService<IModbusClient>(ModbusClientKeys.Inverter));
+        settings.SetEnabled(true, "test");
+        Assert.False(gate.MayWrite);
+
+        settings.SetDryRun(false, "test");
+        Assert.True(gate.MayWrite);
+
+        settings.SetEnabled(false, "test");
+        Assert.False(gate.MayWrite);
     }
 
     [Fact]
-    public async Task Inverter_client_is_read_only_when_both_features_are_disabled()
+    public async Task Gate_passes_for_the_hold_alone()
     {
-        await using var provider = BuildWithPvDevices(("BatteryHold:Enabled", "false"), ("GridExport:Enabled", "false"));
+        await using var provider = BuildWithSettingsFile(
+            ("BatteryHold:Enabled", "true"),
+            ("BatteryHold:DryRun", "false"),
+            ("GridExport:Enabled", "false"));
 
-        Assert.IsType<ReadOnlyModbusClient>(provider.GetRequiredKeyedService<IModbusClient>(ModbusClientKeys.Inverter));
+        var gate = Assert.IsType<WriteGateModbusClient>(provider.GetRequiredKeyedService<IModbusClient>(ModbusClientKeys.Inverter));
+        Assert.True(gate.MayWrite);
+        Assert.False(provider.GetRequiredService<GridExportSettings>().WritesLive);
     }
+
+    // The grid export switches are kept in the charge settings file: a temporary one, so a test that changes them
+    // writes nothing beside the test assembly and reads nothing another run left there.
+    private static ServiceProvider BuildWithSettingsFile(params (string Key, string? Value)[] settings) =>
+        BuildWithPvDevices([
+            ("ChargeControl:SettingsStatePath", Path.Combine(Path.GetTempPath(), $"grid-export-registration-{Guid.NewGuid():N}.json")),
+            .. settings]);
 }

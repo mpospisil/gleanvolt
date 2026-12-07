@@ -130,11 +130,61 @@ public sealed class GridExportSettingsTests : IDisposable
         Assert.Null(third.ApiCommand);
     }
 
-    private GridExportSettings Build(bool enabled = true) => new(
-        Options.Create(new GridExportOptions { Enabled = enabled }),
+    [Fact]
+    public void Enabled_and_dry_run_default_from_config()
+    {
+        var unset = Build(enabled: false, dryRun: true);
+        Assert.False(unset.Enabled);
+        Assert.True(unset.DryRun);
+        Assert.False(unset.WritesLive);
+
+        var live = Build(enabled: true, dryRun: false, path: Path.Combine(_directory, "other.json"));
+        Assert.True(live.Enabled);
+        Assert.False(live.DryRun);
+        Assert.True(live.WritesLive);
+    }
+
+    [Fact]
+    public void Command_refused_while_disabled_at_runtime()
+    {
+        var settings = Build(enabled: true);
+
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(false, "test"));
+
+        Assert.False(settings.Enabled);
+        Assert.Equal(GridExportCommandResult.RefusedNotAvailable, settings.Command(true, "test"));
+
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(true, "test"));
+        Assert.Equal(GridExportCommandResult.Accepted, settings.Command(true, "test"));
+    }
+
+    [Fact]
+    public void Switches_survive_a_restart_and_beat_the_config_seed()
+    {
+        var before = Build(enabled: false, dryRun: true);
+        Assert.Equal(GridExportCommandResult.Accepted, before.SetEnabled(true, "test"));
+        Assert.Equal(GridExportCommandResult.Accepted, before.SetDryRun(false, "test"));
+        Assert.True(before.WritesLive);
+
+        // The config still says off and dry run; what somebody set wins.
+        var after = Build(enabled: false, dryRun: true);
+
+        Assert.True(after.Enabled);
+        Assert.False(after.DryRun);
+        Assert.True(after.WritesLive);
+
+        after.SetDryRun(true, "test");
+        var third = Build(enabled: false, dryRun: false);
+        Assert.True(third.Enabled);
+        Assert.True(third.DryRun);
+        Assert.False(third.WritesLive);
+    }
+
+    private GridExportSettings Build(bool enabled = true, bool dryRun = true, string? path = null) => new(
+        Options.Create(new GridExportOptions { Enabled = enabled, DryRun = dryRun }),
         _providers,
         NullLogger<GridExportSettings>.Instance,
-        new ChargeSettingsFile(SettingsPath, NullLogger<ChargeSettingsFile>.Instance));
+        new ChargeSettingsFile(path ?? SettingsPath, NullLogger<ChargeSettingsFile>.Instance));
 
     private sealed class Providers : IExternalProviders
     {

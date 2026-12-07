@@ -1518,6 +1518,28 @@ internal sealed class FakeGridExportSettings(
 
     public bool? ApiCommand { get; private set; }
 
+    public bool Enabled { get; set; }
+
+    public bool DryRun { get; set; } = true;
+
+    public List<(bool On, string Source)> EnabledChanges { get; } = [];
+
+    public List<(bool On, string Source)> DryRunChanges { get; } = [];
+
+    public GridExportCommandResult SetEnabled(bool on, string source)
+    {
+        EnabledChanges.Add((on, source));
+        Enabled = on;
+        return GridExportCommandResult.Accepted;
+    }
+
+    public GridExportCommandResult SetDryRun(bool on, string source)
+    {
+        DryRunChanges.Add((on, source));
+        DryRun = on;
+        return GridExportCommandResult.Accepted;
+    }
+
     /// <summary>What every call answers; <see cref="GridExportCommandResult.Accepted"/> unless a test says otherwise.</summary>
     public GridExportCommandResult Result { get; set; } = GridExportCommandResult.Accepted;
 

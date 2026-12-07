@@ -164,9 +164,11 @@ public sealed class GridExportCoordinatorTests : IDisposable
     [Fact]
     public void Startup_summary_says_whether_it_writes()
     {
-        var (coordinator, _) = Build();
+        var (coordinator, settings) = Build();
         Assert.Contains("live — writing", coordinator.StartupSummary());
         Assert.Contains("supports", coordinator.StartupSummary());
+        settings.SetDryRun(true, "test");
+        Assert.Contains("dry run", coordinator.StartupSummary());
         var (off, _) = Build(enabled: false);
         Assert.StartsWith("disabled", off.StartupSummary());
     }
@@ -176,10 +178,13 @@ public sealed class GridExportCoordinatorTests : IDisposable
     {
         // The real driver, state file, settings file, settings and coordinator; only the inverter is faked,
         // and its 0x00B6 follows writes to 0x0042 as the real one does.
+        // The feature is switched on at runtime, over a configuration that only seeds off and dry run.
         var inverter = new LiveInverter(limit: 5_000);
-        var options = Options.Create(new GridExportOptions { Enabled = true, DryRun = false });
+        var options = Options.Create(new GridExportOptions { Enabled = false, DryRun = true });
 
         var (first, firstSettings) = BuildLive(inverter, options);
+        firstSettings.SetEnabled(true, "test");
+        firstSettings.SetDryRun(false, "test");
         firstSettings.SetMinimum(0.05m, "test");
         Assert.Equal(GridExportCommandResult.Accepted, firstSettings.SetPriceControl(true, "test"));
 
@@ -197,6 +202,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
 
         // The restart: new instances over the same files and the same inverter.
         var (second, secondSettings) = BuildLive(inverter, options);
+        Assert.True(secondSettings.WritesLive);
         Assert.Equal(GridExportController.Price, secondSettings.Controller);
         Assert.Equal(0.05m, secondSettings.MinimumPricePerKwh);
 
@@ -213,6 +219,60 @@ public sealed class GridExportCoordinatorTests : IDisposable
         Assert.Equal(5_000, inverter.Limit);
     }
 
+    [Fact]
+    public async Task Each_call_gets_the_dry_run_switch_as_it_is_now()
+    {
+        var (coordinator, settings) = Build();
+
+        await coordinator.ApplyAsync(Now, default);
+        settings.SetDryRun(true, "test");
+        var status = await coordinator.ApplyAsync(Now.AddSeconds(30), default);
+
+        Assert.Equal([false, true], _control.DryRuns);
+        Assert.True(status.DryRun);
+    }
+
+    [Fact]
+    public async Task Disabling_while_off_warns_and_writes_nothing()
+    {
+        var inverter = new LiveInverter(limit: 5_000);
+        var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = false }));
+        settings.Command(false, "test");
+        await coordinator.ApplyAsync(Now, default);
+        Assert.Equal(0, inverter.Limit);
+
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(false, "test"));
+        var status = await coordinator.ApplyAsync(Now.AddMinutes(5), default);
+
+        Assert.Equal(GridExportReason.MayStillBeOff, status.Reason);
+        Assert.False(status.Enabled);
+        Assert.Single(inverter.Writes);
+        Assert.Equal(0, inverter.Limit);
+    }
+
+    [Fact]
+    public async Task Dry_run_switched_on_at_runtime_stops_writes()
+    {
+        var inverter = new LiveInverter(limit: 5_000);
+        var (coordinator, settings) = BuildLive(inverter, Options.Create(new GridExportOptions { Enabled = true, DryRun = false }));
+        settings.Command(false, "test");
+        await coordinator.ApplyAsync(Now, default);
+        Assert.Equal([(InverterRegisterMap.ExportLimitWrite, (ushort)0)], inverter.Writes);
+
+        settings.SetDryRun(true, "test");
+        settings.Command(true, "test");
+        var on = await coordinator.ApplyAsync(Now.AddMinutes(5), default);
+        settings.Release("test");
+        var released = await coordinator.ApplyAsync(Now.AddMinutes(10), default);
+
+        Assert.True(on.DryRun);
+        Assert.True(on.ExportOn);
+        Assert.Equal(GridExportReason.Released, released.Reason);
+        Assert.Single(inverter.Writes);
+        Assert.Equal(0, inverter.Limit);
+        Assert.Equal("5000", new DriverStateFile(DriverStatePath, NullLogger<DriverStateFile>.Instance).Get(SolaxExportControl.OriginalKey));
+    }
+
     private string DriverStatePath => Path.Combine(_directory, "driver-state.json");
 
     private (GridExportCoordinator Coordinator, GridExportSettings Settings) BuildLive(
@@ -226,10 +286,9 @@ public sealed class GridExportCoordinatorTests : IDisposable
         var driver = new SolaxInverterDriver(inverter, options: new InverterDriverOptions
         {
             State = new DriverStateFile(DriverStatePath, NullLogger<DriverStateFile>.Instance),
-            ExportDryRun = false,
         });
         var coordinator = new GridExportCoordinator(
-            driver, settings, _prices, new Tariff(), providers, new GridExportStatusHolder(), options,
+            driver, settings, _prices, new Tariff(), providers, new GridExportStatusHolder(),
             NullLogger<GridExportCoordinator>.Instance);
         return (coordinator, settings);
     }
@@ -250,7 +309,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
         }
 
         var coordinator = new GridExportCoordinator(
-            new FakeDriver(_control), settings, _prices, new Tariff(), providers, _holder, options,
+            new FakeDriver(_control), settings, _prices, new Tariff(), providers, _holder,
             NullLogger<GridExportCoordinator>.Instance);
         return (coordinator, settings);
     }
@@ -294,13 +353,15 @@ public sealed class GridExportCoordinatorTests : IDisposable
     private sealed class FakeControl : IExportControl
     {
         public List<ExportTarget> Targets { get; } = [];
+        public List<bool> DryRuns { get; } = [];
         public bool HoldsOriginal { get; set; }
         public string? Error { get; set; }
         public bool AtZero { get; set; }
 
-        public Task<ExportControlState> ApplyAsync(ExportTarget target, DateTimeOffset now, CancellationToken cancellationToken = default)
+        public Task<ExportControlState> ApplyAsync(ExportTarget target, bool dryRun, DateTimeOffset now, CancellationToken cancellationToken = default)
         {
             Targets.Add(target);
+            DryRuns.Add(dryRun);
             return Task.FromResult(new ExportControlState(
                 Error is null ? target is ExportTarget.On or ExportTarget.Original : null, Error is null, AtZero, Error));
         }

@@ -32,9 +32,13 @@ public sealed record ExportControlState(bool? ExportOn, bool Wrote, bool Inverte
 /// </summary>
 public interface IExportControl
 {
-    /// <summary>An original is stored, i.e. Gleanvolt has changed the setting.</summary>
+    /// <summary>An original is stored, i.e. Gleanvolt has changed the setting (as the last call saw it).</summary>
     bool HoldsOriginal { get; }
 
-    /// <summary>Reads the setting and moves it towards <paramref name="target"/>. Writes only on a change.</summary>
-    Task<ExportControlState> ApplyAsync(ExportTarget target, DateTimeOffset now, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Reads the setting and moves it towards <paramref name="target"/>. Writes only on a change. With
+    /// <paramref name="dryRun"/> the write is logged and simulated, not made; it is decided per call, because
+    /// the owner switches it at runtime.
+    /// </summary>
+    Task<ExportControlState> ApplyAsync(ExportTarget target, bool dryRun, DateTimeOffset now, CancellationToken cancellationToken = default);
 }

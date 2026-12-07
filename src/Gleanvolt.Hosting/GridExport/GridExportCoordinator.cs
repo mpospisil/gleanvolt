@@ -1,9 +1,7 @@
-using Microsoft.Extensions.Options;
 using Gleanvolt.Core.Interfaces;
 using Gleanvolt.Core.Models;
 using Gleanvolt.Core.Strategies;
 using Gleanvolt.Devices;
-using Gleanvolt.Hosting.Configuration;
 
 namespace Gleanvolt.Hosting.GridExport;
 
@@ -21,7 +19,6 @@ public sealed class GridExportCoordinator
     private readonly ITariffEditor _tariff;
     private readonly IExternalProviders _providers;
     private readonly GridExportStatusHolder _holder;
-    private readonly GridExportOptions _options;
     private readonly ILogger<GridExportCoordinator> _logger;
     private bool? _lastExportOn;
     private DateTimeOffset? _since;
@@ -33,7 +30,6 @@ public sealed class GridExportCoordinator
         ITariffEditor tariff,
         IExternalProviders providers,
         GridExportStatusHolder holder,
-        IOptions<GridExportOptions> options,
         ILogger<GridExportCoordinator> logger)
     {
         _driver = driver;
@@ -42,7 +38,6 @@ public sealed class GridExportCoordinator
         _tariff = tariff;
         _providers = providers;
         _holder = holder;
-        _options = options.Value;
         _logger = logger;
     }
 
@@ -51,12 +46,12 @@ public sealed class GridExportCoordinator
     {
         var supported = _driver.Capabilities.HasExportControl && _driver.ExportControl is not null;
         var support = supported ? "the inverter supports it" : "the inverter does not support it";
-        if (!_options.Enabled)
+        if (!_settings.Enabled)
         {
             return $"disabled ({support})";
         }
 
-        return _options.DryRun
+        return _settings.DryRun
             ? $"enabled, dry run — no writes ({support})"
             : $"enabled, live — writing to the inverter ({support})";
     }
@@ -69,12 +64,16 @@ public sealed class GridExportCoordinator
         var controller = _settings.Controller;
         var minimum = _settings.MinimumPricePerKwh;
 
-        if (!_options.Enabled || control is null)
+        // Read once per poll, so the decision, the call and the status agree even if somebody switches them meanwhile.
+        var enabled = _settings.Enabled;
+        var dryRun = _settings.DryRun;
+
+        if (!enabled || control is null)
         {
             // Nothing is written. If an earlier run left export switched off, say so: it stays off until
             // somebody turns the feature on and hands the setting back.
             var reason = control is { HoldsOriginal: true } ? GridExportReason.MayStillBeOff : GridExportReason.Released;
-            return Publish(now, supported, controller, minimum, null, reason, null, null);
+            return Publish(now, enabled, dryRun, supported, controller, minimum, null, reason, null, null);
         }
 
         decimal? price = null;
@@ -108,7 +107,7 @@ public sealed class GridExportCoordinator
                 break;
         }
 
-        var state = await control.ApplyAsync(target, now, cancellationToken);
+        var state = await control.ApplyAsync(target, dryRun, now, cancellationToken);
         _settings.InverterAtZero = state.InverterAtZero;
 
         if (state.InverterAtZero && target == ExportTarget.On)
@@ -121,7 +120,7 @@ public sealed class GridExportCoordinator
             _logger.LogWarning("Grid export {Target} could not be applied: {Error}", target, state.Error);
         }
 
-        return Publish(now, supported, controller, minimum, state.ExportOn, why, price, state.Error);
+        return Publish(now, enabled, dryRun, supported, controller, minimum, state.ExportOn, why, price, state.Error);
     }
 
     private async Task<IReadOnlyList<Gleanvolt.Core.Models.ExportPrice>> ReadSlotsAsync(DateTimeOffset now, CancellationToken cancellationToken)
@@ -138,7 +137,7 @@ public sealed class GridExportCoordinator
     }
 
     private GridExportStatus Publish(
-        DateTimeOffset now, bool supported, GridExportController controller, decimal minimum,
+        DateTimeOffset now, bool enabled, bool dryRun, bool supported, GridExportController controller, decimal minimum,
         bool? exportOn, GridExportReason reason, decimal? price, string? error)
     {
         if (exportOn != _lastExportOn)
@@ -148,9 +147,9 @@ public sealed class GridExportCoordinator
         }
 
         var status = new GridExportStatus(
-            Enabled: _options.Enabled,
+            Enabled: enabled,
             Supported: supported,
-            DryRun: _options.DryRun,
+            DryRun: dryRun,
             PriceFeedConfigured: ExportPriceFeed.IsConfigured(_providers),
             Controller: controller,
             ExportOn: exportOn,

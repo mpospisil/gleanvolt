@@ -15,8 +15,9 @@ namespace Gleanvolt.Devices.Solax;
 /// fails means no write. 0 is never stored as the original.</item>
 /// <item>A non-zero reading that differs from the stored original (someone changed the cap) replaces it.</item>
 /// <item>Switching off again is spaced; switching on never is.</item>
-/// <item>Dry-run logs the write and keeps the would-be state in memory. It reads an original a live run
-/// stored, but never writes or forgets it.</item>
+/// <item>Dry-run, decided per call, logs the write and keeps the would-be state in memory. It reads an
+/// original a live run stored, but never writes or forgets it. A call whose dry run differs from the last
+/// call's drops that simulated state and starts fresh from the inverter and the store.</item>
 /// </list>
 /// </summary>
 public sealed class SolaxExportControl : IExportControl
@@ -27,10 +28,13 @@ public sealed class SolaxExportControl : IExportControl
     private readonly IModbusClient _client;
     private readonly IDriverStateStore _state;
     private readonly ILogger _logger;
-    private readonly bool _dryRun;
     private readonly TimeSpan _offSpacing;
 
+    // Real writes only: a simulated write keeps its own time in the dry-run state below.
     private DateTimeOffset? _lastWriteAt;
+
+    // The last call's dry run: a call that differs drops the simulated state below.
+    private bool _dryRun;
 
     // Dry-run stores and writes nothing, so what it would have is kept here. It reports the would-be state:
     // after the first simulated write the limit is read from here, not from the real register, so it stops
@@ -39,8 +43,9 @@ public sealed class SolaxExportControl : IExportControl
     private ushort? _dryOriginal;
     private ushort? _dryLimit;
     private bool _dryForgotten;
+    private DateTimeOffset? _dryLastWriteAt;
 
-    public SolaxExportControl(IModbusClient client, IDriverStateStore state, ILogger logger, bool dryRun, TimeSpan offSpacing)
+    public SolaxExportControl(IModbusClient client, IDriverStateStore state, ILogger logger, TimeSpan offSpacing)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(state);
@@ -48,15 +53,24 @@ public sealed class SolaxExportControl : IExportControl
         _client = client;
         _state = state;
         _logger = logger;
-        _dryRun = dryRun;
         _offSpacing = offSpacing;
     }
 
     public bool HoldsOriginal => Original() is not null;
 
     public async Task<ExportControlState> ApplyAsync(
-        ExportTarget target, DateTimeOffset now, CancellationToken cancellationToken = default)
+        ExportTarget target, bool dryRun, DateTimeOffset now, CancellationToken cancellationToken = default)
     {
+        if (dryRun != _dryRun)
+        {
+            // Dry run switched since the last call: what it simulated no longer applies either way.
+            _dryRun = dryRun;
+            _dryOriginal = null;
+            _dryLimit = null;
+            _dryForgotten = false;
+            _dryLastWriteAt = null;
+        }
+
         ushort reading;
         try
         {
@@ -84,7 +98,7 @@ public sealed class SolaxExportControl : IExportControl
         switch (target)
         {
             case ExportTarget.Off when reading > 0:
-                if (_lastWriteAt is { } last && now - last < _offSpacing)
+                if ((_dryRun ? _dryLastWriteAt : _lastWriteAt) is { } last && now - last < _offSpacing)
                 {
                     _logger.LogDebug("SolaX export control: not switching export off within {Spacing} of the last write.", _offSpacing);
                     break;
@@ -151,7 +165,15 @@ public sealed class SolaxExportControl : IExportControl
             return new ExportControlState(reading > 0, false, false, $"The export limit could not be written: {ex.Message}");
         }
 
-        _lastWriteAt = now;
+        if (_dryRun)
+        {
+            _dryLastWriteAt = now;
+        }
+        else
+        {
+            _lastWriteAt = now;
+        }
+
         if (target == ExportTarget.Original)
         {
             error = TryForget("The original export setting was written back") ?? error;

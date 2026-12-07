@@ -7,13 +7,13 @@ using Gleanvolt.Hosting.Resume;
 namespace Gleanvolt.Hosting.GridExport;
 
 /// <summary>
-/// Thread-safe runtime state of grid export control (see <see cref="IGridExportSettings"/>): who controls
-/// export, the minimum price and the last API command. Every change is kept in <see cref="ChargeSettingsFile"/>
-/// so it survives a restart, and logged with its source.
+/// Thread-safe runtime state of grid export control (see <see cref="IGridExportSettings"/>): whether it is on
+/// and a dry run, who controls export, the minimum price and the last API command. Every change is kept in
+/// <see cref="ChargeSettingsFile"/> so it survives a restart, and logged with its source. The configured
+/// <see cref="GridExportOptions"/> only seed the two switches until somebody sets them.
 /// </summary>
 public sealed class GridExportSettings : IGridExportSettings
 {
-    private readonly GridExportOptions _options;
     private readonly IExternalProviders _providers;
     private readonly ILogger<GridExportSettings> _logger;
     private readonly ChargeSettingsFile? _file;
@@ -22,8 +22,10 @@ public sealed class GridExportSettings : IGridExportSettings
     private decimal _minimum;
     private bool? _apiCommand;
     private bool _inverterAtZero;
+    private bool _enabled;
+    private bool _dryRun;
 
-    /// <param name="options">Whether the feature is on.</param>
+    /// <param name="options">The first default of the two switches.</param>
     /// <param name="providers">Tells whether an export-price provider is paired.</param>
     /// <param name="logger">Where changes are recorded.</param>
     /// <param name="file">Where a change is kept across restarts; null keeps it in memory only.</param>
@@ -33,12 +35,13 @@ public sealed class GridExportSettings : IGridExportSettings
         ILogger<GridExportSettings> logger,
         ChargeSettingsFile? file = null)
     {
-        _options = options.Value;
         _providers = providers;
         _logger = logger;
         _file = file;
 
         var saved = file?.Saved;
+        _enabled = saved?.GridExportEnabled ?? options.Value.Enabled;
+        _dryRun = saved?.GridExportDryRun ?? options.Value.DryRun;
         _controller = saved?.GridExportController ?? GridExportController.Inverter;
         _minimum = saved?.GridExportMinimumPricePerKwh ?? 0m;
         _apiCommand = _controller == GridExportController.Api ? saved?.GridExportApiCommand : null;
@@ -60,6 +63,22 @@ public sealed class GridExportSettings : IGridExportSettings
     internal bool InverterAtZero
     {
         set { lock (_gate) { _inverterAtZero = value; } }
+    }
+
+    public bool Enabled
+    {
+        get { lock (_gate) { return _enabled; } }
+    }
+
+    public bool DryRun
+    {
+        get { lock (_gate) { return _dryRun; } }
+    }
+
+    /// <summary>Whether grid export control may write to the inverter now: on and not a dry run.</summary>
+    public bool WritesLive
+    {
+        get { lock (_gate) { return _enabled && !_dryRun; } }
     }
 
     public GridExportController Controller
@@ -121,6 +140,30 @@ public sealed class GridExportSettings : IGridExportSettings
         return GridExportCommandResult.Accepted;
     }
 
+    public GridExportCommandResult SetEnabled(bool on, string source)
+    {
+        lock (_gate)
+        {
+            _enabled = on;
+            _file?.Update(saved => saved with { GridExportEnabled = on });
+        }
+
+        _logger.LogInformation("Grid export control {State} by {Source}.", on ? "enabled" : "disabled", source);
+        return GridExportCommandResult.Accepted;
+    }
+
+    public GridExportCommandResult SetDryRun(bool on, string source)
+    {
+        lock (_gate)
+        {
+            _dryRun = on;
+            _file?.Update(saved => saved with { GridExportDryRun = on });
+        }
+
+        _logger.LogInformation("Grid export dry run {State} by {Source}.", on ? "on" : "off", source);
+        return GridExportCommandResult.Accepted;
+    }
+
     public GridExportCommandResult Command(bool exportOn, string source)
     {
         lock (_gate)
@@ -130,7 +173,7 @@ public sealed class GridExportSettings : IGridExportSettings
                 return GridExportCommandResult.RefusedPriceControl;
             }
 
-            if (!_options.Enabled)
+            if (!_enabled)
             {
                 return GridExportCommandResult.RefusedNotAvailable;
             }

@@ -36,6 +36,12 @@ public sealed record SavedChargeSettings
 
     /// <summary>The state an API client last commanded.</summary>
     public bool? GridExportApiCommand { get; init; }
+
+    /// <summary>Whether grid export control is on, as somebody last switched it.</summary>
+    public bool? GridExportEnabled { get; init; }
+
+    /// <summary>Whether grid export control is a dry run, as somebody last switched it.</summary>
+    public bool? GridExportDryRun { get; init; }
 }
 
 /// <summary>

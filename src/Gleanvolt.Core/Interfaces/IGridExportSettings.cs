@@ -8,6 +8,15 @@ namespace Gleanvolt.Core.Interfaces;
 /// </summary>
 public interface IGridExportSettings
 {
+    /// <summary>
+    /// Whether grid export control is on: while false nothing is written and an API client cannot command export.
+    /// Configuration only seeds it; the Grid export tab and the API change it.
+    /// </summary>
+    bool Enabled { get; }
+
+    /// <summary>Whether decisions are only logged and reported, not written. Configuration only seeds it.</summary>
+    bool DryRun { get; }
+
     /// <summary>Who decides whether the inverter exports.</summary>
     GridExportController Controller { get; }
 
@@ -27,7 +36,13 @@ public interface IGridExportSettings
     /// <summary>Sets the minimum export price.</summary>
     GridExportCommandResult SetMinimum(decimal perKwh, string source);
 
-    /// <summary>Commands export on or off; refused under price control.</summary>
+    /// <summary>Switches grid export control on or off; takes effect at the next poll. Always accepted.</summary>
+    GridExportCommandResult SetEnabled(bool on, string source);
+
+    /// <summary>Switches dry run on or off; takes effect at the next poll. Always accepted.</summary>
+    GridExportCommandResult SetDryRun(bool on, string source);
+
+    /// <summary>Commands export on or off; refused under price control and while export control is off.</summary>
     GridExportCommandResult Command(bool exportOn, string source);
 
     /// <summary>

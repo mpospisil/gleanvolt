@@ -258,21 +258,25 @@ public static class GleanvoltHostingExtensions
         {
             services.AddKeyedSingleton<IModbusClient>(ModbusClientKeys.Inverter, (provider, _) =>
             {
-                // Two features write to the inverter: the battery discharge hold and grid export control. The
-                // client is writable only while at least one of them is both enabled and out of dry-run. With
-                // both disabled -- the default -- an inverter write is structurally impossible, not merely skipped.
+                // Two features write to the inverter: the battery discharge hold and grid export control. A write
+                // goes through only while at least one of them is enabled and out of dry-run, asked at the moment
+                // of the write: the hold from configuration, grid export from its runtime switches on the Grid
+                // export tab. With both off -- the default -- every write is refused and logged, never sent.
+                // The settings are resolved on the first write, not here: the client is built independently of them.
                 var batteryHold = provider.GetRequiredService<IOptions<BatteryHoldOptions>>().Value;
-                var gridExport = provider.GetRequiredService<IOptions<GridExportOptions>>().Value;
-                return WriteProof(
-                    provider,
+                var holdLive = batteryHold.Enabled && !batteryHold.DryRun;
+                var gridExport = new Lazy<Gleanvolt.Hosting.GridExport.GridExportSettings>(
+                    provider.GetRequiredService<Gleanvolt.Hosting.GridExport.GridExportSettings>);
+                return new WriteGateModbusClient(
                     new ModbusTcpClient(site.Inverter.Connection.ToEndpoint()),
-                    (batteryHold.Enabled && !batteryHold.DryRun) || (gridExport.Enabled && !gridExport.DryRun));
+                    () => holdLive || gridExport.Value.WritesLive,
+                    provider.GetRequiredService<ILogger<WriteGateModbusClient>>());
             });
         }
 
         // The inverter's driver (issues #317, #318): the one Pv:Inverter:Driver names, which the resolver
-        // has already checked is one of these. It gets the inverter's client as registered above --
-        // read-only unless the battery hold or grid export control may write -- and never opens a socket of its own.
+        // has already checked is one of these. It gets the inverter's client as registered above -- refusing writes
+        // unless the battery hold or grid export control may write -- and never opens a socket of its own.
         foreach (var make in InverterDrivers.Factories)
         {
             services.AddSingleton(provider => make(provider.GetRequiredService<ILoggerFactory>()));
@@ -292,13 +296,11 @@ public static class GleanvoltHostingExtensions
         services.AddSingleton<IInverterDriver>(provider =>
         {
             var batteryHold = provider.GetRequiredService<IOptions<BatteryHoldOptions>>().Value;
-            var gridExport = provider.GetRequiredService<IOptions<GridExportOptions>>().Value;
             return InverterDriverFactory(provider).Create(
                 provider.GetRequiredKeyedService<IModbusClient>(ModbusClientKeys.Inverter),
                 new InverterDriverOptions
                 {
                     DryRun = batteryHold.DryRun,
-                    ExportDryRun = gridExport.DryRun,
                     HoldCommandDuration = batteryHold.Duration,
                     HoldRetargetThresholdWatts = batteryHold.TargetChangeThresholdWatts,
                     Topology = provider.GetRequiredService<PvSystemInfo>().InverterTopology,
@@ -718,8 +720,9 @@ public static class GleanvoltHostingExtensions
             ?? new NoBatteryHold(provider.GetRequiredService<ILogger<NoBatteryHold>>()));
 
         // Grid export control: switches the inverter's export limit by export spot price or on an API client's
-        // command. Off by default and a dry run when on, like the hold. One settings instance serves the
-        // coordinator (concrete) and the API/web (interface).
+        // command. Off by default and a dry run when on, like the hold; configuration only seeds those two
+        // switches, which the Grid export tab and the API change at runtime. One settings instance serves the
+        // coordinator (concrete), the inverter's write gate and the API/web (interface).
         services.Configure<GridExportOptions>(configuration.GetSection(GridExportOptions.SectionName));
         services.AddSingleton(provider => new Gleanvolt.Hosting.GridExport.GridExportSettings(
             provider.GetRequiredService<IOptions<GridExportOptions>>(),
@@ -1375,13 +1378,6 @@ public static class GleanvoltHostingExtensions
         return provider.GetServices<IInverterDriverFactory>().SingleOrDefault(candidate => candidate.Id == id)
             ?? throw new InvalidOperationException($"No inverter driver '{id}' is registered.");
     }
-
-    // Enforces the dry-run guarantee structurally: when a device may not be written to, its client
-    // physically cannot write, so even a caller that forgot its own guard can never reach the hardware.
-    private static IModbusClient WriteProof(IServiceProvider services, IModbusClient client, bool writable) =>
-        writable
-            ? client
-            : new ReadOnlyModbusClient(client, services.GetRequiredService<ILogger<ReadOnlyModbusClient>>());
 
     // Tariff:Currency as every price is labelled with it: upper case, and what the site's zone suggests when unset.
     private static string TariffCurrency(TariffOptions options, TimeZoneInfo zone) =>
