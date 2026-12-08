@@ -41,6 +41,10 @@ have, and the device pieces the charger host carries. Decided with the user: sha
 on unit 0, the inverter on its own, one connection) couldn't be read through the plugin host. It now records a view
 of another unit as "unit N".
 
+**Found in the plugins' review.** The quiet failsafe ran once per silence. When its write failed (a Huawei SDongle
+busy or reconnecting), a battery hold at 0 W stayed until Gleanvolt came back. A failsafe that throws is now tried
+again every 30 s until it succeeds, a refresh arrives, or the plugin stops.
+
 **Hardware quirks.** None: nothing here talks to an inverter.
 
 **Verification.** `dotnet test Gleanvolt.slnx -c Release`: all suites pass. gleanvolt-chargers on the local pack: 76
