@@ -78,5 +78,6 @@ MIT licence. A provider built on it can use any licence.
 An inverter provider (`AddGleanvoltInverterProvider<T>`, `IInverterSource`) reads the inverter on every refresh and
 carries out the battery hold and export commands, each with its own `dryRun`. It must end what it holds on the
 inverter when Gleanvolt goes away: `GleanvoltWentQuietAsync` is called once when no refresh has come for
-`InverterProviderOptions.QuietAfter` (2 minutes), and the plugin does the same when it stops. When the owner changes
+`InverterProviderOptions.QuietAfter` (2 minutes), again every 30 s while it throws, and the plugin does the same
+when it stops. When the owner changes
 the device on the plugin's page, raise `DeviceChanged` and the SDK describes it to Gleanvolt again.

@@ -89,9 +89,18 @@ internal sealed class FakeInverter : IInverterSource
             LimitWatts: on ? command.MaximumWatts : 0, HoldsExportOff: !on));
     }
 
+    /// <summary>How many of the next failsafe calls fail, the way a busy dongle refuses the write.</summary>
+    public int FailQuiet { get; set; }
+
     public Task GleanvoltWentQuietAsync(CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _quiet);
+        if (FailQuiet > 0)
+        {
+            FailQuiet--;
+            throw new IOException("The inverter did not answer.");
+        }
+
         return Task.CompletedTask;
     }
 }

@@ -34,8 +34,9 @@ public interface IInverterSource
 
     /// <summary>
     /// The failsafe: no refresh has come from Gleanvolt for <see cref="InverterProviderOptions.QuietAfter"/>, connected
-    /// or not. End whatever the plugin holds on the inverter that wouldn't end on its own. Called once per silence:
-    /// again only after refreshes have come back and stopped again. Do the same when the plugin stops.
+    /// or not. End whatever the plugin holds on the inverter that wouldn't end on its own. Called once per silence, and
+    /// again every 30 s while it throws; after it succeeds, again only once refreshes have come back and stopped. Do the
+    /// same when the plugin stops.
     /// </summary>
     Task GleanvoltWentQuietAsync(CancellationToken cancellationToken);
 }
@@ -55,6 +56,9 @@ public sealed class InverterProviderOptions
 /// </summary>
 public sealed class InverterProviderConnection : ProviderConnection<InverterWelcome>
 {
+    /// <summary>How soon a failsafe that failed is tried again.</summary>
+    internal static readonly TimeSpan FailsafeRetry = TimeSpan.FromSeconds(30);
+
     private readonly IInverterSource _source;
     private readonly TimeSpan _quietAfter;
     private readonly TimeProvider _time;
@@ -207,7 +211,16 @@ public sealed class InverterProviderConnection : ProviderConnection<InverterWelc
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "The inverter's failsafe failed.");
+            // What it holds may still be on the inverter: tried again until it goes, or Gleanvolt is heard from.
+            Logger.LogError(ex, "The inverter's failsafe failed; trying again in {Seconds:0} s.", FailsafeRetry.TotalSeconds);
+            lock (_gate)
+            {
+                if (!_stopping && _quiet is not null)
+                {
+                    _wentQuiet = false;
+                    _quiet.Change(FailsafeRetry, Timeout.InfiniteTimeSpan);
+                }
+            }
         }
         finally
         {

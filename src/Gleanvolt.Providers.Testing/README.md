@@ -109,7 +109,8 @@ var export = await hub.SetExportAsync(InverterExportTarget.Off);    // answered 
 A reading that breaks `InverterReadingRules` makes `ReadAsync` throw an `InverterContractException`, and is kept
 in `Refusals`. `Descriptions` keeps every device the plugin described. The hub sends no refresh on its own, so to
 test the failsafe, register a `FakeTimeProvider` in the plugin's host, don't read, and advance it past
-`InverterProviderOptions.QuietAfter` (2 minutes): `GleanvoltWentQuietAsync` is called once.
+`InverterProviderOptions.QuietAfter` (2 minutes): `GleanvoltWentQuietAsync` is called once, and again every 30 s
+while it throws.
 
 A plugin on `Gleanvolt.Inverters.Hosting` has a harness, as a charger plugin has `PluginHarness`:
 

@@ -145,6 +145,29 @@ public sealed class InverterProviderTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_failsafe_that_fails_is_tried_again_until_it_succeeds()
+    {
+        var inverter = await StartPluginAsync(i => i.FailQuiet = 2);
+        await _hub.WaitForHelloAsync();
+
+        _clock.Advance(TimeSpan.FromMinutes(2));
+        await Eventually(() => inverter.QuietCalls == 1);
+        await Task.Delay(100); // the failure handled, the retry armed
+
+        _clock.Advance(TimeSpan.FromSeconds(30));
+        await Eventually(() => inverter.QuietCalls == 2);
+        await Task.Delay(100);
+
+        _clock.Advance(TimeSpan.FromSeconds(30));
+        await Eventually(() => inverter.QuietCalls == 3);
+
+        // Succeeded: nothing more until Gleanvolt is heard from and goes quiet again.
+        _clock.Advance(TimeSpan.FromMinutes(4));
+        await Task.Delay(100);
+        Assert.Equal(3, inverter.QuietCalls);
+    }
+
+    [Fact]
     public async Task Refreshes_that_resume_and_stop_again_call_the_failsafe_again()
     {
         var inverter = await StartPluginAsync();
