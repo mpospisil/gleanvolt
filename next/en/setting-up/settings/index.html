@@ -112,15 +112,10 @@ battery, and the inverter’s brand and IP address. To search for the inverter a
 the battery’s charge efficiency, the <a href="../../how-it-works/unmetered-phase/">unmetered grid phase</a>, and
 the inverter’s register snapshot. <strong>Advanced</strong> opens by itself when one of them is waiting for a
 restart, or when a save was refused.</p>
-<p>Under the inverter, <strong>Grid export control</strong> lets Gleanvolt switch export to the grid on the inverter,
-and <strong>Grid export dry run</strong> makes it only decide and log, writing nothing. See
-<a href="../../using/grid-export/">Grid export</a>. Before you untick <strong>Grid export control</strong>, hand export back to
-the inverter on the <strong>Grid export</strong> page: Gleanvolt does not restore the inverter’s export setting when
-it stops.</p>
 <p>If you change the <strong>Currency</strong>, prices you entered are not converted: after the restart, check the
 prices on the <a href="../grid-tariff/">grid tariff</a> and any fee in a plugin, such as the
 <a href="../export-price/">export price</a> plugin’s.</p>
-<p><img src="/gleanvolt/next/_astro/settings-installation.DDwpXBdr_2lbhci.webp" alt="The Installation section: the site’s name and address, location, time zone and panels, the home battery, the inverter with its address and the two grid export switches, and Advanced folded." loading="lazy" decoding="async" width="712" height="1118"></p>
+<p><img src="/gleanvolt/next/_astro/settings-installation.CEWEH7aS_ZYjANn.webp" alt="The Installation section: the site’s name and address, location, time zone and panels, the home battery, the inverter with its address, and Advanced folded." loading="lazy" decoding="async" width="712" height="1051"></p>
 </li>
 <li>
 <p><strong>Charger</strong>: the charger plugin, whether it is connected, and its page, where the charger’s IP address
@@ -150,7 +145,7 @@ that stays blank inside Gleanvolt. The (i) buttons explain the rest.</p>
 <p>The car’s details, and where its battery level comes from: the car plugin accepted under <strong>Plugins</strong>.
 The details are read when Gleanvolt starts, so they need a restart. See
 <a href="../car/">Your car and its battery level</a>.</p>
-<p><img src="/gleanvolt/next/_astro/car-external.D-EmEV8s_KsD8a.webp" alt="The Car tab: the car’s details, and the Battery level section." loading="lazy" decoding="async" width="712" height="715"></p>
+<p><img src="/gleanvolt/next/_astro/car-external.BiMbSY_e_Z1HRPJH.webp" alt="The Car tab: the car’s details, and the Battery level section." loading="lazy" decoding="async" width="712" height="715"></p>
 <div class="sl-heading-wrapper level-h2"><h2 id="integrations">Integrations</h2><a class="sl-anchor-link" href="#integrations"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Integrations”</span></a></div>
 <p>For connecting other software. Leave them off if you don’t use them.</p>
 <ul>
@@ -163,7 +158,7 @@ per program; <strong>Calling it</strong> (folded) gives a command to try it.</p>
 <li>
 <p><strong>Home Assistant (MQTT)</strong>: publishes Gleanvolt’s state and controls to Home Assistant through an MQTT
 broker. <strong>Topics in use</strong> (folded) lists every topic. See <a href="../home-assistant/">Home Assistant</a>.</p>
-<p><img src="/gleanvolt/next/_astro/settings-integrations.B7sxvrL9_19e6ig.webp" alt="The Home Assistant (MQTT) section: the switch, the broker address and port, the user name, the discovery prefix and the password, with Test connection." loading="lazy" decoding="async" width="712" height="663"></p>
+<p><img src="/gleanvolt/next/_astro/settings-integrations.C2uEfYXr_Z1dW3fP.webp" alt="The Home Assistant (MQTT) section: the switch, the broker address and port, the user name, the discovery prefix and the password, with Test connection." loading="lazy" decoding="async" width="712" height="663"></p>
 </li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="system">System</h2><a class="sl-anchor-link" href="#system"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “System”</span></a></div>
