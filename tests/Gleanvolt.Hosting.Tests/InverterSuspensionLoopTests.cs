@@ -147,15 +147,34 @@ public sealed class InverterSuspensionLoopTests : IDisposable
     }
 
     [Fact]
-    public async Task Without_any_reading_since_the_start_the_status_still_says_the_inverter_is_missing()
+    public async Task Without_any_reading_since_the_start_no_status_is_published_but_the_inverter_is_unavailable()
     {
+        // A status carries readings: one made up of zeros would reach Home Assistant and the history as a real sample.
         var run = new Run(ModePath);
 
         await run.RunAsync(NoInverter(Now), NoInverter(Now.AddMinutes(3)));
 
-        var last = run.Statuses[^1];
-        Assert.False(last.Inverter!.Available);
-        Assert.Equal(ChargeControlMode.Off, last.Mode);
+        Assert.Empty(run.Statuses);
+        Assert.Equal(InverterAvailabilityState.Error, run.Inverter!.Current.State);
+    }
+
+    [Fact]
+    public async Task A_restart_resume_waits_for_an_inverter_that_is_back_only_after_the_resume_window()
+    {
+        var file = new ChargeModeFile(ModePath, NullLogger<ChargeModeFile>.Instance);
+        file.Track(new SavedChargeMode(ChargeControlMode.FastNoBattery, Now.AddMinutes(-1)));
+        var run = new Run(ModePath) { ModeFile = new ChargeModeFile(ModePath, NullLogger<ChargeModeFile>.Instance) };
+
+        await run.RunAsync(
+            NoInverter(Now),
+            NoInverter(Now.AddMinutes(5)),
+            NoInverter(Now.AddMinutes(11)),
+            NoInverter(Now.AddMinutes(20)),
+            Charging(Now.AddMinutes(25)),
+            Charging(Now.AddMinutes(26)));
+
+        Assert.Equal(ChargeControlMode.FastNoBattery, run.Mode.Mode);
+        Assert.Single(run.Charger.ModeWrites);
     }
 
     private static Poll Charging(DateTimeOffset at) =>

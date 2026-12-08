@@ -123,7 +123,8 @@ public sealed class InverterProviderConnection : ProviderConnection<InverterWelc
                 $"{(command.Hold ? "hold" : "release")} the battery{(command.DryRun ? " (dry run)" : string.Empty)} ({command.Reason})",
                 token => _source.SetBatteryHoldAsync(command, token),
                 error => new InverterHoldResult(command.Id, error, Held: false, null, null, Wrote: false),
-                result => result.Error));
+                result => result.Error,
+                result => result.Wrote));
             return Task.CompletedTask;
         });
 
@@ -134,7 +135,8 @@ public sealed class InverterProviderConnection : ProviderConnection<InverterWelc
                 $"export {command.Target}{(command.DryRun ? " (dry run)" : string.Empty)} ({command.Reason})",
                 token => _source.SetExportAsync(command, token),
                 error => new InverterExportResult(command.Id, ExportOn: null, Wrote: false, InverterAtZero: false, error),
-                result => result.Error));
+                result => result.Error,
+                result => result.Wrote));
             return Task.CompletedTask;
         });
     }
@@ -200,7 +202,8 @@ public sealed class InverterProviderConnection : ProviderConnection<InverterWelc
     });
 
     private async Task CommandAsync<TResult>(
-        string answer, string what, Func<CancellationToken, Task<TResult>> run, Func<string, TResult> failed, Func<TResult, string?> errorOf)
+        string answer, string what, Func<CancellationToken, Task<TResult>> run, Func<string, TResult> failed, Func<TResult, string?> errorOf,
+        Func<TResult, bool> wrote)
     {
         TResult result;
         await _device.WaitAsync().ConfigureAwait(false);
@@ -212,9 +215,15 @@ public sealed class InverterProviderConnection : ProviderConnection<InverterWelc
             {
                 Logger.LogWarning("Inverter: could not {What}: {Reason}", what, error);
             }
-            else
+            else if (wrote(result))
             {
                 Logger.LogInformation("Inverter: {What}.", what);
+            }
+            else
+            {
+                // Gleanvolt repeats a command every poll (a release while nothing is held): one that changed nothing
+                // would otherwise put a line in the plugin's log every few seconds.
+                Logger.LogDebug("Inverter: {What}.", what);
             }
         }
         catch (Exception ex)

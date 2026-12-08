@@ -106,6 +106,36 @@ public class DashboardPageTests : PageTest
         System.Text.RegularExpressions.Regex.Replace(page.Markup, @"\s+", " ");
 
     [Fact]
+    public void Before_any_reading_a_missing_inverter_plugin_is_said_and_linked_without_a_status()
+    {
+        // No status is published without readings: the page says why from the inverter's availability itself.
+        var inverter = new StaticInverterAvailability(new InverterAvailability(
+            InverterAvailabilityState.NoPlugin, "No inverter plugin is connected.", Phrase.Of("Inverter.NoPlugin"), _time.Now.AddMinutes(-3)));
+        Services.AddSingleton<Gleanvolt.Core.Interfaces.IInverterAvailability>(inverter);
+
+        var page = Render<Dashboard>();
+
+        Assert.Contains("No inverter plugin is connected, so Gleanvolt has no readings and controls nothing.", Prose(page));
+        Assert.DoesNotContain("No poll has completed yet.", Prose(page));
+        Assert.NotNull(page.Find("#overview-inverter-help a.plugin-help-link"));
+    }
+
+    [Fact]
+    public void Before_any_reading_an_inverter_within_its_grace_still_waits_for_the_first_poll()
+    {
+        Services.AddSingleton<Gleanvolt.Core.Interfaces.IInverterAvailability>(new StaticInverterAvailability(InverterAvailability.Ready));
+
+        Assert.Contains("No poll has completed yet.", Prose(Render<Dashboard>()));
+    }
+
+    private sealed class StaticInverterAvailability(InverterAvailability current) : Gleanvolt.Core.Interfaces.IInverterAvailability
+    {
+        public InverterAvailability Current => current;
+
+        public event Action? Changed { add { } remove { } }
+    }
+
+    [Fact]
     public void A_missing_charger_plugin_links_to_adding_the_charger_from_the_headline()
     {
         // #470: the first-run state, so the link is shown, not only in the (i).

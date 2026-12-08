@@ -233,6 +233,21 @@ public class OverviewNarrativeTests
     }
 
     [Fact]
+    public void A_mode_suspended_for_the_inverter_gives_no_duration_from_the_last_reading()
+    {
+        // The status keeps the last reading's time, which is before the suspension: no "(0 s)".
+        var text = Describe(Statuses.Sample(Now, ChargeControlMode.FastNoBattery) with
+        {
+            State = ChargeControlState.Suspended,
+            SuspendedSince = Now.AddMinutes(3),
+            Inverter = NoInverterPlugin(),
+        });
+
+        Assert.DoesNotContain("(0 s)", text);
+        Assert.StartsWith("Fast (no battery) has been suspended since 12:03: Gleanvolt can't read the inverter.", text);
+    }
+
+    [Fact]
     public void A_mode_suspended_for_the_inverter_says_so_and_that_it_resumes()
     {
         var text = Describe(Statuses.Sample(Now, ChargeControlMode.FastNoBattery) with
@@ -242,7 +257,7 @@ public class OverviewNarrativeTests
             Inverter = NoInverterPlugin(),
         });
 
-        Assert.StartsWith("Fast (no battery) has been suspended since 11:50 (10 min): Gleanvolt can't read the inverter. No inverter plugin is connected.", text);
+        Assert.StartsWith("Fast (no battery) has been suspended since 11:50: Gleanvolt can't read the inverter. No inverter plugin is connected.", text);
         Assert.Contains("resumes by itself when the inverter is back", text);
     }
 

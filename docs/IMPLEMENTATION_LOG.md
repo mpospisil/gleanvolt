@@ -28,7 +28,10 @@ page come next. Spec `docs/superpowers/specs/2026-12-07-inverter-plugins-design.
 - **Without an inverter.** `InverterAvailabilityMonitor` turns failed reads into `NoPlugin`/`NeedsOwner`/`Error` after
   the grace period. `PollingService` then suspends the running mode, hands the charger back, releases the hold and
   publishes the status; `ChargeActions` refuses to start a mode. The Overview leads with the reason and links to the
-  plugins page; the mode resumes by itself when reads come back.
+  plugins page; the mode resumes by itself when reads come back, and a restart's resume waits for the inverter as it
+  waits for the charger. No status is published before the first reading (zeros would reach Home Assistant and the
+  history as a sample): the Overview then reads the inverter's availability itself. The plugin SDK logs a command that
+  changed nothing at Debug, since Gleanvolt repeats the release every poll.
 - **The switch.** `ExternalInverter:UsePlugin` (off by default) picks the plugin path at startup: the inverter's Modbus
   client becomes `NotConfiguredModbusClient`, setup no longer needs a `Pv:Inverter` section (a leftover one is ignored),
   and the hub kind is enabled.

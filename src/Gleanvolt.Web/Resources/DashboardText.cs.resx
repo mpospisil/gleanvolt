@@ -574,7 +574,7 @@
     <value>Gleanvolt nemůže číst střídač od {0:HH:mm}, takže nemá žádná data a nic neřídí: {1}</value>
   </data>
   <data name="SuspendedForInverter" xml:space="preserve">
-    <value>Režim {0} je přerušen od {1:HH:mm} ({2}): Gleanvolt nemůže číst střídač. {3}</value>
+    <value>Režim {0} je přerušen od {1:HH:mm}: Gleanvolt nemůže číst střídač. {2}</value>
   </data>
   <data name="InverterUnmanaged" xml:space="preserve">
     <value>Nabíječka se mezitím řídí svým vlastním nastavením, takže případné nabíjení teď nikdo neřídí. Režim se sám obnoví, až bude střídač zpět.</value>

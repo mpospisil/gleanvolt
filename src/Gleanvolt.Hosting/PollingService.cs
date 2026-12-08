@@ -516,26 +516,32 @@ public sealed class PollingService : BackgroundService
             released = await ReleaseHoldAsync(now, cancellationToken);
         }
 
-        var last = _statusHolder.Current;
+        // A restart's resume waits for the inverter as it waits for the charger (#441): a plugin that is back only after
+        // the resume window is an outage, not a refusal. Bounded by ResumeWithin.
+        if (_resumeUntil is not null && mode == ChargeControlMode.Off)
+        {
+            _resumeUntil = Min(now + ResumeWindow, _resumeStartedAt + _resumeWithin + ResumeWindow);
+        }
 
-        // Nothing to say while the inverter is only within its grace and no status was ever shown.
-        if (last is null && availability.Available)
+        // No status without readings: one made up of zeros would reach Home Assistant and the energy history as a real
+        // sample. Before the first reading the Overview reads the inverter's availability itself.
+        if (_statusHolder.Current is not { } last)
         {
             return;
         }
 
         var suspendedAt = _suspended?.At;
-        var status = (last ?? Blank(now)) with
+        var status = last with
         {
             Mode = mode,
             Inverter = availability,
             SuspendedSince = suspendedAt,
-            State = suspendedAt is not null ? ChargeControlState.Suspended : last?.State ?? ChargeControlState.Disabled,
-            HoldingControl = suspendedAt is null && (last?.HoldingControl ?? false),
-            BatteryHoldActive = !released && (last?.BatteryHoldActive ?? false),
+            State = suspendedAt is not null ? ChargeControlState.Suspended : last.State,
+            HoldingControl = suspendedAt is null && last.HoldingControl,
+            BatteryHoldActive = !released && last.BatteryHoldActive,
         };
 
-        if (last is null || last.Inverter != status.Inverter || last.SuspendedSince != status.SuspendedSince
+        if (last.Inverter != status.Inverter || last.SuspendedSince != status.SuspendedSince
             || last.Mode != status.Mode || last.State != status.State)
         {
             _statusHolder.Set(status);
@@ -561,35 +567,6 @@ public sealed class PollingService : BackgroundService
             return false;
         }
     }
-
-    // A status before any reading: nothing measured, only the mode and why Gleanvolt can't read the inverter.
-    private ChargeControlStatus Blank(DateTimeOffset now) => new(
-        Mode: _mode.Mode,
-        DryRun: _chargeControlDryRun,
-        HoldingControl: false,
-        State: ChargeControlState.Disabled,
-        SurplusWatts: null,
-        TargetCurrentAmps: null,
-        ActiveCurrentAmps: null,
-        BatterySocPercent: 0,
-        ChargerStatus: EvChargerStatus.Unknown,
-        CarConnected: false,
-        SolarPowerWatts: 0,
-        ForecastSolarPowerWatts: 0,
-        EvChargerPowerWatts: 0,
-        EvChargingCurrentAmps: 0,
-        BatteryPowerWatts: 0,
-        GridPowerWatts: 0,
-        BatteryHoldEnabled: _batteryHoldOptions.Enabled,
-        BatteryHoldRequested: false,
-        BatteryHoldActive: false,
-        BatteryHoldTargetWatts: null,
-        Plan: null,
-        LoanPowerWatts: 0,
-        SessionEnergyWh: 0,
-        LoanedTodayWh: 0,
-        TomorrowForecastWh: null,
-        Timestamp: now);
 
     /// <summary>
     /// Runs a plan build, turning a failure into null and a warning rather than an aborted cycle. The

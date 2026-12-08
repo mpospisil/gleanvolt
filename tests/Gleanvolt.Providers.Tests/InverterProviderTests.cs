@@ -16,6 +16,7 @@ namespace Gleanvolt.Providers.Tests;
 public sealed class InverterProviderTests : IAsyncLifetime
 {
     private readonly FakeTimeProvider _clock = new(DateTimeOffset.UtcNow);
+    private readonly ConnectionLog _log = new();
     private InverterTestHub _hub = null!;
     private IHost? _plugin;
 
@@ -87,6 +88,21 @@ public sealed class InverterProviderTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_command_that_wrote_nothing_is_logged_at_debug_one_that_wrote_at_information()
+    {
+        // Gleanvolt sends the release every poll; a plugin's log must not grow by a line each time.
+        var inverter = await StartPluginAsync();
+        await _hub.WaitForHelloAsync();
+
+        await _hub.SetBatteryHoldAsync(false, dryRun: true);
+        await _hub.SetBatteryHoldAsync(true, targetWatts: 300);
+
+        await Eventually(() => _log.Lines.Count(l => l.Message.StartsWith("Inverter: ", StringComparison.Ordinal)) == 2);
+        Assert.Contains(_log.Lines, l => l.Level == LogLevel.Debug && l.Message.Contains("release the battery", StringComparison.Ordinal));
+        Assert.Contains(_log.Lines, l => l.Level == LogLevel.Information && l.Message.Contains("hold the battery", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_changed_device_is_described_again()
     {
         var inverter = await StartPluginAsync();
@@ -139,6 +155,8 @@ public sealed class InverterProviderTests : IAsyncLifetime
     {
         var builder = Host.CreateApplicationBuilder();
         builder.Logging.ClearProviders();
+        builder.Logging.SetMinimumLevel(LogLevel.Debug);
+        builder.Logging.AddProvider(_log);
         builder.Services.AddSingleton<TimeProvider>(_clock);
         builder.Services.AddGleanvoltInverterProvider<FakeInverter>(options =>
         {
@@ -163,5 +181,31 @@ public sealed class InverterProviderTests : IAsyncLifetime
         }
 
         Assert.True(condition());
+    }
+
+    // Every line the inverter connection writes, with its level.
+    private sealed class ConnectionLog : ILoggerProvider
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, string Message)> _lines = new();
+
+        public IReadOnlyList<(LogLevel Level, string Message)> Lines => [.. _lines];
+
+        public ILogger CreateLogger(string categoryName) => categoryName.EndsWith(nameof(InverterProviderConnection), StringComparison.Ordinal)
+            ? new Logger(_lines)
+            : Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class Logger(System.Collections.Concurrent.ConcurrentQueue<(LogLevel, string)> lines) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+                lines.Enqueue((logLevel, formatter(state, exception)));
+        }
     }
 }

@@ -38,24 +38,17 @@ public static class OverviewNarrative
         {
             if (status.SuspendedSince is { } suspendedAt)
             {
+                // No duration: the status keeps the last reading's time, which is before the suspension.
                 sentences.Add(Localized.Format(
                     DashboardText.SuspendedForInverter,
                     ChargeModeTabs.Label(status.Mode),
                     TimeZoneInfo.ConvertTime(suspendedAt, zone),
-                    Units.Duration(status.Timestamp - suspendedAt),
                     InverterReason(inverter, zone)));
                 sentences.Add(DashboardText.InverterUnmanaged);
             }
-            else if (inverter.State == InverterAvailabilityState.NoPlugin)
-            {
-                sentences.Add(DashboardText.InverterNoPlugin);
-            }
             else
             {
-                sentences.Add(Localized.Format(
-                    DashboardText.InverterUnavailable,
-                    inverter.Since is { } from ? TimeZoneInfo.ConvertTime(from, zone) : TimeZoneInfo.ConvertTime(status.Timestamp, zone),
-                    InverterReason(inverter, zone)));
+                sentences.Add(Inverter(inverter, status.Timestamp, zone));
             }
 
             return sentences;
@@ -97,6 +90,21 @@ public static class OverviewNarrative
         // The house is not in it: the figures right under the headline already say what the roof,
         // the battery and the grid are doing, and saying it twice made the headline five lines long.
         return sentences;
+    }
+
+    /// <summary>
+    /// Why Gleanvolt can't read the inverter, in one sentence: also said before any status, when no reading has come
+    /// since the start and so no status was published.
+    /// </summary>
+    public static string Inverter(InverterAvailability inverter, DateTimeOffset now, TimeZoneInfo zone)
+    {
+        ArgumentNullException.ThrowIfNull(inverter);
+        ArgumentNullException.ThrowIfNull(zone);
+
+        return inverter.State == InverterAvailabilityState.NoPlugin
+            ? DashboardText.InverterNoPlugin
+            : Localized.Format(
+                DashboardText.InverterUnavailable, TimeZoneInfo.ConvertTime(inverter.Since ?? now, zone), InverterReason(inverter, zone));
     }
 
     private static string InverterReason(InverterAvailability inverter, TimeZoneInfo zone) =>

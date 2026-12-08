@@ -598,7 +598,7 @@
     <value>Gleanvolt can't read the inverter since {0:HH:mm}, so it has no readings and controls nothing: {1}</value>
   </data>
   <data name="SuspendedForInverter" xml:space="preserve">
-    <value>{0} has been suspended since {1:HH:mm} ({2}): Gleanvolt can't read the inverter. {3}</value>
+    <value>{0} has been suspended since {1:HH:mm}: Gleanvolt can't read the inverter. {2}</value>
   </data>
   <data name="InverterUnmanaged" xml:space="preserve">
     <value>Meanwhile the charger follows its own settings, so any charging now is unmanaged. The mode resumes by itself when the inverter is back.</value>
