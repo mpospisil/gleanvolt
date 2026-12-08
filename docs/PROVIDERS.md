@@ -515,11 +515,12 @@ and the `Welcome` says which version the host speaks.
 | `weather` | 1 | 0 |
 | `charger` | 1 | 1 |
 | `export-price` | 1 | 0 |
+| `inverter` | 1 | 0 |
 
 The minors grew with `pageUrl` in the hello (#410). Vehicle 1.2 added the charging session (#414).
 All three went up by one with the status's `code` and `messages` (#415). The weather kind (#424) and the
 charger kind (#435) started at 1.0 with all of these. Charger 1.1 added the charger's capabilities in the
-hello, the `limits` refusal and the remembered plugin (#440). The export price kind started at 1.0.
+hello, the `limits` refusal and the remembered plugin (#440). The export price kind started at 1.0. The inverter kind started at 1.0.
 
 ## The tariff kind
 
@@ -1044,6 +1045,79 @@ being controlled, and `healthy: true` again as soon as it is fixed. See
 
 **What Gleanvolt does with it.** Everything: the Overview, the charging modes, sessions, Home Assistant. **Settings → Plugins** shows the session, the remembered
 plugin with **Forget**, the last refusal, and links to the plugin's page. There is no register snapshot.
+
+## The inverter kind
+
+Hub: `/providers/inverter`. A program outside Gleanvolt **is** the inverter's driver: it reads the inverter
+every poll and carries out the battery hold and grid export commands. One plugin per device: an inverter
+plugin and a charger plugin run side by side, even from one vendor. While Gleanvolt 1.5 is in preview the
+kind is off unless `ExternalInverter:UsePlugin` is `true`; until then the built-in driver named by
+`Pv:Inverter:Driver` is used. Gleanvolt never sends the plugin an address, a unit id, a topology or a tuning
+value: those are on the plugin's own page.
+
+**`Hello(hello)` → `InverterWelcome`.** The hello must carry `inverter`, what it can do and what it is; a hello
+without it is refused as `invalid`:
+
+```json
+{
+  "providerId": "solax-inverter",
+  "name": "SolaX inverter",
+  "version": "1.0.0",
+  "contractMajor": 1,
+  "contractMinor": 0,
+  "inverter": {
+    "features": { "hasBatteryHold": true, "hasPhaseOutput": true, "hasExportControl": true },
+    "device": { "driver": "solax", "model": "X3-Hybrid G4", "name": "", "host": "192.168.2.10", "port": 502, "unitId": 1 }
+  }
+}
+```
+
+`device` is reported, never acted on: Gleanvolt shows it and the REST API's `/site` forwards it as
+`inverter` and `inverterDriver`. When the owner changes it on the plugin's page, send it again with
+**`Describe(device)`**. The first inverter plugin is remembered (`ExternalInverter:PluginId`) and any other is
+refused with `another-provider` until **Forget**, as for chargers. The welcome adds `dryRun` and `timeZone`.
+
+**`RefreshRequested(request)`**, every poll (5 s): read the inverter and answer with `Publish`, `inReplyTo`
+set, within 5 seconds (`ExternalInverter:ReadTimeout`). It is also Gleanvolt's heartbeat (see the failsafe).
+
+**`Publish(reading)` → `PublishResult`.**
+
+```json
+{
+  "readAt": "2026-12-08T10:15:02+01:00",
+  "inReplyTo": { "value": "6f1c…" },
+  "pvWatts": 4200,
+  "gridWatts": -1500,
+  "batteryWatts": -800,
+  "batterySocPercent": 63,
+  "outputPerPhase": { "l1": 1400, "l2": 1400, "l3": 1400 },
+  "holdsExportOff": false
+}
+```
+
+`gridWatts` is positive importing and negative exporting; `batteryWatts` positive charging and negative
+discharging. The rules: `readAt` no more than 5 minutes ahead of Gleanvolt's clock and no older than
+1 minute; `pvWatts` 0 to 1 000 000; `gridWatts`, `batteryWatts` and each phase −1 000 000 to 1 000 000;
+`batterySocPercent` 0 to 100. `InverterReadingRules` in the contracts words them.
+
+**`SetBatteryHold(command)`**: `{ "id": {…}, "hold": true, "activePowerTargetWatts": 0, "dryRun": false,
+"reason": "…" }`. Answer with **`HoldDone`**: `held`, `activePowerTargetWatts`, `armedAt`, `wrote`, or an
+English `error`.
+
+**`SetExport(command)`**: `target` is `unchanged`, `on`, `off`, `release` or `maximum`, with `maximumWatts`
+where it needs one, and `dryRun`. Answer with **`ExportDone`**: `exportOn`, `wrote`, `inverterAtZero`,
+`limitWatts`, `readWatts`, `registerWatts`, `holdsExportOff`, or an English `error`. In dry run write nothing
+and answer what would have been. Gleanvolt waits 10 seconds for either answer
+(`ExternalInverter:CommandTimeout`).
+
+**The failsafe.** What the plugin holds on the inverter must end on its own when Gleanvolt goes away: when no
+refresh has come for 2 minutes, and when the plugin stops. A hold the inverter ends by itself (SolaX's timed
+command) needs only not to be renewed; a lasting setting (Huawei's maximum discharge power at 0) is written
+back. The .NET SDK calls `IInverterSource.GleanvoltWentQuietAsync` for this.
+
+**When the inverter is unavailable.** No plugin, a refused hello, `healthy: false`, or reads that fail, for
+2 minutes (`ExternalInverter:UnavailableAfter`): Gleanvolt suspends a running mode, releases the battery
+hold, starts no mode, and the Overview says why. The mode resumes by itself when readings return.
 
 ## The protocol, for a client in another language
 
