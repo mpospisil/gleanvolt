@@ -47,4 +47,13 @@ public static class DeviceText
         "Zaznamená každou výměnu se zařízením, jak byla odeslána a přijata, po dobu {0} minut, zatímco Gleanvolt běží jako "
         + "obvykle. Stáhněte ho a přiložte k issue na GitHubu: tak se ověřuje zařízení, které tu nikdo nemá. Obsahuje "
         + "odpovědi zařízení a žádné heslo.");
+
+    // The register snapshot.
+    public static readonly Words SnapshotHeading = new("Register snapshot", "Snímek registrů");
+    public static readonly Words SnapshotIntro = new(
+        "Every register the plugin reads, as the device holds them now, with the serial number cut to its model prefix. "
+        + "Attach it to a GitHub issue to show a device nobody here has.",
+        "Všechny registry, které plugin čte, jak je zařízení právě má, se sériovým číslem zkráceným na předponu modelu. "
+        + "Přiložte ho k issue na GitHubu a ukažte tak zařízení, které tu nikdo nemá.");
+    public static readonly Words SnapshotDownload = new("Download a snapshot", "Stáhnout snímek");
 }
