@@ -38,10 +38,12 @@
   <ItemGroup>
     <ProjectReference Include="..\Gleanvolt.Plugins.Hosting\Gleanvolt.Plugins.Hosting.csproj" />
     <ProjectReference Include="..\Gleanvolt.Modbus\Gleanvolt.Modbus.csproj" />
+    <ProjectReference Include="..\Gleanvolt.Devices.Hosting\Gleanvolt.Devices.Hosting.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="Gleanvolt.Plugins" />
+    <Using Include="Gleanvolt.Devices.Hosting" />
   </ItemGroup>
 
   <ItemGroup>

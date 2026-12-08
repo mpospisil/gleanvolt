@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using System.Net;
 using System.Runtime.CompilerServices;
 using Gleanvolt.Chargers;
+using Gleanvolt.Devices.Hosting;
 using Gleanvolt.Plugins;
 using Gleanvolt.Chargers.Components;
 using Gleanvolt.Providers.Contracts;

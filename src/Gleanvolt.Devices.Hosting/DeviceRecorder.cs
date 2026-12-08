@@ -3,9 +3,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Gleanvolt.Modbus;
 
-namespace Gleanvolt.Chargers;
+namespace Gleanvolt.Devices.Hosting;
 
-/// <summary>One exchange with the charger, as sent and as received.</summary>
+/// <summary>One exchange with the device, as sent and as received.</summary>
 /// <param name="At">When it was sent.</param>
 /// <param name="Request">What was sent: a register read or write, or an HTTP request line.</param>
 /// <param name="Response">What came back, or null when it failed.</param>
@@ -14,9 +14,9 @@ namespace Gleanvolt.Chargers;
 public sealed record RecordedExchange(DateTimeOffset At, string Request, string? Response, string? Error, long Milliseconds);
 
 /// <summary>
-/// The recording for testers (#350's register snapshot, as a plugin's own): every exchange with the charger for a
+/// The recording for testers (#350's register snapshot, as a plugin's own): every exchange with the device for a
 /// while, as sent and as received, while Gleanvolt runs as usual. A tester downloads it from the page and attaches
-/// it to an issue; it is how a charger nobody here has is verified. Recorded by <see cref="RecordingModbusClient"/>
+/// it to an issue; it is how a device nobody here has is verified. Recorded by <see cref="RecordingModbusClient"/>
 /// and <see cref="RecordingHandler"/>, so a plugin records whatever its transport sends. Never a password: the
 /// HTTP recording leaves the Authorization header out.
 /// </summary>

@@ -1,0 +1,11 @@
+<Project>
+  <!--
+    The namespaces a device plugin on this package uses without saying so: the shared host's (PluginInfo, PluginSettings,
+    Words) and this one's (DeviceAddress, ModbusDevice, LanScan). A .targets, not a .props: the Razor SDK writes
+    build/<PackageId>.props itself for a package with static web assets, and the two would collide.
+  -->
+  <ItemGroup>
+    <Using Include="Gleanvolt.Plugins" />
+    <Using Include="Gleanvolt.Devices.Hosting" />
+  </ItemGroup>
+</Project>

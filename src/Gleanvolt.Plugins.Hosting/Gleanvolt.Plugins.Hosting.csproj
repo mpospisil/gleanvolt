@@ -39,6 +39,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Gleanvolt.Chargers.Hosting" />
+    <InternalsVisibleTo Include="Gleanvolt.Devices.Hosting" />
+    <InternalsVisibleTo Include="Gleanvolt.Inverters.Hosting" />
     <InternalsVisibleTo Include="Gleanvolt.Cars.Hosting" />
     <InternalsVisibleTo Include="Gleanvolt.Providers.Testing" />
     <InternalsVisibleTo Include="Gleanvolt.Providers.Tests" />

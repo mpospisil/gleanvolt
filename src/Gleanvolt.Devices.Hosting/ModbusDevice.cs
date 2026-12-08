@@ -1,10 +1,10 @@
 using Gleanvolt.Modbus;
 using Microsoft.Extensions.Logging;
 
-namespace Gleanvolt.Chargers;
+namespace Gleanvolt.Devices.Hosting;
 
 /// <summary>
-/// A Modbus charger at the address the owner set on the page: one client, made for the current address and unit id,
+/// A Modbus device at the address the owner set on the page: one client, made for the current address and unit id,
 /// recorded while a recording runs, and made anew when either changes. The Gleanvolt Modbus client does the rest: one
 /// request at a time, spaced, torn down after any failed exchange, a reconnect backoff.
 /// </summary>
@@ -20,7 +20,7 @@ public sealed class ModbusDevice : IAsyncDisposable
     private readonly SemaphoreSlim _gate = new(1, 1);
     private (DeviceAddress Address, byte Unit, IModbusClient Client)? _current;
 
-    /// <param name="address">The charger's address, as the page saves it.</param>
+    /// <param name="address">The device's address, as the page saves it.</param>
     /// <param name="unitId">Its unit id, as the page saves it; <paramref name="defaultUnitId"/> when not set.</param>
     /// <param name="defaultPort">The port when the address names none: 502.</param>
     /// <param name="defaultUnitId">The unit id when none is set.</param>
@@ -106,7 +106,7 @@ public sealed class ModbusDevice : IAsyncDisposable
                 await old.Client.DisposeAsync().ConfigureAwait(false);
             }
 
-            _logger.LogInformation("Talking to the charger at {Address}, unit {Unit}.", address, unit);
+            _logger.LogInformation("Talking to the device at {Address}, unit {Unit}.", address, unit);
             var client = new RecordingModbusClient(
                 new ModbusTcpClient(new ModbusEndpoint(address.Host)
                 {
@@ -126,5 +126,5 @@ public sealed class ModbusDevice : IAsyncDisposable
     }
 }
 
-/// <summary>The charger has no address yet: the owner enters it on the page.</summary>
-public sealed class NoAddressException() : InvalidOperationException("There is no address for the charger: enter it on the plugin's page.");
+/// <summary>The device has no address yet: the owner enters it on the page.</summary>
+public sealed class NoAddressException() : InvalidOperationException("There is no address for the device: enter it on the plugin's page.");

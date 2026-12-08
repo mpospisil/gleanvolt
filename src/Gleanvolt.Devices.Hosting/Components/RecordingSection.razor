@@ -1,0 +1,46 @@
+@implements IDisposable
+@inject DeviceRecorder Recorder
+@inject TimeProvider Time
+
+@*
+    The recording for testers: every exchange with the device for a while, downloadable as JSON from /recording.
+*@
+
+<section id="recording-section">
+    <h2>@DeviceText.RecordingHeading</h2>
+    <p class="muted">@DeviceText.RecordingIntro.Format((int)DeviceRecorder.Duration.TotalMinutes)</p>
+
+    @if (Recorder.Until is { } until)
+    {
+        <p id="recording-state">@DeviceText.Recording.Format(Recorder.Count, TimeZoneInfo.ConvertTime(until, Time.LocalTimeZone).ToString("HH:mm", CultureInfo.InvariantCulture))</p>
+        <div class="actions">
+            <button type="button" id="recording-stop" class="secondary" @onclick="Recorder.Stop">@DeviceText.StopRecording</button>
+        </div>
+    }
+    else
+    {
+        @if (Recorder.Count > 0)
+        {
+            <p id="recording-state">@DeviceText.Recorded.Format(Recorder.Count)</p>
+        }
+
+        <div class="actions">
+            <button type="button" id="recording-start" @onclick="Recorder.Start">@DeviceText.StartRecording</button>
+            @if (Recorder.Count > 0)
+            {
+                <a id="recording-download" class="button secondary" href="recording" download>@DeviceText.Download</a>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    protected override void OnInitialized() => Recorder.Changed += Refresh;
+
+    public void Dispose() => Recorder.Changed -= Refresh;
+
+    // The viewer's culture, for the renders an event from another thread asks for.
+    private readonly ViewerCulture _viewer = new();
+
+    private void Refresh() => _ = InvokeAsync(_viewer.Wrap(StateHasChanged));
+}
