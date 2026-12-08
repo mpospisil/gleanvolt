@@ -4,6 +4,29 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-08 — Inverter SDK: a device changed before the welcome is described once welcomed
+
+**Why.** CI on main failed after #529: `ExternalInverterTests.The_described_device_survives_a_restart_and_a_new_description_replaces_it`
+timed out waiting for the changed device. The SDK counts as attached only once the welcome has arrived; a
+`DeviceChanged` raised between building the hello and that moment was dropped (`IsAttached` false), while the hello had
+already gone out with the old device. Gleanvolt kept the old device until the next change or reconnect.
+
+**What changes.** `InverterProviderConnection` remembers the device it last told Gleanvolt about (set when the hello
+is built). Describing sends only a device that differs from it, and `OnWelcomedAsync` describes before its first
+publish, so a change made while the hello was answered reaches Gleanvolt. A failed describe is retried at the next change
+or welcome.
+
+**Hardware quirks.** None.
+
+**Verification.** New `InverterProviderTests.A_device_changed_while_the_hello_is_answered_is_described_once_welcomed`
+failed before the fix (and so did `A_changed_device_is_described_again`, the same race) and passes after it;
+`dotnet test Gleanvolt.slnx -c Release`: all suites pass.
+
+**Files.** `src/Gleanvolt.Providers.Client/Inverter/InverterProvider.cs`, `tests/Gleanvolt.Providers.Tests/FakeInverter.cs`,
+`tests/Gleanvolt.Providers.Tests/InverterProviderTests.cs`.
+
+---
+
 ## 2026-12-08 — The inverter plugin contract and Gleanvolt's side of it (inverters as plugins, steps 1–2)
 
 **Why.** Gleanvolt 1.5 ships inverters only as plugins, like the chargers since 1.4 (decision in `docs/DECISIONS.md`,

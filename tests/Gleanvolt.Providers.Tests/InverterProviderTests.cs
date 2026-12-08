@@ -103,6 +103,18 @@ public sealed class InverterProviderTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_device_changed_while_the_hello_is_answered_is_described_once_welcomed()
+    {
+        // CI on main (#529): a change before the welcome was dropped, and Gleanvolt kept the hello's device.
+        var moved = new InverterDevice("fake", "Fake X1", "Roof", "192.168.2.11", 502, 1);
+
+        await StartPluginAsync(inverter => inverter.ChangeDuringHello = moved);
+        await _hub.WaitForHelloAsync();
+
+        await Eventually(() => _hub.Descriptions.LastOrDefault() == moved);
+    }
+
+    [Fact]
     public async Task A_changed_device_is_described_again()
     {
         var inverter = await StartPluginAsync();
@@ -151,7 +163,7 @@ public sealed class InverterProviderTests : IAsyncLifetime
         await Eventually(() => inverter.QuietCalls == 2);
     }
 
-    private async Task<FakeInverter> StartPluginAsync()
+    private async Task<FakeInverter> StartPluginAsync(Action<FakeInverter>? before = null)
     {
         var builder = Host.CreateApplicationBuilder();
         builder.Logging.ClearProviders();
@@ -169,6 +181,7 @@ public sealed class InverterProviderTests : IAsyncLifetime
 
         _plugin = builder.Build();
         var inverter = (FakeInverter)_plugin.Services.GetRequiredService<IInverterSource>();
+        before?.Invoke(inverter);
         await _plugin.StartAsync();
         return inverter;
     }

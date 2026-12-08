@@ -9,10 +9,32 @@ internal sealed class FakeInverter : IInverterSource
 {
     private InverterDevice _device = new("fake", "Fake X1", "Roof", "192.168.2.10", 502, 1);
     private int _quiet;
+    private InverterDevice? _changeDuringHello;
 
     public InverterFeatures Features { get; set; } = new(HasBatteryHold: true, HasPhaseOutput: true, HasExportControl: true);
 
-    public InverterDevice Device => _device;
+    public InverterDevice Device
+    {
+        get
+        {
+            var device = _device;
+
+            // The owner changes the device just as the hello is built: before Gleanvolt has welcomed the plugin.
+            if (Interlocked.Exchange(ref _changeDuringHello, null) is { } changed)
+            {
+                Change(changed);
+            }
+
+            return device;
+        }
+    }
+
+    /// <summary>A device the owner switches to right after the first hello reads the device.</summary>
+    public InverterDevice? ChangeDuringHello
+    {
+        get => _changeDuringHello;
+        set => _changeDuringHello = value;
+    }
 
     public event Action? DeviceChanged;
 
