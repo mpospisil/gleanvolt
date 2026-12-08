@@ -4,6 +4,44 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-08 — The shared device layer and the inverter plugin host (inverters as plugins, step 4, part A)
+
+**Why.** The SolaX and Huawei inverter plugins (next, in `gleanvolt-inverters`) need a host like the charger plugins
+have, and the device pieces the charger host carries. Decided with the user: share them in a package of their own
+(`docs/DECISIONS.md`, same date). Plan `docs/superpowers/plans/2026-12-08-inverter-plugins-repo.md`, part A.
+
+**Architecture.**
+- **`Gleanvolt.Devices.Hosting`** (new, MIT): `DeviceAddress`, `LanScan` (`FoundDevice`), `ModbusDevice`,
+  `DeviceRecorder` and `RecordingHandler`, `RecordingSection`, `DeviceText`, moved from `Gleanvolt.Chargers.Hosting`
+  with `git mv`; and the register snapshot copied from `Gleanvolt.Devices.Abstractions`: `GET /snapshot`, answered by
+  the plugin's `IRegisterSnapshotSource`, and a `SnapshotSection`.
+- **`Gleanvolt.Chargers.Hosting`** references it. Charger plugins compile unchanged: the package's `.targets` adds
+  `using Gleanvolt.Devices.Hosting` and `FoundCharger` as an alias of `FoundDevice`, `SharedText` aliases the moved
+  words, and a thin `Gleanvolt.Chargers.Components.RecordingSection` renders the shared one (Razor resolves component
+  tags by `@using` only). Verified by packing the SDK as `1.5.0-local.1` and running gleanvolt-chargers' tests on it:
+  all four plugins pass with no source change.
+- **`Gleanvolt.Inverters.Hosting`** (new, MIT): `PluginHost.CreateBuilder<TInverter>` / `Build` (refuses a
+  `PluginInfo` without the device's port, maps `/recording` and `/snapshot`), `PluginInverter` (an `IInverterSource`
+  with the page's status, `LastReading`, `RaiseDeviceChanged`, and `StopAsync` called as the host stops),
+  `GleanvoltSession`, `StatusReporter`, `DeviceStateStore` (`state-<key>` files in the data directory), and
+  `PluginFrame` (features, the device Gleanvolt is told, the last reading, the snapshot when offered, the recording).
+- **`Gleanvolt.Providers.Testing`**: `InverterPluginHarness` (settings, state, a Modbus device, a connection to
+  `InverterTestHub`, the failsafe's clock), and `ReplayModbusClient` made public for a plugin's own fixture tests.
+
+**Hardware quirks.** None: nothing here talks to an inverter.
+
+**Verification.** `dotnet test Gleanvolt.slnx -c Release`: all suites pass. gleanvolt-chargers on the local pack: 76
+tests pass.
+
+**Files.** New: `src/Gleanvolt.Devices.Hosting/`, `src/Gleanvolt.Inverters.Hosting/`,
+`src/Gleanvolt.Providers.Testing/{InverterPluginHarness.cs, ReplayModbusClient.cs}`, tests `DevicesHostingTests`,
+`RegisterSnapshotHostingTests`, `InvertersHostingTests`, `InverterPluginHarnessTests`. Changed: Chargers.Hosting
+(csproj, targets, `SharedText`, `Components/RecordingSection.razor`, README), Plugins.Hosting (internals visible),
+Providers.Testing (csproj, `FakeModbusServer`, `PluginHarness`, README), `Gleanvolt.slnx`, both Dockerfiles,
+`.github/workflows/release.yml` (the packed, checked and pushed package lists), `docs/PROVIDERS.md`, the spec.
+
+---
+
 ## 2026-12-08 — Inverter SDK: a device changed before the welcome is described once welcomed
 
 **Why.** CI on main failed after #529: `ExternalInverterTests.The_described_device_survives_a_restart_and_a_new_description_replaces_it`

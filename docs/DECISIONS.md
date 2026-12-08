@@ -4,6 +4,30 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-08 — The device pieces move to Gleanvolt.Devices.Hosting, shared by charger and inverter plugins
+
+**Found.** The inverter plugins need what `Gleanvolt.Chargers.Hosting` gives a charger plugin besides the charger:
+`ModbusDevice`, `DeviceAddress`, `LanScan`, `DeviceRecorder` and the recording section. Referencing the charger host
+from an inverter plugin, or copying the pieces, would leave anyone writing a third kind of device plugin, and the
+planned AI skills, without one place to start.
+
+**Decided** (user, option 1 of three).
+- A new MIT package **`Gleanvolt.Devices.Hosting`** holds them, the register snapshot (`RegisterSnapshotSpec`,
+  `RegisterSnapshot`, `RegisterDump`, `/snapshot`, `IRegisterSnapshotSource`) and their English and Czech texts
+  (`DeviceText`). `FoundCharger` is `FoundDevice` there.
+- `Gleanvolt.Chargers.Hosting` builds on it and keeps charger plugins source-compatible: its `.targets` adds the new
+  namespace and the alias `FoundCharger`, `SharedText` keeps its names as aliases, and a `RecordingSection` stays in
+  `Gleanvolt.Chargers.Components` (Razor finds components by `@using`, not by global usings).
+- A new **`Gleanvolt.Inverters.Hosting`** is the inverter's layer: `PluginHost`, `PluginInverter`, `PluginFrame`,
+  `DeviceStateStore`. `Gleanvolt.Providers.Testing` gains `InverterPluginHarness` and `ReplayModbusClient`.
+
+**Consequences accepted.** The charger plugins pick the move up when they go to SDK 1.5, with no source change
+(checked by building gleanvolt-chargers against a local 1.5 pack). Their recording section now says "the device".
+The snapshot code exists twice in Gleanvolt until the built-in drivers and `Gleanvolt.Devices.Abstractions`' copy
+are removed (rollout step 6).
+
+---
+
 ## 2026-12-08 — Inverters become plugins, one per device; Gleanvolt runs without one
 
 **Found.** On 2026-11-23 the inverter drivers stayed built in while the chargers moved to plugins. Gleanvolt is meant to

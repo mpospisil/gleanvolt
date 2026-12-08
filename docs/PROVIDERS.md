@@ -98,6 +98,20 @@ two commands), a page in the shared `PluginFrame` with the charger's address and
 (#459, #461), and a `Program.cs` that names it. Its README has a plugin in four
 files. `Gleanvolt.Providers.Testing` adds `PluginHarness` and a `FakeModbusServer` to test one without Gleanvolt.
 
+**The device pieces are shared** (SDK 1.5). What a charger plugin gets that is not about chargers (`DeviceAddress`,
+`LanScan`, `ModbusDevice`, `DeviceRecorder` and the recording section, the register snapshot) lives in
+**`Gleanvolt.Devices.Hosting`** (MIT), which the charger and inverter packages bring along with its namespace in
+scope. A charger plugin changes nothing for it: `using Gleanvolt.Chargers;` still reaches them, and the search's
+result is still called `FoundCharger` there (`FoundDevice` in the shared package).
+
+**An inverter plugin in your own repository** references **`Gleanvolt.Inverters.Hosting`** (MIT): the inverter's
+layer, as the charger's is. The plugin implements a `PluginInverter` (features, the device it describes, a read, the
+two commands, the failsafe and its stop), a page in the shared `PluginFrame`, and a `Program.cs`; it keeps what must
+survive a crash in `DeviceStateStore`, and offers a register snapshot by registering an `IRegisterSnapshotSource`.
+`Gleanvolt.Providers.Testing` adds `InverterPluginHarness` and `ReplayModbusClient` (a snapshot replayed) to test one
+without Gleanvolt. The SolaX and Huawei plugins in
+[gleanvolt-inverters](https://github.com/mpospisil/gleanvolt-inverters) are built on it.
+
 [`gleanvolt-feeds/openweather`](https://github.com/mpospisil/gleanvolt-feeds/tree/main/openweather) is another (#424):
 OpenWeatherMap as a weather provider, with its own page for the key, which Gleanvolt shows under
 **Settings → Weather**. It began as a copy of the built-in integration, and its README lists what
