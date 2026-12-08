@@ -37,6 +37,10 @@ have, and the device pieces the charger host carries. Decided with the user: sha
   a Windows value sealed for another user, rather than reading that as nothing held.
 - **The page's device line** tolerates a device with missing parts and says "jednotka" in Czech.
 
+**Found while porting Huawei.** `RecordingModbusClient` refused `ForUnit`, so an inverter behind Huawei's EMMA (the grid
+on unit 0, the inverter on its own, one connection) couldn't be read through the plugin host. It now records a view
+of another unit as "unit N".
+
 **Hardware quirks.** None: nothing here talks to an inverter.
 
 **Verification.** `dotnet test Gleanvolt.slnx -c Release`: all suites pass. gleanvolt-chargers on the local pack: 76
