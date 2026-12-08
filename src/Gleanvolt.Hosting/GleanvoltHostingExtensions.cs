@@ -248,8 +248,7 @@ public static class GleanvoltHostingExtensions
             });
 
         // The inverter behind a plugin (ExternalInverter:UsePlugin): Gleanvolt has no address for it, and opens no socket.
-        var inverterPlugin = configuration.GetValue<bool>(
-            Gleanvolt.Hosting.Inverters.ExternalInverterOptions.SectionName + ":" + nameof(Gleanvolt.Hosting.Inverters.ExternalInverterOptions.UsePlugin));
+        var inverterPlugin = Gleanvolt.Hosting.Inverters.ExternalInverterOptions.UsePluginIn(configuration);
 
         if (setupMode || inverterPlugin)
         {
@@ -334,6 +333,12 @@ public static class GleanvoltHostingExtensions
         services.Configure<Gleanvolt.Hosting.Inverters.ExternalInverterOptions>(
             configuration.GetSection(Gleanvolt.Hosting.Inverters.ExternalInverterOptions.SectionName));
         services.AddSingleton<Gleanvolt.Hosting.Inverters.ExternalInverterLink>();
+        if (inverterPlugin)
+        {
+            // /site names the inverter as its plugin described it.
+            services.AddSingleton<IDescribedInverter>(provider => provider.GetRequiredService<Gleanvolt.Hosting.Inverters.ExternalInverterLink>());
+        }
+
         services.AddExternalProvider<Gleanvolt.Hosting.Inverters.InverterHub>(Gleanvolt.Hosting.Inverters.InverterHub.Kind);
 
         services.AddSingleton<IEvChargerDriver>(provider =>
@@ -1021,7 +1026,8 @@ public static class GleanvoltHostingExtensions
             pv = new PvSystemOptions();
         }
 
-        return PvSystemRules.Resolve(pv, ModbusClientKeys.Inverter, new ConfigurationProblems(), InverterDrivers.Known);
+        return PvSystemRules.Resolve(pv, ModbusClientKeys.Inverter, new ConfigurationProblems(), InverterDrivers.Known,
+            Gleanvolt.Hosting.Inverters.ExternalInverterOptions.UsePluginIn(configuration));
     }
 
     // The configured zone where it resolves, the host's own where it does not: setup mode is there to

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+
 namespace Gleanvolt.Hosting.Inverters;
 
 /// <summary>
@@ -7,6 +9,10 @@ namespace Gleanvolt.Hosting.Inverters;
 public sealed class ExternalInverterOptions
 {
     public const string SectionName = "ExternalInverter";
+
+    /// <summary>Whether <paramref name="configuration"/> puts the inverter behind a plugin, read before anything is bound.</summary>
+    public static bool UsePluginIn(IConfiguration configuration) =>
+        configuration.GetValue<bool>(SectionName + ":" + nameof(UsePlugin));
 
     /// <summary>
     /// Read and control the inverter through a plugin instead of the built-in driver <c>Pv:Inverter:Driver</c>

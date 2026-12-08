@@ -73,12 +73,15 @@ public static partial class PvSystemRules
         PvSystemOptions pv,
         string inverterDeviceId,
         ConfigurationProblems problems,
-        IReadOnlyList<InverterDriverInfo>? inverterDrivers = null)
+        IReadOnlyList<InverterDriverInfo>? inverterDrivers = null,
+        bool inverterFromPlugin = false)
     {
         ArgumentNullException.ThrowIfNull(pv);
         ArgumentNullException.ThrowIfNull(problems);
 
-        var driver = ResolveInverterDriver(pv, inverterDrivers ?? DefaultInverterDrivers, problems);
+        // Behind a plugin, the inverter's address, driver and topology are on the plugin's own page: none is asked
+        // for here, and a leftover Pv:Inverter section is not read.
+        var driver = inverterFromPlugin ? null : ResolveInverterDriver(pv, inverterDrivers ?? DefaultInverterDrivers, problems);
         var unmeteredGridPhase = ResolveUnmeteredGridPhase(pv, problems);
 
         // The blind-phase estimate is built from the inverter's own output per phase; a family that does not
@@ -92,7 +95,7 @@ public static partial class PvSystemRules
                 Phrase.Of("Config.PvPhaseNotSupported", new PhraseArg.Text(driver.DisplayName)));
         }
 
-        var topology = ResolveTopology(pv, driver, problems);
+        var topology = inverterFromPlugin ? string.Empty : ResolveTopology(pv, driver, problems);
         var id = ResolveId(pv, problems);
         var (latitude, longitude) = ResolveLocation(pv, problems);
 
@@ -109,10 +112,12 @@ public static partial class PvSystemRules
             InverterCapacityWatts: Positive(pv.InverterCapacityKw, "Pv:InverterCapacityKw", problems) * 1000,
             LossFactor: Fraction(pv.LossFactor, "Pv:LossFactor", problems),
             InstallDate: ParseInstallDate(pv.InstallDate, problems),
-            Inverter: ResolveInverter(pv, inverterDeviceId, driver?.Defaults, problems))
+            Inverter: inverterFromPlugin
+                ? new PvDeviceInfo(inverterDeviceId, string.Empty, string.Empty, new DeviceConfig { Host = string.Empty })
+                : ResolveInverter(pv, inverterDeviceId, driver?.Defaults, problems))
         {
             UnmeteredGridPhase = unmeteredGridPhase,
-            InverterDriver = driver?.Id ?? NormaliseDriverId(pv),
+            InverterDriver = inverterFromPlugin ? string.Empty : driver?.Id ?? NormaliseDriverId(pv),
             InverterTopology = topology,
         };
     }

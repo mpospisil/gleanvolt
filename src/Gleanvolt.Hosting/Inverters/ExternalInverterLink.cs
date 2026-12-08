@@ -20,7 +20,7 @@ namespace Gleanvolt.Hosting.Inverters;
 /// <para>The device the plugin last described is kept on disk, so the REST API's <c>/site</c> knows the inverter
 /// from the start, before the plugin has reconnected.</para>
 /// </summary>
-public sealed class ExternalInverterLink
+public sealed class ExternalInverterLink : Gleanvolt.Core.Interfaces.IDescribedInverter
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
@@ -69,6 +69,11 @@ public sealed class ExternalInverterLink
             }
         }
     }
+
+    /// <inheritdoc />
+    Gleanvolt.Core.Models.DescribedInverterDevice? Gleanvolt.Core.Interfaces.IDescribedInverter.Current => Device is { } device
+        ? new(device.Driver, device.Model, device.Name, device.Host, device.Port, device.UnitId)
+        : null;
 
     /// <summary>Whether an inverter plugin is attached right now.</summary>
     public bool IsAttached => Sessions?.ConnectionId is not null;

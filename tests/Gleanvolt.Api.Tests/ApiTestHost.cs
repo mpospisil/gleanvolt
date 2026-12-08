@@ -73,6 +73,9 @@ internal sealed class ApiTestHost : IAsyncDisposable
     /// <summary>The car's feed, or null for a host that registers none.</summary>
     internal ConfiguredVehicleFeed? VehicleFeed { get; set; }
 
+    /// <summary>The inverter a plugin described; null registers none, as with the built-in driver.</summary>
+    internal Gleanvolt.Core.Interfaces.IDescribedInverter? DescribedInverter { get; set; }
+
     internal TimeZoneInfo Zone { get; } = TimeZoneInfo.FindSystemTimeZoneById("Europe/Prague");
 
     /// <summary>Starts the host and returns a client that already presents a valid key.</summary>
@@ -107,6 +110,11 @@ internal sealed class ApiTestHost : IAsyncDisposable
         builder.Services.AddSingleton<ISecretStore>(Secrets);
         builder.Services.AddSingleton(new ApiHostInfo("1.2.3-test", TimeSpan.FromHours(12)));
         builder.Services.AddSingleton(Fixtures.Site);
+        if (DescribedInverter is { } described)
+        {
+            builder.Services.AddSingleton(described);
+        }
+
         builder.Services.AddSingleton(Car);
         if (VehicleFeed is { } feed)
         {

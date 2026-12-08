@@ -29,6 +29,24 @@ public class SetupStatusEvaluatorTests
     private static IEnumerable<SetupArea> Areas(SetupStatus status) => status.MissingRequired.Select(problem => problem.Area);
 
     [Fact]
+    public void With_the_inverter_plugin_chosen_no_inverter_address_is_required()
+    {
+        var status = Usable(("Pv:Inverter:Host", ""), ("ExternalInverter:UsePlugin", "true"));
+
+        Assert.True(status.Usable);
+        Assert.DoesNotContain(SetupArea.Inverter, Areas(status));
+    }
+
+    [Fact]
+    public void Without_the_plugin_a_missing_inverter_address_is_still_required()
+    {
+        var status = Usable(("Pv:Inverter:Host", ""));
+
+        Assert.False(status.Usable);
+        Assert.Contains(SetupArea.Inverter, Areas(status));
+    }
+
+    [Fact]
     public void A_complete_configuration_is_usable()
     {
         var status = Usable();
