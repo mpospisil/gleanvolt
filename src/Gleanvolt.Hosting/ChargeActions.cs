@@ -24,6 +24,7 @@ public sealed class ChargeActions : IChargeActions
     private readonly FastChargingController _fast;
     private readonly ILogger<ChargeActions> _logger;
     private readonly IChargerAvailability? _availability;
+    private readonly IInverterAvailability? _inverter;
 
     /// <param name="fast">
     /// Read for one number: the current the fast mode runs at. Taken from the controller itself rather
@@ -35,9 +36,11 @@ public sealed class ChargeActions : IChargeActions
         IChargeControlModeSelector mode,
         FastChargingController fast,
         ILogger<ChargeActions> logger,
-        IChargerAvailability? availability = null)
+        IChargerAvailability? availability = null,
+        IInverterAvailability? inverter = null)
     {
         _availability = availability;
+        _inverter = inverter;
         _charger = charger;
         _mode = mode;
         _fast = fast;
@@ -51,6 +54,13 @@ public sealed class ChargeActions : IChargeActions
         {
             throw new ArgumentOutOfRangeException(
                 nameof(mode), mode, $"Off is not a strategy to start; call {nameof(StopAsync)} instead.");
+        }
+
+        // Nor while Gleanvolt can't read the inverter: every decision starts from its reading.
+        if (_inverter?.Current is { Available: false } noInverter)
+        {
+            _logger.LogWarning("{Mode} was not started by {Source}: the inverter is unavailable ({Reason}).", mode, source, noInverter.Reason);
+            return ChargeActionResult.InverterUnavailable(noInverter);
         }
 
         // Nothing is tried on a charger Gleanvolt can't control (#441): the mode would only be suspended at once.

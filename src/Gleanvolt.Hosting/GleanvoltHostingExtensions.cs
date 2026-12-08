@@ -337,6 +337,10 @@ public static class GleanvoltHostingExtensions
         {
             // /site names the inverter as its plugin described it.
             services.AddSingleton<IDescribedInverter>(provider => provider.GetRequiredService<Gleanvolt.Hosting.Inverters.ExternalInverterLink>());
+
+            // A missing inverter suspends a running mode, and no mode starts without one.
+            services.AddSingleton<Gleanvolt.Hosting.Inverters.InverterAvailabilityMonitor>();
+            services.AddSingleton<IInverterAvailability>(provider => provider.GetRequiredService<Gleanvolt.Hosting.Inverters.InverterAvailabilityMonitor>());
         }
 
         services.AddExternalProvider<Gleanvolt.Hosting.Inverters.InverterHub>(Gleanvolt.Hosting.Inverters.InverterHub.Kind);

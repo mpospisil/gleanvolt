@@ -34,4 +34,15 @@ public sealed record ChargeActionResult(bool Succeeded, string? Message, Phrase?
             ChargerUnavailable = true,
         };
     }
+
+    /// <summary>No mode starts while Gleanvolt can't read the inverter: every decision starts from its reading.</summary>
+    public static ChargeActionResult InverterUnavailable(InverterAvailability availability)
+    {
+        ArgumentNullException.ThrowIfNull(availability);
+        var reason = availability.Reason ?? "the inverter is unavailable";
+        return new(
+            false,
+            $"No mode can start while Gleanvolt can't read the inverter: {reason}",
+            Phrase.Of("Action.InverterUnavailable", new PhraseArg.Said(availability.ReasonPhrase, reason)));
+    }
 }

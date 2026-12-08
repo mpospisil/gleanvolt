@@ -695,4 +695,19 @@
   <data name="Inverter_HelloMissing" xml:space="preserve">
     <value>Plugin neuvedl, co jeho střídač umí a co je zač.</value>
   </data>
+  <data name="Inverter_NoPlugin" xml:space="preserve">
+    <value>Není připojen žádný plugin střídače.</value>
+  </data>
+  <data name="Inverter_PluginRefused" xml:space="preserve">
+    <value>Gleanvolt odmítl plugin střídače {0}: {1}</value>
+  </data>
+  <data name="Inverter_PluginUnhealthy" xml:space="preserve">
+    <value>Plugin střídače {0} hlásí problém: {1}</value>
+  </data>
+  <data name="Inverter_Unreadable" xml:space="preserve">
+    <value>Gleanvolt nemůže číst střídač: {0}</value>
+  </data>
+  <data name="Action_InverterUnavailable" xml:space="preserve">
+    <value>Dokud Gleanvolt nemůže číst střídač, žádný režim nelze spustit: {0}</value>
+  </data>
 </root>

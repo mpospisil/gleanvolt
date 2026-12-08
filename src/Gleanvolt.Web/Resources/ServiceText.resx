@@ -776,4 +776,19 @@
   <data name="Inverter_HelloMissing" xml:space="preserve">
     <value>The plugin didn't say what its inverter can do and what it is.</value>
   </data>
+  <data name="Inverter_NoPlugin" xml:space="preserve">
+    <value>No inverter plugin is connected.</value>
+  </data>
+  <data name="Inverter_PluginRefused" xml:space="preserve">
+    <value>Gleanvolt refused the inverter plugin {0}: {1}</value>
+  </data>
+  <data name="Inverter_PluginUnhealthy" xml:space="preserve">
+    <value>The inverter plugin {0} reports a problem: {1}</value>
+  </data>
+  <data name="Inverter_Unreadable" xml:space="preserve">
+    <value>Gleanvolt can't read the inverter: {0}</value>
+  </data>
+  <data name="Action_InverterUnavailable" xml:space="preserve">
+    <value>No mode can start while Gleanvolt can't read the inverter: {0}</value>
+  </data>
 </root>
