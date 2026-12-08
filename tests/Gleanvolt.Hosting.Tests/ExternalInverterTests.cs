@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Gleanvolt.Core.Interfaces;
 using Gleanvolt.Core.Models;
 using Gleanvolt.Devices;
+using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Hosting.Inverters;
 using Gleanvolt.Providers.Client;
 using Gleanvolt.Providers.Client.Inverter;
@@ -172,6 +173,127 @@ public sealed class ExternalInverterTests : IAsyncLifetime, IDisposable
         Assert.False(plugin.IsAttached);
     }
 
+    // ---- The driver the control loop gets ----
+
+    [Fact]
+    public async Task A_reading_maps_field_for_field_including_the_phases()
+    {
+        await StartPluginAsync();
+
+        var reading = await Driver().ReadAsync();
+
+        Assert.Equal(new Devices.InverterReading(4200, -1500, -800, 63, new PhaseWatts(1400, 1400, 1400)), reading);
+    }
+
+    [Fact]
+    public async Task Capabilities_are_the_plugins_features_and_none_before_it_attaches()
+    {
+        var driver = Driver();
+        Assert.Equal(new InverterCapabilities(false, false, false), driver.Capabilities);
+
+        _inverter.Features = new InverterFeatures(HasBatteryHold: true, HasPhaseOutput: false, HasExportControl: true);
+        await StartPluginAsync();
+
+        Assert.Equal(new InverterCapabilities(HasBatteryHold: true, HasPhaseOutput: false, HasExportControl: true), driver.Capabilities);
+        Assert.NotNull(driver.BatteryHold);
+        Assert.NotNull(driver.ExportControl);
+    }
+
+    [Fact]
+    public async Task The_hold_is_sent_with_the_hold_options_dry_run_and_its_state_comes_back()
+    {
+        await StartPluginAsync();
+        var now = DateTimeOffset.UtcNow;
+
+        var dry = await Driver(holdDryRun: true).BatteryHold!.ApplyAsync(true, 250, now);
+        var live = await Driver(holdDryRun: false).BatteryHold!.ApplyAsync(false, 0, now);
+
+        Assert.True(dry.Held);
+        Assert.Equal(250, dry.ActivePowerTargetWatts);
+        Assert.False(dry.Wrote);
+        Assert.False(live.Held);
+        Assert.True(live.Wrote);
+        Assert.Equal(["hold=True dryRun=True", "hold=False dryRun=False"], _inverter.Commands);
+    }
+
+    [Fact]
+    public async Task A_hold_the_plugin_could_not_apply_throws_with_its_reason()
+    {
+        _inverter.RefuseCommands = "the inverter said no";
+        await StartPluginAsync();
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Driver().BatteryHold!.ApplyAsync(true, 0, DateTimeOffset.UtcNow));
+
+        Assert.Contains("the inverter said no", error.Message);
+    }
+
+    [Fact]
+    public async Task Releasing_on_shutdown_without_a_plugin_does_not_throw()
+    {
+        await Driver().BatteryHold!.ReleaseOnShutdownAsync();
+    }
+
+    [Fact]
+    public async Task Releasing_on_shutdown_sends_a_release()
+    {
+        await StartPluginAsync();
+
+        await Driver(holdDryRun: false).BatteryHold!.ReleaseOnShutdownAsync();
+
+        Assert.Equal(["hold=False dryRun=False"], _inverter.Commands);
+    }
+
+    public static TheoryData<ExportTarget, bool> ExportTargets() => new()
+    {
+        { ExportTarget.Unchanged, true },
+        { ExportTarget.On, false },
+        { ExportTarget.Off, false },
+        { ExportTarget.Off, true },
+        { ExportTarget.Release, false },
+        { ExportTarget.Maximum, true },
+    };
+
+    [Theory]
+    [MemberData(nameof(ExportTargets))]
+    public async Task Each_export_target_and_dry_run_reaches_the_plugin_and_its_state_comes_back(ExportTarget target, bool dryRun)
+    {
+        await StartPluginAsync();
+        var export = Driver().ExportControl!;
+
+        var state = await export.ApplyAsync(target, dryRun, 7500, DateTimeOffset.UtcNow);
+
+        var off = target == ExportTarget.Off;
+        Assert.Equal([$"export={target} max=7500 dryRun={dryRun}"], _inverter.Commands);
+        Assert.Equal(new ExportControlState(!off, !dryRun, false, null, off ? 0 : 7500, 10000, off ? 0 : 7500), state);
+        Assert.Equal(off, export.HoldsExportOff);
+    }
+
+    [Fact]
+    public async Task Before_any_export_command_HoldsExportOff_is_the_last_readings()
+    {
+        _inverter.HoldsExportOff = true;
+        await StartPluginAsync();
+        var driver = Driver();
+
+        await driver.ReadAsync();
+
+        Assert.True(driver.ExportControl!.HoldsExportOff);
+    }
+
+    [Fact]
+    public async Task Probing_recognises_an_attached_plugin()
+    {
+        Assert.False((await Driver().ProbeAsync()).Recognised);
+
+        await StartPluginAsync();
+
+        Assert.Equal(new InverterProbeResult(true, 63), await Driver().ProbeAsync());
+    }
+
+    private ExternalInverterDriver Driver(bool holdDryRun = false) =>
+        new(Link, Options.Create(new BatteryHoldOptions { Enabled = true, DryRun = holdDryRun }), NullLogger<ExternalInverterDriver>.Instance);
+
     private async Task StartGleanvoltAsync()
     {
         var builder = WebApplication.CreateSlimBuilder();
@@ -288,6 +410,8 @@ internal sealed class TestInverter : IInverterSource
 
     public bool Silent { get; set; }
 
+    public bool HoldsExportOff { get; set; }
+
     public string? RefuseCommands { get; set; }
 
     public System.Collections.Concurrent.ConcurrentQueue<string> Commands { get; } = new();
@@ -305,7 +429,7 @@ internal sealed class TestInverter : IInverterSource
             await Task.Delay(Timeout.Infinite, cancellationToken);
         }
 
-        return new InverterReading(DateTimeOffset.UtcNow - Age, 4200, -1500, -800, SocPercent, new PhasePower(1400, 1400, 1400));
+        return new InverterReading(DateTimeOffset.UtcNow - Age, 4200, -1500, -800, SocPercent, new PhasePower(1400, 1400, 1400), HoldsExportOff);
     }
 
     public Task<InverterHoldResult> SetBatteryHoldAsync(InverterHoldCommand command, CancellationToken cancellationToken)
