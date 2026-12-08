@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!--
+    What every Gleanvolt inverter plugin shares, whoever writes it: the host (configuration, the page guarded by
+    Gleanvolt's ticket, the connection), the base of an inverter and its status, the page's frame, and a state store for
+    what the driver must remember across restarts. The device pieces come from Gleanvolt.Devices.Hosting. A plugin keeps
+    only its device.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AddRazorSupportForMvc>false</AddRazorSupportForMvc>
+    <RootNamespace>Gleanvolt.Inverters</RootNamespace>
+
+    <IsPackable>true</IsPackable>
+    <PackageId>Gleanvolt.Inverters.Hosting</PackageId>
+    <Description>Write a Gleanvolt inverter plugin in a few files: the host, the page Gleanvolt frames, the settings, a state store, a LAN search, a register snapshot and a recording for testers, on the Gleanvolt provider SDK. The plugin implements its inverter. MIT.</Description>
+    <PackageTags>gleanvolt;solar;inverter;battery;plugin;provider</PackageTags>
+
+    <!-- MIT, like the contracts: see Gleanvolt.Providers.Contracts.csproj. -->
+    <GleanvoltMitPackage>true</GleanvoltMitPackage>
+    <PackageLicenseFile></PackageLicenseFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="LICENSE" Pack="true" PackagePath="\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <!-- The shared host's and the device layer's namespaces, for every plugin on this package. -->
+    <None Include="build\Gleanvolt.Inverters.Hosting.targets" Pack="true" PackagePath="build\;buildTransitive\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Gleanvolt.Plugins.Hosting\Gleanvolt.Plugins.Hosting.csproj" />
+    <ProjectReference Include="..\Gleanvolt.Modbus\Gleanvolt.Modbus.csproj" />
+    <ProjectReference Include="..\Gleanvolt.Devices.Hosting\Gleanvolt.Devices.Hosting.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Gleanvolt.Plugins" />
+    <Using Include="Gleanvolt.Devices.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Gleanvolt.Providers.Testing" />
+    <InternalsVisibleTo Include="Gleanvolt.Providers.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <GlobalAnalyzerConfigFiles Include="..\CultureInvariant.globalconfig" />
+  </ItemGroup>
+
+</Project>
