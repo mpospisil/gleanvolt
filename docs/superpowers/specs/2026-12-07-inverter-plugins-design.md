@@ -145,6 +145,12 @@ Modelled on `ChargerContract`; `HubPath = "/providers/inverter"`.
     suspension window (~2 min), and on the plugin's own stop.
   - SolaX export: keep today's behaviour — the marker persists and the next contact hands it back.
 - Plugin ids `solax-inverter`, `huawei-inverter`; image `ghcr.io/mpospisil/gleanvolt-plugin-<id>`.
+- **The device pieces are shared (user, 2026-12-08: option 1).** What a charger plugin gets from
+  `Gleanvolt.Chargers.Hosting` that is not about chargers (`ModbusDevice`, `DeviceAddress`, `LanScan`,
+  `DeviceRecorder`, the recording section, the address and search texts) moves to a new MIT package
+  `Gleanvolt.Devices.Hosting`. `Gleanvolt.Chargers.Hosting` and a new `Gleanvolt.Inverters.Hosting` both build on it.
+  Charger plugins keep compiling with `using Gleanvolt.Chargers;` (the package's `.targets` adds the new namespace and
+  keeps `FoundCharger` as an alias, as #472 did for the shared host), so gleanvolt-chargers changes nothing to move to 1.5.
 
 ### Rollout (issues under one parent)
 
