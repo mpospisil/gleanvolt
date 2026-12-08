@@ -62,6 +62,7 @@ public sealed class InverterProviderConnection : ProviderConnection<InverterWelc
     private readonly Lock _gate = new();
     private ITimer? _quiet;
     private bool _wentQuiet;
+    private InverterDevice? _described;
 
     public InverterProviderConnection(
         IOptions<ProviderOptions> options, IInverterSource source, ILogger<InverterProviderConnection> logger,
@@ -141,11 +142,24 @@ public sealed class InverterProviderConnection : ProviderConnection<InverterWelc
         });
     }
 
-    protected override ProviderHello OnHello(ProviderHello hello) =>
-        hello with { Inverter = new InverterHello(_source.Features, _source.Device) };
+    protected override ProviderHello OnHello(ProviderHello hello)
+    {
+        var device = _source.Device;
+        lock (_gate)
+        {
+            _described = device;
+        }
 
-    protected override Task OnWelcomedAsync(InverterWelcome welcome, CancellationToken cancellationToken) =>
-        PublishAsync(null, cancellationToken);
+        return hello with { Inverter = new InverterHello(_source.Features, device) };
+    }
+
+    protected override async Task OnWelcomedAsync(InverterWelcome welcome, CancellationToken cancellationToken)
+    {
+        // A change between the hello and the welcome found the plugin not yet attached: described now, so Gleanvolt
+        // doesn't keep the hello's device.
+        await DescribeAsync().ConfigureAwait(false);
+        await PublishAsync(null, cancellationToken).ConfigureAwait(false);
+    }
 
     // A refresh: Gleanvolt is there. Restarts the count, and lets a later silence call the failsafe again.
     private void Heard()
@@ -186,20 +200,45 @@ public sealed class InverterProviderConnection : ProviderConnection<InverterWelc
         }
     }
 
-    private void OnDeviceChanged() => _ = Task.Run(async () =>
+    private void OnDeviceChanged() => _ = Task.Run(DescribeAsync);
+
+    // Describes the source's device when it differs from the one Gleanvolt last heard of. Not attached, nothing is sent:
+    // the next hello carries the device, and the welcome describes any change made while it was answered.
+    private async Task DescribeAsync()
     {
+        if (!IsAttached)
+        {
+            return;
+        }
+
+        var device = _source.Device;
+        lock (_gate)
+        {
+            if (device == _described)
+            {
+                return;
+            }
+
+            _described = device;
+        }
+
         try
         {
-            if (IsAttached)
-            {
-                await Connection.InvokeAsync(ProviderMethods.Describe, _source.Device).ConfigureAwait(false);
-            }
+            await Connection.InvokeAsync(ProviderMethods.Describe, device).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
             Logger.LogWarning("Could not describe the inverter to Gleanvolt ({Reason}).", ex.Message);
+            lock (_gate)
+            {
+                // Tried again at the next change or welcome.
+                if (_described == device)
+                {
+                    _described = null;
+                }
+            }
         }
-    });
+    }
 
     private async Task CommandAsync<TResult>(
         string answer, string what, Func<CancellationToken, Task<TResult>> run, Func<string, TResult> failed, Func<TResult, string?> errorOf,
