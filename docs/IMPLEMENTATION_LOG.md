@@ -4,6 +4,39 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-08 — Grid export setup on its tab; the tab shows while export control is off (#527)
+
+**Why.** #526 shipped with the Grid export link shown only while export control was enabled, and the enable switch
+in Settings (PV system, Inverter section). On the Pi, running the CI image of main (`sha-0ce3c4d`), export control starts disabled, so
+the tab never appeared and nothing in the UI led to the switch (#527). The work after #526's squash point
+(`e9fd88ea`) was still on the old branch; this branch replays those 28 commits onto main unchanged.
+
+**What changes against main.** Spec revisions 2–4 and their DECISIONS records (2026-12-07: runtime write gate, the
+owner sets the export power, the maximum is the inverter's limit, one switch). In short:
+- The nav link shows when the inverter supports export control and there is a price feed, or export control is on,
+  or the driver still holds export at 0 (`HoldsExportOff`), whether or not control is enabled.
+- Setup lives on the tab: Enable export control (*is* price control; needs a feed) and Dry run, both runtime settings
+  persisted with the charge settings; `GridExport:Enabled`/`DryRun` only seed them. The Settings switches are removed.
+- Maximum export power is the inverter's export limit: Save on the tab or `maximumExportPowerKw` writes it at the next
+  poll while export control is off; a limit changed in the SolaX app is adopted.
+- Writes to the inverter pass a runtime gate (`WriteGateModbusClient`) instead of a client chosen at startup.
+- API: `GET /grid-export` and `PUT /grid-export/settings` only, mirroring the tab; the controller and command
+  endpoints are gone.
+
+The full design, layer by layer, is the 2026-12-07 entry below, updated for this state.
+
+**Hardware quirks.** None new. Found on the Pi: the published main image runs and connects every provider within a
+second, but with export control disabled at startup the #526 tab is unreachable — the bug this PR fixes.
+
+**Verification.** `dotnet test -c Release`: all suites pass. `npm run screenshots:check`: the screenshots show the UI as it is.
+
+**Files.** See the 2026-12-07 entry's list; against main the change touches 64 files, mainly
+`Gleanvolt.Web` (`GridExport.razor`, `GridExportNavLink.razor`, `GridExportWarning.razor`, `PvSystemEditorForm.razor`,
+resx), `Gleanvolt.Hosting/GridExport/`, `Gleanvolt.Devices.Solax/SolaxExportControl.cs`,
+`Gleanvolt.Infrastructure/Modbus/WriteGateModbusClient.cs`, the API grid export endpoints, the manual and the specs.
+
+---
+
 ## 2026-12-07 — Grid export control: off below a minimum export price
 
 **Why.** At negative or low export prices the owner would rather not export. The SolaX inverter has an export limit
