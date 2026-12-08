@@ -81,6 +81,7 @@ Modelled on `ChargerContract`; `HubPath = "/providers/inverter"`.
 
 - **Hello / capabilities** (as the charger sends its capabilities in the hello): `HasBatteryHold`,
   `HasPhaseOutput`, `HasExportControl` — today's `InverterCapabilities`.
+  Plus the device description the REST API forwards (see REST API below).
 - **Welcome**: `DryRun` defaults and `TimeZone`, as `ChargerWelcome`.
 - **Server → plugin**: `RefreshRequested(RefreshRequest)`; `SetBatteryHold(InverterHoldCommand)` with
   `Id, Hold, ActivePowerTargetWatts, DryRun, Reason`; `SetExport(InverterExportCommand)` with
@@ -109,12 +110,19 @@ Modelled on `ChargerContract`; `HubPath = "/providers/inverter"`.
 - The first inverter plugin id is remembered until Forget, as for chargers.
 - The provider hubs must be reachable for the wizard's Inverter step (pairing already is in setup mode).
 
-### REST API (my call)
+### REST API: unchanged (user, 2026-12-08)
 
-- `/site` gains an inverter plugin block: plugin id, connected, last reading time. `Inverter` (address) and
-  `InverterDriver` are removed with the built-ins; since 1.5 has no official release before then, no released API
-  breaks between previews of 1.5, and the 1.4 → 1.5 change is listed in the release notes. gleanvolt-ha and the
-  MCP server's OpenAPI copy are updated alongside.
+- `/site` keeps its shape: `Inverter` (`SiteDeviceResponse`: Id, Name, Model, Host, Port, UnitId) and
+  `InverterDriver` (`solax`/`huawei`). Gleanvolt fills them from what the plugin reports instead of from
+  `Pv:Inverter`.
+- So the plugin's hello carries a **device description**, reported and never acted on: `Driver` (the family id,
+  e.g. `solax`), `Model`, `Name`, `Host`, `Port`, `UnitId` — the values on the plugin's own page. A changed setting
+  on the plugin page is re-announced (a fresh hello or a status update; builder's choice).
+- Before any inverter plugin has connected, the fields hold empty strings and zeros (`Inverter` stays non-null);
+  after one has, the last description is remembered with the plugin id, so `/site` doesn't go blank while it is
+  briefly away. `Id` keeps the value it has today.
+- `/status` and every other endpoint are unchanged: they already read through `IInverterDriver`.
+- No change to gleanvolt-ha or the MCP server's OpenAPI copy is needed.
 
 ### Wizard and Settings
 
@@ -141,7 +149,7 @@ Modelled on `ChargerContract`; `HubPath = "/providers/inverter"`.
 ### Rollout (issues under one parent)
 
 1. Contract, client provider, testing hub — SDK 1.5.0-preview.
-2. Gleanvolt: hub, `ExternalInverterDriver`, availability, the API block, the temporary switch
+2. Gleanvolt: hub, `ExternalInverterDriver`, availability, `/site` filled from the plugin's description, the temporary switch
    `ExternalInverter:UsePlugin` (config only, overlay on `Pv:Inverter:Driver`; deploy scripts set it when
    `GLEANVOLT_PLUGINS` names an inverter plugin, at most one), setup no longer requiring the address with the
    plugin chosen.
