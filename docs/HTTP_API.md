@@ -74,9 +74,8 @@ which is the thing a client is generated from. Everything else is behind the key
 | `POST /charging/start/targeted` | Start a targeted charge under an edited plan's limits. Same body as the preview. |
 | `POST /charging/stop` | Stop charging and clear any standing target. |
 | `PUT /battery-hold` | Arm or release the battery discharge hold. |
-| `GET /grid-export` | Who controls [grid export](#grid-export), whether it is on and why, and the export price against the minimum. |
-| `PUT /grid-export/settings` | Switch export price control on or off and set the minimum export price. |
-| `POST /grid-export/on`, `/off`, `/release` | Command export on or off as an API client, or write the inverter's original setting back and stop controlling it. 409 under price control. |
+| `GET /grid-export` | Whether [grid export](#grid-export) control is enabled, whether export is on and why, and the export price against the minimum. |
+| `PUT /grid-export/settings` | What the Grid export tab sets: enable export control and its dry run, the minimum export price and the maximum export power. |
 | `GET /charging/low-tariff-only` | Whether `fastNoBattery` and `solarGrid` wait for low tariff, and whether there is a tariff for them to act on (`tariffKnown`). |
 | `PUT /charging/low-tariff-only` | Set either or both; a field left out is left as it is. Applies from the next poll, to a running mode too, and is kept across restarts. Accepted with no tariff set up, which the answer's `tariffKnown` shows. |
 | `GET /charging/settings` | **Minimum battery SOC**, **SOC resume margin** and **Min solar surplus** as the controller is using them now (`minBatterySocPercent`, `socResumeMarginPercent`, `minSolarSurplusWatts`): the runtime values, which start from configuration and follow a change made from the web UI, Home Assistant or the API. `/status` carries the same object as `settings`. |
@@ -233,17 +232,17 @@ was in before. Read the flag, not the status code.
 
 ## Grid export
 
-Where the inverter supports it, Gleanvolt can switch grid export on and off: by the export spot price, or
-on a client's command. `controller` says who decides: `inverter` (Gleanvolt has given the original setting back and leaves it alone),
-`api` or `price`. Everything here applies at the next poll, within one poll interval, and **stopping
-Gleanvolt does not restore the inverter's own setting**.
+Where the inverter supports it, Gleanvolt can switch grid export by the export spot price, through the inverter's
+export limit: 0 below the minimum price (or with no price for now), the maximum export power
+(`maximumExportPowerKw`) at or above it. That is all **Enable export control** does, and the API does what the
+Grid export tab does, nothing more: there is no command to switch export on or off. Everything here applies at
+the next poll, within one poll interval, and **if Gleanvolt is stopped or uninstalled while it has export off, the
+inverter's export limit stays at 0**: disable export control first and wait for the next poll.
 
 | Endpoint | Does |
 |---|---|
-| `GET /grid-export` | `controller`, `exportOn`, `reason`, the export price now (`pricePerKwh`), `minimumPricePerKwh`, `currency`, `since`, `lastWriteError`, and whether it is `enabled`, `supported`, a `dryRun` and has a `priceFeedConfigured`. 503 until the first poll completes. |
-| `PUT /grid-export/settings` | `{"priceControl": true, "minimumPricePerKwh": 0.8}`; a field left out is left as it is, both left out is a 400. The minimum is applied first, so one request can set it and switch on. It must be within -100 to 100 per kWh. Price control without an export price feed is a 400. It is also a 400 once Gleanvolt has seen the inverter's export limit at zero with nothing to restore; before that, price control is accepted and the status reports `reason` `inverterAtZero` when it would switch export on. `priceControl: false` moves control to `api` and leaves export as price control last set it (possibly off) until a client sends a command or releases control. |
-| `POST /grid-export/on`, `/off` | Command export as an API client. **409** while price control is on: switch it off first. 400 when export control is not available. |
-| `POST /grid-export/release` | Write the inverter's original export setting back and stop controlling export (`controller` becomes `inverter`). 409 under price control. |
+| `GET /grid-export` | `enabled`, `exportOn` (null while disabled), `reason` (`disabled`, `priceAtOrAboveMinimum`, `priceBelowMinimum`, `noPrice`, `inverterAtZero`, or `mayStillBeOff` while disabled with the 0 Gleanvolt set not yet written back), the export price now (`pricePerKwh`), `minimumPricePerKwh`, `currency`, `since`, `lastWriteError`, `maximumExportPowerKw` (the maximum export power; null until it is saved or read from the inverter), `inverterLimitKw` (the inverter's real export limit as read at the last poll, also while export control is disabled and in dry run; null when it could not be read), and whether it is `supported`, a `dryRun` and has a `priceFeedConfigured`. 503 until the first poll completes. |
+| `PUT /grid-export/settings` | `{"enabled": true, "dryRun": false, "minimumPricePerKwh": 0.8, "maximumExportPowerKw": 7.5}`; a field left out is left as it is, all four left out is a 400. `enabled` and `dryRun` are the switches on the Grid export tab: the configuration's `GridExport:Enabled`/`GridExport:DryRun` only seed them, and once set the setting is kept. Enabling needs an export price feed (**400** without one). Disabling is always allowed; if Gleanvolt has export off then, the maximum export power is written back at the next poll (in dry run nothing is written, and the status reports `reason` `mayStillBeOff` until dry run is off). The minimum must be within -100 to 100 per kWh and can be set any time. `maximumExportPowerKw` is the inverter's export limit and can be set **only while export control is disabled** (**409** while it is enabled): it is **written to the inverter** at the next poll, like setting it in the SolaX app. Only dry run stops the write: the value is kept and written once dry run is off. A limit changed in the SolaX app is taken over as the new maximum. It must be from 0.1 kW up to the inverter's capacity (`Pv:InverterCapacityKw`) when set, else 655.35 kW, or it is a 400. If Gleanvolt, switching export on, finds the inverter's export limit at 0 with no maximum known, the status reports `reason` `inverterAtZero`: disable, set `maximumExportPowerKw`, enable. The fields are applied in the order `enabled: false`, `dryRun`, the minimum, the maximum, `enabled: true`, so one request can disable and set the maximum, or set the maximum and enable. A refused field stops the request, and the fields applied before it are kept. |
 
 Each answers 200 with the status as it stands (the change itself lands at the next poll), or 204 when no
 poll has published one yet.

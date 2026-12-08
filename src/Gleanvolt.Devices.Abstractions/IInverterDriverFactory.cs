@@ -44,7 +44,7 @@ public interface IInverterDriverFactory
 
     /// <summary>
     /// A driver on <paramref name="client"/>. The client belongs to the host, which connects and disposes
-    /// it; in dry-run it is one that refuses writes.
+    /// it, and refuses a write unless a feature that writes is live at that moment.
     /// </summary>
     IInverterDriver Create(IModbusClient client, InverterDriverOptions options);
 }
@@ -107,8 +107,10 @@ public sealed record ModbusDefaults(int Port, byte UnitId, TimeSpan MinRequestIn
 public sealed record InverterDriverOptions
 {
     /// <summary>
-    /// Log the writes the battery hold would make instead of making them. The host also hands the driver a
-    /// client that refuses writes, so this is about what the log says, not about safety.
+    /// Log the writes the battery hold would make instead of making them. The client the host hands the driver
+    /// refuses writes only while no writing feature is live: once one is (grid export control, say), the gate is
+    /// open for every write, so this flag (with the poll's BatteryHold:Enabled check) is what keeps the hold
+    /// itself from writing.
     /// </summary>
     public bool DryRun { get; init; }
 
@@ -133,12 +135,6 @@ public sealed record InverterDriverOptions
     /// changes nothing lasting, and for tests.
     /// </summary>
     public IDriverStateStore? State { get; init; }
-
-    /// <summary>
-    /// Log the export-limit writes instead of making them (dry-run for grid export control). On unless the
-    /// host turns it off.
-    /// </summary>
-    public bool ExportDryRun { get; init; } = true;
 
     /// <summary>The shortest time between an export-limit write and the next switch off.</summary>
     public TimeSpan ExportOffSpacing { get; init; } = TimeSpan.FromMinutes(1);

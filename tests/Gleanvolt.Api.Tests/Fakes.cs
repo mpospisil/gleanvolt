@@ -510,27 +510,41 @@ internal sealed class FakeChargingSettings : IForecastRuntimeSettings, ISolarGri
     }
 }
 
+/// <summary>
+/// A stand-in for <c>GridExportSettings</c> that keeps its two rules: switching on needs a feed, and the maximum is
+/// changed only while switched off. <see cref="Result"/> overrides any other answer.
+/// </summary>
 internal sealed class FakeGridExportSettings : IGridExportSettings
 {
     public List<string> Calls { get; } = [];
 
     public GridExportCommandResult Result { get; set; } = GridExportCommandResult.Accepted;
 
-    public GridExportController Controller { get; set; } = GridExportController.Inverter;
+    public bool PriceFeed { get; set; } = true;
 
     public decimal MinimumPricePerKwh { get; set; }
 
-    public bool? ApiCommand { get; set; }
+    public bool Enabled { get; set; }
 
-    public GridExportCommandResult SetPriceControl(bool on, string source)
+    public bool DryRun { get; set; } = true;
+
+    public GridExportCommandResult SetEnabled(bool on, string source)
     {
-        Calls.Add($"price:{on}:{source}");
-        if (Result == GridExportCommandResult.Accepted)
+        Calls.Add($"enabled:{on}:{source}");
+        if (on && !PriceFeed)
         {
-            Controller = on ? GridExportController.Price : GridExportController.Inverter;
+            return GridExportCommandResult.RefusedNoPriceFeed;
         }
 
-        return Result;
+        Enabled = on;
+        return GridExportCommandResult.Accepted;
+    }
+
+    public GridExportCommandResult SetDryRun(bool on, string source)
+    {
+        Calls.Add($"dryRun:{on}:{source}");
+        DryRun = on;
+        return GridExportCommandResult.Accepted;
     }
 
     public GridExportCommandResult SetMinimum(decimal perKwh, string source)
@@ -540,24 +554,23 @@ internal sealed class FakeGridExportSettings : IGridExportSettings
         return Result;
     }
 
-    public GridExportCommandResult Command(bool exportOn, string source)
+    public int? MaximumExportWatts { get; set; }
+
+    public bool MaximumPending { get; set; }
+
+    public int MaximumExportWattsLimit { get; set; } = 655_350;
+
+    public GridExportCommandResult SetMaximum(int watts, string source)
     {
-        Calls.Add($"command:{exportOn}:{source}");
-        if (Result == GridExportCommandResult.Accepted)
+        Calls.Add($"maximum:{watts}:{source}");
+        if (Enabled)
         {
-            Controller = GridExportController.Api;
-            ApiCommand = exportOn;
+            return GridExportCommandResult.RefusedWhileEnabled;
         }
 
-        return Result;
-    }
-
-    public GridExportCommandResult Release(string source)
-    {
-        Calls.Add($"release:{source}");
         if (Result == GridExportCommandResult.Accepted)
         {
-            Controller = GridExportController.Inverter;
+            MaximumExportWatts = watts;
         }
 
         return Result;

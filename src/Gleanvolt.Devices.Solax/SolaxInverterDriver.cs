@@ -37,7 +37,6 @@ public sealed class SolaxInverterDriver : IInverterDriver
             client,
             options.State ?? new InMemoryDriverStateStore(),
             loggers.CreateLogger<SolaxExportControl>(),
-            options.ExportDryRun,
             options.ExportOffSpacing);
     }
 

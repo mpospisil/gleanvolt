@@ -553,12 +553,18 @@
     <value>Pro tuto chvíli není cena exportu: export je zablokovaný.</value>
   </data>
   <data name="GridExportMayStillBeOff" xml:space="preserve">
-    <value>Řízení exportu do sítě je vypnuté a střídač může mít export stále vypnutý. Řízení znovu zapněte a export vraťte střídači.</value>
+    <value>Střídač může mít export stále vypnutý, i když je řízení exportu už vypnuté. Zrušte zkušební režim na záložce Export do sítě, aby Gleanvolt mohl limit exportu nastavit zpět.</value>
+  </data>
+  <data name="GridExportMayStillBeOffHere" xml:space="preserve">
+    <value>Střídač může mít export stále vypnutý, i když je řízení exportu už vypnuté. Zrušte zkušební režim níže, aby Gleanvolt mohl limit exportu nastavit zpět.</value>
   </data>
   <data name="GridExportOpenPage" xml:space="preserve">
     <value>Otevřít Export do sítě</value>
   </data>
-  <data name="GridExportOpenSettings" xml:space="preserve">
-    <value>Otevřít Nastavení</value>
+  <data name="GridExportMayStillBeOffRetry" xml:space="preserve">
+    <value>Střídač může mít export stále vypnutý, i když je řízení exportu už vypnuté: Gleanvolt zatím nemohl limit exportu nastavit zpět. Podívejte se na chybu na záložce Export do sítě, nebo tam nastavte maximální výkon exportu; Gleanvolt to zkusí znovu v dalším cyklu.</value>
+  </data>
+  <data name="GridExportMayStillBeOffRetryHere" xml:space="preserve">
+    <value>Střídač může mít export stále vypnutý, i když je řízení exportu už vypnuté: Gleanvolt zatím nemohl limit exportu nastavit zpět. Podívejte se na chybu níže, nebo níže nastavte maximální výkon exportu; Gleanvolt to zkusí znovu v dalším cyklu.</value>
   </data>
 </root>

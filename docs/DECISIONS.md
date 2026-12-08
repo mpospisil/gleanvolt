@@ -4,7 +4,147 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-07 — One switch: export control is price control; the API mirrors the tab
+
+**Found.** The tab had three ways to decide export (price control, an API client's on/off commands, the inverter), a
+"Who controls export" line and a "Hand back to the inverter" button, and the API could do things the tab could not. The
+owner: the API does what the tab does, nothing more. Without separate API commands, "Enable export control" already
+says everything the price-control checkbox said. Spec: revision 4 of
+`docs/superpowers/specs/2026-12-07-grid-export-control-design.md`.
+
+**Decided.** This supersedes, in the records below, the controller (`inverter`/`api`/`price`), the API commands and hand
+back.
+- **Enable export control is price control.** Ticked, Gleanvolt sets the export limit to 0 below the minimum or with no
+  price for now (also when the feed went away), and to the maximum export power at or above it. Ticking it needs an export
+  price feed (`RefusedNoPriceFeed`, 400); unticking is always allowed and, with export at 0, writes the maximum once at the
+  next poll.
+- **The maximum only while off.** Save, on the tab and `maximumExportPowerKw` alike, is refused while export control is on
+  (`RefusedWhileEnabled`, 409); the box shows the value, disabled, with "Untick Enable export control to change it."
+  `PUT /grid-export/settings` applies `enabled: false` first and `enabled: true` last, so one request can still do both.
+  The minimum can be changed any time.
+- **Removed:** the **Control export by price** checkbox, **Who controls export**, **Hand back to the inverter**,
+  `GridExportController` and the status's `controller`, the API command state, `POST /grid-export/on|off|release`, the
+  `priceControl` request field, the reasons `released`, `apiCommand` and `keptAsLastSet` (`disabled` is the reason while
+  export control is off). An old settings file's `gridExportController`/`gridExportApiCommand` are ignored on read.
+- **The tab stays reachable** when the inverter supports it and there is a feed, or export control is on, or the driver
+  still holds export off (`HoldsExportOff` in the status), so the owner can always get back to untick it.
+
+**Consequences accepted.** No automation can switch export on or off through the API any more: Home Assistant can only
+change the settings (enable, dry run, minimum, maximum), so export follows the price whenever it is enabled. Changing the
+maximum means unticking export control first, which writes the maximum back if export was off. A file from an earlier
+build with export control enabled now runs price control, whoever controlled export in it (the API, or nobody), and live
+if its dry run was off: check the Pi's charge settings file before deploying a build of this.
+
+---
+
+## 2026-12-07 — The Maximum export power is the inverter's limit
+
+**Found.** The owner wants to see the inverter's export limit in Gleanvolt and set it from there, as in the SolaX app,
+accepting the risk. The design so far kept a hidden "original" limit for hand back and made the maximum a value Gleanvolt
+only wrote when it switched export on, so the box and the inverter could disagree with no way to tell. Spec: revision 3
+of `docs/superpowers/specs/2026-12-07-grid-export-control-design.md`.
+
+**Decided.** This supersedes, in the three records below, the stored original (and "hand back writes the original"),
+"a limit changed in the SolaX app is overwritten", the seed of the maximum, and the grid export half of the write gate.
+- **The box is the limit.** The Maximum export power is the inverter's export limit. **Save** (and `PUT
+  /grid-export/settings` `maximumExportPowerKw`) writes it at the next poll, like the SolaX app: under any controller and
+  while export control is off. The save is persisted as pending until written. Under Gleanvolt's control export switches
+  between 0 and it; a save made while Gleanvolt holds export off waits and is written when export turns on.
+- **App changes are adopted, not fought.** A non-zero reading that differs from the maximum, with no save pending, becomes
+  the maximum. A pending save wins over a reading (also across a restart).
+- **A marker replaces the stored original.** The driver persists that *it* set the limit to 0, before writing the 0
+  (rolled back if the write fails or is refused). When Gleanvolt stops controlling (hand back, or export control switched
+  off) and the marker is set with the limit at 0, it writes the maximum once and clears the marker. The marker also drives
+  `mayStillBeOff`. A held original from an earlier build counts as the marker; the old `solax:exportLimitOriginal` /
+  `solax:exportLimitWritten` keys are removed when it is cleared.
+- **Enabled no longer gates export writes; dry run does.** The inverter write gate is: battery hold live, **or** grid
+  export dry run off. What is written is decided by the coordinator (above), so with export control disabled it only ever
+  writes a pending save or the one-shot release.
+- **The inverter's reading is published every poll** (`inverterLimitKw`, "Inverter's export limit now" on the tab), also
+  while export control is off; reads are always allowed. It is the **real register, also in dry run**: the driver reads
+  the register every call and reports it (`ExportControlState.RegisterWatts`), while its dry-run decisions keep running
+  on the simulated limit. In dry run the status also carries the simulated limit (`DryRunLimitWatts`), and the tab says
+  "Dry run: Gleanvolt would set it to … kW." when the two differ. Adoption still uses the reading the decisions run on
+  (`ReadWatts`), so a simulated value (0 or the maximum) is never adopted, and a register value beside a simulation is
+  not either.
+- The "may still be off" warning is chosen by dry run: on, it says to untick dry run; off, that Gleanvolt could not set
+  the limit back yet (see the error, or set the maximum export power) and tries again at the next poll.
+- "On" with no maximum known (inverter at 0, nothing saved) is still `InverterAtZero`, now telling the owner to set the
+  maximum export power.
+
+**Consequences accepted.**
+- **Save writes while export control is disabled.** Dry run is the only thing that stops a Save; an owner who wants
+  nothing written leaves dry run on.
+- **A limit set in the SolaX app becomes the maximum** at the next poll, so Gleanvolt raises export to it afterwards.
+- **Stopping or uninstalling Gleanvolt while it has export off still leaves the inverter at 0.** Switching export
+  control off first (and waiting a poll) writes the maximum back; the Enable (i) and the manual say so.
+- **A Save made in dry run stays pending** (the box keeps the saved value) and is written at the first poll after dry run
+  is switched off, not discarded.
+- **The write gate opens for battery-hold writes too** when export control is disabled but its dry run is off. Checked:
+  the hold gates itself on `BatteryHold:Enabled` and passes its own dry run to the driver, so the gate was only a
+  backstop for it, and it was already open this way whenever export control was enabled and live.
+- **"On" now raises a 0 somebody else set**, when a maximum is known: a behaviour change from the earlier "leave a
+  foreign 0 alone". It follows from "export switches between 0 and the maximum": a 0 is "export off", whoever wrote it.
+
+---
+
+## 2026-12-07 — The owner sets the export power Gleanvolt switches to
+
+**Found.** The owner wants to choose the export power Gleanvolt switches export on to, not only "whatever the inverter
+had". The first design wrote only the stored original on "on" and never raised a cap (record below, "On writes only the
+stored original"); this replaces that rule.
+
+**Decided.**
+- A **Maximum export power** (kW on the Grid export tab and in `PUT /grid-export/settings` as `maximumExportPowerKw`,
+  watts inside). Under Gleanvolt's control, export on writes it and export off writes 0.
+- Its default is the inverter's own limit (the stored original, else the reading), taken the first time Gleanvolt
+  applies export control, enabled, live or dry run. Until then it is null and the box is empty. A value somebody set is
+  never overwritten by the seed. On the owner's site it is 7.5 kW.
+- Range 100 W up to `Pv:InverterCapacityKw` × 1000 when set, else 655 350 W (the register's maximum). Out of range is
+  `RefusedOutOfRange`: HTTP 400 naming the range, and a message with the range on the tab. Settable while export control
+  is off, like the minimum.
+- While Gleanvolt controls export its maximum wins: a limit changed in the SolaX app is overwritten at the next "on"
+  poll. A reading equal to the last value Gleanvolt wrote, or to the maximum asked for, is not "a cap changed by someone
+  else". The tab's (i) says so.
+- Hand back is unchanged: it writes the inverter's own original limit, not the maximum. An inverter at 0 with no stored
+  original is still refused (`InverterAtZero`).
+
+**Consequences accepted.**
+- An owner can raise a grid operator's cap on purpose, in the box. The manual warns to keep the maximum within the
+  operator's limit.
+- A changed inverter capacity bounds the maximum only after a restart (`pv-system.json` is read at startup). A maximum
+  saved before is not re-checked against a lowered capacity, at the restart or later: set it again.
+- The seed is not range-checked: it is the inverter's own value, so an inverter limit above the configured capacity is
+  kept as the default.
+
+---
+
+## 2026-12-07 — The inverter write permission becomes a runtime gate
+
+**Found.** The owner tested the first grid export build: the register write works on his inverter (0, then 750
+restored), but he wants setup (enable, dry run) on the Grid export tab with no restart. The first design made the inverter
+client read-only at startup unless a feature was live, so a switch could not take effect without a restart.
+
+**Decided.**
+- Enabled and DryRun are runtime settings, persisted with the charge settings; `GridExport:Enabled` / `DryRun` only seed
+  them (off / on). A change applies at the next poll. Settings (Installation, Inverter) is unchanged from main.
+- The inverter client is a `WriteGateModbusClient`: a write is allowed iff (`BatteryHold:Enabled` && !`BatteryHold:DryRun`)
+  || (grid export Enabled && !DryRun, read live). A refused write is logged at Warning and throws
+  `ModbusWriteRefusedException`; `SolaxExportControl` reports it as an error. `ReadOnlyModbusClient` stays for discovery
+  and the PV system editor; `WriteProof` is removed.
+- While disabled, the API and page refuse on/off, release and switching price control on; switching it off and setting
+  the minimum are allowed.
+
+**Consequences accepted.**
+- A write is refused at write time, not structurally impossible from startup. Both directions are tested.
+- The battery hold is unchanged: its own switches decide its writes.
+- A switch flipped mid-poll drops that one write as an error; the next poll retries.
+
+---
+
 ## 2026-12-07 — Grid export control: fail closed, no restore on stop, its own write switch
+
+Superseded in part: the "separate write switch" below is replaced by the runtime write gate (record above).
 
 Design: `docs/superpowers/specs/2026-12-07-grid-export-control-design.md`. Gleanvolt switches grid export off
 when the export price is below the owner's minimum (or on API request) and back on afterwards, by writing the
@@ -19,7 +159,7 @@ inverter's export limit (register facts in the SolaX record below).
 - **Its own write switch.** `GridExport:Enabled` and `GridExport:DryRun` (default dry run) are separate from the
   battery hold's. The Modbus client is writable when either feature is live; each feature checks its own switch
   before writing, so a live hold never makes a dry-run export control write.
-- **"On" writes only the stored original.** It never raises a limit the owner or grid operator lowered meanwhile:
+- **"On" writes only the stored original.** (Replaced: the owner's maximum export power, record above.) It never raises a limit the owner or grid operator lowered meanwhile:
   if the register is non-zero and differs from the stored original, the new value is adopted as the original and
   nothing is written. It refuses when the inverter is already at zero export (nothing to restore to).
 - **Huawei deferred.** Candidate: register 47415, enum 5 = zero export (from huawei-solar-lib); address and login

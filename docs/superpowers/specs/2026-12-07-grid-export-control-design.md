@@ -213,3 +213,111 @@ Exact type and file names; where the persisted settings file lives; the spacing 
   original storage; API endpoints.
 - `docs/HTTP_API.md`, the user manual en+cs (new page, screenshots, `screenshots:check`).
 - `docs/DECISIONS.md` (registers, fail-closed and no-restore-on-shutdown), `docs/IMPLEMENTATION_LOG.md`.
+
+## Revision 2026-12-07: setup moves from Settings to the Grid export tab
+
+After testing locally, the owner asked for the Settings changes to be removed. Setting up and controlling export now
+lives on the Grid export tab, the way the charge mode lives on Charging plan.
+
+**What changes:**
+- **Settings is back to how it was.** The `GridExport:Enabled`/`GridExport:DryRun` fields, their editor keys, resx
+  strings, tests and manual text are removed from Installation → Inverter.
+- **The tab is shown whenever there is something to control.** That means the inverter supports export control and
+  either an export price feed is paired or the controller is not `Inverter`. It no longer waits for `Enabled`.
+- **Enabling and dry run are on the tab.** The tab gets "Enable export control" and "Dry run" checkboxes, with the
+  uninstall/no-restore warning beside them.
+- **They take effect at the next poll, with no restart.** Both are persisted with the other export settings.
+  `GridExport:Enabled`/`DryRun` in configuration only seed the first default (off / on).
+- **The REST API gets the same switches.** `PUT /grid-export/settings` also takes `enabled` and `dryRun`.
+- **The Dashboard warning links to the tab.** The "export may still be off" warning now links to `/grid-export`.
+
+**Write permission becomes a runtime gate (owner's choice, approach A).**
+- **Before:** the inverter's Modbus client was made read-only at startup unless a feature was live.
+- **Now:** a write gate on the client checks, on every write, `hold live (config, as before) || (grid export Enabled &&
+  !DryRun)`, reading the live settings. A refused write is logged and not sent, as the read-only client does today.
+- **Battery hold is unchanged:** it keeps its config switch.
+- **Driver dry run is decided per call:** export control's dry run is passed on each call instead of being fixed when
+  the driver is built.
+- **The cost accepted:** a write while export control is off is refused at the moment of writing, rather than made
+  impossible from startup. Tests cover both directions.
+- Disabling while export is off leaves it off, and the `MayStillBeOff` warning says to enable and hand back.
+
+## Revision 2026-12-07 (2): a maximum export power the owner sets
+
+**Why.** The owner wants to set the export power Gleanvolt switches to, not only "whatever the inverter had". Under
+Gleanvolt's control (price or API), export **on** writes the owner's **maximum export power**, export **off** writes 0.
+
+**Decided with the owner.**
+- An edit box on the Grid export tab, in kW: **Maximum export power**.
+- Its default is the inverter's current limit, taken the first time Gleanvolt applies export control (enabled, dry run or
+  live), so no installation's cap is raised by surprise. On the owner's site that is 7.5 kW.
+
+**My calls (stated to the owner, not objected to).**
+- Range 0.1 kW up to the inverter's capacity (`Pv:InverterCapacityKw`) when set, else the register maximum (655.35 kW).
+  Out of range is refused (`GridExportCommandResult.RefusedOutOfRange`; HTTP 400).
+- While Gleanvolt controls export, its maximum wins: a limit changed in the SolaX app is overwritten at the next "on"
+  poll. The tooltip says so.
+- **Hand back** still writes the inverter's own original limit (as before Gleanvolt), not the maximum.
+- An inverter that reads 0 with no stored original is still refused (`InverterAtZero`): somebody else zeroed it.
+- This replaces "On never raises a cap": the owner can now raise it, on purpose, in the box.
+
+**Driver.** `ApplyAsync(target, dryRun, maximumWatts, now, ct)`; `maximumWatts` null keeps the old "restore the
+original" behaviour. The original is stored before *any* first write, not only before 0. A reading that equals the last
+value Gleanvolt wrote (persisted) or the maximum asked for is not "a cap changed by someone else". The state reports the
+limit and the original in watts so the coordinator can seed the default.
+
+**API.** `GET /grid-export` gains `maximumExportPowerKw` (null until seeded); `PUT /grid-export/settings` takes it.
+
+## Revision 2026-12-07 (3): the box is the inverter's export limit
+
+**Why.** The owner wants to see the inverter's export limit in Gleanvolt and set it from there, as in the SolaX app,
+accepting the risk. Gleanvolt keeps no hidden "original" any more: the **Maximum export power** is the limit.
+
+**Decided with the owner.**
+- The box shows the inverter's limit. **Save** (and `PUT /grid-export/settings` `maximumExportPowerKw`) writes it to the
+  inverter at the next poll, like setting it in the SolaX app — whoever controls export, and even while export control
+  is switched off. **Only dry run stops it** (then it is logged, not written).
+- Under Gleanvolt's control (price, or an API command) export switches between 0 and this value. A Save while export is
+  off is kept and written when export turns on.
+- When Gleanvolt stops controlling (hand back, or export control switched off) and it had export at 0, it writes this
+  value once, so the inverter is not left at 0. This replaces "restore the original".
+- Tooltips on the tab explain this model; the old "Gleanvolt does not restore…" texts go.
+
+**My calls.**
+- A non-zero limit read from the inverter that differs from the maximum, with no Save pending, *is* the new maximum
+  (someone set it in the SolaX app): Gleanvolt adopts it instead of fighting it. The pending Save is persisted, so a
+  restart before the poll does not lose it.
+- The inverter's reading is published every poll (`inverterLimitKw` in the status), also while export control is off
+  (reads are always allowed), and shown on the tab as "Inverter's export limit now: … kW".
+- Gleanvolt marks (driver state) that *it* set the limit to 0; that marker, not a stored original, drives the one-shot
+  write on release and the `MayStillBeOff` warning (dry run on, or the write failed). The old `solax:exportLimitOriginal`
+  and `solax:exportLimitWritten` keys are no longer used; a held original from an earlier build counts as the marker.
+- With no maximum known (the inverter read 0 and nobody saved a value), "on" is refused as before (`InverterAtZero`),
+  now telling the owner to set the maximum export power.
+- The inverter write gate becomes: battery hold live, **or** grid export dry run off. Export control's Enabled no longer
+  gates writes; the coordinator writes only what this section allows.
+
+## Revision 2026-12-07 (4): one switch; the API is the tab
+
+**Why.** The owner: the API can do what the Grid export tab can do, nothing more. Without separate API on/off commands,
+"Enable export control" *is* price control.
+
+**Decided with the owner.**
+- **Enable export control** ticked: Gleanvolt switches export by price — 0 below the minimum or with no price for now,
+  the maximum export power at or above it. Ticking it needs an export price feed (refused otherwise).
+- Unticked: Gleanvolt does not switch export. If it had export off then, it writes the maximum once at the next poll.
+  Afterwards the inverter's limit is what the owner saves.
+- **Maximum export power** and its **Save** (tab and API alike) only while export control is unticked; while ticked the
+  box shows the value, disabled, and an API change is refused (409). Dry run stops every write.
+- Removed: the **Control export by price** checkbox, **Who controls export**, **Hand back to the inverter**, the
+  `Api`/`Inverter`/`Price` controller and the API command state, `POST /grid-export/on|off|release`, the
+  `priceControl` request field.
+- Kept: the minimum price (editable any time), the inverter's live limit line, `GET /grid-export`,
+  `PUT /grid-export/settings` with `enabled`, `dryRun`, `minimumPricePerKwh`, `maximumExportPowerKw`.
+
+**My calls.**
+- The persisted settings file may still hold the old controller/API-command fields: they are ignored on read. A file
+  from an earlier build whose controller was `Price` with Enabled true behaves the same now.
+- A Save pending from before Enable was ticked stays pending and is written at the next "on".
+- The tab is shown when the inverter supports export control and an export price feed is configured, or while
+  Gleanvolt still holds export off (so the owner can get back to it).

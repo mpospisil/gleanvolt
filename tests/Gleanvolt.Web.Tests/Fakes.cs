@@ -1506,34 +1506,69 @@ internal sealed class FakeExportPriceStore : IExportPriceStore
 }
 
 /// <summary>
-/// A stand-in for <c>GridExportSettings</c>: who controls export and the minimum price,
-/// with every call recorded and a result a test can set, so a page can be seen to call it and to say a refusal.
+/// A stand-in for <c>GridExportSettings</c> that keeps its two rules -- switching on needs a feed, and the maximum is
+/// changed only while switched off -- with every call recorded and a result a test can set, so a page can be seen to
+/// call it and to say a refusal.
 /// </summary>
-internal sealed class FakeGridExportSettings(
-    GridExportController controller = GridExportController.Inverter, decimal minimum = 0m) : IGridExportSettings
+internal sealed class FakeGridExportSettings(decimal minimum = 0m) : IGridExportSettings
 {
-    public GridExportController Controller { get; set; } = controller;
-
     public decimal MinimumPricePerKwh { get; private set; } = minimum;
 
-    public bool? ApiCommand { get; private set; }
+    public bool Enabled { get; set; }
 
-    /// <summary>What every call answers; <see cref="GridExportCommandResult.Accepted"/> unless a test says otherwise.</summary>
+    public bool DryRun { get; set; } = true;
+
+    /// <summary>Whether an export price feed is set up, which switching on needs.</summary>
+    public bool PriceFeed { get; set; } = true;
+
+    public List<(bool On, string Source)> EnabledChanges { get; } = [];
+
+    public List<(bool On, string Source)> DryRunChanges { get; } = [];
+
+    public GridExportCommandResult SetEnabled(bool on, string source)
+    {
+        EnabledChanges.Add((on, source));
+        if (on && !PriceFeed)
+        {
+            return GridExportCommandResult.RefusedNoPriceFeed;
+        }
+
+        Enabled = on;
+        return GridExportCommandResult.Accepted;
+    }
+
+    public GridExportCommandResult SetDryRun(bool on, string source)
+    {
+        DryRunChanges.Add((on, source));
+        DryRun = on;
+        return GridExportCommandResult.Accepted;
+    }
+
+    /// <summary>What a minimum or a maximum answers; <see cref="GridExportCommandResult.Accepted"/> unless a test says otherwise.</summary>
     public GridExportCommandResult Result { get; set; } = GridExportCommandResult.Accepted;
-
-    public List<(bool On, string Source)> PriceControls { get; } = [];
 
     public List<(decimal PerKwh, string Source)> Minimums { get; } = [];
 
-    public List<string> Releases { get; } = [];
+    public int? MaximumExportWatts { get; set; }
 
-    public GridExportCommandResult SetPriceControl(bool on, string source)
+    public bool MaximumPending { get; set; }
+
+    public int MaximumExportWattsLimit { get; set; } = 655_350;
+
+    public List<(int Watts, string Source)> Maximums { get; } = [];
+
+    public GridExportCommandResult SetMaximum(int watts, string source)
     {
-        PriceControls.Add((on, source));
+        Maximums.Add((watts, source));
+        if (Enabled)
+        {
+            return GridExportCommandResult.RefusedWhileEnabled;
+        }
+
         if (Result == GridExportCommandResult.Accepted)
         {
-            Controller = on ? GridExportController.Price
-                : Controller == GridExportController.Price ? GridExportController.Api : Controller;
+            MaximumExportWatts = watts;
+            MaximumPending = true;
         }
 
         return Result;
@@ -1549,36 +1584,12 @@ internal sealed class FakeGridExportSettings(
 
         return Result;
     }
-
-    public GridExportCommandResult Command(bool exportOn, string source)
-    {
-        if (Result == GridExportCommandResult.Accepted)
-        {
-            Controller = GridExportController.Api;
-            ApiCommand = exportOn;
-        }
-
-        return Result;
-    }
-
-    public GridExportCommandResult Release(string source)
-    {
-        Releases.Add(source);
-        if (Result == GridExportCommandResult.Accepted)
-        {
-            Controller = GridExportController.Inverter;
-            ApiCommand = null;
-        }
-
-        return Result;
-    }
 }
 
 /// <summary>Grid export statuses for a page to show.</summary>
 internal static class GridExportStatuses
 {
     public static GridExportStatus Make(
-        GridExportController controller = GridExportController.Price,
         bool? exportOn = true,
         GridExportReason reason = GridExportReason.PriceAtOrAboveMinimum,
         decimal? price = 1.20m,
@@ -1588,8 +1599,13 @@ internal static class GridExportStatuses
         bool dryRun = false,
         bool priceFeed = true,
         DateTimeOffset? since = null,
-        string? error = null) =>
-        new(enabled, supported, dryRun, priceFeed, controller, exportOn, reason, price, minimum, "CZK",
+        string? error = null,
+        int? maximumWatts = 7_500,
+        int? inverterLimitWatts = 7_500,
+        int? dryRunLimitWatts = null,
+        bool holdsExportOff = false) =>
+        new(enabled, supported, dryRun, priceFeed, exportOn, reason, price, minimum, "CZK",
             since ?? new DateTimeOffset(2026, 8, 12, 11, 15, 0, TimeSpan.Zero), error,
-            new DateTimeOffset(2026, 8, 12, 12, 0, 0, TimeSpan.Zero));
+            new DateTimeOffset(2026, 8, 12, 12, 0, 0, TimeSpan.Zero), maximumWatts, inverterLimitWatts, dryRunLimitWatts,
+            holdsExportOff);
 }
