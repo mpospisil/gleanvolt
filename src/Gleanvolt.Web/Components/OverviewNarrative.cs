@@ -32,6 +32,35 @@ public static class OverviewNarrative
             sentences.Add(DashboardText.DryRun);
         }
 
+        // An inverter Gleanvolt can't read replaces everything else: without its readings nothing below is true, and the
+        // figures on the page are the last ones it had.
+        if (status.Inverter is { Available: false } inverter)
+        {
+            if (status.SuspendedSince is { } suspendedAt)
+            {
+                sentences.Add(Localized.Format(
+                    DashboardText.SuspendedForInverter,
+                    ChargeModeTabs.Label(status.Mode),
+                    TimeZoneInfo.ConvertTime(suspendedAt, zone),
+                    Units.Duration(status.Timestamp - suspendedAt),
+                    InverterReason(inverter, zone)));
+                sentences.Add(DashboardText.InverterUnmanaged);
+            }
+            else if (inverter.State == InverterAvailabilityState.NoPlugin)
+            {
+                sentences.Add(DashboardText.InverterNoPlugin);
+            }
+            else
+            {
+                sentences.Add(Localized.Format(
+                    DashboardText.InverterUnavailable,
+                    inverter.Since is { } from ? TimeZoneInfo.ConvertTime(from, zone) : TimeZoneInfo.ConvertTime(status.Timestamp, zone),
+                    InverterReason(inverter, zone)));
+            }
+
+            return sentences;
+        }
+
         // A mode suspended for the charger (#441) replaces the usual account: nothing is being decided, and the charger
         // follows its own settings, which is what an owner finding it charging needs to know.
         if (status.SuspendedSince is { } suspended)
@@ -69,6 +98,9 @@ public static class OverviewNarrative
         // the battery and the grid are doing, and saying it twice made the headline five lines long.
         return sentences;
     }
+
+    private static string InverterReason(InverterAvailability inverter, TimeZoneInfo zone) =>
+        inverter.Reason is { } reason ? Localized.Say(inverter.ReasonPhrase, reason, zone) : string.Empty;
 
     private static string ChargerReason(ChargerAvailability? charger, TimeZoneInfo zone) =>
         charger?.Reason is { } reason ? Localized.Say(charger.ReasonPhrase, reason, zone) : string.Empty;

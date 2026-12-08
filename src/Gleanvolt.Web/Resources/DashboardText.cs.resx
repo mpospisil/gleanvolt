@@ -567,4 +567,16 @@
   <data name="GridExportMayStillBeOffRetryHere" xml:space="preserve">
     <value>Střídač může mít export stále vypnutý, i když je řízení exportu už vypnuté: Gleanvolt zatím nemohl limit exportu nastavit zpět. Podívejte se na chybu níže, nebo níže nastavte maximální výkon exportu; Gleanvolt to zkusí znovu v dalším cyklu.</value>
   </data>
+  <data name="InverterNoPlugin" xml:space="preserve">
+    <value>Není připojen žádný plugin střídače, takže Gleanvolt nemá žádná data a nic neřídí.</value>
+  </data>
+  <data name="InverterUnavailable" xml:space="preserve">
+    <value>Gleanvolt nemůže číst střídač od {0:HH:mm}, takže nemá žádná data a nic neřídí: {1}</value>
+  </data>
+  <data name="SuspendedForInverter" xml:space="preserve">
+    <value>Režim {0} je přerušen od {1:HH:mm} ({2}): Gleanvolt nemůže číst střídač. {3}</value>
+  </data>
+  <data name="InverterUnmanaged" xml:space="preserve">
+    <value>Nabíječka se mezitím řídí svým vlastním nastavením, takže případné nabíjení teď nikdo neřídí. Režim se sám obnoví, až bude střídač zpět.</value>
+  </data>
 </root>

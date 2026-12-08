@@ -591,4 +591,16 @@
   <data name="GridExportMayStillBeOffRetryHere" xml:space="preserve">
     <value>The inverter may still have export off after export control was switched off: Gleanvolt could not set the export limit back yet. See the error below, or set the maximum export power below; Gleanvolt tries again at the next poll.</value>
   </data>
+  <data name="InverterNoPlugin" xml:space="preserve">
+    <value>No inverter plugin is connected, so Gleanvolt has no readings and controls nothing.</value>
+  </data>
+  <data name="InverterUnavailable" xml:space="preserve">
+    <value>Gleanvolt can't read the inverter since {0:HH:mm}, so it has no readings and controls nothing: {1}</value>
+  </data>
+  <data name="SuspendedForInverter" xml:space="preserve">
+    <value>{0} has been suspended since {1:HH:mm} ({2}): Gleanvolt can't read the inverter. {3}</value>
+  </data>
+  <data name="InverterUnmanaged" xml:space="preserve">
+    <value>Meanwhile the charger follows its own settings, so any charging now is unmanaged. The mode resumes by itself when the inverter is back.</value>
+  </data>
 </root>
