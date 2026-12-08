@@ -46,6 +46,9 @@ internal sealed class FakeInverter : IInverterSource
 
     public ConcurrentQueue<string> Commands { get; } = new();
 
+    /// <summary>When set, a hold waits for it after saying it arrived: a command still in hand.</summary>
+    public Task? HoldGate { get; set; }
+
     public int QuietCalls => Volatile.Read(ref _quiet);
 
     public void Change(InverterDevice device)
@@ -57,15 +60,20 @@ internal sealed class FakeInverter : IInverterSource
     public Task<InverterReading> ReadAsync(CancellationToken cancellationToken) =>
         Task.FromResult(new InverterReading(DateTimeOffset.UtcNow - Age, 4200, -1500, -800, SocPercent, new PhasePower(1400, 1400, 1400)));
 
-    public Task<InverterHoldResult> SetBatteryHoldAsync(InverterHoldCommand command, CancellationToken cancellationToken)
+    public async Task<InverterHoldResult> SetBatteryHoldAsync(InverterHoldCommand command, CancellationToken cancellationToken)
     {
         Commands.Enqueue($"hold={command.Hold} dryRun={command.DryRun}");
+        if (HoldGate is { } gate)
+        {
+            await gate.ConfigureAwait(false);
+        }
+
         if (RefuseCommands is { } refusal)
         {
             throw new InvalidOperationException(refusal);
         }
 
-        return Task.FromResult(new InverterHoldResult(command.Id, null, command.Hold, command.ActivePowerTargetWatts, DateTimeOffset.UtcNow, Wrote: !command.DryRun));
+        return new InverterHoldResult(command.Id, null, command.Hold, command.ActivePowerTargetWatts, DateTimeOffset.UtcNow, Wrote: !command.DryRun);
     }
 
     public Task<InverterExportResult> SetExportAsync(InverterExportCommand command, CancellationToken cancellationToken)

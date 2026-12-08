@@ -72,6 +72,36 @@ public sealed class InverterTestHubTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Stopping_waits_for_the_command_in_hand_and_runs_none_after_it()
+    {
+        var inverter = await StartPluginAsync();
+        await _hub.WaitForHelloAsync();
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        inverter.HoldGate = gate.Task;
+        var connection = _plugin!.Services.GetRequiredService<InverterProviderConnection>();
+
+        _ = _hub.SetBatteryHoldAsync(true).ContinueWith(t => t.Exception, TaskScheduler.Default);
+        for (var i = 0; i < 250 && inverter.Commands.IsEmpty; i++)
+        {
+            await Task.Delay(20);
+        }
+
+        // Arrives while the first is in hand: queued behind it.
+        _ = _hub.SetBatteryHoldAsync(false).ContinueWith(t => t.Exception, TaskScheduler.Default);
+        await Task.Delay(300);
+
+        var stopping = connection.StopAsync(CancellationToken.None);
+        await Task.Delay(200);
+        Assert.False(stopping.IsCompleted);
+
+        gate.SetResult();
+        await stopping.WaitAsync(TimeSpan.FromSeconds(5));
+        await Task.Delay(300);
+
+        Assert.Equal(["hold=True dryRun=False"], inverter.Commands);
+    }
+
+    [Fact]
     public async Task A_hello_without_the_inverter_part_is_refused_as_invalid()
     {
         var builder = Host.CreateApplicationBuilder();

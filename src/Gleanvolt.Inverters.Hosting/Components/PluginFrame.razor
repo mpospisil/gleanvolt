@@ -38,7 +38,7 @@
         <dt>@InverterText.InverterCan</dt>
         <dd id="capabilities">@Can</dd>
         <dt>@InverterText.Described</dt>
-        <dd id="device">@Describe(Inverter.Device)</dd>
+        <dd id="device">@InverterText.DescribeDevice(Inverter.Device)</dd>
     </dl>
 
     @if (TokenSource is { } source)
@@ -141,10 +141,6 @@
             return can.Count == 0 ? InverterText.NothingMore.ToString() : string.Join(", ", can);
         }
     }
-
-    private static string Describe(InverterDevice device) =>
-        string.Join(", ", new[] { device.Model, device.Name, device.Host.Length > 0 ? $"{device.Host}:{device.Port}, unit {device.UnitId}" : string.Empty }
-            .Where(part => part.Length > 0));
 
     private static string Watts(double watts) =>
         Math.Abs(watts) >= 1000 ? (watts / 1000).ToString("0.00", CultureInfo.CurrentCulture) + " kW" : watts.ToString("0", CultureInfo.CurrentCulture) + " W";

@@ -26,10 +26,12 @@ one of them first.
 
 - **A command with `DryRun` writes nothing** to the inverter. Its result says what would have been done.
 - **What the plugin holds must end on its own if Gleanvolt goes away.** `GleanvoltWentQuietAsync` is called after 2
-  minutes without a refresh from Gleanvolt; `StopAsync` when the plugin stops. A hold the inverter does not end by
-  itself is released in both.
+  minutes without a refresh from Gleanvolt; `StopAsync` when the plugin stops, after the connection has finished the
+  command in hand and will run no other. A hold the inverter does not end by itself is released in both.
 - **Keep what must survive a crash in `DeviceStateStore`**, such as the original limit a hold overwrote, so the next
-  start can put it back.
+  start can put it back. `Set` returns false when the value could not be kept: then don't change the inverter. `Get`
+  throws when a value is kept but can't be read; on Windows values are sealed for the user the plugin runs as, so
+  run it as the same user throughout.
 - A feature the inverter lacks is never asked for: Gleanvolt reads `Features`.
 
 Offer a register snapshot by registering an `IRegisterSnapshotSource`: the page then shows its section, and

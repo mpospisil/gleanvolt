@@ -1,3 +1,5 @@
+using Gleanvolt.Providers.Contracts.Inverter;
+
 namespace Gleanvolt.Inverters;
 
 /// <summary>The inverter page's own words and statuses, in English and Czech. The device sections' are <see cref="DeviceText"/>.</summary>
@@ -37,4 +39,14 @@ public static class InverterText
     public static readonly Words Charge = new("State of charge", "Nabití");
     public static readonly Words Read = HostText.Read;
     public static readonly Words NoReadingYet = HostText.NoReadingYet;
+
+    /// <summary>The device line: model, name, and where it is.</summary>
+    public static string DescribeDevice(InverterDevice device)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        var where = string.IsNullOrEmpty(device.Host) ? null : $"{device.Host}:{device.Port}, {Unit.Format(device.UnitId)}";
+        return string.Join(", ", new[] { device.Model, device.Name, where }.Where(part => !string.IsNullOrEmpty(part)));
+    }
+
+    public static readonly Words Unit = new("unit {0}", "jednotka {0}");
 }

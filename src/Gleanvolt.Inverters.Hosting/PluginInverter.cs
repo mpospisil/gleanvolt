@@ -108,12 +108,17 @@ public sealed class StatusReporter : PluginStatusReporter<InverterWelcome>
 }
 
 /// <summary>Calls <see cref="PluginInverter.StopAsync"/> when the plugin stops, so a hold that would not end on its own is ended.</summary>
-internal sealed class InverterLifetime(PluginInverter inverter, ILogger<InverterLifetime> logger) : IHostedService
+internal sealed class InverterLifetime(
+    InverterProviderConnection connection, PluginInverter inverter, ILogger<InverterLifetime> logger) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public async Task StopAsync(CancellationToken cancellationToken)
     {
+        // The connection first: it finishes the command in hand and runs none after it, so nothing Gleanvolt sent
+        // can hold the battery again once the inverter's stop has released it.
+        await connection.StopAsync(cancellationToken).ConfigureAwait(false);
+
         try
         {
             await inverter.StopAsync(cancellationToken).ConfigureAwait(false);

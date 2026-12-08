@@ -1,6 +1,7 @@
 using Gleanvolt.Inverters;
 using Gleanvolt.Plugins;
 using Gleanvolt.Providers.Client;
+using Gleanvolt.Providers.Client.Inverter;
 using Gleanvolt.Providers.Contracts.Inverter;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
@@ -45,6 +46,57 @@ public sealed class InvertersHostingTests : IDisposable
     }
 
     [Fact]
+    public void A_value_that_could_not_be_kept_is_reported()
+    {
+        var store = new DeviceStateStore(new FailingFiles(_directory));
+
+        Assert.False(store.Set("huawei:original", "5000"));
+    }
+
+    [Fact]
+    public void A_kept_value_that_cannot_be_read_throws_rather_than_reading_as_none()
+    {
+        Directory.CreateDirectory(_directory);
+        File.WriteAllText(Path.Combine(_directory, "state-huawei_original"), "sealed for someone else");
+        var store = new DeviceStateStore(new FailingFiles(_directory));
+
+        Assert.Throws<IOException>(() => store.Get("huawei:original"));
+        Assert.Null(store.Get("never-kept"));
+    }
+
+    [Fact]
+    public void The_device_line_tolerates_missing_parts_and_speaks_czech()
+    {
+        Assert.Equal(string.Empty, InverterText.DescribeDevice(new InverterDevice("x", null!, null!, null!, 502, 1)));
+
+        var culture = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("cs");
+        try
+        {
+            Assert.Equal("Střecha, 192.168.2.10:502, jednotka 1",
+                InverterText.DescribeDevice(new InverterDevice("x", string.Empty, "Střecha", "192.168.2.10", 502, 1)));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = culture;
+        }
+    }
+
+    // Writes nothing and reads nothing: a full disk, or a value sealed for another user.
+    private sealed class FailingFiles(string directory) : IProviderSecretStore
+    {
+        public string Directory => directory;
+
+        public bool IsEncrypted => false;
+
+        public string? Read(string name) => null;
+
+        public bool Write(string name, string value) => false;
+
+        public bool Delete(string name) => false;
+    }
+
+    [Fact]
     public void A_problem_sets_the_status_and_raises_changed()
     {
         var inverter = new TestInverter();
@@ -69,16 +121,22 @@ public sealed class InvertersHostingTests : IDisposable
         await using var app = PluginHost.Build(builder);
         await app.StartAsync();
         var inverter = app.Services.GetRequiredService<TestInverter>();
+        inverter.Connection = app.Services.GetRequiredService<InverterProviderConnection>();
 
         await app.StopAsync();
 
         Assert.Equal(1, inverter.Stops);
+        Assert.True(inverter.ConnectionStoppedFirst);
         Assert.Same(inverter, app.Services.GetRequiredService<PluginInverter>());
     }
 
     internal sealed class TestInverter : PluginInverter
     {
         public int Stops { get; private set; }
+
+        public InverterProviderConnection? Connection { get; set; }
+
+        public bool ConnectionStoppedFirst { get; private set; }
 
         public override InverterFeatures Features { get; } = new(HasBatteryHold: true, HasPhaseOutput: false, HasExportControl: false);
 
@@ -100,6 +158,7 @@ public sealed class InvertersHostingTests : IDisposable
         public override Task StopAsync(CancellationToken cancellationToken)
         {
             Stops++;
+            ConnectionStoppedFirst = Connection?.ExecuteTask?.IsCompleted == true;
             return Task.CompletedTask;
         }
     }

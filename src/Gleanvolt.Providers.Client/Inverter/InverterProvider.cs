@@ -62,6 +62,7 @@ public sealed class InverterProviderConnection : ProviderConnection<InverterWelc
     private readonly Lock _gate = new();
     private ITimer? _quiet;
     private bool _wentQuiet;
+    private volatile bool _stopping;
     private InverterDevice? _described;
 
     public InverterProviderConnection(
@@ -89,15 +90,24 @@ public sealed class InverterProviderConnection : ProviderConnection<InverterWelc
         return base.StartAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Stops: the session closes, the command or read in hand finishes, and none runs after it. Whatever the plugin
+    /// does to the inverter as it stops comes after this, with nothing from Gleanvolt to undo it.
+    /// </summary>
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
         lock (_gate)
         {
+            _stopping = true;
             _quiet?.Dispose();
             _quiet = null;
         }
 
         await base.StopAsync(cancellationToken).ConfigureAwait(false);
+
+        // Waits for the one in hand; any queued behind it sees _stopping and leaves the inverter alone.
+        await _device.WaitAsync(cancellationToken).ConfigureAwait(false);
+        _device.Release();
     }
 
     public override void Dispose()
@@ -188,6 +198,11 @@ public sealed class InverterProviderConnection : ProviderConnection<InverterWelc
 
         try
         {
+            if (_stopping)
+            {
+                return;
+            }
+
             await _source.GleanvoltWentQuietAsync(CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex)
@@ -249,6 +264,13 @@ public sealed class InverterProviderConnection : ProviderConnection<InverterWelc
 
         try
         {
+            if (_stopping)
+            {
+                Logger.LogInformation("Inverter: did not {What}: the plugin is stopping.", what);
+                result = failed("The plugin is stopping.");
+                return;
+            }
+
             result = await run(CancellationToken.None).ConfigureAwait(false);
             if (errorOf(result) is { } error)
             {
@@ -300,6 +322,11 @@ public sealed class InverterProviderConnection : ProviderConnection<InverterWelc
 
         try
         {
+            if (_stopping)
+            {
+                return null;
+            }
+
             reading = await _source.ReadAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

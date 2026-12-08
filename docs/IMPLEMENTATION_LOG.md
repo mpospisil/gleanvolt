@@ -28,6 +28,15 @@ have, and the device pieces the charger host carries. Decided with the user: sha
 - **`Gleanvolt.Providers.Testing`**: `InverterPluginHarness` (settings, state, a Modbus device, a connection to
   `InverterTestHub`, the failsafe's clock), and `ReplayModbusClient` made public for a plugin's own fixture tests.
 
+**From the review.**
+- **The stop order.** The inverter's stop releases a hold, so nothing from Gleanvolt may follow it: the plugin host
+  now stops `InverterProviderConnection` first. The connection's stop closes the session, waits for the command or
+  read in hand, and refuses any queued behind it (the failsafe too).
+- **`DeviceStateStore` no longer fails silently.** `Set` returns false when the value was not kept, so a driver can
+  refuse to overwrite a limit it could not remember. `Get` throws when a value is kept but can't be read, for example
+  a Windows value sealed for another user, rather than reading that as nothing held.
+- **The page's device line** tolerates a device with missing parts and says "jednotka" in Czech.
+
 **Hardware quirks.** None: nothing here talks to an inverter.
 
 **Verification.** `dotnet test Gleanvolt.slnx -c Release`: all suites pass. gleanvolt-chargers on the local pack: 76
