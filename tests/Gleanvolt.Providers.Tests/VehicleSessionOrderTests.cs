@@ -57,10 +57,13 @@ public sealed class VehicleSessionOrderTests : IAsyncLifetime
         await PluginHarness.Eventually(() => connection.IsAttached, "the provider should be welcomed");
         await Task.Delay(200);
 
+        // Kept: the welcome never undoes the newer state. Which of the two the client handles first is not fixed (SignalR's
+        // client queues a server's call to a loop of its own, and answers the hello at once), so on a busy machine the
+        // welcome's closed session can come first and be followed by the open one: only the last word is asserted.
         Assert.Equal(Open, connection.Session);
         lock (changes)
         {
-            Assert.Equal([Open], changes);
+            Assert.Equal(Open, changes[^1]);
         }
 
         await connection.StopAsync(CancellationToken.None);
