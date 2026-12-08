@@ -94,6 +94,13 @@ public sealed class PollingService : BackgroundService
     private readonly ChargerAvailabilityMonitor? _charger;
     private (ChargeControlMode Mode, DateTimeOffset At)? _suspended;
 
+    // Whether the inverter, not the charger, is what suspended the mode: said when it resumes.
+    private bool _suspendedByInverter;
+
+    // The inverter behind a plugin can be missing, where a built-in one can only fail a read. Null with the
+    // built-in driver: a failed read is then only logged, as it always was.
+    private readonly Inverters.InverterAvailabilityMonitor? _inverter;
+
     private readonly ILogger<PollingService> _logger;
     private readonly TimeProvider _timeProvider;
     private readonly TimeSpan _pollInterval;
@@ -147,8 +154,10 @@ public sealed class PollingService : BackgroundService
         UntilFullSessionFile? untilFullSession = null,
         ChargeModeFile? modeFile = null,
         ChargerAvailabilityMonitor? charger = null,
-        GridExportCoordinator? gridExport = null)
+        GridExportCoordinator? gridExport = null,
+        Inverters.InverterAvailabilityMonitor? inverter = null)
     {
+        _inverter = inverter;
         _gridExport = gridExport;
         _charger = charger;
         _untilFull = untilFull;
@@ -231,7 +240,17 @@ public sealed class PollingService : BackgroundService
         {
             try
             {
-                var state = await _energyStateReader.ReadAsync(stoppingToken);
+                // Without a reading there is no cycle: what that means for a running mode is decided there.
+                if (await ReadOrMissAsync(stoppingToken) is not { } state)
+                {
+                    if (!await WaitForNextPollAsync(stoppingToken))
+                    {
+                        break;
+                    }
+
+                    continue;
+                }
+
                 var charger = _charger?.Observe(state) ?? ChargerAvailability.Ready;
 
                 _logger.LogInformation(
@@ -409,7 +428,8 @@ public sealed class PollingService : BackgroundService
                         : null,
                     ResumedAt: _resumed?.At,
                     Charger: charger,
-                    SuspendedSince: _suspended?.At));
+                    SuspendedSince: _suspended?.At,
+                    Inverter: _inverter?.Current));
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -422,14 +442,129 @@ public sealed class PollingService : BackgroundService
                 _logger.LogWarning(ex, "Failed to poll SolaX devices; will retry on next interval.");
             }
 
-            try
-            {
-                await Task.Delay(_pollInterval, stoppingToken);
-            }
-            catch (OperationCanceledException)
+            if (!await WaitForNextPollAsync(stoppingToken))
             {
                 break;
             }
+        }
+    }
+
+    // False when the service is stopping.
+    private async Task<bool> WaitForNextPollAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await Task.Delay(_pollInterval, stoppingToken);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// The poll's reading, or null when the inverter behind a plugin could not be read: then its availability is
+    /// observed, a running mode is suspended once the grace period has passed, and the status says why. With the
+    /// built-in driver a failed read throws, as it always has.
+    /// </summary>
+    private async Task<EnergyState?> ReadOrMissAsync(CancellationToken cancellationToken)
+    {
+        if (_inverter is null)
+        {
+            return await _energyStateReader.ReadAsync(cancellationToken);
+        }
+
+        try
+        {
+            var state = await _energyStateReader.ReadAsync(cancellationToken);
+            _inverter.Observe(null);
+            return state;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // One line per change of availability, from the monitor; each failed poll only at debug.
+            _logger.LogDebug("The inverter could not be read this poll: {Reason}", ex.Message);
+            var availability = _inverter.Observe(ex.Message);
+            await InverterMissingAsync(availability, cancellationToken);
+            return null;
+        }
+    }
+
+    private async Task InverterMissingAsync(InverterAvailability availability, CancellationToken cancellationToken)
+    {
+        var now = _timeProvider.GetUtcNow();
+        var mode = _mode.Mode;
+
+        if (mode == ChargeControlMode.Off && _suspended is { } ended)
+        {
+            _logger.LogInformation("The suspended {Mode} was switched off; it will not resume.", ended.Mode);
+            _suspended = null;
+            _suspendedByInverter = false;
+        }
+
+        var released = false;
+        if (!availability.Available && mode != ChargeControlMode.Off && _suspended is null)
+        {
+            _logger.LogWarning(
+                "{Mode} is suspended: {Reason} Nothing is commanded and the battery hold is released until the inverter is "
+                + "back; meanwhile the charger follows its own settings.",
+                mode, availability.Reason);
+            _suspended = (mode, now);
+            _suspendedByInverter = true;
+            _chargingControl.ReleaseControl();
+            released = await ReleaseHoldAsync(now, cancellationToken);
+        }
+
+        // A restart's resume waits for the inverter as it waits for the charger (#441): a plugin that is back only after
+        // the resume window is an outage, not a refusal. Bounded by ResumeWithin.
+        if (_resumeUntil is not null && mode == ChargeControlMode.Off)
+        {
+            _resumeUntil = Min(now + ResumeWindow, _resumeStartedAt + _resumeWithin + ResumeWindow);
+        }
+
+        // No status without readings: one made up of zeros would reach Home Assistant and the energy history as a real
+        // sample. Before the first reading the Overview reads the inverter's availability itself.
+        if (_statusHolder.Current is not { } last)
+        {
+            return;
+        }
+
+        var suspendedAt = _suspended?.At;
+        var status = last with
+        {
+            Mode = mode,
+            Inverter = availability,
+            SuspendedSince = suspendedAt,
+            State = suspendedAt is not null ? ChargeControlState.Suspended : last.State,
+            HoldingControl = suspendedAt is null && last.HoldingControl,
+            BatteryHoldActive = !released && last.BatteryHoldActive,
+        };
+
+        if (last.Inverter != status.Inverter || last.SuspendedSince != status.SuspendedSince
+            || last.Mode != status.Mode || last.State != status.State)
+        {
+            _statusHolder.Set(status);
+        }
+    }
+
+    // The hold is released on the inverter itself when it can be reached; otherwise the plugin's failsafe ends it.
+    private async Task<bool> ReleaseHoldAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (!_batteryHoldOptions.Enabled)
+        {
+            return true;
+        }
+
+        try
+        {
+            await _batteryDischargeControl.ApplyAsync(false, 0, now, cancellationToken);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning("Could not release the battery hold while the inverter is unavailable ({Reason}); the plugin's failsafe will.", ex.Message);
+            return false;
         }
     }
 
@@ -575,6 +710,7 @@ public sealed class PollingService : BackgroundService
             {
                 _logger.LogInformation("The suspended {Mode} was switched off; it will not resume.", ended.Mode);
                 _suspended = null;
+                _suspendedByInverter = false;
             }
 
             return false;
@@ -600,7 +736,8 @@ public sealed class PollingService : BackgroundService
             return false;
         }
 
-        var started = await _chargeActions.StartAsync(mode, "the charger being available again", cancellationToken);
+        var what = _suspendedByInverter ? "inverter" : "charger";
+        var started = await _chargeActions.StartAsync(mode, $"the {what} being available again", cancellationToken);
 
         if (!started.Succeeded)
         {
@@ -609,8 +746,9 @@ public sealed class PollingService : BackgroundService
         }
 
         _logger.LogInformation(
-            "Resumed {Mode} after the charger was unavailable for {Minutes:F0} min.", mode, (now - suspended.At).TotalMinutes);
+            "Resumed {Mode} after the {What} was unavailable for {Minutes:F0} min.", mode, what, (now - suspended.At).TotalMinutes);
         _suspended = null;
+        _suspendedByInverter = false;
         return false;
     }
 

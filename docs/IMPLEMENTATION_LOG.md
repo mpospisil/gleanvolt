@@ -4,6 +4,59 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-08 — The inverter plugin contract and Gleanvolt's side of it (inverters as plugins, steps 1–2)
+
+**Why.** Gleanvolt 1.5 ships inverters only as plugins, like the chargers since 1.4 (decision in `docs/DECISIONS.md`,
+same date). This branch adds the contract, the SDK and Gleanvolt's side; the SolaX and Huawei plugins and the Settings
+page come next. Spec `docs/superpowers/specs/2026-12-07-inverter-plugins-design.md`, plan
+`docs/superpowers/plans/2026-12-08-inverter-plugin-contract.md`.
+
+**Architecture.**
+- **Contract** (`Gleanvolt.Providers.Contracts/Inverter.cs`): kind `inverter` 1.0 at `/providers/inverter`. The hello
+  carries `InverterHello` (features and device). Gleanvolt asks with `RefreshRequested`, `SetBatteryHold` and
+  `SetExport`; the plugin answers with `Publish` (a reading quoting the request), `HoldDone`, `ExportDone`, and
+  `Describe` when the owner changes the device. `InverterReadingRules` bound a reading's age and figures.
+- **SDK** (`Gleanvolt.Providers.Client/Inverter/InverterProvider.cs`): an author writes `IInverterSource`;
+  `AddGleanvoltInverterProvider<T>` runs the connection. Reads and commands go to the inverter one at a time. The
+  failsafe counts from refreshes only: 2 minutes without one calls `GleanvoltWentQuietAsync` once per silence. The
+  testing package has `InverterTestHub` for plugin repositories.
+- **Gleanvolt** (`Gleanvolt.Hosting/Inverters/`): `InverterHub` admits a plugin only with the inverter part of the hello;
+  `ExternalInverterLink` turns a read into a refresh and waits for the reading that quotes it (5 s), and a command into
+  a call and its answer (10 s); a reading under 2 s old is reused unless a command went out since. The described device
+  is kept on disk for `/site`. `ExternalInverterDriver` implements `IInverterDriver`, so the poll, the battery hold and
+  grid export run unchanged on top of it; a feature the plugin lacks is never sent.
+- **Without an inverter.** `InverterAvailabilityMonitor` turns failed reads into `NoPlugin`/`NeedsOwner`/`Error` after
+  the grace period. `PollingService` then suspends the running mode, hands the charger back, releases the hold and
+  publishes the status; `ChargeActions` refuses to start a mode. The Overview leads with the reason and links to the
+  plugins page; the mode resumes by itself when reads come back, and a restart's resume waits for the inverter as it
+  waits for the charger. No status is published before the first reading (zeros would reach Home Assistant and the
+  history as a sample): the Overview then reads the inverter's availability itself. The plugin SDK logs a command that
+  changed nothing at Debug, since Gleanvolt repeats the release every poll.
+- **The switch.** `ExternalInverter:UsePlugin` (off by default) picks the plugin path at startup: the inverter's Modbus
+  client becomes `NotConfiguredModbusClient`, setup no longer needs a `Pv:Inverter` section (a leftover one is ignored),
+  and the hub kind is enabled.
+
+**Hardware quirks.** None: nothing here talks to the inverter. The plugins, which carry the SolaX and Huawei Modbus
+quirks over unchanged, come with the next step.
+
+**Known gaps.** With the switch on, Settings still shows the built-in inverter address form and the device snapshot
+throws (no driver `""`); both belong to the Settings step.
+
+**Verification.** `dotnet test Gleanvolt.slnx -c Release`: all suites pass. `npm run screenshots:check`: the
+screenshots show the UI (only the Overview fingerprints changed).
+
+**Files.** Contracts: `Inverter.cs`, `InverterReadingRules.cs`, `Handshake.cs`. Client: `Inverter/InverterProvider.cs`.
+Testing: `InverterTestHub.cs`, `InverterTestHubOptions.cs`, `TestInverterHub.cs`, `InverterContractException.cs`,
+`RefusedInverterReading.cs`, `HelloRules.cs`. Devices.Abstractions: `InverterNotConnectedException.cs`. Core:
+`InverterAvailability.cs`, `IInverterAvailability`, `IDescribedInverter`, `ChargeActionResult`, `ChargeControlStatus`,
+`PvSystemRules`. Hosting: `Inverters/` (options, link, hub, validator, driver, availability monitor),
+`PollingService`, `ChargeActions`, `GleanvoltHostingExtensions`, `SetupStatusEvaluator`, `PvSystemResolver`,
+ServiceText resx. Api: `SiteResponse`, `SiteEndpoints`. Web: `OverviewNarrative`, `PluginHelp`, `Dashboard.razor`,
+DashboardText and SharedText resx. Docs: `PROVIDERS.md`, SDK READMEs, manual Overview (en, cs), screenshot
+fingerprints. Packaging: `gleanvolt.service`. Tests across Providers, Hosting, Api and Web.
+
+---
+
 ## 2026-12-08 — Grid export setup on its tab; the tab shows while export control is off (#527)
 
 **Why.** #526 shipped with the Grid export link shown only while export control was enabled, and the enable switch

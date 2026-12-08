@@ -1,0 +1,67 @@
+using System.Collections.Concurrent;
+using Gleanvolt.Providers.Client.Inverter;
+using Gleanvolt.Providers.Contracts.Inverter;
+
+namespace Gleanvolt.Providers.Tests;
+
+/// <summary>An inverter for the SDK's tests: says what it was told, and reads as its properties say.</summary>
+internal sealed class FakeInverter : IInverterSource
+{
+    private InverterDevice _device = new("fake", "Fake X1", "Roof", "192.168.2.10", 502, 1);
+    private int _quiet;
+
+    public InverterFeatures Features { get; set; } = new(HasBatteryHold: true, HasPhaseOutput: true, HasExportControl: true);
+
+    public InverterDevice Device => _device;
+
+    public event Action? DeviceChanged;
+
+    public double SocPercent { get; set; } = 63;
+
+    public TimeSpan Age { get; set; }
+
+    public string? RefuseCommands { get; set; }
+
+    public ConcurrentQueue<string> Commands { get; } = new();
+
+    public int QuietCalls => Volatile.Read(ref _quiet);
+
+    public void Change(InverterDevice device)
+    {
+        _device = device;
+        DeviceChanged?.Invoke();
+    }
+
+    public Task<InverterReading> ReadAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(new InverterReading(DateTimeOffset.UtcNow - Age, 4200, -1500, -800, SocPercent, new PhasePower(1400, 1400, 1400)));
+
+    public Task<InverterHoldResult> SetBatteryHoldAsync(InverterHoldCommand command, CancellationToken cancellationToken)
+    {
+        Commands.Enqueue($"hold={command.Hold} dryRun={command.DryRun}");
+        if (RefuseCommands is { } refusal)
+        {
+            throw new InvalidOperationException(refusal);
+        }
+
+        return Task.FromResult(new InverterHoldResult(command.Id, null, command.Hold, command.ActivePowerTargetWatts, DateTimeOffset.UtcNow, Wrote: !command.DryRun));
+    }
+
+    public Task<InverterExportResult> SetExportAsync(InverterExportCommand command, CancellationToken cancellationToken)
+    {
+        Commands.Enqueue($"export={command.Target} max={command.MaximumWatts} dryRun={command.DryRun}");
+        if (RefuseCommands is { } refusal)
+        {
+            throw new InvalidOperationException(refusal);
+        }
+
+        var on = command.Target != InverterExportTarget.Off;
+        return Task.FromResult(new InverterExportResult(command.Id, on, Wrote: !command.DryRun, InverterAtZero: false, Error: null,
+            LimitWatts: on ? command.MaximumWatts : 0, HoldsExportOff: !on));
+    }
+
+    public Task GleanvoltWentQuietAsync(CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref _quiet);
+        return Task.CompletedTask;
+    }
+}

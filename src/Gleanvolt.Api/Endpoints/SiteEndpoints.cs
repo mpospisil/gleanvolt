@@ -1,5 +1,7 @@
 using Gleanvolt.Api.Contracts;
+using Gleanvolt.Core.Interfaces;
 using Gleanvolt.Core.Models;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Http;
@@ -13,7 +15,9 @@ internal static class SiteEndpoints
     {
         // Configuration resolved once at startup, so this needs no probe, no cache and no failure mode:
         // if the host is answering at all, the site it is answering about is the one it booted with.
-        api.MapGet("/site", (PvSystemInfo site) => Results.Ok(SiteResponse.From(site)))
+        api.MapGet("/site", (PvSystemInfo site, HttpContext http) =>
+                // Behind a plugin, the inverter is as the plugin described it; the shape is the same.
+                Results.Ok(SiteResponse.From(site, http.RequestServices.GetService<IDescribedInverter>())))
             .WithName("getSite")
             .WithSummary("The installation this controller speaks for")
             .WithDescription(

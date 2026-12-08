@@ -54,6 +54,7 @@ Environment=Tariff__Path=/var/lib/gleanvolt/tariff.json
 # appsettings.json; PackagingTests reads both.
 Environment=ChargeControl__ModeStatePath=/var/lib/gleanvolt/charge-mode.json
 Environment=ChargeControl__SettingsStatePath=/var/lib/gleanvolt/charge-settings.json
+Environment=ExternalInverter__DescriptionPath=/var/lib/gleanvolt/inverter-plugin.json
 Environment=ChargeControl__Forecast__UntilFullSessionPath=/var/lib/gleanvolt/until-full.json
 Environment=BatteryHold__StatePath=/var/lib/gleanvolt/inverter-state.json
 # Serilog's rolling file sink, which keeps its own 14 days. Kept beside the journal rather than

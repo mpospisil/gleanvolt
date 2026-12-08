@@ -4,6 +4,37 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-08 — Inverters become plugins, one per device; Gleanvolt runs without one
+
+**Found.** On 2026-11-23 the inverter drivers stayed built in while the chargers moved to plugins. Gleanvolt is meant to
+be fully modular: anyone should be able to bring their own hardware, and the inverter is the last device only Gleanvolt
+itself can drive. Spec: `docs/superpowers/specs/2026-12-07-inverter-plugins-design.md`. This reverses the 2026-11-23
+decision.
+
+**Decided.**
+- **One plugin per device** (`solax-inverter`, `huawei-inverter`), not per vendor, on a new provider kind `inverter`
+  (contract 1.0, `/providers/inverter`). The plugin reads the inverter on Gleanvolt's request (every poll sends a
+  refresh and waits for the reading that quotes it), and carries out two commands, battery hold and export, each
+  answered with the state after it. Features (hold, phase output, export control) and the device (driver, model, name,
+  address) come in the hello; the device can be described again later.
+- **The refresh is the heartbeat.** A plugin that hears no refresh for 2 minutes calls `GleanvoltWentQuietAsync` once,
+  and ends whatever it holds on the inverter. Commands don't count: only a Gleanvolt that is still polling keeps a hold
+  alive.
+- **Gleanvolt runs without an inverter.** No plugin, a refused one or failing reads make the inverter unavailable after
+  the grace period: a running mode is suspended like it is for a missing charger, no mode starts, the hold is released,
+  and the Overview says why with a link to the plugins page.
+- **The REST API is unchanged.** `/site` fills the inverter from the device the plugin described, kept on disk
+  (`data/inverter-plugin.json`, `/var/lib/gleanvolt/` on a package install) so it is known before the plugin reconnects.
+- **`ExternalInverter:UsePlugin` is only for the transition.** Off by default; on main and in local builds on the Pi.
+  The built-in drivers are removed before 1.5 ships, which ships inverters only as plugins.
+
+**Consequences accepted.** For a while main carries both paths, and the switch is read at startup, so changing it means
+a restart. With the switch on, Settings still shows the built-in inverter form and the device snapshot fails, until the
+Settings step. The Huawei plugin can't be verified on hardware here. An inverter that stops answering now stops the
+charging plan instead of the charge carrying on with stale numbers.
+
+---
+
 ## 2026-12-07 — One switch: export control is price control; the API mirrors the tab
 
 **Found.** The tab had three ways to decide export (price control, an API client's on/off commands, the inverter), a

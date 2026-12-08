@@ -200,4 +200,91 @@ public class OverviewNarrativeTests
 
         Assert.EndsWith("Gleanvolt can't control the charger since 11:48: Gleanvolt can't read the charger: timeout", text);
     }
+
+    private static readonly DateTimeOffset Gone = new(2026, 8, 12, 9, 48, 0, TimeSpan.Zero);
+
+    private static Gleanvolt.Core.Models.InverterAvailability NoInverterPlugin() => new(
+        Gleanvolt.Core.Models.InverterAvailabilityState.NoPlugin, "No inverter plugin is connected.",
+        Gleanvolt.Core.Models.Phrase.Of("Inverter.NoPlugin"), Gone);
+
+    [Fact]
+    public void With_no_inverter_plugin_the_overview_says_so_first()
+    {
+        var text = Describe(Statuses.Sample(Now) with
+        {
+            Inverter = NoInverterPlugin(),
+            Charger = new Gleanvolt.Core.Models.ChargerAvailability(
+                Gleanvolt.Core.Models.ChargerAvailabilityState.NoPlugin, "No charger plugin is connected.", Since: Gone),
+        });
+
+        Assert.Equal("No inverter plugin is connected, so Gleanvolt has no readings and controls nothing.", text);
+    }
+
+    [Fact]
+    public void An_unreadable_inverter_says_since_when_and_why()
+    {
+        var text = Describe(Statuses.Sample(Now) with
+        {
+            Inverter = new Gleanvolt.Core.Models.InverterAvailability(
+                Gleanvolt.Core.Models.InverterAvailabilityState.Error, "Gleanvolt can't read the inverter: timeout", Since: Gone),
+        });
+
+        Assert.Equal("Gleanvolt can't read the inverter since 11:48, so it has no readings and controls nothing: Gleanvolt can't read the inverter: timeout", text);
+    }
+
+    [Fact]
+    public void A_mode_suspended_for_the_inverter_gives_no_duration_from_the_last_reading()
+    {
+        // The status keeps the last reading's time, which is before the suspension: no "(0 s)".
+        var text = Describe(Statuses.Sample(Now, ChargeControlMode.FastNoBattery) with
+        {
+            State = ChargeControlState.Suspended,
+            SuspendedSince = Now.AddMinutes(3),
+            Inverter = NoInverterPlugin(),
+        });
+
+        Assert.DoesNotContain("(0 s)", text);
+        Assert.StartsWith("Fast (no battery) has been suspended since 12:03: Gleanvolt can't read the inverter.", text);
+    }
+
+    [Fact]
+    public void A_mode_suspended_for_the_inverter_says_so_and_that_it_resumes()
+    {
+        var text = Describe(Statuses.Sample(Now, ChargeControlMode.FastNoBattery) with
+        {
+            State = ChargeControlState.Suspended,
+            SuspendedSince = new DateTimeOffset(2026, 8, 12, 9, 50, 0, TimeSpan.Zero),
+            Inverter = NoInverterPlugin(),
+        });
+
+        Assert.StartsWith("Fast (no battery) has been suspended since 11:50: Gleanvolt can't read the inverter. No inverter plugin is connected.", text);
+        Assert.Contains("resumes by itself when the inverter is back", text);
+    }
+
+    [Fact]
+    public void An_inverter_unavailable_reason_is_told_in_the_viewers_language()
+    {
+        var ui = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("cs");
+
+        try
+        {
+            var text = Describe(Statuses.Sample(Now) with { Inverter = NoInverterPlugin() });
+
+            Assert.Equal("Není připojen žádný plugin střídače, takže Gleanvolt nemá žádná data a nic neřídí.", text);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = ui;
+        }
+    }
+
+    [Fact]
+    public void A_status_without_the_inverter_field_reads_as_today()
+    {
+        var status = Statuses.Sample(Now);
+
+        Assert.Equal(Describe(status), Describe(status with { Inverter = Gleanvolt.Core.Models.InverterAvailability.Ready }));
+        Assert.DoesNotContain("inverter", Describe(status));
+    }
 }

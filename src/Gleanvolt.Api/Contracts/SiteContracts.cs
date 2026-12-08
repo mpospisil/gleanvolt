@@ -1,3 +1,4 @@
+using Gleanvolt.Core.Interfaces;
 using Gleanvolt.Core.Models;
 
 namespace Gleanvolt.Api.Contracts;
@@ -47,7 +48,11 @@ public sealed record SiteResponse(
     SiteDeviceResponse Inverter,
     string InverterDriver)
 {
-    public static SiteResponse From(PvSystemInfo site) => new(
+    public static SiteResponse From(PvSystemInfo site, IDescribedInverter? plugin = null) => From(
+        site, plugin is null ? null : plugin.Current ?? new DescribedInverterDevice(string.Empty, string.Empty, string.Empty, string.Empty, 0, 0));
+
+    // With a plugin, its description replaces the configured inverter whole; before it has given one, it is empty.
+    private static SiteResponse From(PvSystemInfo site, DescribedInverterDevice? plugin) => new(
         site.Id,
         site.Name,
         site.Address,
@@ -59,8 +64,8 @@ public sealed record SiteResponse(
         site.InverterCapacityWatts,
         site.LossFactor,
         site.InstallDate,
-        SiteDeviceResponse.From(site.Inverter),
-        site.InverterDriver);
+        plugin is null ? SiteDeviceResponse.From(site.Inverter) : SiteDeviceResponse.From(site.Inverter.Id, plugin),
+        plugin?.Driver ?? site.InverterDriver);
 }
 
 /// <summary>The inverter: what it is, and where it is on the network.</summary>
@@ -83,4 +88,8 @@ public sealed record SiteDeviceResponse(string Id, string Name, string Model, st
         device.Connection.Host,
         device.Connection.Port,
         device.Connection.UnitId);
+
+    /// <summary>The inverter as its plugin described it, under the id the site gives it.</summary>
+    public static SiteDeviceResponse From(string id, DescribedInverterDevice device) =>
+        new(id, device.Name, device.Model, device.Host, device.Port, device.UnitId);
 }

@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using Gleanvolt.Core.Interfaces;
+using Gleanvolt.Core.Models;
 
 namespace Gleanvolt.Api.Tests;
 
@@ -61,6 +63,38 @@ public sealed class SiteEndpointTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Site_reports_the_inverter_the_plugin_described()
+    {
+        _host.DescribedInverter = new DescribedInverter(
+            Current: new DescribedInverterDevice("huawei", "SUN2000-10KTL-M1", "Garage", "192.168.2.20", 6607, 3));
+
+        var site = await GetAsync();
+
+        var inverter = site.GetProperty("inverter");
+        Assert.Equal("SUN2000-10KTL-M1", inverter.Text("model"));
+        Assert.Equal("Garage", inverter.Text("name"));
+        Assert.Equal("192.168.2.20", inverter.Text("host"));
+        Assert.Equal(6607, inverter.Number("port"));
+        Assert.Equal(3, inverter.Number("unitId"));
+        Assert.Equal("huawei", site.Text("inverterDriver"));
+    }
+
+    [Fact]
+    public async Task Site_before_any_plugin_has_described_its_inverter_has_empty_fields_not_null()
+    {
+        _host.DescribedInverter = new DescribedInverter(Current: null);
+
+        var site = await GetAsync();
+
+        var inverter = site.GetProperty("inverter");
+        Assert.Equal(string.Empty, inverter.Text("host"));
+        Assert.Equal(string.Empty, inverter.Text("model"));
+        Assert.Equal(0, inverter.Number("port"));
+        Assert.Equal(0, inverter.Number("unitId"));
+        Assert.Equal(string.Empty, site.Text("inverterDriver"));
+    }
+
+    [Fact]
     public async Task Needs_a_key_like_everything_else()
     {
         // The configuration of somebody's house, down to the addresses of the two devices that can be
@@ -84,3 +118,6 @@ public sealed class SiteEndpointTests : IAsyncDisposable
         Assert.Equal("Home Roof", health.Text("systemName"));
     }
 }
+
+/// <summary>A plugin's description, as the host would hold it.</summary>
+internal sealed record DescribedInverter(DescribedInverterDevice? Current) : IDescribedInverter;

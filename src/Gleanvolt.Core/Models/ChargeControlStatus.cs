@@ -94,6 +94,10 @@ namespace Gleanvolt.Core.Models;
 /// When the running mode was suspended because the charger became unavailable (#441); null while it isn't. The
 /// mode stays selected and resumes by itself when the charger is back.
 /// </param>
+/// <param name="Inverter">
+/// Whether Gleanvolt can read the inverter behind its plugin, as of this poll. Null with the built-in driver. While
+/// it is unavailable no cycle runs: the readings are the last good ones, and a running mode is suspended.
+/// </param>
 public sealed record ChargeControlStatus(
     ChargeControlMode Mode,
     bool DryRun,
@@ -131,7 +135,8 @@ public sealed record ChargeControlStatus(
     UntilFullStatus? UntilFull = null,
     DateTimeOffset? ResumedAt = null,
     ChargerAvailability? Charger = null,
-    DateTimeOffset? SuspendedSince = null)
+    DateTimeOffset? SuspendedSince = null,
+    InverterAvailability? Inverter = null)
 {
     /// <summary>Whether the mode ended itself this cycle; <see cref="SessionEndReason"/> says why.</summary>
     public bool SessionCompleted => SessionEndReason is not null;

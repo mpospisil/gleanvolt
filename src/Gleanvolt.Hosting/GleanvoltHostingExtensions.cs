@@ -247,9 +247,13 @@ public static class GleanvoltHostingExtensions
                 options.XmlRepository = new FileSystemXmlRepository(new DirectoryInfo(keys), loggers);
             });
 
-        if (setupMode)
+        // The inverter behind a plugin (ExternalInverter:UsePlugin): Gleanvolt has no address for it, and opens no socket.
+        var inverterPlugin = Gleanvolt.Hosting.Inverters.ExternalInverterOptions.UsePluginIn(configuration);
+
+        if (setupMode || inverterPlugin)
         {
-            // No inverter to talk to: its address is missing or wrong, which is why this is setup mode. A
+            // No inverter to talk to: its address is missing or wrong, which is why this is setup mode, or the
+            // inverter is behind a plugin. A
             // client that refuses every call, so that nothing reached by accident in setup mode can open a
             // socket to an address nobody confirmed.
             services.AddKeyedSingleton<IModbusClient>(ModbusClientKeys.Inverter, (_, _) => new NotConfiguredModbusClient());
@@ -297,6 +301,14 @@ public static class GleanvoltHostingExtensions
 
         services.AddSingleton<IInverterDriver>(provider =>
         {
+            if (inverterPlugin)
+            {
+                return new Gleanvolt.Hosting.Inverters.ExternalInverterDriver(
+                    provider.GetRequiredService<Gleanvolt.Hosting.Inverters.ExternalInverterLink>(),
+                    provider.GetRequiredService<IOptions<BatteryHoldOptions>>(),
+                    provider.GetRequiredService<ILogger<Gleanvolt.Hosting.Inverters.ExternalInverterDriver>>());
+            }
+
             var batteryHold = provider.GetRequiredService<IOptions<BatteryHoldOptions>>().Value;
             return InverterDriverFactory(provider).Create(
                 provider.GetRequiredKeyedService<IModbusClient>(ModbusClientKeys.Inverter),
@@ -316,6 +328,22 @@ public static class GleanvoltHostingExtensions
         services.AddSingleton<ExternalChargerLink>();
         services.AddSingleton<IRememberedProviders, RememberedProviders>();
         services.AddExternalProvider<ChargerHub>(ChargerHub.Kind);
+
+        // The inverter behind a plugin: on only with ExternalInverter:UsePlugin, while the built-in drivers remain.
+        services.Configure<Gleanvolt.Hosting.Inverters.ExternalInverterOptions>(
+            configuration.GetSection(Gleanvolt.Hosting.Inverters.ExternalInverterOptions.SectionName));
+        services.AddSingleton<Gleanvolt.Hosting.Inverters.ExternalInverterLink>();
+        if (inverterPlugin)
+        {
+            // /site names the inverter as its plugin described it.
+            services.AddSingleton<IDescribedInverter>(provider => provider.GetRequiredService<Gleanvolt.Hosting.Inverters.ExternalInverterLink>());
+
+            // A missing inverter suspends a running mode, and no mode starts without one.
+            services.AddSingleton<Gleanvolt.Hosting.Inverters.InverterAvailabilityMonitor>();
+            services.AddSingleton<IInverterAvailability>(provider => provider.GetRequiredService<Gleanvolt.Hosting.Inverters.InverterAvailabilityMonitor>());
+        }
+
+        services.AddExternalProvider<Gleanvolt.Hosting.Inverters.InverterHub>(Gleanvolt.Hosting.Inverters.InverterHub.Kind);
 
         services.AddSingleton<IEvChargerDriver>(provider =>
         {
@@ -1002,7 +1030,8 @@ public static class GleanvoltHostingExtensions
             pv = new PvSystemOptions();
         }
 
-        return PvSystemRules.Resolve(pv, ModbusClientKeys.Inverter, new ConfigurationProblems(), InverterDrivers.Known);
+        return PvSystemRules.Resolve(pv, ModbusClientKeys.Inverter, new ConfigurationProblems(), InverterDrivers.Known,
+            Gleanvolt.Hosting.Inverters.ExternalInverterOptions.UsePluginIn(configuration));
     }
 
     // The configured zone where it resolves, the host's own where it does not: setup mode is there to

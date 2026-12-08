@@ -47,6 +47,27 @@ public sealed record PluginHelp(string Tip, string LinkText, string? ManualPage,
         };
     }
 
+    /// <summary>
+    /// What an inverter behind a plugin that Gleanvolt can't read needs, or null when it is read (or is the built-in
+    /// driver, which has no availability). Every reason links to the plugins page until the inverter has a page of its own.
+    /// </summary>
+    public static PluginHelp? ForInverter(InverterAvailability? inverter)
+    {
+        if (inverter is null || inverter.Available)
+        {
+            return null;
+        }
+
+        return (inverter.ReasonPhrase?.Key, inverter.State) switch
+        {
+            ("Inverter.NoPlugin", _) or (null, InverterAvailabilityState.NoPlugin) =>
+                new PluginHelp(SharedText.PluginHelpNoInverterTip, SharedText.PluginHelpNoInverterLink, PluginsPage, null, Prominent: true),
+            ("Inverter.PluginRefused", _) =>
+                new PluginHelp(SharedText.PluginHelpRefusedTip, SharedText.PluginHelpRefusedLink, PluginsPage, null),
+            _ => new PluginHelp(SharedText.PluginHelpProblemTip, SharedText.PluginHelpStartLink, PluginsPage, null),
+        };
+    }
+
     /// <summary>The help for a kind whose plugin is not connected, or null when it is, or the kind is off.</summary>
     /// <remarks>
     /// The charger's link is shown beside the state too: until its plugin connects, Gleanvolt can't charge.

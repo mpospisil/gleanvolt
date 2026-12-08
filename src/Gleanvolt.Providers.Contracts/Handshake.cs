@@ -26,6 +26,10 @@ namespace Gleanvolt.Providers.Contracts;
 /// control's limits against it before it accepts the hello. Null for every other kind, and from a 1.0 charger
 /// plugin, which is taken as <see cref="global::Gleanvolt.Providers.Contracts.Charger.ChargerCapabilities.Default"/>.
 /// </param>
+/// <param name="Inverter">
+/// What the inverter can do and what it is: for the inverter kind only, which refuses a hello without it. Null for
+/// every other kind.
+/// </param>
 public sealed record ProviderHello(
     string ProviderId,
     string Name,
@@ -34,7 +38,8 @@ public sealed record ProviderHello(
     int ContractMinor,
     IReadOnlyList<string>? Capabilities = null,
     Uri? PageUrl = null,
-    global::Gleanvolt.Providers.Contracts.Charger.ChargerCapabilities? Charger = null);
+    global::Gleanvolt.Providers.Contracts.Charger.ChargerCapabilities? Charger = null,
+    global::Gleanvolt.Providers.Contracts.Inverter.InverterHello? Inverter = null);
 
 /// <summary>
 /// The host's answer to <see cref="ProviderHello"/>. A kind that has more to tell its provider (the
@@ -227,4 +232,19 @@ public static class ProviderMethods
     public const string CommandDone = "CommandDone";
     public const string SetCurrent = "SetCurrent";
     public const string SetChargingAllowed = "SetChargingAllowed";
+
+    /// <summary>Gleanvolt asks an inverter plugin to hold or release the battery.</summary>
+    public const string SetBatteryHold = "SetBatteryHold";
+
+    /// <summary>Gleanvolt asks an inverter plugin to switch export.</summary>
+    public const string SetExport = "SetExport";
+
+    /// <summary>An inverter plugin describes its device again.</summary>
+    public const string Describe = "Describe";
+
+    /// <summary>An inverter plugin answers a hold command.</summary>
+    public const string HoldDone = "HoldDone";
+
+    /// <summary>An inverter plugin answers an export command.</summary>
+    public const string ExportDone = "ExportDone";
 }
