@@ -111,6 +111,19 @@ in `Refusals`. `Descriptions` keeps every device the plugin described. The hub s
 test the failsafe, register a `FakeTimeProvider` in the plugin's host, don't read, and advance it past
 `InverterProviderOptions.QuietAfter` (2 minutes): `GleanvoltWentQuietAsync` is called once.
 
+A plugin on `Gleanvolt.Inverters.Hosting` has a harness, as a charger plugin has `PluginHarness`:
+
+```csharp
+await using var inverter = new FakeModbusServer();             // a Modbus TCP inverter: fill Holding / Input
+await using var harness = new InverterPluginHarness(plugin, new Dictionary<string, string?> { ["MyInverter:Host"] = $"127.0.0.1:{inverter.Port}" });
+var mine = new MyInverter(harness.Modbus(), harness.State, ...);
+var hub = await harness.ConnectAsync(mine, quietAfter: TimeSpan.FromMinutes(2), time: fakeClock);
+```
+
+`State` is the plugin's `DeviceStateStore`: a new store on `harness.Files` sees what it kept, as a restart does.
+`ReplayModbusClient` answers from a `RegisterDump`, such as a snapshot downloaded from a real inverter's page, and
+records every write: a driver's readings are tested against the real thing.
+
 ## An export-price plugin
 
 `ExportPriceDataRules.Check(data, currency, now)` returns the problems Gleanvolt would find with what your
