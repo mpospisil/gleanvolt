@@ -746,4 +746,34 @@
   <data name="Config_SetupRetiredCarKey" xml:space="preserve">
     <value>{0}: Gleanvolt doesn't read the car itself any more. The {1} plugin does: run it, accept it on Settings → Plugins and set up the account on its page, then choose A car plugin on the Car page. Take the key out of the setup file.</value>
   </data>
+  <data name="Inverter_Empty" xml:space="preserve">
+    <value>The reading is empty.</value>
+  </data>
+  <data name="Inverter_NoReadAt" xml:space="preserve">
+    <value>The reading has no time.</value>
+  </data>
+  <data name="Inverter_Future" xml:space="preserve">
+    <value>The inverter was read at {0} {1}, more than {2} ahead of Gleanvolt's clock.</value>
+  </data>
+  <data name="Inverter_TooOld" xml:space="preserve">
+    <value>The inverter was read at {0} {1}, more than {2} ago.</value>
+  </data>
+  <data name="Inverter_Solar" xml:space="preserve">
+    <value>The solar power is {0} W; it must be 0 to {1} W.</value>
+  </data>
+  <data name="Inverter_Grid" xml:space="preserve">
+    <value>The grid power is {0} W; it must be -{1} to {1} W.</value>
+  </data>
+  <data name="Inverter_Battery" xml:space="preserve">
+    <value>The battery power is {0} W; it must be -{1} to {1} W.</value>
+  </data>
+  <data name="Inverter_Soc" xml:space="preserve">
+    <value>The battery's state of charge is {0} %; it must be 0 to 100 %.</value>
+  </data>
+  <data name="Inverter_Phases" xml:space="preserve">
+    <value>The output per phase is {0} W; each must be -{1} to {1} W.</value>
+  </data>
+  <data name="Inverter_HelloMissing" xml:space="preserve">
+    <value>The plugin didn't say what its inverter can do and what it is.</value>
+  </data>
 </root>

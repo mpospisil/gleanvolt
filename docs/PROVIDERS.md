@@ -1074,7 +1074,7 @@ without it is refused as `invalid`:
 
 `device` is reported, never acted on: Gleanvolt shows it and the REST API's `/site` forwards it as
 `inverter` and `inverterDriver`. When the owner changes it on the plugin's page, send it again with
-**`Describe(device)`**. The first inverter plugin is remembered (`ExternalInverter:PluginId`) and any other is
+**`Describe(device)`**. The first inverter plugin is remembered (`ExternalProviders:inverter:RememberedId`) and any other is
 refused with `another-provider` until **Forget**, as for chargers. The welcome adds `dryRun` and `timeZone`.
 
 **`RefreshRequested(request)`**, every poll (5 s): read the inverter and answer with `Publish`, `inReplyTo`

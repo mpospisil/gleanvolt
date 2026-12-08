@@ -665,4 +665,34 @@
   <data name="Config_SetupRetiredCarKey" xml:space="preserve">
     <value>{0}: Gleanvolt už auto sám nečte. Čte ho plugin {1}: spusťte ho, přijměte ho v Nastavení → Pluginy, na jeho stránce nastavte účet a na stránce Auto zvolte Plugin auta. Klíč z instalačního souboru odstraňte.</value>
   </data>
+  <data name="Inverter_Empty" xml:space="preserve">
+    <value>Údaj je prázdný.</value>
+  </data>
+  <data name="Inverter_NoReadAt" xml:space="preserve">
+    <value>Údaj nemá čas.</value>
+  </data>
+  <data name="Inverter_Future" xml:space="preserve">
+    <value>Střídač je přečtený {0} {1}, víc než {2} před hodinami Gleanvoltu.</value>
+  </data>
+  <data name="Inverter_TooOld" xml:space="preserve">
+    <value>Střídač je přečtený {0} {1}, před víc než {2}.</value>
+  </data>
+  <data name="Inverter_Solar" xml:space="preserve">
+    <value>Solární výkon je {0} W; musí být 0 až {1} W.</value>
+  </data>
+  <data name="Inverter_Grid" xml:space="preserve">
+    <value>Výkon sítě je {0} W; musí být -{1} až {1} W.</value>
+  </data>
+  <data name="Inverter_Battery" xml:space="preserve">
+    <value>Výkon baterie je {0} W; musí být -{1} až {1} W.</value>
+  </data>
+  <data name="Inverter_Soc" xml:space="preserve">
+    <value>Stav nabití baterie je {0} %; musí být 0 až 100 %.</value>
+  </data>
+  <data name="Inverter_Phases" xml:space="preserve">
+    <value>Výkon na fázích je {0} W; každá musí být -{1} až {1} W.</value>
+  </data>
+  <data name="Inverter_HelloMissing" xml:space="preserve">
+    <value>Plugin neuvedl, co jeho střídač umí a co je zač.</value>
+  </data>
 </root>

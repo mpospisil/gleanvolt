@@ -317,6 +317,12 @@ public static class GleanvoltHostingExtensions
         services.AddSingleton<IRememberedProviders, RememberedProviders>();
         services.AddExternalProvider<ChargerHub>(ChargerHub.Kind);
 
+        // The inverter behind a plugin: on only with ExternalInverter:UsePlugin, while the built-in drivers remain.
+        services.Configure<Gleanvolt.Hosting.Inverters.ExternalInverterOptions>(
+            configuration.GetSection(Gleanvolt.Hosting.Inverters.ExternalInverterOptions.SectionName));
+        services.AddSingleton<Gleanvolt.Hosting.Inverters.ExternalInverterLink>();
+        services.AddExternalProvider<Gleanvolt.Hosting.Inverters.InverterHub>(Gleanvolt.Hosting.Inverters.InverterHub.Kind);
+
         services.AddSingleton<IEvChargerDriver>(provider =>
         {
             var chargeControl = provider.GetRequiredService<IOptions<ChargeControlOptions>>().Value;
