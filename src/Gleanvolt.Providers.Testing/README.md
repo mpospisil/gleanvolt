@@ -1,6 +1,6 @@
 # Gleanvolt.Providers.Testing
 
-Test a [Gleanvolt](https://github.com/mpospisil/gleanvolt) charger or car plugin without Gleanvolt. `ChargerTestHub`
+Test a [Gleanvolt](https://github.com/mpospisil/gleanvolt) charger, inverter or car plugin without Gleanvolt. `ChargerTestHub`
 is a charger hub on a loopback port, speaking the charger contract as Gleanvolt does. The plugin connects to it
 with the ordinary SDK, so what is tested is what Gleanvolt will see.
 
@@ -84,6 +84,32 @@ await hub.SetSessionAsync(new ChargingSessionInfo(true, DateTimeOffset.UtcNow, "
 `CarPluginHarness` runs the car with its clock and its status reporter as `Gleanvolt.Cars.Hosting` wires them.
 `StartAsync(car)` starts it with nowhere to connect, as a plugin before the owner accepts it; `ConnectAsync(car,
 paired: true)` pairs it. `FakeClients(handler)` stands in for the car's maker.
+
+## An inverter plugin
+
+`InverterTestHub` speaks the inverter contract as Gleanvolt does:
+
+```csharp
+await using var hub = await InverterTestHub.StartAsync();
+
+services.AddGleanvoltInverterProvider<MyInverter>(options =>
+{
+    hub.Configure(options);
+    options.ProviderId = "my-inverter";
+    options.Name = "My inverter";
+});
+// ... start the plugin's host ...
+
+var hello = await hub.WaitForHelloAsync();            // hello.Inverter: features and device
+var reading = await hub.ReadAsync();                  // RefreshRequested, answered with Publish
+var hold = await hub.SetBatteryHoldAsync(true, dryRun: true);       // answered with HoldDone
+var export = await hub.SetExportAsync(InverterExportTarget.Off);    // answered with ExportDone
+```
+
+A reading that breaks `InverterReadingRules` makes `ReadAsync` throw an `InverterContractException`, and is kept
+in `Refusals`. `Descriptions` keeps every device the plugin described. The hub sends no refresh on its own, so to
+test the failsafe, register a `FakeTimeProvider` in the plugin's host, don't read, and advance it past
+`InverterProviderOptions.QuietAfter` (2 minutes): `GleanvoltWentQuietAsync` is called once.
 
 ## An export-price plugin
 

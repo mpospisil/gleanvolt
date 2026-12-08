@@ -13,6 +13,21 @@ internal static partial class HelloRules
         return code is not null ? (code, reason) : Fits(hello!, limits);
     }
 
+    /// <summary>The inverter kind's hello: the common rules, and the inverter part, which it must carry.</summary>
+    public static (string? Code, string? Reason) CheckInverter(ProviderHello? hello)
+    {
+        var (code, reason) = Common(hello, global::Gleanvolt.Providers.Contracts.Inverter.InverterContract.Major,
+            global::Gleanvolt.Providers.Contracts.Inverter.InverterContract.Minor);
+        if (code is not null)
+        {
+            return (code, reason);
+        }
+
+        return hello!.Inverter is { Features: not null, Device: not null }
+            ? (null, null)
+            : (RefusalCodes.Invalid, "The hello needs the inverter part: what the inverter can do and what it is.");
+    }
+
     /// <summary>What Gleanvolt checks in every kind's hello: the name and id, the page URL, the contract's major.</summary>
     public static (string? Code, string? Reason) Common(ProviderHello? hello, int major, int minor)
     {
