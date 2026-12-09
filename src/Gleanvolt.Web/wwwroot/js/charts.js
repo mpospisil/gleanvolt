@@ -838,6 +838,111 @@ window.solaxCharts = (function () {
         charts.set(elementId, { chart, resize });
     }
 
+    // The Grid export page's price chart: today and tomorrow, stepped, with a rule at "now", a faint one where
+    // tomorrow starts, and the owner's minimum dashed across both days while export control is on. One payload,
+    // ExportPriceChartSeries.
+    function renderExportPriceChart(elementId, prices, text) {
+        const el = document.getElementById(elementId);
+        if (!el || typeof uPlot === "undefined") {
+            return;
+        }
+
+        dispose(elementId);
+
+        const ink = cssVar("--ink", "#201f1d");
+        const line = cssVar("--line", "#dcd9d6");
+        const muted = cssVar("--muted", "#5f5b56");
+        const accent = cssVar("--ev", "#b4532a");
+        const minimum = prices.minimumPerKwh;
+        const minimumDash = [6, 4];
+
+        const series = [
+            {},
+            {
+                label: label(text, "exportPrice", "Export price"),
+                scale: "price",
+                stroke: ink,
+                width: 2,
+                fill: ink + "14",
+                paths: uPlot.paths.stepped({ align: 1 }),
+                points: { show: false },
+                value: (u, v) => money(text, v, prices.priceUnit),
+            },
+        ];
+        const data = [prices.timestamps, prices.pricePerKwh];
+
+        if (minimum != null) {
+            // Drawn by the hook across the whole window; the series is here for its legend entry.
+            series.push({
+                label: label(text, "minimum", "Your minimum"),
+                scale: "price",
+                stroke: muted,
+                dash: minimumDash,
+                paths: () => null,
+                points: { show: false },
+                value: () => money(text, minimum, prices.priceUnit),
+            });
+            data.push(prices.timestamps.map(() => minimum));
+        }
+
+        const opts = {
+            width: el.clientWidth || 600,
+            height: 240,
+            scales: {
+                x: { time: true, range: [prices.dayStart, prices.dayEnd] },
+                price: { range: priceRange(prices.pricePerKwh, minimum) },
+            },
+            cursor: { drag: { x: true, y: false } },
+            series,
+            axes: [
+                { stroke: ink, font: axisFont(), grid: { stroke: line } },
+                {
+                    scale: "price", stroke: ink, font: axisFont(), grid: { stroke: line }, size: 70,
+                    label: prices.priceUnit, labelFont: axisFont(), labelSize: 20,
+                    values: (u, vals) => vals.map((v) => money(text, v)),
+                },
+            ],
+            hooks: {
+                draw: [
+                    (u) => {
+                        rule(u, "price", 0, ink);
+                        if (minimum != null) {
+                            rule(u, "price", minimum, muted, minimumDash);
+                        }
+
+                        const ctx = u.ctx;
+                        const vertical = (ts, stroke, alpha) => {
+                            const x = u.valToPos(ts, "x", true);
+                            if (x < u.bbox.left || x > u.bbox.left + u.bbox.width) {
+                                return;
+                            }
+                            ctx.save();
+                            ctx.strokeStyle = stroke;
+                            ctx.globalAlpha = alpha;
+                            ctx.lineWidth = 1.5 * devicePixelRatio;
+                            ctx.beginPath();
+                            ctx.moveTo(x, u.bbox.top);
+                            ctx.lineTo(x, u.bbox.top + u.bbox.height);
+                            ctx.stroke();
+                            ctx.restore();
+                        };
+                        vertical(prices.tomorrowStart, ink, 0.25);
+                        vertical(prices.now, accent, 0.9);
+                    },
+                ],
+            },
+        };
+
+        siteZone(opts, prices.timeZoneId);
+
+        const chart = new uPlot(localize(opts, text), data, el);
+
+        const resize = () => chart.setSize({ width: el.clientWidth || 600, height: 240 });
+        window.addEventListener("resize", resize);
+
+        charts.set(elementId, { chart, resize });
+    }
+
     function dispose(elementId) {
         const entry = charts.get(elementId);
         if (!entry) {
@@ -849,5 +954,5 @@ window.solaxCharts = (function () {
         charts.delete(elementId);
     }
 
-    return { renderTimelineChart, renderEnergyDayChart, renderExportDayChart, renderSessionChart, renderForecastChart, dispose };
+    return { renderTimelineChart, renderEnergyDayChart, renderExportDayChart, renderExportPriceChart, renderSessionChart, renderForecastChart, dispose };
 })();
