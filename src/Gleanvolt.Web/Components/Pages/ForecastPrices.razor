@@ -4,7 +4,7 @@
 
 @*
     Settings: what Gleanvolt reads from outside the installation to plan with (2026-11-27) -- the solar
-    forecast, the weather and the price of grid energy. All three apply as soon as they are saved: the
+    forecast, the weather and the price of grid energy. The export price lives on Grid export (2026-12-09). All three apply as soon as they are saved: the
     services that use them read them afresh, so nothing here waits for a restart.
 *@
 
@@ -19,7 +19,5 @@
 <SolcastAccountForm />
 
 <WeatherForm />
-
-<ExternalExportPricePanel />
 
 <TariffEditorForm />

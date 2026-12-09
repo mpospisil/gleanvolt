@@ -185,4 +185,22 @@
     <value>The maximum export power cannot be changed while export control is on. Untick Enable export control first.</value>
     <comment>A Save of the maximum export power refused because export control was switched on meanwhile.</comment>
   </data>
+  <data name="PricesHeading" xml:space="preserve">
+    <value>Export prices</value>
+  </data>
+  <data name="PriceIntro" xml:space="preserve">
+    <value>What you are paid for energy you send to the grid, from a plugin. Set your terms on its page below.</value>
+  </data>
+  <data name="PluginSettings" xml:space="preserve">
+    <value>Plugin settings ({0})</value>
+  </data>
+  <data name="TomorrowPending" xml:space="preserve">
+    <value>Tomorrow's prices usually come in the early afternoon.</value>
+  </data>
+  <data name="NoPrices" xml:space="preserve">
+    <value>No export prices for today yet.</value>
+  </data>
+  <data name="SeriesMinimum" xml:space="preserve">
+    <value>Your minimum</value>
+  </data>
 </root>

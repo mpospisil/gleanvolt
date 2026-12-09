@@ -39,6 +39,7 @@ internal sealed record ChartText(
                 ["exportPrice"] = HistoryText.SeriesExportPrice,
                 ["exported"] = HistoryText.SeriesExported,
                 ["earnings"] = HistoryText.SeriesEarnings,
+                ["minimum"] = GridExportText.SeriesMinimum,
                 ["batterySoc"] = HistoryText.SeriesBatterySoc,
                 ["surplus"] = HistoryText.SeriesSurplus,
                 ["batteryLoan"] = HistoryText.SeriesBatteryLoan,

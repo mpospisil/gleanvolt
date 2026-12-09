@@ -162,4 +162,22 @@
   <data name="RefusedWhileEnabled" xml:space="preserve">
     <value>Maximální výkon exportu nejde změnit, když je řízení exportu zapnuté. Nejdřív zrušte zaškrtnutí Zapnout řízení exportu.</value>
   </data>
+  <data name="PricesHeading" xml:space="preserve">
+    <value>Ceny exportu</value>
+  </data>
+  <data name="PriceIntro" xml:space="preserve">
+    <value>Kolik dostáváte za energii poslanou do sítě, z pluginu. Podmínky nastavíte na jeho stránce níže.</value>
+  </data>
+  <data name="PluginSettings" xml:space="preserve">
+    <value>Nastavení pluginu ({0})</value>
+  </data>
+  <data name="TomorrowPending" xml:space="preserve">
+    <value>Ceny na zítřek obvykle přicházejí brzy odpoledne.</value>
+  </data>
+  <data name="NoPrices" xml:space="preserve">
+    <value>Ceny exportu na dnešek zatím nejsou.</value>
+  </data>
+  <data name="SeriesMinimum" xml:space="preserve">
+    <value>Vaše minimum</value>
+  </data>
 </root>

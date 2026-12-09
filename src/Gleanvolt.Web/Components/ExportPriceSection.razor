@@ -1,0 +1,177 @@
+@implements IAsyncDisposable
+@inject IExternalProviders Providers
+@inject IExportPriceStore Prices
+@inject TimeProvider Time
+@inject IJSRuntime JS
+
+@*
+    The export price on the Grid export page (moved from Settings, 2026-12-09): today's and tomorrow's prices
+    drawn, and the plugin's own page -- where its terms are set, once -- collapsed beneath. The prices are what the
+    owner checks; the plugin's terms are not.
+
+    Kept current while the page is open: reloaded when the provider registry says something changed (a publish
+    stamps LastDataAt) and every few minutes, which also moves the window on at midnight. Redrawn only when what
+    would be drawn changed, so a quiet tick does not flicker the chart.
+*@
+
+<section class="controls" id="export-price">
+    <h2>@GridExportText.PricesHeading</h2>
+
+    <ExternalProviderPanel Kind="export-price" />
+
+    @if (_paired)
+    {
+        @if (_series is null)
+        {
+            <p class="muted" id="export-price-none">@GridExportText.NoPrices</p>
+        }
+        else
+        {
+            <div id="export-price-chart" class="chart"></div>
+            @if (!_series.HasTomorrow)
+            {
+                <p class="muted chart-note" id="export-price-tomorrow-pending">@GridExportText.TomorrowPending</p>
+            }
+        }
+    }
+
+    @if (Providers.Find(Kind) is { HasPage: true } status)
+    {
+        <details id="export-price-plugin">
+            <summary>@Localized.Format(GridExportText.PluginSettings, status.ProviderName ?? status.Name)</summary>
+            <ExternalProviderPage Kind="export-price" Intro="@GridExportText.PriceIntro" />
+        </details>
+    }
+</section>
+
+@code {
+    private const string Kind = "export-price";
+    private const string ChartId = "export-price-chart";
+    private static readonly TimeSpan Reread = TimeSpan.FromMinutes(5);
+
+    private readonly ViewerCulture _viewer = new();
+    private ITimer? _timer;
+    private bool _paired;
+    private ExportPriceChartSeries? _series;
+    private decimal? _drawnMinimum;
+    private bool _dirty;
+    private bool _chartCreated;
+    private bool _disposed;
+
+    /// <summary>The minimum export price to draw, or null while export control is off.</summary>
+    [Parameter] public decimal? MinimumPerKwh { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Providers.Changed += OnChanged;
+        _timer = Time.CreateTimer(_ => OnChanged(), null, Reread, Reread);
+        await LoadAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_series is not null && MinimumPerKwh != _drawnMinimum)
+        {
+            _series = _series with { MinimumPerKwh = (double?)MinimumPerKwh };
+            _dirty = true;
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(_viewer.Wrap(async () =>
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        await LoadAsync();
+        StateHasChanged();
+    }));
+
+    private async Task LoadAsync()
+    {
+        _paired = Providers.Find(Kind)?.RememberedProviderId is not null;
+        ExportPriceChartSeries? next = null;
+
+        if (_paired)
+        {
+            var now = Time.GetUtcNow();
+            var (from, to) = ExportPriceChartSeries.Window(now, Time.LocalTimeZone);
+            try
+            {
+                var slots = await Prices.GetSlotsAsync(from, to, CancellationToken.None);
+                next = ExportPriceChartSeries.From(slots, now, Time.LocalTimeZone, MinimumPerKwh);
+            }
+            catch (Exception)
+            {
+                // The store not ready reads as no prices yet; the rest of the page does not depend on it.
+                next = null;
+            }
+        }
+
+        if (!SameDrawing(_series, next))
+        {
+            _dirty = true;
+        }
+
+        _series = next;
+    }
+
+    // "Now" moves on every tick; a redraw for that alone would flicker the chart every five minutes, so it is
+    // compared to the minute's resolution of the window, not to the second.
+    private static bool SameDrawing(ExportPriceChartSeries? a, ExportPriceChartSeries? b) =>
+        a is null ? b is null
+        : b is not null
+            && a.DayStart == b.DayStart
+            && a.MinimumPerKwh == b.MinimumPerKwh
+            && a.PriceUnit == b.PriceUnit
+            && a.Timestamps.SequenceEqual(b.Timestamps)
+            && a.PricePerKwh.SequenceEqual(b.PricePerKwh)
+            && Math.Abs(a.Now - b.Now) < 15 * 60;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_dirty && !firstRender)
+        {
+            return;
+        }
+
+        _dirty = false;
+
+        if (_series is null)
+        {
+            if (_chartCreated)
+            {
+                _chartCreated = false;
+                await JS.InvokeVoidAsync("solaxCharts.dispose", ChartId);
+            }
+
+            return;
+        }
+
+        _chartCreated = true;
+        _drawnMinimum = MinimumPerKwh;
+        await JS.InvokeVoidAsync("solaxCharts.renderExportPriceChart", ChartId, _series, ChartText.Current());
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        Providers.Changed -= OnChanged;
+        _timer?.Dispose();
+
+        if (!_chartCreated)
+        {
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("solaxCharts.dispose", ChartId);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is already gone -- nothing left to clean up.
+        }
+    }
+}

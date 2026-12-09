@@ -1036,9 +1036,6 @@
   <data name="ExportPrice" xml:space="preserve">
     <value>Cena exportu</value>
   </data>
-  <data name="ExportPriceIntro" xml:space="preserve">
-    <value>Kolik dostáváte za energii poslanou do sítě, z pluginu. Podmínky nastavíte na jeho stránce níže.</value>
-  </data>
   <data name="GroupGridMeter" xml:space="preserve">
     <value>Elektroměr</value>
   </data>
