@@ -4,6 +4,32 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-09 — The export price lives on Grid export; the Energy page gets its own export chart
+
+**Found.** #520 put the export price on the Energy day chart as a third axis (watts, per cent, CZK/kWh), which made
+that chart hard to read, and the export price plugin's section sat on Settings → Forecast & prices, away from the
+Grid export page that acts on the price.
+
+**Decided.**
+- **The Energy day chart is back to what it was before #520.** A second chart, *Export and price*, shows on days with
+  prices: exported kWh per quarter hour as bars and the export price as a stepped line on its own axis. The table
+  (price, earnings, the day's earnings) is unchanged.
+- **The export price section moves to the top of Grid export** (`ExportPriceSection`): a chart of today's and
+  tomorrow's prices, with a "now" rule and, while export control is on, the minimum dashed across; the plugin's own
+  page under a collapsed *Plugin settings*. Settings → Forecast & prices no longer has it; the plugins list and the
+  old `#export-price-editor` anchor point to `/grid-export`.
+- **Grid export shows for a paired price plugin alone**, whatever the inverter can do: the page is where the
+  prices and the plugin's settings live, and they serve the Energy page's earnings without export control too.
+  "Paired" is `ExportPriceFeed.IsConfigured`, moved from Hosting to Core so the web UI and export control use one rule.
+- The minimum is not drawn on the Energy chart: it is today's setting, and on a past day it would read as if it had
+  been in force then.
+
+**Consequences accepted.** A site without an inverter now has a Grid export page whose control part says export
+cannot be switched. The minimum-price section's heading became *Minimum price*, so it does not read as a second
+*Export prices*. Old bookmarks to the Settings section land at the top of Grid export.
+
+---
+
 ## 2026-12-09 — The built-in inverter drivers are removed; an old inverter setting is ignored with a warning
 
 **Found.** With the inverter plugins public (gleanvolt-inverters) and the solax-inverter plugin running on the Pi in dry
