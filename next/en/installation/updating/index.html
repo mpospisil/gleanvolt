@@ -147,6 +147,12 @@ image, port and folder), but a pinned <code dir="auto">IMAGE_TAG</code> no longe
 <code dir="auto">ghcr.io/mpospisil/gleanvolt-plugin-openweather:${OPENWEATHER_PLUGIN_TAG:-latest}</code>, or paste the new file:
 the old one takes the plugin’s version from <code dir="auto">IMAGE_TAG</code>, and a Gleanvolt version the plugin has no image
 for makes the whole update fail with “not found”.</p>
+<p>Coming from Gleanvolt 1.4, which read SolaX and Huawei inverters itself: 1.5 reads the inverter only through
+its plugin, so add it when you update. In Docker, add <code dir="auto">solax-inverter</code> or <code dir="auto">huawei-inverter</code> to
+<code dir="auto">COMPOSE_PROFILES</code> in <code dir="auto">.env</code> and make its folder, as in <a href="../docker/">Installing with Docker</a>. The
+deploy scripts on a Raspberry Pi start it for you. On a NAS, paste the new compose file: the old one has no
+inverter plugin. Then switch the plugin on as in <a href="../nas/">Installing on a NAS</a>. Either way, accept it and
+enter the inverter’s address on its page, as in <a href="../../setting-up/inverter/#moving-from-the-built-in-driver">Your inverter</a>.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="backup">Backup</h2><a class="sl-anchor-link" href="#backup"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Backup”</span></a></div>
 <p>Everything Gleanvolt knows is in one folder called <code dir="auto">data</code>: your settings, your charging history and the
 sign-in to your car’s account. A copy of that folder is a complete backup. To restore, stop Gleanvolt,
