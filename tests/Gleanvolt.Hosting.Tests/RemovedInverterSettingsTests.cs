@@ -65,13 +65,21 @@ public sealed class RemovedInverterSettingsTests : IDisposable
     [Theory]
     [InlineData("BatteryHold:Duration", "00:02:00", "holdCommandDuration")]
     [InlineData("BatteryHold:TargetChangeThresholdWatts", "200", "holdRetargetThreshold")]
-    [InlineData("BatteryHold:StatePath", "/data/x.json", "keeps its own state")]
     public void The_holds_tuning_moved_to_the_plugin(string key, string value, string said)
     {
         var warning = Assert.Single(RemovedInverterSettings.Warnings(Configuration((key, value)), _root));
 
         Assert.Contains(key, warning);
         Assert.Contains(said, warning);
+    }
+
+    [Theory]
+    [InlineData("/var/lib/gleanvolt/inverter-state.json")]
+    [InlineData("data/inverter-state.json")]
+    public void The_state_path_is_still_read_for_the_crash_check_and_draws_no_warning(string path)
+    {
+        // The .deb's unit sets it on every install: a warning here would fire on every start, and be false.
+        Assert.Empty(RemovedInverterSettings.Warnings(Configuration(("BatteryHold:StatePath", path)), _root));
     }
 
     [Fact]

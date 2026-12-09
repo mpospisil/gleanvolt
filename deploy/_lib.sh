@@ -80,6 +80,23 @@ built_in_car_plugin() {
         }'
 }
 
+# overridden_inverter: reads an overrides file (data/pv-system.json, nested as appsettings.json is) on stdin and
+# prints the inverter the web UI saved before 1.5 as "<driver>|<host>|<topology>", each empty when not saved. The
+# 1.4 wizard saved the inverter there, not in .env, and what is saved there wins over .env. Pv:Inverter holds no
+# nested object, so the section a line is in is the last one opened.
+overridden_inverter() {
+    awk '{ gsub(/[{,]/, "&\n"); gsub(/\}/, "\n}"); print }' | awk '
+        /"Inverter"[[:space:]]*:[[:space:]]*\{/ { inside = 1; next }
+        /\}/ { inside = 0 }
+        inside && match($0, /"(Driver|Host|Topology)"[[:space:]]*:[[:space:]]*"[^"]*"/) {
+            field = substr($0, RSTART, RLENGTH)
+            key = field; sub(/^"/, "", key); sub(/".*/, "", key)
+            value = field; sub(/^[^:]*:[[:space:]]*"/, "", value); sub(/"$/, "", value)
+            saved[key] = value
+        }
+        END { print saved["Driver"] "|" saved["Host"] "|" saved["Topology"] }'
+}
+
 # ensure_owned_dir <subdir> <mode> <consequence>
 #
 # Makes sure $REMOTE_DIR/<subdir> exists and uid 1654, the images' non-root user, can write to it,
@@ -277,11 +294,23 @@ EOF
         exit 1
     fi
 
-    # An .env from before 1.5: the inverter ran on a built-in driver, which is gone. Its address is still
-    # INVERTER_HOST and its brand PV_INVERTER_DRIVER, so run the plugin that replaced that driver, and say so.
-    if [ -z "$inverter_plugins" ] && [ -n "$(env_value INVERTER_HOST)" ]; then
+    # An installation from before 1.5: the inverter ran on a built-in driver, which is gone. Its address is
+    # INVERTER_HOST and its brand PV_INVERTER_DRIVER in .env, or what the wizard saved in the overrides file, which
+    # wins as it did at runtime (read through a throwaway container: the file is owned by the image's user). Run the
+    # plugin that replaced that driver, hand it that address and topology, and say so.
+    local inverter_host="" inverter_topology=""
+    if [ -z "$inverter_plugins" ]; then
+        local saved_driver saved_host saved_topology inverter_driver
+        IFS='|' read -r saved_driver saved_host saved_topology <<< "$(ssh_pi "test -f '$REMOTE_DIR/data/pv-system.json' \
+                && docker run --rm -v '$REMOTE_DIR/data:/data:ro' alpine cat /data/pv-system.json" 2>/dev/null \
+            | overridden_inverter || true)"
+        inverter_host=${saved_host:-$(env_value INVERTER_HOST)}
+        inverter_driver=${saved_driver:-$(env_value PV_INVERTER_DRIVER)}
+        inverter_topology=${saved_topology:-$(env_value PV_INVERTER_TOPOLOGY)}
+    fi
+    if [ -z "$inverter_plugins" ] && [ -n "$inverter_host" ]; then
         local inverter_replacing
-        case "$(env_value PV_INVERTER_DRIVER | tr '[:upper:]' '[:lower:]')" in
+        case "$(echo "$inverter_driver" | tr '[:upper:]' '[:lower:]')" in
             ""|solax) inverter_replacing=solax-inverter ;;
             huawei) inverter_replacing=huawei-inverter ;;
             *) inverter_replacing="" ;;
@@ -289,13 +318,18 @@ EOF
         if [ -n "$inverter_replacing" ]; then
             say "Running the $inverter_replacing plugin: Gleanvolt 1.5 has no built-in inverter drivers"
             cat <<EOF
-INVERTER_HOST is set in $REMOTE_DIR/.env, and GLEANVOLT_PLUGINS names no inverter plugin. The $inverter_replacing
-plugin replaced the built-in driver this .env ran on. Add it to GLEANVOLT_PLUGINS to say so yourself:
+This installation's inverter is at $inverter_host, and GLEANVOLT_PLUGINS names no inverter plugin. The
+$inverter_replacing plugin replaced the built-in driver it ran on, and is given that address. Add it to
+GLEANVOLT_PLUGINS in $REMOTE_DIR/.env, with INVERTER_HOST=$inverter_host, to say so yourself:
 
     GLEANVOLT_PLUGINS=$(echo $enabled $inverter_replacing | tr ' ' ',')
 EOF
             enabled="$enabled $inverter_replacing"
+        else
+            inverter_host="" inverter_topology=""
         fi
+    else
+        inverter_host="" inverter_topology=""
     fi
 
     # An .env from before 1.4 (#445): the charger ran on a built-in driver, which is gone. Its address is still
@@ -436,7 +470,9 @@ EOF
     ssh_pi "cd '$REMOTE_DIR' && COMPOSE_PROFILES='$profiles' ${IMAGE_TAG:+IMAGE_TAG='$IMAGE_TAG' }docker compose pull"
 
     say "Starting"
-    ssh_pi "cd '$REMOTE_DIR' && COMPOSE_PROFILES='$profiles' ${IMAGE_TAG:+IMAGE_TAG='$IMAGE_TAG' }docker compose up -d --remove-orphans"
+    # An upgraded inverter's address and topology, when they came from the overrides file rather than .env: the
+    # environment wins over .env in compose, so the plugin gets what the built-in driver used.
+    ssh_pi "cd '$REMOTE_DIR' && COMPOSE_PROFILES='$profiles' ${IMAGE_TAG:+IMAGE_TAG='$IMAGE_TAG' }${inverter_host:+INVERTER_HOST='$inverter_host' }${inverter_topology:+PV_INVERTER_TOPOLOGY='$inverter_topology' }docker compose up -d --remove-orphans"
 
     # A plugin taken off GLEANVOLT_PLUGINS is stopped and removed: `up` leaves a service whose profile
     # is not active alone, and --remove-orphans only removes services the file no longer has. Its data

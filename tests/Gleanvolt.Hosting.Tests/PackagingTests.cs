@@ -101,6 +101,16 @@ public class PackagingTests
     /// files live in rather than by a file. It writes the same way, in the same read-only content
     /// root, and the failure it would cause is the same one.</para>
     /// </summary>
+    [Fact]
+    public void TheShippedSettingsAskForNoInverterAddress()
+    {
+        // Since 1.5 the inverter is its plugin's: a Pv:Inverter device key here is ignored, with a warning at every start.
+        var content = File.ReadAllText(Path.Combine(Root, "packaging", "linux", "gleanvolt.env"));
+
+        Assert.DoesNotContain("Pv__Inverter__Host", content, StringComparison.Ordinal);
+        Assert.DoesNotContain("does not start without it", content, StringComparison.Ordinal);
+    }
+
     private static IEnumerable<string> PathSettings()
     {
         using var document = JsonDocument.Parse(

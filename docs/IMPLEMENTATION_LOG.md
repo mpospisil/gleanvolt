@@ -32,13 +32,17 @@ replaces. Plan `docs/superpowers/plans/2026-12-09-inverters-plugins-only.md`. De
   unmetered grid phase is in a **Grid meter** group (under Advanced on Settings). A save drops any `Pv:Inverter` device
   key from the overrides file. `PluginHelp` sends a missing or failing inverter plugin to `setting-up/inverter`.
 - **Wizard** (`Wizard.razor`): the Inverter step pairs the plugin (pairing requests, "connect it by hand" with a token),
-  shows the connected plugin's panel, and an upgraded install's old address and plugin (`PreviousInverter`); Finish
+  shows the connected plugin's panel and page (where the address is entered), and an upgraded install's old address and plugin (`PreviousInverter`); Finish
   recommends an inverter plugin while none is connected.
 - **Setup file and CLI:** a setup file with an inverter device key is refused (`Config.SetupInverterKey`); interactive
   `setup` asks nothing about the inverter; `discover` prints where the search went and exits 1.
 - **Deploy:** `docker-compose.yml` and `docker-compose.nas.yml` gain both inverter plugin services (the controller loses
   its inverter device variables); `_lib.sh` knows `INVERTER_PLUGINS`, refuses two, and moves an `.env` with
-  `INVERTER_HOST` onto the plugin; `.debs` providing `gleanvolt-inverter-plugin` replace the Docker one.
+  an upgraded installation onto the plugin — `INVERTER_HOST`/`PV_INVERTER_DRIVER` from `.env`, or, winning as at
+  runtime, the `Pv:Inverter` the 1.4 wizard saved in `data/pv-system.json` (read by `overridden_inverter`, tested in
+  `tests/deploy/overridden-inverter.sh`), handing the plugin that address and topology; `.debs` providing
+  `gleanvolt-inverter-plugin` replace the Docker one. The packaged `gleanvolt.env` no longer asks for an inverter
+  address; `BatteryHold:StatePath` (set by the `.deb` unit) draws no warning, as it is still read for the Huawei check.
 - **Docs:** manual `setting-up/inverter` (new, en+cs), the wizard, finding-devices (each plugin's search), settings,
   troubleshooting and the four install guides (an inverter plugin step; the `inverter-table` partial), screenshots
   (`settings-inverter` new, `wizard-search` gone); both skills; CONFIGURATION, PROVIDERS, DISCOVERY (a pointer now),

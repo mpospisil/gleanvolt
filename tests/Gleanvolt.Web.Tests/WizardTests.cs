@@ -112,6 +112,20 @@ public class WizardTests : PageTest
     }
 
     [Fact]
+    public void With_the_plugin_connected_the_inverter_step_shows_its_page_for_the_address()
+    {
+        // The manual sends the owner here to enter the inverter's address: the plugin's page has to be in the step.
+        _providers.Set(new ExternalProviderStatus("inverter", "Inverter", "/providers/inverter", true, ExternalProviderState.Connected,
+            ProviderId: "solax-inverter", ProviderName: "SolaX inverter", ProviderVersion: "1.0",
+            Since: DateTimeOffset.UnixEpoch, PageUrl: new Uri("http://localhost:8107/")));
+
+        var inverter = Step("inverter").Find("#wizard-inverter");
+
+        Assert.NotNull(inverter.QuerySelector("iframe#external-inverter-frame"));
+        Assert.NotNull(inverter.QuerySelector("a#external-inverter-page-link"));
+    }
+
+    [Fact]
     public void Without_an_inverter_plugin_finish_recommends_one_and_still_starts()
     {
         _providers.Set(new ExternalProviderStatus("inverter", "Inverter", "/providers/inverter", false, ExternalProviderState.Waiting));

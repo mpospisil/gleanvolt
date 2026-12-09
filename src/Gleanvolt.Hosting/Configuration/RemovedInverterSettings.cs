@@ -64,11 +64,9 @@ public static class RemovedInverterSettings
         Moved(hold["Duration"], "BatteryHold:Duration", "holdCommandDuration");
         Moved(hold["TargetChangeThresholdWatts"], "BatteryHold:TargetChangeThresholdWatts", "holdRetargetThreshold");
 
+        // Still read, never warned about: it is where the 1.4 Huawei driver kept the original it must put back, and the
+        // .deb's unit sets it on every install.
         var statePath = hold["StatePath"];
-        if (!string.IsNullOrWhiteSpace(statePath))
-        {
-            warnings.Add("BatteryHold:StatePath is ignored: the inverter plugin keeps its own state, in its data folder.");
-        }
 
         if (HuaweiOriginal(Resolve(string.IsNullOrWhiteSpace(statePath) ? DefaultStatePath : statePath, contentRoot)) is { } watts)
         {
