@@ -76,10 +76,10 @@
     <value>Poslední zápis do střídače selhal: {0}. Gleanvolt to zkusí znovu v dalším cyklu.</value>
   </data>
   <data name="PriceHeading" xml:space="preserve">
-    <value>Cena exportu</value>
+    <value>Minimální cena</value>
   </data>
   <data name="NoFeed" xml:space="preserve">
-    <value>Není nastaven zdroj ceny exportu, takže řízení exportu nejde zapnout. Nastavíte ho v Nastavení, v části Předpověď a ceny.</value>
+    <value>Není připojen plugin s cenou exportu, takže řízení exportu nejde zapnout. Připojíte ho výše, v části Ceny exportu.</value>
   </data>
   <data name="Minimum" xml:space="preserve">
     <value>Minimální cena exportu</value>
