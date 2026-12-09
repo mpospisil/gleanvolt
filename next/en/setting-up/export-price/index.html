@@ -79,7 +79,7 @@ price and what each quarter hour’s export earned. A plugin brings the price in
 source, such as one for spotovky.cz, and applies your own terms. Gleanvolt keeps the prices, so you can
 look back at any day on the <a href="../../using/energy/">Energy</a> page.</p>
 <p>It is optional, and changes nothing about how the car charges. Without a plugin, the Energy page simply
-has no price columns.</p>
+has no price columns and no export chart.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="connect-an-export-price-plugin">Connect an export price plugin</h2><a class="sl-anchor-link" href="#connect-an-export-price-plugin"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Connect an export price plugin”</span></a></div>
 <ol role="list" class="sl-steps">
 <li>
@@ -89,11 +89,14 @@ has no price columns.</p>
 <p>Accept it under <strong>Settings → Plugins</strong>, when it asks to connect. See <a href="../plugins/">Plugins</a>.</p>
 </li>
 <li>
-<p>Open <strong>Settings → Forecast &#x26; prices</strong> and find <strong>Export price</strong>. Once the plugin connects, its own page
-appears there. Enter your export terms on it, such as the fixed fee you pay per kWh, and save.</p>
+<p>Open <strong>Grid export</strong> in the menu. It appears once the plugin is accepted, whatever your inverter can
+do. Under <strong>Export prices</strong>, open <strong>Plugin settings</strong> to see the plugin’s own page. Enter your export
+terms on it, such as the fixed fee you pay per kWh, and save.</p>
 </li>
 </ol>
-<p><img src="/gleanvolt/next/_astro/settings-export-price.DmKRvDTL_Zc0txW.webp" alt="The export price section on Settings, waiting for a plugin to connect." loading="lazy" decoding="async" width="712" height="156"></p>
+<p><strong>Export prices</strong> then shows today’s and tomorrow’s prices as a chart, with a line at the time now.
+Tomorrow’s prices usually come in the early afternoon; until then that half of the chart is empty. While
+<a href="../../using/grid-export/">grid export control</a> is on, your minimum export price is drawn as a dashed line.</p>
 <p>There is nothing to choose in this section: the price always comes from the plugin. Gleanvolt uses only
 the first export price plugin you accepted, so two can’t write over each other’s prices. To use another,
 <strong>Forget</strong> the first on <strong>Settings → Plugins</strong>.</p>
