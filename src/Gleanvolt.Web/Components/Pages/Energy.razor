@@ -57,6 +57,15 @@ else
         </p>
     </section>
 
+    @if (_exportChart is not null)
+    {
+        @* Its own chart, not a line on the one above: a price per kWh shares no unit with watts or per cent. *@
+        <section class="chart-section">
+            <h2>@HistoryText.ExportChartHeading</h2>
+            <div id="energy-export-chart" class="chart day"></div>
+        </section>
+    }
+
     @if (_hasPrices)
     {
         var unpriced = _intervals.Count(i => PriceOf(i) is null);
@@ -164,6 +173,10 @@ else
     private DateOnly _today;
     private IReadOnlyList<EnergyInterval>? _intervals;
     private EnergyChartSeries? _chart;
+    private ExportDayChartSeries? _exportChart;
+
+    // Whether a uPlot instance may exist for the export chart, so a move to a day without prices removes it.
+    private bool _exportChartCreated;
     private int _partialCount;
     private bool _error;
     private IReadOnlyList<ExportPrice> _slots = [];
@@ -218,6 +231,7 @@ else
             _mixedCurrencies = currencies.Count > 1;
 
             _chart = EnergyChartSeries.From(_intervals, from, to, Time.LocalTimeZone);
+            _exportChart = ExportDayChartSeries.From(_intervals, from, to, Time.LocalTimeZone, _slots);
         }
         catch (Exception)
         {
@@ -226,6 +240,7 @@ else
             // are already silent by design (EnergyMonitorWorker); browsing degrades the same way.
             _intervals = null;
             _chart = null;
+            _exportChart = null;
             _partialCount = 0;
             _slots = [];
             _hasPrices = false;
@@ -285,6 +300,17 @@ else
         _chartCreated = true;
 
         await JS.InvokeVoidAsync("solaxCharts.renderEnergyDayChart", "energy-chart", _chart, ChartText.Current());
+
+        if (_exportChart is not null)
+        {
+            _exportChartCreated = true;
+            await JS.InvokeVoidAsync("solaxCharts.renderExportDayChart", "energy-export-chart", _exportChart, ChartText.Current());
+        }
+        else if (_exportChartCreated)
+        {
+            _exportChartCreated = false;
+            await JS.InvokeVoidAsync("solaxCharts.dispose", "energy-export-chart");
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -297,6 +323,10 @@ else
         try
         {
             await JS.InvokeVoidAsync("solaxCharts.dispose", "energy-chart");
+            if (_exportChartCreated)
+            {
+                await JS.InvokeVoidAsync("solaxCharts.dispose", "energy-export-chart");
+            }
         }
         catch (JSDisconnectedException)
         {

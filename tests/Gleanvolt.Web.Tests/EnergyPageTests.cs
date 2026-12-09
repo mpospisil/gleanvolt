@@ -302,6 +302,29 @@ public class EnergyPageTests : PageTest
         page.WaitForAssertion(() => Assert.Contains("10:00", page.Markup));
         Assert.DoesNotContain("Export price", page.Markup);
         Assert.DoesNotContain("Earnings", page.Markup);
+        Assert.Empty(page.FindAll("#energy-export-chart"));
+        Assert.Empty(JSInterop.Invocations["solaxCharts.renderExportDayChart"]);
+    }
+
+    [Fact]
+    public void Draws_export_and_price_when_the_day_has_prices()
+    {
+        _store.Intervals.Add(TestIntervals.Sample(PragueMorning(), gridExportKwh: 0.80));
+        _prices.Slots.Add(new ExportPrice(PragueMorning(), PragueMorning().AddHours(1), 2.5m, "CZK"));
+
+        var page = Render<Energy>();
+
+        page.WaitForAssertion(() =>
+        {
+            Assert.NotNull(page.Find("#energy-export-chart"));
+            Assert.Contains("Export and price", page.Markup);
+
+            var invocation = Assert.Single(JSInterop.Invocations["solaxCharts.renderExportDayChart"]);
+            Assert.Equal("energy-export-chart", invocation.Arguments[0]);
+            var series = Assert.IsType<ExportDayChartSeries>(invocation.Arguments[1]);
+            Assert.Equal(0.80, series.ExportedKwh[0]!.Value, 6);
+            Assert.Equal(2.5, series.PricePerKwh[0]!.Value, 6);
+        });
     }
 
     [Fact]
@@ -315,6 +338,7 @@ public class EnergyPageTests : PageTest
         page.WaitForAssertion(() => Assert.Contains("1.42", page.Markup));
         Assert.DoesNotContain("Export price", page.Markup);
         Assert.DoesNotContain("isn't available right now", page.Markup);
+        Assert.Empty(page.FindAll("#energy-export-chart"));
     }
 
     [Fact]

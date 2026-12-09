@@ -381,6 +381,15 @@
   <data name="SeriesExportPrice" xml:space="preserve">
     <value>Cena exportu</value>
   </data>
+  <data name="ExportChartHeading" xml:space="preserve">
+    <value>Export a cena</value>
+  </data>
+  <data name="SeriesExported" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="SeriesEarnings" xml:space="preserve">
+    <value>Výdělek</value>
+  </data>
   <data name="EarningsNote" xml:space="preserve">
     <value>Výdělek je odhad: exportovaná energie podle elektroměru krát cena exportu.</value>
   </data>

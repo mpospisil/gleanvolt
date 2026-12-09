@@ -389,6 +389,15 @@
   <data name="SeriesExportPrice" xml:space="preserve">
     <value>Export price</value>
   </data>
+  <data name="ExportChartHeading" xml:space="preserve">
+    <value>Export and price</value>
+  </data>
+  <data name="SeriesExported" xml:space="preserve">
+    <value>Exported</value>
+  </data>
+  <data name="SeriesEarnings" xml:space="preserve">
+    <value>Earnings</value>
+  </data>
   <data name="EarningsNote" xml:space="preserve">
     <value>Earnings are an estimate: exported energy as the grid meter read it, times the export price.</value>
   </data>
