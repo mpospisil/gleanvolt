@@ -92,6 +92,13 @@ On a NAS, if your compose file was pasted before Gleanvolt 1.4, change the plugi
 the old one takes the plugin's version from `IMAGE_TAG`, and a Gleanvolt version the plugin has no image
 for makes the whole update fail with "not found".
 
+Coming from Gleanvolt 1.4, which read SolaX and Huawei inverters itself: 1.5 reads the inverter only through
+its plugin, so add it when you update. In Docker, add `solax-inverter` or `huawei-inverter` to
+`COMPOSE_PROFILES` in `.env` and make its folder, as in [Installing with Docker](../docker/). The
+deploy scripts on a Raspberry Pi start it for you. On a NAS, paste the new compose file: the old one has no
+inverter plugin. Then switch the plugin on as in [Installing on a NAS](../nas/). Either way, accept it and
+enter the inverter's address on its page, as in [Your inverter](../../setting-up/inverter/#moving-from-the-built-in-driver).
+
 ## Backup
 
 Everything Gleanvolt knows is in one folder called `data`: your settings, your charging history and the

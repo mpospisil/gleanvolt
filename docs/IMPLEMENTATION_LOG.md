@@ -4,6 +4,54 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-09 — Inverters as plugins: the review's minors after #532
+
+**Why.** The minors deferred from #532's final review. Two of them were real startup bugs: a leftover value
+was meant to be ignored, but it stopped the binder instead.
+
+**What changed.**
+- **Leftovers that would not bind no longer stop startup** (`Core/Models/PvSystemOptions.cs`,
+  `Hosting/Configuration/BatteryHoldOptions.cs`). `PvDeviceOptions` is gone. `PvInverterOptions` keeps only
+  `UnmeteredGridPhase`, so an old `Pv:Inverter:Port` such as `dongle` or a `UnitId` of `one` is no longer
+  bound. Before this, the binder threw "Failed to convert configuration value" at startup. `BatteryHold`
+  loses `StatePath`, `Duration` and `TargetChangeThresholdWatts` for the same reason. `RemovedInverterSettings`
+  still reads `StatePath` straight from configuration for a 1.4 Huawei crash record.
+- **The warnings** (`RemovedInverterSettings.cs`):
+  - The plugin warning now says how to install the plugin for any install. The deploy-script hint is now the
+    example, no longer the only way.
+  - The Huawei crash message names the state file's full path.
+  - `Worker/Program.cs` logs these warnings in setup mode too, where an upgraded install can land.
+- **The CLI's manual link** (`Hosting/Cli/GleanvoltCli.cs`) goes through `ManualLinks.For`, so it points at
+  this build's version folder. The manual is published per version only.
+- **Settings:**
+  - A group whose every field is folded under Advanced no longer leaves its heading behind
+    (`PvSystemEditorForm.razor`). The Installation tab had kept an empty "Grid meter" heading.
+  - The Inverter tab's no-plugin warning shows its own manual link only when the panel has no state to show
+    (`InverterProviderForm.razor`). While the plugin waits, the panel's prominent link is the one link.
+- **Docs:**
+  - `installation/updating` (en, cs) has a "coming from 1.4" paragraph. For Docker: add the inverter plugin
+    to `COMPOSE_PROFILES`. For a NAS: paste the new compose file, because the old one has no inverter plugin
+    service. The NAS has no scripts, so a note is the whole fix there.
+  - The smoke test no longer passes device addresses and its wording matches. API contract docs and crefs
+    no longer name the removed options.
+  - Screenshots regenerated: the Installation tab, and the fingerprints for Charger and Inverter.
+
+**Kept.** `RetiredConfigurationKeys`' `("Solax:Inverter", "Pv:Inverter")` entry stays, as the charger's
+`Pv:Chargers:0` entry does: older key spellings still reach the warning.
+
+**Tests.** New, each watched fail first where it pinned a change:
+- `AnOldInverterConnectionThatWouldNotBindIsIgnoredLikeTheRest`
+- `The_holds_old_tuning_is_not_bound_so_any_leftover_value_is_ignored`
+- `The_warning_says_how_to_install_the_plugin_anywhere_not_only_with_the_deploy_scripts`
+- `Discover_links_the_manual_for_this_version`
+- `A_group_whose_every_field_is_folded_under_advanced_shows_no_heading`
+- `Without_a_plugin_state_to_show_the_warning_links_the_manual_itself`
+
+The no-plugin test now asserts a single visible manual link. `Worker/Program.cs`'s move has no test:
+the Worker has no test project. Full suite: 3,846 passed.
+
+---
+
 ## 2026-12-09 — Inverters only as plugins: the built-in drivers, the device search and the snapshot go (inverters as plugins, steps 3 and 6)
 
 **Why.** Rollout steps 3 and 6 of the inverter plugins spec (`docs/superpowers/specs/2026-12-07-inverter-plugins-design.md`),

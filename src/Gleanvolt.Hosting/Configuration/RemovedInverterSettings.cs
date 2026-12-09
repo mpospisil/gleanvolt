@@ -53,8 +53,9 @@ public static class RemovedInverterSettings
                 + "Installation).";
 
             warnings.Add(InverterPlugins.Replacing(driver, host) is { } plugin
-                ? $"{ignored} The {plugin.Name} plugin replaced the built-in driver this configuration names: add "
-                    + $"{plugin.Profile} to GLEANVOLT_PLUGINS in .env and deploy again, or see {plugin.Url}"
+                ? $"{ignored} The {plugin.Name} inverter plugin ({plugin.Profile}) replaced the built-in driver this "
+                    + $"configuration names. Install the {plugin.Name} inverter plugin as your setup guide says (with the "
+                    + $"deploy scripts: add {plugin.Profile} to GLEANVOLT_PLUGINS in .env and deploy again); see {plugin.Url}"
                     + (host.Length > 0 ? $"; enter {host} on its page." : ".")
                     + " Until it connects, no mode starts."
                 : $"{ignored} Until an inverter plugin connects, no mode starts.");
@@ -68,12 +69,13 @@ public static class RemovedInverterSettings
         // .deb's unit sets it on every install.
         var statePath = hold["StatePath"];
 
-        if (HuaweiOriginal(Resolve(string.IsNullOrWhiteSpace(statePath) ? DefaultStatePath : statePath, contentRoot)) is { } watts)
+        var stateFile = Resolve(string.IsNullOrWhiteSpace(statePath) ? DefaultStatePath : statePath, contentRoot);
+        if (HuaweiOriginal(stateFile) is { } watts)
         {
             warnings.Add($"A battery hold was still on when Gleanvolt before 1.5 stopped: the Huawei battery's maximum "
                 + $"discharge power may still be 0 W. The inverter plugin cannot see what it was, so set the maximum "
                 + $"discharge power back to {watts.ToString(CultureInfo.InvariantCulture)} W in the FusionSolar app, "
-                + "then delete the state file.");
+                + $"then delete the state file, {stateFile}.");
         }
 
         return warnings;

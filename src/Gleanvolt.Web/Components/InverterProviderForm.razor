@@ -19,9 +19,14 @@
 
     @if (Providers.Find("inverter") is not { State: ExternalProviderState.Connected })
     {
+        @* What its absence means. The way to add one is the panel's prominent link while the panel shows a state;
+           with none to show, the warning carries the link itself, so there is one either way. *@
         <p class="warning" id="inverter-none">
             @SettingsText.NoInverterPlugin
-            @(" ")<ManualLink Page="@PluginHelp.InverterPage">@SettingsText.InverterManual</ManualLink>
+            @if (Providers.Find("inverter") is null)
+            {
+                @(" ")<ManualLink Page="@PluginHelp.InverterPage">@SettingsText.InverterManual</ManualLink>
+            }
         </p>
     }
 

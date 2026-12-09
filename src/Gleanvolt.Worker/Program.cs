@@ -159,6 +159,13 @@ while (true)
     // working" otherwise inexplicable from a log. The suffix names every key the file overrode, and where it is.
     var setup = host.Services.GetRequiredService<ISetupState>();
 
+    // A built-in inverter driver configured before 1.5, its hold's tuning, a crash's record: ignored, and said so --
+    // in setup mode too, where an upgraded install can land and a Huawei battery left at 0 W matters as much.
+    foreach (var warning in RemovedInverterSettings.Warnings(builder.Configuration, builder.Environment.ContentRootPath))
+    {
+        log.LogWarning("{Warning}", warning);
+    }
+
     if (setup.SetupMode)
     {
         // Setup mode (#301): the one thing this log must make obvious, since nothing else will happen.
@@ -180,12 +187,6 @@ while (true)
         if (RemovedChargerSettings.Warning(builder.Configuration) is { } removed)
         {
             log.LogWarning("{Warning}", removed);
-        }
-
-        // A built-in inverter driver configured before 1.5, its hold's tuning, a crash's record: ignored, and said so.
-        foreach (var warning in RemovedInverterSettings.Warnings(builder.Configuration, builder.Environment.ContentRootPath))
-        {
-            log.LogWarning("{Warning}", warning);
         }
 
         // Recommended but not set: the controller runs without these, so a line each rather than a stop.

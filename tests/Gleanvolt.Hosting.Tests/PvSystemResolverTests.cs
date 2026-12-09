@@ -99,6 +99,16 @@ public class PvSystemResolverTests
     }
 
     [Fact]
+    public void AnOldInverterConnectionThatWouldNotBindIsIgnoredLikeTheRest()
+    {
+        // Pv:Inverter's device keys are ignored since 1.5: one that is not even a number must not stop the start.
+        var site = Resolve(("Pv:Name", "Home"), ("Pv:Inverter:UnitId", "one"), ("Pv:Inverter:Port", "dongle"),
+            ("Pv:Inverter:MinRequestInterval", "soon"));
+
+        Assert.Equal("Home", site.Name);
+    }
+
+    [Fact]
     public void NoInverterAddressIsNoProblem()
     {
         Assert.Equal("Home", Resolve(("Pv:Name", "Home")).Name);

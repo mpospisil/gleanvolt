@@ -26,10 +26,7 @@ public class PvSystemRulesPluginTests
     [Fact]
     public void A_leftover_built_in_inverter_section_is_ignored_not_refused()
     {
-        var (site, problems) = Resolve(new PvSystemOptions
-        {
-            Inverter = new PvInverterOptions { Driver = "no-such-driver", Host = "192.168.2.10", Port = 70000, Topology = "nonsense" },
-        });
+        var (site, problems) = Resolve(new PvSystemOptions { Inverter = new PvInverterOptions() });
 
         Assert.Empty(problems);
         Assert.Equal(string.Empty, site.Inverter.Connection.Host);

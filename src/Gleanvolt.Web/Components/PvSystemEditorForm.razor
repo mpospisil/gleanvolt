@@ -42,10 +42,17 @@
 
     @foreach (var (section, group, keys) in Groups.Where(entry => Sections is null || Sections.Contains(entry.Section)))
     {
+        var shown = keys.Where(key => !(Folds && AdvancedKeys.Contains(key))).ToList();
+        @* A group whose every field is folded under Advanced (the grid meter, on Settings) shows no empty heading. *@
+        if (shown.Count == 0)
+        {
+            continue;
+        }
+
         <h3>@group</h3>
 
         <div class="pv-fields">
-            @foreach (var key in keys.Where(key => !(Folds && AdvancedKeys.Contains(key))))
+            @foreach (var key in shown)
             {
                 @Field(key)
             }

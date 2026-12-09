@@ -40,7 +40,9 @@ public static class GleanvoltCli
     private static readonly string[] Commands = ["setup", "set-password", "reset-password", "discover"];
 
     // How the inverter's plugin is set up, in the manual.
-    private const string InverterManual = "https://mpospisil.github.io/gleanvolt/en/setting-up/inverter/";
+    // The manual for this build's version: it is published per version folder only.
+    private static readonly string InverterManual =
+        Web.ManualLinks.For("setting-up/inverter", new Web.WebBuildInfo(BuildInfo.Describe()), CultureInfo.InvariantCulture);
 
     /// <summary>Whether <paramref name="args"/> is one of these commands rather than a start of the service.</summary>
     public static bool IsCommand(IReadOnlyList<string> args) =>

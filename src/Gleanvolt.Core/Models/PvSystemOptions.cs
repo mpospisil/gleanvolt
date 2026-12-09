@@ -1,4 +1,3 @@
-using Gleanvolt.Devices;
 
 namespace Gleanvolt.Core.Models;
 
@@ -85,88 +84,17 @@ public sealed class PvSystemOptions
     /// </summary>
     public string InstallDate { get; init; } = string.Empty;
 
-    /// <summary>The inverter this array feeds. Null when the older <c>Solax:Inverter</c> keys still describe it.</summary>
+    /// <summary>What Gleanvolt keeps of the inverter: the grid meter's blind phase. Null when the section is absent.</summary>
     public PvInverterOptions? Inverter { get; init; }
 }
 
 /// <summary>
-/// What every Modbus device on the system has: what it is, and how to reach it. The connection half
-/// mirrors <see cref="DeviceConfig"/> rather than nesting one, so the configuration path stays
-/// <c>Pv:Inverter:Host</c> instead of <c>Pv:Inverter:Connection:Host</c>; the defaults are taken from
-/// <see cref="DeviceConfig"/> itself in <see cref="ToDeviceConfig"/>, so there is still only one place
-/// that decides what a port or a request interval defaults to.
+/// What Gleanvolt keeps of the inverter's section. Since 1.5 the inverter is its plugin's: the driver, topology,
+/// model, host, port and unit id that lived here are not even bound, so a leftover value of any shape is ignored
+/// (with the startup warning <c>RemovedInverterSettings</c> gives) rather than stopping the start at the binder.
 /// </summary>
-public abstract class PvDeviceOptions
+public sealed class PvInverterOptions
 {
-    /// <summary>
-    /// What the box is — <c>SolaX X3-HYB-G4 PRO</c>, <c>SolaX X3-HAC</c>.
-    ///
-    /// <para><b>A label, never a selector.</b> What the controller speaks to the inverter is chosen by
-    /// <see cref="PvInverterOptions.Driver"/> (issue #318): one driver covers a whole family of models
-    /// that share their registers, so selecting by model would need a list of aliases that grows with
-    /// every model sold. This answers "what is on the other end of 192.168.2.10?" without an ssh
-    /// session, and nothing reads it to decide anything.</para>
-    /// </summary>
-    public string Model { get; init; } = string.Empty;
-
-    /// <summary>What a human calls this device ("Garage wallbox"). Display only.</summary>
-    public string Name { get; init; } = string.Empty;
-
-    /// <summary>The device's hostname or IP address. Required for a device that is configured at all.</summary>
-    public string Host { get; init; } = string.Empty;
-
-    /// <summary>Modbus TCP port. Null takes <see cref="DeviceConfig"/>'s default.</summary>
-    public int? Port { get; init; }
-
-    /// <summary>Modbus unit id. Null takes <see cref="DeviceConfig"/>'s default.</summary>
-    public byte? UnitId { get; init; }
-
-    /// <summary>
-    /// Minimum gap between consecutive requests to this device. Null takes <see cref="DeviceConfig"/>'s
-    /// default — see there for why the SolaX protocol needs one at all.
-    /// </summary>
-    public TimeSpan? MinRequestInterval { get; init; }
-
-    // The defaults live on DeviceConfig; this instance exists only to read them off, so that adding a
-    // knob there does not require remembering to repeat its default here.
-    private static readonly DeviceConfig Defaults = new() { Host = string.Empty };
-
-    /// <summary>The connection as the Modbus client wants it, with unset values taking their defaults.</summary>
-    /// <param name="defaults">
-    /// The device family's own defaults (its driver's <see cref="ModbusDefaults"/>). Null takes
-    /// <see cref="DeviceConfig"/>'s.
-    /// </param>
-    public DeviceConfig ToDeviceConfig(ModbusDefaults? defaults = null) => new()
-    {
-        Host = Host,
-        Port = Port ?? defaults?.Port ?? Defaults.Port,
-        UnitId = UnitId ?? defaults?.UnitId ?? Defaults.UnitId,
-        MinRequestInterval = MinRequestInterval ?? defaults?.MinRequestInterval ?? Defaults.MinRequestInterval,
-        ReconnectBackoff = defaults?.ReconnectBackoff ?? Defaults.ReconnectBackoff,
-    };
-}
-
-/// <summary>The system's inverter. No id: a PV system has one, and it is addressed as such.</summary>
-public sealed class PvInverterOptions : PvDeviceOptions
-{
-    /// <summary>
-    /// Which inverter driver reads and controls this inverter: <c>solax</c> or <c>huawei</c> (issue #320,
-    /// readings only for now). Empty
-    /// means <c>solax</c>, so a configuration from before the field existed needs no change (issue #318).
-    /// Case-insensitive. An id no registered driver has is a configuration problem naming the ones there
-    /// are, not a fallback.
-    /// </summary>
-    public string Driver { get; init; } = string.Empty;
-
-    /// <summary>
-    /// How the inverter is reached, for a driver that knows more than one way (issue #322): for
-    /// <c>huawei</c>, <c>dongle</c> (its SDongle, the default) or <c>emma</c> (behind an EMMA energy
-    /// manager, which answers for the grid itself and forwards to the inverter on <see cref="PvDeviceOptions.UnitId"/>).
-    /// Empty is the driver's default. Case-insensitive. A value for a driver reached one way only, or one
-    /// the driver does not know, is a configuration problem.
-    /// </summary>
-    public string Topology { get; init; } = string.Empty;
-
     /// <summary>
     /// The phase the grid meter does not measure — <c>L1</c>, <c>L2</c> or <c>L3</c>, or SolaX's
     /// <c>R</c>, <c>S</c>, <c>T</c> — or empty for a meter that sees all three, which is every correctly

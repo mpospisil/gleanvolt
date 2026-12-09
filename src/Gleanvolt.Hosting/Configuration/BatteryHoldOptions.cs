@@ -12,8 +12,8 @@ public sealed class BatteryHoldOptions
 
     /// <summary>
     /// Master switch for the feature, off by default. While it is false the feature is entirely inert
-    /// — no Home Assistant switch is published, the poll loop skips it, and the inverter's Modbus
-    /// client is wrapped read-only so no inverter write is even possible (unless grid export control may write).
+    /// — no Home Assistant switch is published and the poll loop skips it, so no hold command reaches the
+    /// inverter's plugin at all.
     ///
     /// <para>It does not arm the hold: the hold itself always starts off, and only Home Assistant (or
     /// the forecast mode's own floor guard) turns it on.</para>
@@ -28,27 +28,9 @@ public sealed class BatteryHoldOptions
     /// </summary>
     public bool DryRun { get; init; } = true;
 
-    /// <summary>
-    /// Where the inverter driver keeps what its hold must be able to undo after a crash (issue #323): for
-    /// Huawei, the battery's maximum discharging power from before the hold set it to 0. Relative to the
-    /// content root unless absolute, beside <c>pv-system.json</c>. Present only while a hold is on.
-    /// </summary>
-    public string StatePath { get; init; } = "data/inverter-state.json";
-
-    /// <summary>
-    /// How long each issued command stays armed before the inverter drops it. This is the failsafe:
-    /// if the service stops, nothing renews the command and the inverter returns to normal operation
-    /// within this window. Renewal happens at half of it, so it must comfortably exceed
-    /// <c>Solax:PollIntervalSeconds</c>. Hardware maximum is 8 hours (u16 seconds, 28800).
-    /// </summary>
-    public TimeSpan Duration { get; init; } = TimeSpan.FromSeconds(60);
-
-    /// <summary>
-    /// How far the computed active-power target must move (in watts) before the command is reissued.
-    /// The target tracks live house load and PV, so without this every poll would be a write. The
-    /// command is not EEPROM-backed, so this is about Modbus traffic and log noise, not wear.
-    /// </summary>
-    public double TargetChangeThresholdWatts { get; init; } = 100;
+    // Since 1.5 the hold is carried out by the inverter's plugin, which has its own command duration, retarget
+    // threshold and state: Duration, TargetChangeThresholdWatts and StatePath are not bound here (a leftover is
+    // warned about by RemovedInverterSettings, and StatePath is still read there for a 1.4 Huawei crash record).
 
     /// <summary>
     /// How far the car's draw must exceed the live solar surplus before <c>SolarGrid</c> and

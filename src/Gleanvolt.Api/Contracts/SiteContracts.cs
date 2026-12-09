@@ -31,7 +31,8 @@ namespace Gleanvolt.Api.Contracts;
 /// <param name="InstallDate">Commissioning date.</param>
 /// <param name="Inverter">The inverter every figure in <c>/status</c> is read from.</param>
 /// <param name="InverterDriver">
-/// The driver that reads and controls the inverter (<c>Pv:Inverter:Driver</c>): <c>solax</c> or <c>huawei</c>.
+/// The driver that reads and controls the inverter, as its plugin describes itself (such as <c>solax</c>), or
+/// empty until an inverter plugin has connected.
 /// </param>
 public sealed record SiteResponse(
     string Id,
@@ -72,9 +73,7 @@ public sealed record SiteResponse(
 /// <param name="Id">Its identity within the system.</param>
 /// <param name="Name">Display name, or empty.</param>
 /// <param name="Model">
-/// What the box is. <b>Reported, not acted on:</b> what the controller speaks to the inverter is chosen by
-/// the site's <c>InverterDriver</c>, so this says what the operator believes is on the other end of the
-/// address, not what the controller is speaking.
+/// What the box is, as the device's plugin describes it. <b>Reported, not acted on.</b>
 /// </param>
 /// <param name="Host">Hostname or IP address on the local network.</param>
 /// <param name="Port">Modbus TCP port.</param>

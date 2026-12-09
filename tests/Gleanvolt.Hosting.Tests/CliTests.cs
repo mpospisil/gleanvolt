@@ -272,6 +272,15 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
+    public async Task Discover_links_the_manual_for_this_version()
+    {
+        // The manual is published per version folder only: a link without one is a 404.
+        await Run(Context(), "discover");
+
+        Assert.Matches(@"https://mpospisil\.github\.io/gleanvolt/(v\d+\.\d+|next|latest)/en/setting-up/inverter/", _error.ToString());
+    }
+
+    [Fact]
     public async Task A_setup_file_with_the_inverters_address_is_refused_with_why()
     {
         var file = File("""{ "Pv": { "Inverter": { "Host": "192.168.1.10", "UnmeteredGridPhase": "L3" } } }""");
