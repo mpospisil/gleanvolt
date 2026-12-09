@@ -54,6 +54,10 @@
     private bool _paired;
     private ExportPriceChartSeries? _series;
     private decimal? _drawnMinimum;
+
+    // The series as last drawn: a load is compared with it, not with the previous load, so "now" drifting a few
+    // minutes per tick adds up to a redraw.
+    private ExportPriceChartSeries? _drawn;
     private bool _dirty;
     private bool _chartCreated;
     private bool _disposed;
@@ -109,7 +113,7 @@
             }
         }
 
-        if (!SameDrawing(_series, next))
+        if (!SameDrawing(_drawn, next))
         {
             _dirty = true;
         }
@@ -140,6 +144,7 @@
 
         if (_series is null)
         {
+            _drawn = null;
             if (_chartCreated)
             {
                 _chartCreated = false;
@@ -151,6 +156,7 @@
 
         _chartCreated = true;
         _drawnMinimum = MinimumPerKwh;
+        _drawn = _series;
         await JS.InvokeVoidAsync("solaxCharts.renderExportPriceChart", ChartId, _series, ChartText.Current());
     }
 

@@ -77,7 +77,10 @@ public class ExportPriceChartSeriesTests
             [Slot(Today.AddHours(10), 1.5m), Slot(Today.AddHours(12), 2.5m)], Now, Prague, minimum: null)!;
 
         Assert.Equal(1.5, series.PricePerKwh[IndexOf(series, Today.AddHours(10))]!.Value, 6);
-        Assert.Null(series.PricePerKwh[IndexOf(series, Today.AddHours(11))]);
+        // The slot before the gap closes at its end with its own price, so it keeps its width (uPlot clips a gap
+        // from the last non-null point), and the null comes a second later.
+        Assert.Equal(1.5, series.PricePerKwh[IndexOf(series, Today.AddHours(11))]!.Value, 6);
+        Assert.Null(series.PricePerKwh[IndexOf(series, Today.AddHours(11).AddSeconds(1))]);
         Assert.Equal(2.5, series.PricePerKwh[IndexOf(series, Today.AddHours(12))]!.Value, 6);
         // The last slot closes at its end, holding its price so the step has width.
         Assert.Equal(2.5, series.PricePerKwh[IndexOf(series, Today.AddHours(13))]!.Value, 6);

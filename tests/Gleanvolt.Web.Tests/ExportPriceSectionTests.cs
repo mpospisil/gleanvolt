@@ -145,6 +145,24 @@ public class ExportPriceSectionTests : PageTest
     }
 
     [Fact]
+    public void The_now_marker_moves_on_while_the_page_stays_open()
+    {
+        Paired();
+        AddDay(Today);
+        var section = Render<ExportPriceSection>();
+        section.WaitForAssertion(() => Assert.Single(Draws()));
+
+        // Tick by tick, as the five-minute timer does: each tick alone moves "now" by less than the redraw threshold.
+        for (var tick = 0; tick < 3; tick++)
+        {
+            _time.Advance(TimeSpan.FromMinutes(5));
+        }
+
+        section.WaitForAssertion(() =>
+            Assert.Equal(Today.AddHours(10).AddMinutes(15).ToUnixTimeSeconds(), LastDrawn().Now));
+    }
+
+    [Fact]
     public void Paired_without_prices_says_so()
     {
         Paired();

@@ -7,7 +7,7 @@ namespace Gleanvolt.Web.Components;
 /// tomorrow. Tomorrow's half stays empty until the feed publishes it (day-ahead prices come in the afternoon), and the
 /// owner's minimum is drawn only while export control is on, since it decides nothing otherwise.
 /// </summary>
-/// <param name="Timestamps">Unix seconds: each slot's start, the end of a slot the next does not follow, and the last slot's end.</param>
+/// <param name="Timestamps">Unix seconds: each slot's start, the end of a slot the next does not follow (and a second later, a break), and the last slot's end.</param>
 /// <param name="PricePerKwh">The slot's price; null where the feed has no slot.</param>
 /// <param name="PriceUnit">The price axis' label, e.g. "CZK/kWh".</param>
 /// <param name="DayStart">Local midnight today, unix seconds.</param>
@@ -63,9 +63,16 @@ internal sealed record ExportPriceChartSeries(
                 continue;
             }
 
-            // Close the step at the slot's end so it has width, then -- unless it is the last -- break the line.
+            // Close the step at the slot's end with its own price so it has width -- uPlot clips a gap from the last
+            // non-null point, which would otherwise take the whole slot with it -- then, unless it is the last, break
+            // the line a second later.
             timestamps.Add(slot.End.ToUnixTimeSeconds());
-            prices.Add(last ? (double)slot.PricePerKwh : null);
+            prices.Add((double)slot.PricePerKwh);
+            if (!last)
+            {
+                timestamps.Add(slot.End.ToUnixTimeSeconds() + 1);
+                prices.Add(null);
+            }
         }
 
         return new ExportPriceChartSeries(
