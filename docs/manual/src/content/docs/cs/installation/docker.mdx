@@ -7,6 +7,7 @@ import { Steps } from '@astrojs/starlight/components';
 import Password from '../../../../partials/cs/password.mdx';
 import Wizard from '../../../../partials/cs/wizard.mdx';
 import ChargerTable from '../../../../partials/cs/charger-table.mdx';
+import InverterTable from '../../../../partials/cs/inverter-table.mdx';
 import CarTable from '../../../../partials/cs/car-table.mdx';
 import AcceptPlugin from '../../../../partials/cs/accept-plugin.mdx';
 import ChargerSetup from '../../../../partials/cs/charger-setup.mdx';
@@ -40,7 +41,11 @@ postupujte podle stránky [NAS](../nas/); ta používá vlastní aplikaci NASu p
    sudo curl -fsSL -o .env https://github.com/mpospisil/gleanvolt/releases/latest/download/env.example
    ```
 
-2. **Vyberte pluginy.** Plugin své nabíječky:
+2. **Vyberte pluginy.** Plugin svého střídače:
+
+   <InverterTable />
+
+   Plugin své nabíječky:
 
    <ChargerTable />
 
@@ -55,24 +60,24 @@ postupujte podle stránky [NAS](../nas/); ta používá vlastní aplikaci NASu p
 
    ```bash
    TZ=Europe/Prague
-   COMPOSE_PROFILES=solax,volkswagen,openweather
+   COMPOSE_PROFILES=solax-inverter,solax,volkswagen,openweather
    ```
 
-   Další příklady: `COMPOSE_PROFILES=goe,skoda` pro nabíječku go-e a Škodu, nebo `COMPOSE_PROFILES=huawei`
-   pro nabíječku Huawei bez pluginu auta a bez počasí.
+   Další příklady: `COMPOSE_PROFILES=huawei-inverter,goe,skoda` pro střídač Huawei, nabíječku go-e a Škodu, nebo
+   `COMPOSE_PROFILES=solax-inverter,huawei` pro střídač SolaX a nabíječku Huawei bez pluginu auta a bez počasí.
 
    Nic dalšího v `.env` není potřeba: na zbytek se zeptá průvodce nastavením. Soubor uložte a zavřete.
 
 4. **Vytvořte složky**, do kterých si Gleanvolt a pluginy ukládají nastavení, jednu pro každý vybraný plugin.
-   Místo `solax`, `volkswagen` a `openweather` napište názvy svých pluginů:
+   Místo `solax-inverter`, `solax`, `volkswagen` a `openweather` napište názvy svých pluginů:
 
    ```bash
-   sudo mkdir -p data logs plugins/solax plugins/volkswagen plugins/openweather
+   sudo mkdir -p data logs plugins/solax-inverter plugins/solax plugins/volkswagen plugins/openweather
    sudo chown -R 1654:1654 data logs plugins
    sudo chmod 700 plugins/*
    ```
 
-   Pro `goe,skoda` je první řádek `sudo mkdir -p data logs plugins/goe plugins/skoda`.
+   Pro `huawei-inverter,goe,skoda` je první řádek `sudo mkdir -p data logs plugins/huawei-inverter plugins/goe plugins/skoda`.
 
    Kontejnery běží jako uživatel 1654, takže složky musí patřit jemu. Bez toho si nic neuloží nastavení.
 
@@ -84,8 +89,8 @@ postupujte podle stránky [NAS](../nas/); ta používá vlastní aplikaci NASu p
    ```
 
    Seznam ukazuje `gleanvolt-controller` a jeden `gleanvolt-plugin-…` pro každý vybraný plugin, všechny ve
-   stavu **running**. Chybějící plugin má v `COMPOSE_PROFILES` překlep v názvu. Dva pluginy nabíječky (nebo
-   dva pluginy auta) se spustí oba, ale Gleanvolt přijme jen jeden: druhý odeberte z `COMPOSE_PROFILES` a
+   stavu **running**. Chybějící plugin má v `COMPOSE_PROFILES` překlep v názvu. Dva pluginy střídače (nebo
+   dva pluginy nabíječky či auta) se spustí oba, ale Gleanvolt přijme jen jeden: druhý odeberte z `COMPOSE_PROFILES` a
    odstraňte ho příkazem `sudo docker compose rm -sf gleanvolt-plugin-<název>`.
 
 6. **Nastavte heslo.**

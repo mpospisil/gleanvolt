@@ -181,7 +181,7 @@ modes, and the integrations the manual leaves out.
 |---|---|
 | [Web UI](docs/WEB_UI.md) | Every page, the password, setup mode and the setup wizard |
 | [Configuration](docs/CONFIGURATION.md) | Where settings live, secrets, the PV system, the solar forecast, weather, the grid tariff |
-| [Finding your devices](docs/DISCOVERY.md) | The wizard's search and `gleanvolt-discover` |
+| [Finding your devices](docs/DISCOVERY.md) | Each plugin's search for its device |
 | [EV charge control](docs/CHARGE_CONTROL.md) | How the charger is driven: surplus, smoothing, the 6 A floor, how modes end |
 | [`Forecasted`](docs/MODE_FORECASTED.md), [`Solar + grid`](docs/MODE_SOLAR_GRID.md), [`Fast`](docs/MODE_FAST_NO_BATTERY.md), [`Targeted`](docs/MODE_TARGETED.md) | One page per charge mode |
 | [Battery discharge hold](docs/BATTERY_HOLD.md) | Keeping the home battery out of the car's charge |

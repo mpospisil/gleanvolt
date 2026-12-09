@@ -1,10 +1,10 @@
 ---
 name: gleanvolt-setup
-description: Configure a freshly installed Gleanvolt solar EV-charging controller. Prepares the inverter and charger, finds the inverter with Gleanvolt's own device search, writes a setup file with the site's and the car's details and applies it with Gleanvolt's command line, then guides the user through accepting the charger, car and weather plugins and checks the readings. Falls back to the browser setup wizard on a NAS. Use when the user has installed Gleanvolt and asks to set it up or configure it, to connect its charger or car, or when the readings are zero, frozen or missing after setup.
+description: Configure a freshly installed Gleanvolt solar EV-charging controller. Prepares the inverter and charger, writes a setup file with the site's and the car's details and applies it with Gleanvolt's command line, then guides the user through accepting the inverter, charger, car and weather plugins and checks the readings. Falls back to the browser setup wizard on a NAS. Use when the user has installed Gleanvolt and asks to set it up or configure it, to connect its charger or car, or when the readings are zero, frozen or missing after setup.
 compatibility: Best with a shell on the machine Gleanvolt runs on (Linux package, Docker or Windows). Without one, the user clicks through the browser wizard.
 metadata:
-  version: "1.4.0"
-  gleanvolt-min: "1.4"
+  version: "1.5.0"
+  gleanvolt-min: "1.5"
   homepage: https://github.com/mpospisil/gleanvolt
   manual: https://mpospisil.github.io/gleanvolt/latest/en/
 ---
@@ -15,15 +15,15 @@ Gleanvolt is installed and its web UI answers on port 8090. If it isn't installe
 `gleanvolt-install` skill first, or the manual's
 [Installation](https://mpospisil.github.io/gleanvolt/latest/en/installation/choosing/) chapter.
 
-Gleanvolt reads the inverter itself. The charger, the car and the weather each come through a
-**plugin**, a small program beside Gleanvolt that the install put in place. So setting up has two
-halves:
+Gleanvolt talks to no device itself. The inverter, the charger, the car and the weather each come
+through a **plugin**, a small program beside Gleanvolt that the install put in place. So setting up has
+two halves:
 
-1. **Gleanvolt itself.** You collect what it needs, find the inverter, write it all into one **setup
+1. **Gleanvolt itself.** You collect what it needs, write it all into one **setup
    file**, and Gleanvolt applies it with its own command line (`setup --file`). The command checks and
    saves exactly what the web wizard would. After one restart the controller runs.
 2. **The plugins, in the browser.** The user accepts each plugin and gives it what it needs on its own
-   page: the charger's IP address, the car's account, the weather key. You tell them where and check
+   page: the inverter's and the charger's IP addresses, the car's account, the weather key. You tell them where and check
    the result.
 
 The user manual is the source of truth: the
@@ -43,12 +43,12 @@ disagree, follow the manual and tell the user that the skill is out of date. Cze
   the AI service, and that the alternative is to paste it on **Settings** in the browser afterwards. If
   they decline, leave it out of the file. The car's account and the weather key are never yours: they
   go into the plugins' own pages, in the browser.
-- **Not in the file:** the charger (a setup file with charger keys is refused), Home Assistant/MQTT and
-  API access. The last two are left off.
+- **Not in the file:** the inverter and the charger (a setup file with their address keys is refused),
+  Home Assistant/MQTT and API access. The last two are left off.
 - **Say what you will run before you run it.** When `sudo` asks for a password you can't type, give
   the user the commands, complete, to run in a terminal of their own, and wait. Don't suggest your own
   shell passthrough (such as a `!` prefix): sudo has no terminal there.
-- **Don't talk to the devices yourself.** Only Gleanvolt's own `discover` and the plugins talk to them.
+- **Don't talk to the devices yourself.** Only the plugins talk to them.
   Many devices accept only one Modbus client, so a second connection is dropped or knocks off the one
   there.
 - **Gleanvolt starts with charging Off,** and doesn't touch the charger until the user picks a mode.
@@ -75,9 +75,11 @@ dpkg-query -W 'gleanvolt-plugin-*' 2>/dev/null            # Linux package
 cd /opt/gleanvolt && sudo docker compose ps               # Docker: the gleanvolt-plugin-… rows
 ```
 
-On Windows, ask which plugin windows are open. **No charger plugin** means nothing can charge: install
-one with the `gleanvolt-install` skill, or the manual's
-[Your charger](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/charger/) page. Setting up
+On Windows, ask which plugin windows are open. **No inverter plugin** means Gleanvolt reads nothing and
+plans don't act; **no charger plugin** means nothing can charge. Install them with the
+`gleanvolt-install` skill, or the manual's
+[Your inverter](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/inverter/) and
+[Your charger](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/charger/) pages. Setting up
 Gleanvolt itself can go ahead meanwhile.
 
 ## 1. Prepare the devices
@@ -96,7 +98,7 @@ them what that page says to switch on. The usual ones:
 
 - **Only one controller per device.** If Home Assistant's SolaX or Huawei Solar integration, evcc, or
   the charger app's own solar or scheduled charging uses these devices, the user switches it off for
-  them. At the least, stop it while you search.
+  them. At the least, stop it while a plugin searches.
 - **Fixed addresses.** Ask the user to reserve the inverter's and the charger's current addresses in the
   router (**DHCP reservation** or **static lease**). After a power cut the router may hand out new ones,
   and Gleanvolt or the plugin would lose the device.
@@ -115,39 +117,15 @@ Ask in one go, and explain why each is needed:
 | **Solcast** (optional) | the solar forecast the forecast-based modes plan with | Does the user have a free [Solcast](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/solar-forecast/) account? Its **API key** and **Rooftop site resource id**, if they agree to give them to you (Rules). |
 | **Weather** (optional) | records the weather during each charge | Only whether they want it. It comes from the OpenWeather plugin, which takes its own key on its own page. See [Weather](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/weather/). |
 
-## 3. Find the inverter
+## 3. The inverter
 
-Gleanvolt's own search, read-only. It takes a minute or two.
+Nothing to find here: the inverter's plugin has its own search, on its page, in section 7. Ask which
+inverter the user has, so you know which plugin should ask to connect (`solax-inverter` or
+`huawei-inverter`), and whether they know its IP address.
 
-```bash
-/opt/gleanvolt/Gleanvolt.Worker discover --json                                     # Linux package
-cd /opt/gleanvolt && sudo docker compose run --rm --no-deps gleanvolt-controller discover --json   # Docker
-gleanvolt discover --json                                                            # Windows
-```
-
-`discover --help` lists the options. If the devices are on another network than this machine's (a
-separate IoT Wi-Fi, say), add `--subnet 192.168.1.0/24` with that network's range. If the user already
-knows the inverter's address, skip the search, and ask for its brand, address, port and unit id instead.
-
-In the JSON, `devices` lists what answered. For each one: `host`, `port`, `unitId`, `role`, `model`,
-`driver`, `topology` and `note`. `warnings` says anything about the scan itself.
-
-- Pick **the inverter by its `role`**, not by the order. Show the user its model and address, and ask
-  them to confirm. A charger may answer too, or show as unidentified: it is only there to tell the two
-  apart. The charger's address goes to its plugin (section 7), never into the setup file.
-- **Swapped addresses are the mistake that matters.** Inverter and charger may both answer Modbus on
-  port 502, so a charger chosen as the inverter connects without an error. It shows up later only as a
-  battery level that never changes and solar showing 0. If the role is missing or doubtful, ask, and
-  compare with the router's device list.
-- Rows that weren't identified (a router, a printer) are not candidates.
-
-When it finds nothing useful:
-
-| What you see | Cause | Fix |
-|---|---|---|
-| No devices, or only unidentified ones | Modbus TCP is off in the inverter | Step 1 |
-| `note` says port open, no Modbus reply | Another client holds the device: Home Assistant, evcc, a second Gleanvolt | The user stops it, then search again |
-| It scanned a `172.x` network | The container isn't on the host's network | Add `--subnet` with the LAN's range. The compose file uses host networking: if this one doesn't, the `gleanvolt-install` skill. |
+**Swapped addresses are the mistake that matters.** Inverter and charger may both answer Modbus on port
+502, so a charger's address on the inverter's plugin connects without an error. It shows up later only
+as a battery level that never changes and solar showing 0.
 
 ## 4. Write the setup file
 
@@ -161,8 +139,7 @@ cat > ~/gleanvolt-site.json <<'EOF'
     "Id": "home",
     "Name": "Home",
     "Latitude": 50.08,
-    "Longitude": 14.44,
-    "Inverter": { "Driver": "solax", "Host": "192.168.1.10", "Port": 502, "UnitId": 1 }
+    "Longitude": 14.44
   },
   "Controller": { "TimeZone": "Europe/Prague" },
   "ChargeControl": { "Forecast": { "BatteryCapacityKWh": 9 } },
@@ -175,10 +152,8 @@ EOF
 ```
 
 - **Print the schema first and follow it**, not this example: every key the file may hold, and the
-  allowed values, are in `setup --print-schema` (same command prefix as `discover` above). Anything
+  allowed values, are in `setup --print-schema` (same command prefix as `setup --validate` below). Anything
   else is refused by name, so a key that moved between releases shows up at `--validate`.
-- `Driver`, `Host`, `Port`, `UnitId` come from the inverter's search result. If it has a `topology`
-  (a Huawei inverter behind an EMMA), add `"Topology"` with that value to the inverter.
 - `Id` is lowercase letters, digits, `-` or `_`.
 - `Ev:Vehicles` holds one car. Leave it out if the user doesn't know the phases and battery size: they
   can fill it in on **Settings → Car** later.
@@ -264,8 +239,7 @@ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://localhost:8090/
 
 The log isn't readable without sudo. Ask the user to run `sudo journalctl -u gleanvolt -n 40 --no-pager`
 (Docker: `sudo docker compose logs --tail 40 gleanvolt-controller` in `/opt/gleanvolt`) and paste it.
-`Timed out connecting to Modbus device at <address>` means that address is wrong, or Modbus TCP is off
-there.
+No inverter readings until the inverter's plugin is accepted (section 7) is expected.
 
 ## 7. The plugins, in the browser
 
@@ -279,6 +253,9 @@ The user opens `http://gleanvolt.local:8090`, or `http://<this machine's address
    [Accepting a plugin](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/plugins/#accepting-a-plugin).
 2. **Give it what it needs, on its own page**, which appears inside Gleanvolt's Settings once it is
    accepted:
+   - **The inverter's plugin**, in the **Inverter** section of **Settings**: the inverter's IP address (or
+     its own search), then save. Manual:
+     [Your inverter](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/inverter/).
    - **The charger's plugin**, in the **Charger** section of **Settings**: the charger's IP address (or
      its own search), then save. Manual:
      [Your charger](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/charger/).
@@ -310,9 +287,9 @@ manual page beside you for the current button names:
 
 1. **Password.** The user opens `http://gleanvolt.local:8090` (or the machine's address with `:8090`),
    sets a password of at least 8 characters, and saves the recovery key it shows once.
-2. **Inverter.** **Search**, then **Use as inverter** on the row identified as the inverter, never the
-   charger's. In a NAS container, the network must be **host**; the table in step 3 covers a search that
-   finds nothing.
+2. **Inverter.** Under **Plugins asking to connect**, **Accept** the inverter's plugin; its page opens in
+   the step: the inverter's IP address (or its search), then save there. No plugin yet: **Next** anyway,
+   and accept it later on **Settings**. In a NAS container, the network must be **host**.
 3. **Site.** Latitude, longitude, time zone and the home battery's usable kWh.
 4. **Finish.** **Restart**. The Overview opens after about half a minute.
 
@@ -327,8 +304,8 @@ Manual: [The Overview](https://mpospisil.github.io/gleanvolt/latest/en/using/ove
 | Check | Good | If not |
 |---|---|---|
 | **LIVE** next to the title | shown | reload the page |
-| **Battery** | a plausible %, moving over minutes while it charges or discharges | frozen, with Solar 0 in daylight: **the charger was chosen as the inverter.** Correct the inverter's address on Settings, Save, restart |
-| **Solar** | plausible for the time of day, close to the inverter's own app | everything 0: Gleanvolt can't reach the inverter |
+| **Battery** | a plausible %, moving over minutes while it charges or discharges | frozen, with Solar 0 in daylight: **the inverter's plugin has the charger's address.** Correct it on the plugin's page, under **Settings → Inverter** |
+| **Solar** | plausible for the time of day, close to the inverter's own app | everything 0: no inverter plugin is connected, or it can't reach the inverter: the **Inverter** section on **Settings** says which |
 | **The headline** | no warning about the charger | says no charger plugin is connected, or the charger is unavailable: section 7 |
 | **Car** | plugged in or not, as it really is; its battery level once the car plugin has signed in | the car plugin isn't accepted or signed in yet: section 7 |
 | **Solar forecast** | today and tomorrow in kWh, if Solcast was set | empty: the forecast section on **Settings** says why |
@@ -347,8 +324,8 @@ Everything else: [Troubleshooting](https://mpospisil.github.io/gleanvolt/latest/
 
 ## What to report at the end
 
-- which inverter Gleanvolt uses, at which address, and a reminder to reserve it and the charger's in the
-  router;
+- which inverter plugin is accepted, at which address, and a reminder to reserve it and the charger's in
+  the router;
 - which plugins are accepted, and what each still needs (the charger's address, the car's sign-in, the
   weather key), or that none is missing;
 - what was set, and what is left for the browser (any keys not given, the

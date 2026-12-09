@@ -4,6 +4,60 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-09 — Inverters only as plugins: the built-in drivers, the device search and the snapshot go (inverters as plugins, steps 3 and 6)
+
+**Why.** Rollout steps 3 and 6 of the inverter plugins spec (`docs/superpowers/specs/2026-12-07-inverter-plugins-design.md`),
+in one PR as the user chose: the Settings and wizard path for the plugin, and the removal of everything the plugin
+replaces. Plan `docs/superpowers/plans/2026-12-09-inverters-plugins-only.md`. Decision record of the same date.
+
+**What changed.**
+- **Startup warnings** (`Hosting/Configuration/RemovedInverterSettings.cs`, `Core/Configuration/InverterPlugins.cs`):
+  `Pv:Inverter` device keys name the replacing plugin (`solax-inverter` for an empty or `solax` driver with a host,
+  `huawei-inverter` for `huawei`) and the address to enter on its page; the hold tuning keys name the plugin setting;
+  a Huawei original left in `data/inverter-state.json` names the watts to set back in FusionSolar. Logged by
+  `Worker/Program.cs` after the charger's. `appsettings.json` lost the two hold tuning defaults so the warning fires
+  only when someone set them.
+- **The inverter is always the plugin's** (`GleanvoltHostingExtensions`): `ExternalInverterDriver`, the availability
+  monitor and the hub are registered unconditionally, in setup mode too; no keyed Modbus client. `PvSystemRules.Resolve`
+  no longer resolves drivers, topologies or an inverter address; the site's inverter is an empty `PvDeviceInfo`
+  (`/site` fills it from the plugin's description, as before). `SetupStatusEvaluator` no longer requires an inverter.
+- **Deleted:** `Gleanvolt.Devices.Solax`, `.Devices.Huawei`, `.Discovery`, `.Discovery.Cli` and their four test projects;
+  `InverterDrivers`, `DriverStateFile`, `NotConfiguredModbusClient`, `WriteGateModbusClient`, `ModbusClientKeys`,
+  `DeviceDiscoveryService`, `DeviceSnapshot`, the probe (`IPvSystemEditor.ProbeAsync`, `DeviceProbeResult`), the
+  snapshot panel; `Devices.Abstractions`' driver factory, options, topology, `IDriverStateStore` and snapshot copy;
+  `tests/Gleanvolt.Devices.Tests` and `.Devices.Testing`. Both Dockerfiles, the slnx and `release.yml`'s package list
+  (now seventeen) follow.
+- **Settings** (`InverterProviderForm.razor`, `PvSystem.razor`): an **Inverter** section like the charger's, with the
+  plugin's panel and page, and a warning linking the manual while none is connected. The device fields are gone; the
+  unmetered grid phase is in a **Grid meter** group (under Advanced on Settings). A save drops any `Pv:Inverter` device
+  key from the overrides file. `PluginHelp` sends a missing or failing inverter plugin to `setting-up/inverter`.
+- **Wizard** (`Wizard.razor`): the Inverter step pairs the plugin (pairing requests, "connect it by hand" with a token),
+  shows the connected plugin's panel, and an upgraded install's old address and plugin (`PreviousInverter`); Finish
+  recommends an inverter plugin while none is connected.
+- **Setup file and CLI:** a setup file with an inverter device key is refused (`Config.SetupInverterKey`); interactive
+  `setup` asks nothing about the inverter; `discover` prints where the search went and exits 1.
+- **Deploy:** `docker-compose.yml` and `docker-compose.nas.yml` gain both inverter plugin services (the controller loses
+  its inverter device variables); `_lib.sh` knows `INVERTER_PLUGINS`, refuses two, and moves an `.env` with
+  `INVERTER_HOST` onto the plugin; `.debs` providing `gleanvolt-inverter-plugin` replace the Docker one.
+- **Docs:** manual `setting-up/inverter` (new, en+cs), the wizard, finding-devices (each plugin's search), settings,
+  troubleshooting and the four install guides (an inverter plugin step; the `inverter-table` partial), screenshots
+  (`settings-inverter` new, `wizard-search` gone); both skills; CONFIGURATION, PROVIDERS, DISCOVERY (a pointer now),
+  HUAWEI_SETUP, BATTERY_HOLD, SUPPORTED_*, TROUBLESHOOTING, WEB_UI, RELEASING, CONTRIBUTING, THIRD-PARTY-NOTICES
+  (the SolaX register-map attribution left with the drivers).
+
+**Hardware notes.** None new: nothing here talks to a device. The Pi runs the solax-inverter plugin in dry run since
+2026-12-09 (`inverter-plugin-trial.yml`); its container has the name compose now uses, so it is stopped before the
+first deploy of this file. The SolaX dongle may not take a second Modbus client, which is why the switch is a plain
+one, never a shadow run.
+
+**Tests.** Replaced, not only deleted: the SolaX export end-to-end tests in `GridExportCoordinatorTests` run against an
+`IExportControl` fake with `SolaxExportControl`'s gate, restart and marker semantics; `EnergyStateReader` tests use a
+`FakeInverter`; new tests cover the warnings, the plugin always registered (no Modbus client, setup mode included), the
+Settings section, the wizard step and Finish, a save dropping the old keys, the refused setup file and the `discover`
+pointer. Full suite green (Release).
+
+---
+
 ## 2026-12-08 — The shared device layer and the inverter plugin host (inverters as plugins, step 4, part A)
 
 **Why.** The SolaX and Huawei inverter plugins (next, in `gleanvolt-inverters`) need a host like the charger plugins

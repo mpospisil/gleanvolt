@@ -28,7 +28,5 @@
     <Project Path="tests/Gleanvolt.Hosting.Tests/Gleanvolt.Hosting.Tests.csproj" />
     <Project Path="tests/Gleanvolt.Modbus.Tests/Gleanvolt.Modbus.Tests.csproj" />
     <Project Path="tests/Gleanvolt.Providers.Tests/Gleanvolt.Providers.Tests.csproj" />
-    <Project Path="tests/Gleanvolt.Devices.Testing/Gleanvolt.Devices.Testing.csproj" />
-    <Project Path="tests/Gleanvolt.Devices.Tests/Gleanvolt.Devices.Tests.csproj" />
   </Folder>
 </Solution>

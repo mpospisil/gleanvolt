@@ -1,74 +1,40 @@
 ---
 title: Finding your devices
-description: How the device search works, what its results mean, and how to type the IP addresses yourself.
+description: How each plugin's search finds your inverter or charger, what to do when it doesn't, and why to fix their addresses.
 ---
 
-Gleanvolt needs to know where on your home network your inverter is. The setup wizard's **Search** finds
-it for you. This page explains what it shows, and what to do when it doesn't find it. Your charger is set
-up on its plugin's own page instead: see [Your charger](../charger/).
+Gleanvolt doesn't look for your devices itself: each plugin does, for its own device. The inverter's plugin
+looks for the inverter, the charger's for the charger. See [Your inverter](../inverter/) and
+[Your charger](../charger/).
 
 ## The search
 
-In the wizard's **Inverter** step, press **Search**. Gleanvolt checks every IP address on your home network
-for a device it knows. A home network takes a minute or two.
+On the plugin's page, under **Settings** in its device's section, press **Search**. The plugin checks every
+IP address on your home network for its device, which takes a minute or two, and lists what it found. Press
+**Use** beside your device, and the plugin saves its address.
 
-![The search results: an inverter at 192.168.1.10, a charger at 192.168.1.11 that isn't identified, each with a "Use as inverter" button, and a web page at 192.168.1.1.](../../../../assets/screenshots/wizard-search.png)
-
-Each row is one device that answered:
-
-- **Address**: where it is on your network, such as `192.168.1.10:502 · unit 1`. The number after the
-  colon is the port, and the unit is a device number on that port. You don't need to remember either:
-  choosing the device fills them in.
-- **Identified as**: the model the inverter reported.
-- **not identified**: something answered, but it isn't an inverter Gleanvolt knows, such as your router.
-  Your charger shows up like this too: its plugin finds it, not Gleanvolt.
-
-Press **Use as inverter** on your inverter's row, then **Save** below the list.
-
-:::tip[You can search again later]
-After setup, the wizard is still at `http://gleanvolt.local:8090/wizard`. Open it to search again, for
-example after you replace a device.
-:::
+If you know the IP address, from your router's list of devices or from your installer, type it in the
+address field instead and save.
 
 ## When it finds nothing
 
 | What you see | What it means | What to do |
 |---|---|---|
-| Nothing, or only "not identified" rows | Modbus TCP is off on the inverter | Turn it on: see [Preparing your inverter and charger](../../installation/preparing-devices/) |
-| *Port open, no Modbus reply* | Something else is connected to the device | Stop Home Assistant's integration, evcc or other software that talks to it, then search again |
-| It says it searched a 172.x network | Gleanvolt runs in a container that can't see your home network | Type your home network's range in **Network**, such as `192.168.1.0/24`, or run the container on the host network |
+| Nothing found | Modbus TCP is off on the device | Turn it on: see [Preparing your inverter and charger](../../installation/preparing-devices/) |
+| The device is found but doesn't answer | Something else is connected to it | Stop Home Assistant's integration, evcc or other software that talks to it, then search again |
+| It searched a 172.x network | The plugin runs in a container that can't see your home network | Type your home network's range in **Network**, such as `192.168.1.0/24`, or run the container on the host network |
 | The device is on another network, such as a separate IoT Wi-Fi | The search only looks where you tell it | Type that network's range in **Network** |
 
 The range in **Network** is your home network's addresses, written like `192.168.1.0/24`. If your
 devices' addresses start with `192.168.1.`, that is the range to type.
 
-## Typing the IP address yourself
-
-If you know the inverter's IP address, from your router's list of devices or from your installer, you don't
-need the search. Fill in the form below it:
-
-| Field | Inverter |
-|---|---|
-| **Brand** | SolaX or Huawei |
-| **Host** | the inverter's IP address, such as `192.168.1.10` |
-| **Port** | 502 |
-| **Unit id** | usually 1 |
-
-The brand fills in its usual port and unit id. A Huawei inverter behind an EMMA also needs
-**Connected through: EMMA**, and the EMMA's IP address as the host.
-
-## When you save
-
-Gleanvolt reads one value from the inverter, to check that the address answers and that the device is
-what you said:
-
-- If what answers doesn't look like an inverter of that brand, it warns you. A charger uses the same port,
-  so the charger's IP address would connect fine and then show a frozen battery and no sun.
-- If the inverter doesn't answer, it asks before it saves. Press **Save anyway** only if you are sure the
-  address is right.
+:::caution[The inverter and the charger answer on the same port]
+A charger with Modbus answers on port 502, like the inverter. Give each plugin its own device's address: the
+charger's address on the inverter's plugin shows a frozen battery and no sun.
+:::
 
 ## Give your devices fixed IP addresses
 
-Your router hands out addresses, and it can give a device a new one after a power cut. Gleanvolt would
+Your router hands out addresses, and it can give a device a new one after a power cut. The plugin would
 then lose it. In your router's settings, look for **DHCP reservation** or **static lease**, and reserve
-the current address for the inverter, and for the charger too: its plugin needs to find it as well.
+the current address for the inverter and for the charger.

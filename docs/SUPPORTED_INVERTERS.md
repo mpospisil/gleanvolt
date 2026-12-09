@@ -2,9 +2,10 @@
 
 Hybrid inverters Gleanvolt can drive, by manufacturer. Each model links to its manufacturer's page;
 discontinued models go to the manufacturer's home page. The tiers are explained in
-[Supported PV systems](https://github.com/mpospisil/gleanvolt/blob/main/docs/SUPPORTED_PV_SYSTEMS.md#at-a-glance),
-and [`gleanvolt-discover`](https://github.com/mpospisil/gleanvolt/blob/main/docs/DISCOVERY.md)
-names a device by the serial prefix or model name given here.
+[Supported PV systems](https://github.com/mpospisil/gleanvolt/blob/main/docs/SUPPORTED_PV_SYSTEMS.md#at-a-glance).
+Since 1.5 each family is read by its plugin from
+[gleanvolt-inverters](https://github.com/mpospisil/gleanvolt-inverters) (`solax-inverter`, `huawei-inverter`),
+whose search names a device by the serial prefix or model name given here.
 
 ### Inverters at a glance
 
@@ -144,8 +145,7 @@ Reviewed 2026-11-07 from [dzd.cz](https://www.dzd.cz/fotovoltaika-drazice/strida
 Dražice's own, but match SolaX models by their datasheets. Their tier is the SolaX model's **if** the unit
 is the SolaX hardware with SolaX firmware; no statement from Dražice confirms it, and no unit has been run.
 Before relying on a row, check that
-[`gleanvolt-discover`](https://github.com/mpospisil/gleanvolt/blob/main/docs/DISCOVERY.md)
-names the device by a SolaX serial prefix. A unit it cannot name runs firmware this page knows nothing
+the `solax-inverter` plugin's search names the device by a SolaX serial prefix. A unit it cannot name runs firmware this page knows nothing
 about.
 
 | Dražice model | Matches | Tier | Why we think so |

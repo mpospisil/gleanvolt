@@ -7,6 +7,7 @@ import { Steps } from '@astrojs/starlight/components';
 import Password from '../../../../partials/en/password.mdx';
 import Wizard from '../../../../partials/en/wizard.mdx';
 import ChargerTable from '../../../../partials/en/charger-table.mdx';
+import InverterTable from '../../../../partials/en/inverter-table.mdx';
 import CarTable from '../../../../partials/en/car-table.mdx';
 import AcceptPlugin from '../../../../partials/en/accept-plugin.mdx';
 import ChargerSetup from '../../../../partials/en/charger-setup.mdx';
@@ -16,7 +17,7 @@ import FirstCharge from '../../../../partials/en/first-charge.mdx';
 import NextSteps from '../../../../partials/en/next-steps.mdx';
 
 On a Raspberry Pi, or any Debian or Ubuntu computer, one command installs Gleanvolt, and one more installs
-each plugin: the charger's, the car's and the weather's. Each runs as a service: it starts by itself when the
+each plugin: the inverter's, the charger's, the car's and the weather's. Each runs as a service: it starts by itself when the
 computer starts, and comes back by itself if it ever stops unexpectedly. You don't need Docker or anything
 else first. This page takes you from nothing to the first charge.
 
@@ -57,11 +58,27 @@ password and turn on SSH, so you can reach the Pi from your computer.
 
    <Password />
 
-3. **Run the setup wizard.**
+3. **Install your inverter's plugin.** Pick its name:
+
+   <InverterTable />
+
+   Copy the command for your inverter and paste it into the terminal. Run only one of them:
+
+   ```bash title="SolaX"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s solax-inverter
+   ```
+
+   ```bash title="Huawei"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s huawei-inverter
+   ```
+
+   It waits for Gleanvolt to accept it, which the wizard's first step does.
+
+4. **Run the setup wizard.**
 
    <Wizard />
 
-4. **Install your charger's plugin.** Pick its name:
+5. **Install your charger's plugin.** Pick its name:
 
    <ChargerTable />
 
@@ -83,15 +100,15 @@ password and turn on SSH, so you can reach the Pi from your computer.
    curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s shelly
    ```
 
-5. **Accept it.**
+6. **Accept it.**
 
    <AcceptPlugin />
 
-6. **Give it the charger's IP address.**
+7. **Give it the charger's IP address.**
 
    <ChargerSetup />
 
-7. **Optional: install your car's plugin.** Pick its name:
+8. **Optional: install your car's plugin.** Pick its name:
 
    <CarTable />
 
@@ -109,11 +126,11 @@ password and turn on SSH, so you can reach the Pi from your computer.
    curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s vwgroup
    ```
 
-   Accept it under **Settings → Plugins** as in step 5.
+   Accept it under **Settings → Plugins** as in step 6.
 
    <CarSetup />
 
-8. **Optional: the weather.** To record the weather in each charge's history, install the `openweather`
+9. **Optional: the weather.** To record the weather in each charge's history, install the `openweather`
    plugin and accept it:
 
    ```bash title="OpenWeather"
@@ -122,9 +139,9 @@ password and turn on SSH, so you can reach the Pi from your computer.
 
    <WeatherSetup />
 
-9. **Charge the car.**
+10. **Charge the car.**
 
-   <FirstCharge />
+    <FirstCharge />
 
 </Steps>
 

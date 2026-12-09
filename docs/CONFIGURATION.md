@@ -58,8 +58,10 @@ The other sections are documented with their features:
 ## The PV system (the `Pv` section)
 
 One section describes the installation: where the array is, what it faces, what it is made of, and what
-to call it. Set it in the setup wizard's **Inverter** and **Site** steps, or later on **Settings →
-Installation**. The charger isn't here: it is its plugin's ([Your charger](CHARGER_SETUP.md)). The keys below are the reference behind those forms.
+to call it. Set it in the setup wizard's **Site** step, or later on **Settings →
+Installation**. The inverter and the charger aren't here: each is its plugin's
+([Your inverter](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/inverter/),
+[Your charger](CHARGER_SETUP.md)). The keys below are the reference behind those forms.
 
 ```jsonc
 "Pv": {
@@ -76,18 +78,19 @@ Installation**. The charger isn't here: it is its plugin's ([Your charger](CHARG
   "InstallDate": "2024-05-01",
 
   "Inverter": {
-    "Driver": "",                  // which inverter family it speaks to: "solax" (empty) or "huawei" (readings only)
-    "Topology": "",                // huawei only: "dongle" (empty) or "emma"; UnitId is then the inverter's behind the EMMA
-    "Model": "SolaX X3-HYB-G4 PRO",
-    "Host": "192.168.2.10", "Port": 502, "UnitId": 1,
     "UnmeteredGridPhase": ""       // only for a grid meter missing a phase clamp: "L3" (or SolaX's "T")
   }
 }
 ```
 
-- **`Driver` picks how the inverter is spoken to; `Model` is only a label.** Empty means `solax`. The
-  driver fills in `Port` and `UnitId` when they are left out. On Settings it is the **Inverter brand**
-  drop-down. Which models each driver covers is in [Supported PV systems](SUPPORTED_PV_SYSTEMS.md).
+- **The inverter is behind a plugin** since 1.5, on the [inverter hub](PROVIDERS.md#the-inverter-kind),
+  always on. `Pv:Inverter:Driver`, `Topology`, `Model`, `Host`, `Port` and `UnitId` are ignored, with a
+  warning at startup naming the plugin that replaced the driver they chose (`solax-inverter` or
+  `huawei-inverter`); enter the address on the plugin's page and remove them. A save on Settings drops
+  them, and a setup file that sets them is refused. The driver's tuning moved to the plugin too:
+  `BatteryHold:Duration` is the plugin's `HoldCommandDuration`, `BatteryHold:TargetChangeThresholdWatts` its
+  `HoldRetargetThreshold`; either one still set here is ignored with a warning. Until a plugin connects,
+  Gleanvolt runs, reads nothing, and its plans don't act.
 - **`AzimuthDegrees` is stored, not used.** The Solcast forecast already knows your roof's orientation
   from its resource id.
 - **`Pv:Chargers` is ignored** since 1.4 (#445), with a warning at startup naming the plugin that replaced
@@ -111,8 +114,8 @@ Installation**. The charger isn't here: it is its plugin's ([Your charger](CHARG
 
 **Checked at startup.** A configuration that cannot describe a site stops the controller with every
 problem listed, each naming its key: an id that is not a slug, a latitude without a longitude, a tilt
-outside 0–90, a loss factor outside (0, 1], an unparsable install date, a missing inverter address, an unknown
-driver, or an unmetered phase that is not a phase. (In
+outside 0–90, a loss factor outside (0, 1], an unparsable install date, or an unmetered phase that is not a
+phase. (In
 [setup mode](WEB_UI.md#setup-mode) these are listed on the setup page instead.)
 
 ### Keys that have moved
@@ -121,15 +124,15 @@ A configuration that still sets a retired key **stops at startup**, naming the r
 
 | Retired | Replaced by |
 | --- | --- |
-| `Solax:Inverter` | `Pv:Inverter` |
+| `Solax:Inverter` | `Pv:Inverter`, whose device keys are ignored since 1.5: the inverter is its plugin's |
 | `Solax:EvCharger` | `Pv:Chargers:0`, itself ignored since 1.4: the charger is its plugin's |
 | `Solax:PollIntervalSeconds` | `Controller:PollIntervalSeconds` |
 | `Weather:Latitude` | `Pv:Latitude` |
 | `Weather:Longitude` | `Pv:Longitude` |
 | `HomeAssistant:DeviceName` | `Pv:Name` |
 
-The `deploy/.env` names (`INVERTER_HOST`, `EV_CHARGER_HOST`) did not change. `EV_CHARGER_HOST` is the charger
-plugin's address.
+The `deploy/.env` names (`INVERTER_HOST`, `EV_CHARGER_HOST`) did not change. `INVERTER_HOST` is the inverter
+plugin's address, `EV_CHARGER_HOST` the charger plugin's.
 
 ## The data directory holds secrets (the `Secrets` section)
 

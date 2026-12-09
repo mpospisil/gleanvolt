@@ -81,7 +81,7 @@ sections — for settings the web UI doesn't cover, or to prepare an installatio
 What is saved in the web UI wins over this file, key by key.
 
 ```ini
-Pv__Inverter__Host=192.168.1.50
+Pv__Latitude=50.08
 Solcast__ApiKey=...
 ```
 

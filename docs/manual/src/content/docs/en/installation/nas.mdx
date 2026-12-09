@@ -7,6 +7,7 @@ import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import Password from '../../../../partials/en/password.mdx';
 import Wizard from '../../../../partials/en/wizard.mdx';
 import ChargerTable from '../../../../partials/en/charger-table.mdx';
+import InverterTable from '../../../../partials/en/inverter-table.mdx';
 import CarTable from '../../../../partials/en/car-table.mdx';
 import AcceptPlugin from '../../../../partials/en/accept-plugin.mdx';
 import ChargerSetup from '../../../../partials/en/charger-setup.mdx';
@@ -49,7 +50,11 @@ Every NAS below asks for this file. Copy all of it with the button in its top-ri
 
 <Steps>
 
-1. **Pick your plugins.** Your charger's:
+1. **Pick your plugins.** Your inverter's:
+
+   <InverterTable />
+
+   Your charger's:
 
    <ChargerTable />
 
@@ -73,6 +78,8 @@ Every NAS below asks for this file. Copy all of it with the button in its top-ri
      | `volkswagen` | `gleanvolt-plugin-volkswagen:` | `profiles: ["volkswagen"]` |
      | `skoda` | `gleanvolt-plugin-skoda:` | `profiles: ["skoda"]` |
      | `vwgroup` | `gleanvolt-plugin-vwgroup:` | `profiles: ["vwgroup"]` |
+     | `solax-inverter` | `gleanvolt-plugin-solax-inverter:` | `profiles: ["solax-inverter"]` |
+     | `huawei-inverter` | `gleanvolt-plugin-huawei-inverter:` | `profiles: ["huawei-inverter"]` |
      | `openweather` | `gleanvolt-plugin-openweather:` | `profiles: ["openweather"]` |
 
    - **Your time zone.** In `${TZ:-Europe/Prague}`, put yours after `:-`, such as `${TZ:-Europe/Berlin}`, so
@@ -215,7 +222,7 @@ row on **Settings → Plugins**, and accept the new plugin.
 
 ## If something goes wrong
 
-- **The wizard's search finds nothing.** The container must use the NAS's own network, called **host**.
+- **A plugin's search finds nothing.** The plugins' containers must use the NAS's own network, called **host**.
   If your NAS's app offers a network choice, pick **host**.
 - **It keeps restarting, and the log says "port 8090 is already in use".** Another app has port 8090. Change
   `WEB_PORT` to a free number, such as 8091: see [Troubleshooting](../../troubleshooting/#opening-gleanvolt).

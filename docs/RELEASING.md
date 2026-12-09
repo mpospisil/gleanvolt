@@ -178,7 +178,7 @@ before each tag.
 | `gleanvolt-<version>-linux-arm64.zip` | self-contained, ~46 MB — this is the Pi |
 | `gleanvolt_<version>_amd64.deb`, `gleanvolt_<version>_arm64.deb` | the same build as a systemd service for Debian, Ubuntu and Raspberry Pi OS (#205), ~50 MB each |
 | `install.sh` | the one-line Linux install; it finds the `.deb` by name in `SHA256SUMS`, so both names above are a contract — and so does the `gleanvolt-install` skill, which repeats those steps |
-| seventeen `.nupkg` and seventeen `.snupkg` | the libraries and their symbols: Api, Core, Hosting, Infrastructure, Web, the device packages Devices.Abstractions, Devices.Solax, Devices.Huawei, Providers.Server, and, under MIT, Providers.Contracts, Providers.Client, Providers.Testing, Plugins.Hosting (#472), Chargers.Hosting (#443), Cars.Hosting (#473), Feeds.Hosting and Modbus. The eight MIT ones are also pushed to nuget.org (#439), after the release is created, by Trusted Publishing when the `NUGET_USER` variable is set (see below); the rest go to no feed |
+| seventeen `.nupkg` and seventeen `.snupkg` | the libraries and their symbols: Api, Core, Hosting, Infrastructure, Web, Devices.Abstractions, Devices.Hosting, Inverters.Hosting, Providers.Server, and, under MIT, Providers.Contracts, Providers.Client, Providers.Testing, Plugins.Hosting (#472), Chargers.Hosting (#443), Cars.Hosting (#473), Feeds.Hosting and Modbus. The eight MIT ones are also pushed to nuget.org (#439), after the release is created, by Trusted Publishing when the `NUGET_USER` variable is set (see below); the rest go to no feed |
 | `SHA256SUMS` | covers every file above, and not itself |
 
 Each zip, `.deb`, `install.sh` and `.nupkg` also carries a build provenance attestation, verifiable with

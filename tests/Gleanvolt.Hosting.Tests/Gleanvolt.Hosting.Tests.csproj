@@ -27,7 +27,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Gleanvolt.Hosting\Gleanvolt.Hosting.csproj" />
-    <ProjectReference Include="..\Gleanvolt.Devices.Testing\Gleanvolt.Devices.Testing.csproj" />
     <!-- The feed layer, end to end against each kind's real hub. -->
     <ProjectReference Include="..\..\src\Gleanvolt.Feeds.Hosting\Gleanvolt.Feeds.Hosting.csproj" />
   </ItemGroup>

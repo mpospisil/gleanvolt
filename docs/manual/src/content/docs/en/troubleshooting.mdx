@@ -100,14 +100,16 @@ The code works once, for 15 minutes.
 ## Devices and readings
 
 **The home battery level never changes, and solar and grid show 0.**
-The inverter's IP address is your charger's. Both answer on the same port, so Gleanvolt connects to either.
-Correct it on **Settings**, save and restart. The charger's IP address goes on its plugin's page.
+The inverter plugin has your charger's IP address. Both answer on the same port, so the plugin connects to
+either. Correct it on the inverter plugin's page, under **Settings → Inverter**. The charger's IP address goes
+on its own plugin's page.
 
 **Everything reads zero.**
-Gleanvolt can't reach the devices. Check the IP addresses on **Settings**, and that
+The plugins can't reach the devices, or no inverter plugin is connected. Check the **Inverter** and
+**Charger** sections on **Settings**, the IP addresses on the plugins' pages, and that
 [Modbus TCP is turned on](../installation/preparing-devices/).
 
-**The search says "port open, no Modbus reply".**
+**A plugin's search finds the device, but it doesn't answer.**
 Something else is connected to the device, such as Home Assistant's integration, evcc, or a second
 Gleanvolt. Most devices accept only one connection. Stop the other one.
 

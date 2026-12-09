@@ -7,6 +7,7 @@ import { Steps } from '@astrojs/starlight/components';
 import Password from '../../../../partials/en/password.mdx';
 import Wizard from '../../../../partials/en/wizard.mdx';
 import ChargerTable from '../../../../partials/en/charger-table.mdx';
+import InverterTable from '../../../../partials/en/inverter-table.mdx';
 import CarTable from '../../../../partials/en/car-table.mdx';
 import AcceptPlugin from '../../../../partials/en/accept-plugin.mdx';
 import ChargerSetup from '../../../../partials/en/charger-setup.mdx';
@@ -40,7 +41,11 @@ and your car's, in one line. This page takes you from nothing to the first charg
    sudo curl -fsSL -o .env https://github.com/mpospisil/gleanvolt/releases/latest/download/env.example
    ```
 
-2. **Pick your plugins.** Your charger's:
+2. **Pick your plugins.** Your inverter's:
+
+   <InverterTable />
+
+   Your charger's:
 
    <ChargerTable />
 
@@ -55,24 +60,25 @@ and your car's, in one line. This page takes you from nothing to the first charg
 
    ```bash
    TZ=Europe/Prague
-   COMPOSE_PROFILES=solax,volkswagen,openweather
+   COMPOSE_PROFILES=solax-inverter,solax,volkswagen,openweather
    ```
 
-   Other examples: `COMPOSE_PROFILES=goe,skoda` for a go-e charger and a Škoda, or `COMPOSE_PROFILES=huawei`
-   for a Huawei charger with no car plugin and no weather.
+   Other examples: `COMPOSE_PROFILES=huawei-inverter,goe,skoda` for a Huawei inverter, a go-e charger and a
+   Škoda, or `COMPOSE_PROFILES=solax-inverter,huawei` for a SolaX inverter and a Huawei charger with no car
+   plugin and no weather.
 
    Nothing else in `.env` is needed: the setup wizard asks for the rest. Save and close the file.
 
 4. **Make the folders** where Gleanvolt and the plugins keep their settings, one per plugin you picked. Put
-   your plugin names in place of `solax`, `volkswagen` and `openweather`:
+   your plugin names in place of `solax-inverter`, `solax`, `volkswagen` and `openweather`:
 
    ```bash
-   sudo mkdir -p data logs plugins/solax plugins/volkswagen plugins/openweather
+   sudo mkdir -p data logs plugins/solax-inverter plugins/solax plugins/volkswagen plugins/openweather
    sudo chown -R 1654:1654 data logs plugins
    sudo chmod 700 plugins/*
    ```
 
-   For `goe,skoda`, the first line is `sudo mkdir -p data logs plugins/goe plugins/skoda`.
+   For `huawei-inverter,goe,skoda`, the first line is `sudo mkdir -p data logs plugins/huawei-inverter plugins/goe plugins/skoda`.
 
    The containers run as user 1654, so it must own the folders. Without this, nothing can save its
    settings.
@@ -85,8 +91,8 @@ and your car's, in one line. This page takes you from nothing to the first charg
    ```
 
    The list shows `gleanvolt-controller` and one `gleanvolt-plugin-…` for each plugin you picked, all
-   **running**. A plugin that is missing has its name misspelt in `COMPOSE_PROFILES`. Two charger plugins (or
-   two car plugins) both start, but Gleanvolt accepts only one: take the other out of `COMPOSE_PROFILES` and
+   **running**. A plugin that is missing has its name misspelt in `COMPOSE_PROFILES`. Two inverter plugins (or
+   two charger or car plugins) both start, but Gleanvolt accepts only one: take the other out of `COMPOSE_PROFILES` and
    remove it with `sudo docker compose rm -sf gleanvolt-plugin-<name>`.
 
 6. **Set a password.**

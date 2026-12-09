@@ -7,6 +7,7 @@ import { Code, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import Password from '../../../../partials/cs/password.mdx';
 import Wizard from '../../../../partials/cs/wizard.mdx';
 import ChargerTable from '../../../../partials/cs/charger-table.mdx';
+import InverterTable from '../../../../partials/cs/inverter-table.mdx';
 import CarTable from '../../../../partials/cs/car-table.mdx';
 import AcceptPlugin from '../../../../partials/cs/accept-plugin.mdx';
 import ChargerSetup from '../../../../partials/cs/charger-setup.mdx';
@@ -49,7 +50,11 @@ Každý NAS níže chce tento soubor. Zkopírujte ho celý tlačítkem v jeho pr
 
 <Steps>
 
-1. **Vyberte pluginy.** Plugin své nabíječky:
+1. **Vyberte pluginy.** Plugin svého střídače:
+
+   <InverterTable />
+
+   Plugin své nabíječky:
 
    <ChargerTable />
 
@@ -73,6 +78,8 @@ Každý NAS níže chce tento soubor. Zkopírujte ho celý tlačítkem v jeho pr
      | `volkswagen` | `gleanvolt-plugin-volkswagen:` | `profiles: ["volkswagen"]` |
      | `skoda` | `gleanvolt-plugin-skoda:` | `profiles: ["skoda"]` |
      | `vwgroup` | `gleanvolt-plugin-vwgroup:` | `profiles: ["vwgroup"]` |
+     | `solax-inverter` | `gleanvolt-plugin-solax-inverter:` | `profiles: ["solax-inverter"]` |
+     | `huawei-inverter` | `gleanvolt-plugin-huawei-inverter:` | `profiles: ["huawei-inverter"]` |
      | `openweather` | `gleanvolt-plugin-openweather:` | `profiles: ["openweather"]` |
 
    - **Časové pásmo.** V `${TZ:-Europe/Prague}` napište za `:-` své, například `${TZ:-Europe/Berlin}`, aby
@@ -215,7 +222,7 @@ projektu ho neodstraní. Pak starému pluginu vraťte řádek `profiles:`, nové
 
 ## Když něco nejde
 
-- **Hledání v průvodci nic nenajde.** Kontejner musí používat vlastní síť NAS, nazvanou **host**. Pokud
+- **Hledání v pluginu nic nenajde.** Kontejnery pluginů musí používat vlastní síť NAS, nazvanou **host**. Pokud
   aplikace NAS nabízí volbu sítě, zvolte **host**.
 - **Pořád se restartuje a v záznamu je „port 8090 is already in use“.** Port 8090 používá jiná aplikace.
   Nastavte `WEB_PORT` na volné číslo, například 8091: viz [Řešení potíží](../../troubleshooting/#otevření-gleanvoltu).

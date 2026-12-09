@@ -1,10 +1,10 @@
 ---
 name: gleanvolt-install
-description: Install, update or reinstall Gleanvolt, the solar EV-charging controller, and the plugins for the user's charger, car and weather, on a Raspberry Pi, a Debian or Ubuntu computer, a Docker host, a NAS or Windows, and check that its web UI answers on port 8090. Use when the user asks to install, set up, update, upgrade or reinstall Gleanvolt or a Gleanvolt plugin, or to find out why a fresh Gleanvolt install doesn't open.
+description: Install, update or reinstall Gleanvolt, the solar EV-charging controller, and the plugins for the user's inverter, charger, car and weather, on a Raspberry Pi, a Debian or Ubuntu computer, a Docker host, a NAS or Windows, and check that its web UI answers on port 8090. Use when the user asks to install, set up, update, upgrade or reinstall Gleanvolt or a Gleanvolt plugin, or to find out why a fresh Gleanvolt install doesn't open.
 compatibility: Runs shell commands on the machine Gleanvolt goes on (bash on Linux, PowerShell on Windows), or over ssh to it. Needs internet access to github.com, api.github.com and ghcr.io.
 metadata:
-  version: "1.4.0"
-  gleanvolt-min: "1.4"
+  version: "1.5.0"
+  gleanvolt-min: "1.5"
   homepage: https://github.com/mpospisil/gleanvolt
   manual: https://mpospisil.github.io/gleanvolt/latest/en/
 ---
@@ -12,13 +12,14 @@ metadata:
 # Install Gleanvolt
 
 Gleanvolt is a self-hosted controller that charges an electric car from the user's solar panels. It
-reads the inverter over the home network and has a web UI on port **8090**. Since Gleanvolt 1.4 it
-drives the charger only through a **charger plugin**, a small separate program. Without one, nothing
+has a web UI on port **8090** and talks to no device itself: since Gleanvolt 1.5 it reads the inverter
+through an **inverter plugin**, and since 1.4 drives the charger through a **charger plugin**, each a
+small separate program. Without the inverter's, Gleanvolt reads nothing; without the charger's, nothing
 charges. The car and the weather are optional plugins too.
 
 You install Gleanvolt and the plugins, and check that the web UI answers. The user does the rest in the
-browser: set a password, run the setup wizard, accept each plugin and give the charger's plugin the
-charger's IP address. For that part, use the `gleanvolt-setup` skill if it is installed. Otherwise
+browser: set a password, run the setup wizard, accept each plugin and give the inverter's and the charger's
+plugins their devices' IP addresses. For that part, use the `gleanvolt-setup` skill if it is installed. Otherwise
 follow the manual's install page for the chosen path. Each page goes all the way to the first charge.
 
 The user manual is the source of truth. Each step below links to its page. If the manual and this
@@ -39,7 +40,7 @@ Czech manual: replace `/en/` with `/cs/` in any link.
   checksum and install it with apt.
 - **Don't use `docker kill`.** Keep Gleanvolt's restart policy `on-failure`, never `always` or
   `unless-stopped`. See the Docker step.
-- **One charger plugin, at most one car plugin.** A second plugin of the same kind replaces the first,
+- **One inverter plugin, one charger plugin, at most one car plugin.** A second plugin of the same kind replaces the first,
   and the new one has to be accepted and set up again.
 - **An update restarts Gleanvolt.** The car pauses for as long as that takes. Then the mode that was
   running carries on by itself. If the car is charging, tell the user before you update.
@@ -53,7 +54,12 @@ Ask the user, unless it is already clear:
    it over ssh (`ssh user@host`). If you can't, give the user the commands and read back what they
    paste.
 2. **Is this a new install, or an update of an existing one?** An update is step 7.
-3. **Which charger and which car?** Each needs its plugin's name:
+3. **Which inverter, which charger and which car?** Each needs its plugin's name:
+
+   | Inverter | Plugin |
+   |---|---|
+   | SolaX X1/X3 hybrid (Gen4 and later) | `solax-inverter` |
+   | Huawei SUN2000 with a battery | `huawei-inverter` |
 
    | Charger | Plugin |
    |---|---|
@@ -71,7 +77,8 @@ Ask the user, unless it is already clear:
    The car plugin is optional: without one, Gleanvolt charges the same, and a charge is asked for in kWh
    instead of in percent.
 
-   Another charger has no plugin yet: tell the user, and that Gleanvolt can't charge without one. The
+   Another inverter or charger has no plugin yet: tell the user, and that Gleanvolt can't read the
+   inverter, or charge, without one. The
    manual's [Plugins](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/plugins/) page has the
    current list. Also ask whether they want `openweather`, which records the weather with each charge.
 
@@ -185,12 +192,13 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --allow-downgrades \
   Otherwise apt prints a "performed unsandboxed as root" warning.
 - `--force-confold` keeps an edited `/etc/gleanvolt/gleanvolt.env` on an upgrade.
 
-**Each plugin** (the charger's, and the car's and `openweather` if wanted). The manual's command is
+**Each plugin** (the inverter's, the charger's, and the car's and `openweather` if wanted). The manual's command is
 `curl … gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s <name>`. It finds the
 plugin's newest release, then installs its `.deb` the same way. By hand, with the plugin's repository:
 
 | Plugins | Repository |
 |---|---|
+| `solax-inverter`, `huawei-inverter` | `mpospisil/gleanvolt-inverters` |
 | `solax`, `huawei`, `goe`, `shelly` | `mpospisil/gleanvolt-chargers` |
 | `volkswagen`, `skoda`, `vwgroup` | `mpospisil/gleanvolt-cars` |
 | `openweather` | `mpospisil/gleanvolt-feeds` |
@@ -219,9 +227,10 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --allow-downgrades \
 - The same rule as above: no `OK`, install nothing. A repository holds several plugins, so a release
   of another plugin can be newer: only the `<name>-v…` tags count.
 - Each plugin listens on its own port: `shelly` 8097, `solax` 8098, `huawei` 8099, `goe` 8100,
-  `volkswagen` 8095, `skoda` 8101, `vwgroup` 8102, `openweather` 8096. Check it is free first, as for
+  `volkswagen` 8095, `skoda` 8101, `vwgroup` 8102, `openweather` 8096, `solax-inverter` 8107,
+  `huawei-inverter` 8108. Check it is free first, as for
   8090 in step 2.
-- A second charger (or car) plugin replaces the first through apt. Say so before installing it.
+- A second inverter (or charger, or car) plugin replaces the first through apt. Say so before installing it.
 - A plugin's settings are in `/etc/gleanvolt-plugin-<name>/plugin.env`. Nothing there needs editing
   for a plugin on the same machine as Gleanvolt.
 
@@ -253,7 +262,7 @@ Gleanvolt and every plugin are services in one compose file. Each plugin carries
 
    ```bash
    TZ=Europe/Prague
-   COMPOSE_PROFILES=solax,volkswagen,openweather
+   COMPOSE_PROFILES=solax-inverter,solax,volkswagen,openweather
    ```
 
    Edit only these lines, for example with `sudo sed -i` or by showing the user what to change in
@@ -263,7 +272,7 @@ Gleanvolt and every plugin are services in one compose file. Each plugin carries
 3. Make the folders, one per plugin chosen, owned by uid 1654:
 
    ```bash
-   sudo mkdir -p data logs plugins/solax plugins/volkswagen plugins/openweather
+   sudo mkdir -p data logs plugins/solax-inverter plugins/solax plugins/volkswagen plugins/openweather
    sudo chown -R 1654:1654 data logs plugins
    sudo chmod 700 plugins/*
    ```
@@ -340,6 +349,7 @@ release named `gleanvolt-plugin-<name> <version>`, file `gleanvolt-plugin-<name>
 
 | Plugins | Releases | Program to start |
 |---|---|---|
+| `solax-inverter`, `huawei-inverter` | [gleanvolt-inverters](https://github.com/mpospisil/gleanvolt-inverters/releases) | `Gleanvolt.Plugin.SolaxInverter.exe`, `.HuaweiInverter.exe` |
 | `solax`, `huawei`, `goe`, `shelly` | [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers/releases) | `Gleanvolt.Plugin.Solax.exe`, `.Huawei.exe`, `.GoE.exe`, `.Shelly.exe` |
 | `volkswagen`, `skoda`, `vwgroup` | [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars/releases) | `Gleanvolt.Plugin.Volkswagen.exe`, `.Skoda.exe`, `.VwGroup.exe` |
 | `openweather` | [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases) | `Gleanvolt.Plugin.OpenWeather.exe` |
@@ -406,8 +416,9 @@ The rest happens in the browser, in this order. Tell the user, or suggest the `g
 
 1. **Set a password** of at least 8 characters, and save the **recovery key** it shows. It is shown
    only once.
-2. **Run the setup wizard:** **Inverter** (press **Search**, then **Use as inverter** in the
-   inverter's row), **Site** (latitude, longitude, time zone, the home battery's usable capacity),
+2. **Run the setup wizard:** **Inverter** (**Accept** the inverter's plugin under **Plugins asking to
+   connect**, then enter the inverter's IP address on its page, which opens in the step, and save there),
+   **Site** (latitude, longitude, time zone, the home battery's usable capacity),
    **Finish** (**Restart**). **Save** on each step before **Next**. Manual:
    [setup wizard](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/setup-wizard/).
 3. **Accept the charger's plugin:** a band at the top of the page says a plugin is asking to connect.
@@ -465,6 +476,9 @@ own, so their versions needn't match Gleanvolt's.
 5. **Coming from 1.3 or earlier:** the charger moved into a plugin. If no charger plugin runs after the
    update, install one as in step 4, then accept it and enter the charger's IP address (step 6, points
    3 and 4).
+6. **Coming from 1.4 or earlier:** the inverter moved into a plugin. Install the one for the inverter as
+   in step 4, accept it, and enter the inverter's IP address on its page under **Settings → Inverter**.
+   The wizard's **Inverter** step, at `/wizard`, shows the address Gleanvolt used before.
 
 ## What to report at the end
 

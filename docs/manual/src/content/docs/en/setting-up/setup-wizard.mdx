@@ -8,8 +8,8 @@ import { Steps } from '@astrojs/starlight/components';
 The first time you open Gleanvolt, it walks you through its setup. You choose a password, then a
 **wizard** asks for what Gleanvolt needs to know, one page at a time. It takes about five minutes.
 
-Only the password and your inverter's IP address are required. Your charger isn't part of this setup: it
-is a plugin with its own page, which you can add at the end or any time later. The forecast, the car
+Only the password is required. Your inverter and your charger are plugins, each with its own page: the
+wizard's first step connects the inverter's, and the charger's you can add at the end or any time later. The forecast, the car
 and the extras are on **Settings**. The setup guide for your installation, such as
 [Linux and Raspberry Pi](../../installation/linux/), takes you through the plugins after the wizard.
 
@@ -19,8 +19,9 @@ and the extras are on **Settings**. The setup guide for your installation, such 
 - Your inverter is switched on and connected to your home network.
 - **Modbus TCP is turned on** in the inverter. This is how Gleanvolt talks to it. See
   [Preparing your inverter and charger](../../installation/preparing-devices/).
-- If **Home Assistant** is reading your inverter, stop that integration while you search for the
-  devices. Some inverters accept only one connection at a time.
+- Your inverter's plugin is installed and running: your setup guide has it as a step.
+- If **Home Assistant** is reading your inverter, stop that integration. Some inverters accept only one
+  connection at a time.
 
 ## Open Gleanvolt
 
@@ -66,48 +67,33 @@ saved stays saved, even if you close the browser halfway through.
 
 ### 1. Inverter
 
-Here you tell Gleanvolt which device is your inverter.
+Here you connect your inverter's **plugin**: the small program for your inverter's brand that reads the
+inverter for Gleanvolt. Install and start it first, as your setup guide says, or see
+[Your inverter](../inverter/).
 
 <Steps>
 
-1. Press **Search**. Gleanvolt looks through your home network for the devices it knows. This takes a
-   minute or two.
+1. Under **Plugins asking to connect**, find your inverter's plugin and press **Accept**. It needs no
+   token: Gleanvolt creates one and hands it over.
 
-   ![The search results: an inverter at 192.168.1.10, and a charger at 192.168.1.11 that isn't identified, each with a "Use as inverter" button.](../../../../assets/screenshots/wizard-search.png)
+   ![The inverter step: the inverter's plugin asking to connect, with an Accept button.](../../../../assets/screenshots/wizard-inverter.png)
 
-2. In the list, find your inverter and press **Use as inverter**.
+2. The plugin's page opens in the step. Enter the inverter's IP address, or let the page search your
+   network for it, and save there.
 
-   The **Identified as** column names each inverter it recognised. Your charger answers too, as
-   **not identified**: don't pick it.
-
-3. Check the form below the list. The inverter's brand, address, port and unit id are now filled in.
-
-   ![The inverter step after choosing the inverter: its brand, address, port and unit id are filled in.](../../../../assets/screenshots/wizard-inverter.png)
-
-4. Press **Save**. Gleanvolt reads one value from the inverter, to check that it is the device you
-   meant.
-
-5. Press **Next**.
+3. Press **Next**.
 
 </Steps>
 
-:::tip[The search finds nothing?]
-- Make sure Modbus TCP is turned on in the inverter.
-- Stop anything else that is connected to it, such as Home Assistant's SolaX or Huawei integration,
-  and search again.
-- If Gleanvolt runs in Docker, the search may only see Docker's own network. Type your home network's
-  range in **Network**, for example `192.168.1.0/24`, and search again.
-- If you know the address, you can type it into the form yourself.
-:::
+If Gleanvolt used an inverter before (an upgrade from 1.4), the step shows its old address and the plugin
+that replaces the old driver.
 
-:::caution[Don't pick the charger]
-A charger with Modbus answers on the same port as the inverter, so Gleanvolt connects to it either way.
-If the charger is chosen as the inverter, the battery level looks frozen and the solar power shows zero.
-Pick the row identified as an inverter.
+:::tip[The plugin doesn't show up?]
+- Make sure the plugin is running: its window or its service.
+- A plugin on another computer must be able to reach this one. **Connect the plugin by hand** shows the token to
+  give it instead.
+- You can also press **Next** without it and connect the plugin later, on **Settings**.
 :::
-
-If the inverter doesn't answer when you save, Gleanvolt asks before it saves. Press **Save anyway** only
-if you are sure the address is right.
 
 ### 2. Site
 
@@ -142,6 +128,10 @@ The last step checks that everything required is set. If something is missing, i
 link to the step where you set it.
 
 ![The finish step: everything required is set, the charger section saying the charger is a plugin, with connecting one by hand folded, three optional settings not set up yet, and a Restart button.](../../../../assets/screenshots/wizard-finish.png)
+
+**Your inverter.** If no inverter plugin is connected, **Recommended** says so, with a link back to the
+**Inverter** step. Gleanvolt starts without it, but shows no sun and no home battery, and charging plans
+don't act until it connects.
 
 **Your charger.** Gleanvolt controls the charger through a plugin for its brand, with its own page.
 Start the plugin, as in [Your charger](../charger/): it needs no token. It shows up here under **Plugins

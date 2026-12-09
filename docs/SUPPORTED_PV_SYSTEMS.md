@@ -8,13 +8,10 @@ Which inverters and EV chargers Gleanvolt can drive. It talks to two devices on 
 The SolaX register maps were written for the reference installation's **X3-HYB-G4 PRO** and
 **X1/X3-HAC**. The Huawei and go-e drivers come from the manufacturers' documentation.
 
-Each device's driver is chosen in configuration:
-
-- the inverter's by `Pv:Inverter:Driver`: `solax` (the default, when it is empty) or `huawei`;
-- the charger's by `Pv:Chargers:0:Driver`: `solax` (the default), `huawei-7ks`, `huawei-22kt` or `goe`.
-
-A driver is never chosen by model: `Pv:Inverter:Model` and `Pv:Chargers:0:Model` are documentation. So
-*supported* here means one thing: **the device answers what its driver reads, with the meaning the driver
+Each device's driver is a plugin, chosen by which plugin runs: the inverter's from
+[gleanvolt-inverters](https://github.com/mpospisil/gleanvolt-inverters) (`solax-inverter`, `huawei-inverter`)
+since 1.5, the charger's from [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers) since 1.4.
+So *supported* here means one thing: **the device answers what its plugin reads, with the meaning the plugin
 expects.**
 
 > **Last reviewed 2026-09-13.** Which SolaX families share those registers comes from the
@@ -24,11 +21,9 @@ expects.**
 > has been run. Register addresses can differ between firmware revisions, so **every write stays off
 > or in dry-run until you have checked the readings against the device's own display.**
 
-The serial-number prefixes in the tables below are also what
-[`gleanvolt-discover`](DISCOVERY.md) names a device by when it scans the LAN, and
-the tier it prints is the tier here. The tool keeps them in one table in code
-(`src/Gleanvolt.Discovery/SolaxModels.cs`), and **the two must agree**: a prefix added to one is added to
-the other, and a test fails when the code names a device by a prefix this page does not list.
+The serial-number prefixes in the tables below are also what the inverter plugins' search names a device
+by. The plugins keep them in code, in gleanvolt-inverters, and **the two must agree**: a prefix added to
+one is added to the other.
 
 The device lists below are copied in from [Supported inverters](SUPPORTED_INVERTERS.md) and
 [Supported EV chargers](SUPPORTED_CHARGERS.md); the README shows their *at a glance* tables. Edit those
@@ -45,7 +40,7 @@ two files, never the copies, and run `scripts/sync-doc-includes.sh`.
 
 ## What Gleanvolt needs from the hardware
 
-### SolaX inverter (`solax`)
+### SolaX inverter (`solax-inverter` plugin)
 
 | Access | Registers | Used for |
 |---|---|---|
@@ -55,7 +50,7 @@ two files, never the copies, and run `scripts/sync-doc-includes.sh`.
 | | `0x6C`, `0x70`, `0x74` — inverter output per phase | Only [`UnmeteredGridPhase`](CONFIGURATION.md#the-pv-system-the-pv-section) |
 | Write (holding) | `0x7C` — the 13-register Modbus Power Control command | Only the battery discharge hold |
 
-### Huawei SUN2000 (`huawei`)
+### Huawei SUN2000 (`huawei-inverter` plugin)
 
 All holding registers, 32-bit values high word first. Three reads per poll.
 
@@ -64,7 +59,7 @@ All holding registers, 32-bit values high word first. Three reads per poll.
 | Read | `32064` input power, all MPPTs | Solar, house load |
 | | `37760` battery SOC, `37765` battery power | The home battery |
 | | `37113` smart meter active power, or the EMMA's `31657` on unit 0 behind an EMMA | Surplus, grid import/export |
-| | `30000` model name | "Test connection" and discovery |
+| | `30000` model name | The plugin's search |
 | Read and write | `47077` maximum discharging power | Only the battery discharge hold |
 
 ### SolaX EV charger
@@ -100,9 +95,10 @@ From go-e's [API v2 documentation](https://github.com/goecharger/go-eCharger-API
 <!-- include: docs/SUPPORTED_INVERTERS.md -->
 Hybrid inverters Gleanvolt can drive, by manufacturer. Each model links to its manufacturer's page;
 discontinued models go to the manufacturer's home page. The tiers are explained in
-[Supported PV systems](https://github.com/mpospisil/gleanvolt/blob/main/docs/SUPPORTED_PV_SYSTEMS.md#at-a-glance),
-and [`gleanvolt-discover`](https://github.com/mpospisil/gleanvolt/blob/main/docs/DISCOVERY.md)
-names a device by the serial prefix or model name given here.
+[Supported PV systems](https://github.com/mpospisil/gleanvolt/blob/main/docs/SUPPORTED_PV_SYSTEMS.md#at-a-glance).
+Since 1.5 each family is read by its plugin from
+[gleanvolt-inverters](https://github.com/mpospisil/gleanvolt-inverters) (`solax-inverter`, `huawei-inverter`),
+whose search names a device by the serial prefix or model name given here.
 
 ### Inverters at a glance
 
@@ -242,8 +238,7 @@ Reviewed 2026-11-07 from [dzd.cz](https://www.dzd.cz/fotovoltaika-drazice/strida
 Dražice's own, but match SolaX models by their datasheets. Their tier is the SolaX model's **if** the unit
 is the SolaX hardware with SolaX firmware; no statement from Dražice confirms it, and no unit has been run.
 Before relying on a row, check that
-[`gleanvolt-discover`](https://github.com/mpospisil/gleanvolt/blob/main/docs/DISCOVERY.md)
-names the device by a SolaX serial prefix. A unit it cannot name runs firmware this page knows nothing
+the `solax-inverter` plugin's search names the device by a SolaX serial prefix. A unit it cannot name runs firmware this page knows nothing
 about.
 
 | Dražice model | Matches | Tier | Why we think so |
@@ -362,14 +357,13 @@ Not supported yet. A plugin can add one, in any repository:
 
 ## Connecting
 
-- **Not sure of the address?** [`gleanvolt-discover`](DISCOVERY.md) scans the LAN
-  and reports host, port and unit id for each device: from its serial number (SolaX), its model name
-  (Huawei SUN2000), its phase voltages (Huawei SCharger) or its API (go-e, on port 80).
+- **Not sure of the address?** Each plugin's page has a search for its own device. See
+  [Finding your devices](DISCOVERY.md).
 - **Huawei:** Modbus TCP is off by default on the SDongle and the EMMA. See
   [Setting up a Huawei SUN2000](HUAWEI_SETUP.md).
 - **Huawei SCharger and go-e:** see [Setting up a Huawei SCharger or a go-e](CHARGER_SETUP.md).
-- **Modbus TCP on port 502, unit id 1** for both devices, except a go-e: HTTP on port 80, no unit id. All
-  are configurable (`Pv:Inverter:Port`, `Pv:Inverter:UnitId`, and the same under `Pv:Chargers:0`).
+- **Modbus TCP on port 502, unit id 1** for both devices, except a go-e: HTTP on port 80, no unit id. Each
+  is set on its plugin's page.
 - **Inverter access.** G2 and G3 hybrids have Ethernet built in. G4 and later need the LAN port or a
   **Pocket WiFi 3.0 or newer** dongle — **PocketLAN does not provide Modbus**. Modbus is off by default on
   some firmware and is enabled in the inverter's own menu.

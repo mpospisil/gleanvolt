@@ -100,15 +100,16 @@ Kód funguje jednou, 15 minut.
 ## Zařízení a údaje
 
 **Stav domácí baterie se nemění a slunce i síť ukazují 0.**
-Jako IP adresa střídače je zadaná IP adresa nabíječky. Obě odpovídají na stejném portu, takže se Gleanvolt
-připojí k oběma. Opravte ji v **Nastavení**, uložte a restartujte. Adresa nabíječky patří na stránku jejího
-pluginu.
+Plugin střídače má IP adresu nabíječky. Obě odpovídají na stejném portu, takže se plugin připojí k oběma.
+Opravte ji na stránce pluginu střídače v **Nastavení → Střídač**. Adresa nabíječky patří na stránku jejího
+vlastního pluginu.
 
 **Všechno ukazuje nulu.**
-Gleanvolt se k zařízením nedostane. Zkontrolujte IP adresy v **Nastavení** a že je
+Pluginy se k zařízením nedostanou, nebo není připojený žádný plugin střídače. Zkontrolujte sekce
+**Střídač** a **Nabíječka** v **Nastavení**, IP adresy na stránkách pluginů a že je
 [zapnutý Modbus TCP](../installation/preparing-devices/).
 
-**Hledání píše „port open, no Modbus reply“.**
+**Hledání v pluginu zařízení najde, ale to neodpovídá.**
 K zařízení je připojené něco jiného, například integrace v Home Assistant, evcc nebo druhý Gleanvolt.
 Většina zařízení přijme jen jedno spojení. To druhé vypněte.
 

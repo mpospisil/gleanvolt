@@ -7,6 +7,7 @@ import { Steps } from '@astrojs/starlight/components';
 import Password from '../../../../partials/en/password.mdx';
 import Wizard from '../../../../partials/en/wizard.mdx';
 import ChargerTable from '../../../../partials/en/charger-table.mdx';
+import InverterTable from '../../../../partials/en/inverter-table.mdx';
 import CarTable from '../../../../partials/en/car-table.mdx';
 import AcceptPlugin from '../../../../partials/en/accept-plugin.mdx';
 import ChargerSetup from '../../../../partials/en/charger-setup.mdx';
@@ -56,14 +57,29 @@ and optionally for your car and the weather.
 
    <Password />
 
-4. **Run the setup wizard.**
+4. **Download your inverter's plugin.** Pick its name:
+
+   <InverterTable />
+
+   On the [gleanvolt-inverters releases](https://github.com/mpospisil/gleanvolt-inverters/releases), open the
+   newest release with your plugin's name, such as **gleanvolt-plugin-solax-inverter 1.0.0**, and download its zip:
+
+   | Plugin | Download | Program to start |
+   |---|---|---|
+   | `solax-inverter` | `gleanvolt-plugin-solax-inverter-<version>-win-x64.zip` | `Gleanvolt.Plugin.SolaxInverter.exe` |
+   | `huawei-inverter` | `gleanvolt-plugin-huawei-inverter-<version>-win-x64.zip` | `Gleanvolt.Plugin.HuaweiInverter.exe` |
+
+   Unpack it somewhere it can stay, such as `Documents\Gleanvolt`, and double-click its program. It opens its
+   own window: leave it open. It waits for Gleanvolt to accept it, which the wizard's first step does.
+
+5. **Run the setup wizard.**
 
    <Wizard />
 
    On Windows nothing restarts Gleanvolt for you: if the page doesn't come back after **Restart**, type
    `gleanvolt` in its terminal again.
 
-5. **Download your charger's plugin.** Pick its name:
+6. **Download your charger's plugin.** Pick its name:
 
    <ChargerTable />
 
@@ -79,42 +95,42 @@ and optionally for your car and the weather.
 
    Unpack it somewhere it can stay, such as `Documents\Gleanvolt`.
 
-6. **Start it.** In the unpacked `win-x64` folder, double-click the plugin's program, the one in the table
+7. **Start it.** In the unpacked `win-x64` folder, double-click the plugin's program, the one in the table
    above. It opens its own window: leave it open too. Nothing needs .NET installed.
 
-7. **Accept it.**
+8. **Accept it.**
 
    <AcceptPlugin />
 
-8. **Give it the charger's IP address.**
+9. **Give it the charger's IP address.**
 
    <ChargerSetup />
 
-9. **Optional: your car's plugin.** Pick its name:
+10. **Optional: your car's plugin.** Pick its name:
 
-   <CarTable />
+    <CarTable />
 
-   On the [gleanvolt-cars releases](https://github.com/mpospisil/gleanvolt-cars/releases), open the newest release with your plugin's name, such as
-   **gleanvolt-plugin-volkswagen 1.0.2**, and download its zip:
+    On the [gleanvolt-cars releases](https://github.com/mpospisil/gleanvolt-cars/releases), open the newest release with your plugin's name, such as
+    **gleanvolt-plugin-volkswagen 1.0.2**, and download its zip:
 
-   | Plugin | Download | Program to start |
-   |---|---|---|
-   | `volkswagen` | `gleanvolt-plugin-volkswagen-<version>-win-x64.zip` | `Gleanvolt.Plugin.Volkswagen.exe` |
-   | `skoda` | `gleanvolt-plugin-skoda-<version>-win-x64.zip` | `Gleanvolt.Plugin.Skoda.exe` |
-   | `vwgroup` | `gleanvolt-plugin-vwgroup-<version>-win-x64.zip` | `Gleanvolt.Plugin.VwGroup.exe` |
+    | Plugin | Download | Program to start |
+    |---|---|---|
+    | `volkswagen` | `gleanvolt-plugin-volkswagen-<version>-win-x64.zip` | `Gleanvolt.Plugin.Volkswagen.exe` |
+    | `skoda` | `gleanvolt-plugin-skoda-<version>-win-x64.zip` | `Gleanvolt.Plugin.Skoda.exe` |
+    | `vwgroup` | `gleanvolt-plugin-vwgroup-<version>-win-x64.zip` | `Gleanvolt.Plugin.VwGroup.exe` |
 
-   Unpack it, start its program, and accept it under **Settings → Plugins** as in step 7.
+    Unpack it, start its program, and accept it under **Settings → Plugins** as in step 8.
 
-   <CarSetup />
+    <CarSetup />
 
-10. **Optional: the weather.** To record the weather in each charge's history, download
+11. **Optional: the weather.** To record the weather in each charge's history, download
     `gleanvolt-plugin-openweather-<version>-win-x64.zip` from the newest
     **gleanvolt-plugin-openweather** release on [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), unpack it, start
     `Gleanvolt.Plugin.OpenWeather.exe`, and accept it.
 
     <WeatherSetup />
 
-11. **Charge the car.**
+12. **Charge the car.**
 
     <FirstCharge />
 
