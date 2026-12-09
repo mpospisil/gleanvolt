@@ -9,9 +9,9 @@ reports a version nobody built.
 It is deliberately one script for all three platforms rather than a shell script per runner. The four
 assertions below are the contract, and two implementations of a contract drift.
 
-The controller is pointed at an inverter and a charger that are not there, on purpose. Surviving that
-is the first assertion: a controller that dies when its hardware is unreachable is broken in a way
-worth failing a release for.
+The controller runs with no inverter and no charger, on purpose: since 1.5 both are plugins, and
+none is installed here. Surviving that is the first assertion: a controller that dies without its
+hardware is broken in a way worth failing a release for.
 
 Two ways to run it, with the same four assertions:
 
@@ -72,12 +72,8 @@ def settings():
         "Pv__Latitude": "50.08",
         "Pv__Longitude": "14.42",
 
-        # Refused immediately rather than routed and dropped: the controller should handle a dead
-        # inverter, and this makes it discover that in milliseconds instead of at a TCP timeout.
-        "Pv__Inverter__Host": "127.0.0.1",
-        "Pv__Inverter__Port": "1",
-        "Pv__Chargers__0__Host": "127.0.0.1",
-        "Pv__Chargers__0__Port": "1",
+        # No device addresses: since 1.5 the inverter, like the charger since 1.4, is a plugin's, and the
+        # controller runs without one -- which is what this test checks it does.
 
         # A named IANA zone rather than the default. This is the cheapest exercise of the ICU data a
         # self-contained build has to carry, and resolving it on Windows and on arm64 is exactly the
@@ -261,7 +257,7 @@ def main():
         ended = target.died()
         if ended is not None:
             fail(f"{ended} after answering", target)
-        print("ok: the process survived an unreachable inverter and charger")
+        print("ok: the process survived with no inverter and no charger")
 
         # 2. The health endpoint answers. Not "reports healthy" -- it cannot be, with no inverter to
         #    poll. That it answers at all is the liveness claim being made here.

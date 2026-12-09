@@ -55,6 +55,16 @@ public sealed class RemovedInverterSettingsTests : IDisposable
     }
 
     [Fact]
+    public void The_warning_says_how_to_install_the_plugin_anywhere_not_only_with_the_deploy_scripts()
+    {
+        // It fires from a .deb's gleanvolt.env or a Windows install too, where GLEANVOLT_PLUGINS means nothing.
+        var warning = Assert.Single(RemovedInverterSettings.Warnings(Configuration(("Pv:Inverter:Host", "192.168.2.10")), _root));
+
+        Assert.Contains("Install the SolaX inverter plugin", warning);
+        Assert.Contains("with the deploy scripts", warning);
+    }
+
+    [Fact]
     public void A_huawei_driver_names_the_huawei_plugin()
     {
         var warning = Assert.Single(RemovedInverterSettings.Warnings(Configuration(("Pv:Inverter:Driver", "huawei")), _root));
@@ -71,6 +81,16 @@ public sealed class RemovedInverterSettingsTests : IDisposable
 
         Assert.Contains(key, warning);
         Assert.Contains(said, warning);
+    }
+
+    [Fact]
+    public void The_holds_old_tuning_is_not_bound_so_any_leftover_value_is_ignored()
+    {
+        // Ignored with a warning, never a binder failure at startup: a value nothing reads must not stop the start.
+        var options = Configuration(("BatteryHold:Duration", "a minute"), ("BatteryHold:TargetChangeThresholdWatts", "lots"))
+            .GetSection(BatteryHoldOptions.SectionName).Get<BatteryHoldOptions>();
+
+        Assert.NotNull(options);
     }
 
     [Theory]
@@ -94,6 +114,7 @@ public sealed class RemovedInverterSettingsTests : IDisposable
 
         Assert.Contains("5000 W", warning);
         Assert.Contains("set the maximum discharge power back", warning);
+        Assert.Contains(Path.Combine(_root, "data", "inverter-state.json"), warning);
     }
 
     [Fact]

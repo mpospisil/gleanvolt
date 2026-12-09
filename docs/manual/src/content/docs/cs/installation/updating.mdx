@@ -92,6 +92,13 @@ Na NAS: pokud jste soubor compose vložili před Gleanvoltem 1.4, změňte řád
 starý bere verzi pluginu z `IMAGE_TAG` a verze Gleanvoltu, pro kterou plugin obraz nemá, shodí celou
 aktualizaci s chybou „not found“.
 
+Při přechodu z Gleanvoltu 1.4, který četl střídače SolaX a Huawei sám: 1.5 čte střídač už jen přes jeho
+plugin, takže ho při aktualizaci přidejte. V Dockeru přidejte `solax-inverter` nebo `huawei-inverter` do
+`COMPOSE_PROFILES` v `.env` a vytvořte jeho složku, jako v [návodu pro Docker](../docker/).
+Skripty pro nasazení na Raspberry Pi ho spustí samy. Na NAS vložte nový soubor compose: starý žádný
+plugin střídače nemá. Pak plugin zapněte jako v [návodu pro NAS](../nas/). V obou případech ho přijměte a
+na jeho stránce zadejte adresu střídače, jako ve [Vašem střídači](../../setting-up/inverter/#přechod-z-vestavěného-ovladače).
+
 ## Záloha
 
 Všechno, co Gleanvolt ví, je v jedné složce `data`: nastavení, historie nabíjení a přihlášení k účtu

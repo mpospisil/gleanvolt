@@ -47,7 +47,7 @@ public sealed class EvVehicleOptions
     public string Make { get; init; } = string.Empty;
 
     /// <summary>
-    /// The model. Reported, never acted on — the same distinction <see cref="PvDeviceOptions.Model"/>
+    /// The model. Reported, never acted on — the same distinction a device model label
     /// draws: the day a model string selects behaviour is the day a typo changes how the car is
     /// charged.
     /// </summary>

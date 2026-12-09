@@ -79,7 +79,7 @@ public sealed record PvSystemInfo(
 /// </param>
 /// <param name="Name">Display name, or empty.</param>
 /// <param name="Model">
-/// What the box is. Reported, not acted on — see <see cref="PvDeviceOptions.Model"/> for why that
+/// What the box is. Reported, not acted on — see the old <c>Pv:Inverter:Model</c> for why that
 /// distinction matters more than it looks.
 /// </param>
 /// <param name="Connection">Where and how to reach it, as the Modbus client wants it.</param>

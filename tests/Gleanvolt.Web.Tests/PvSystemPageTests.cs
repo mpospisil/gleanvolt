@@ -347,6 +347,17 @@ public class PvSystemPageTests : BunitContext
 
         var none = page.Find("#inverter-editor #inverter-none");
         Assert.Contains(SettingsText.NoInverterPlugin, none.TextContent);
+        // One visible link to the manual: the panel's; the tip's own copy is folded away.
+        Assert.Single(page.FindAll("#inverter-editor a[href*='setting-up/inverter']:not(.plugin-help-tip-link)"));
+    }
+
+    [Fact]
+    public void Without_a_plugin_state_to_show_the_warning_links_the_manual_itself()
+    {
+        var page = RenderIn<PvSystem>(this, providers: new FakeExternalProviders());
+
+        Assert.Empty(page.FindAll("#external-inverter"));
+        var none = page.Find("#inverter-editor #inverter-none");
         Assert.Contains("setting-up/inverter", none.QuerySelector("a")!.GetAttribute("href"));
     }
 
@@ -362,8 +373,16 @@ public class PvSystemPageTests : BunitContext
 
         Assert.Empty(page.FindAll(".pv-snapshot"));
         Assert.Empty(page.FindAll("#pv-probes"));
-        Assert.NotEmpty(page.FindAll("#pv-Pv-Inverter-UnmeteredGridPhase"));
-        Assert.Contains(SettingsText.GroupGridMeter, page.Markup);
+        Assert.NotEmpty(page.FindAll("#pv-advanced #pv-Pv-Inverter-UnmeteredGridPhase"));
+    }
+
+    [Fact]
+    public void A_group_whose_every_field_is_folded_under_advanced_shows_no_heading()
+    {
+        // On Settings the unmetered phase is the grid meter group's only field, and it is folded: an empty heading would remain.
+        var page = Render();
+
+        Assert.DoesNotContain(page.FindAll("#pv-editor h3"), heading => heading.TextContent == SettingsText.GroupGridMeter);
     }
 
     [Fact]
