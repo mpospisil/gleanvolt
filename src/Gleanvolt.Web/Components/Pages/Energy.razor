@@ -217,7 +217,7 @@ else
             _currencies = string.Join("/", currencies);
             _mixedCurrencies = currencies.Count > 1;
 
-            _chart = EnergyChartSeries.From(_intervals, from, to, Time.LocalTimeZone, _slots);
+            _chart = EnergyChartSeries.From(_intervals, from, to, Time.LocalTimeZone);
         }
         catch (Exception)
         {

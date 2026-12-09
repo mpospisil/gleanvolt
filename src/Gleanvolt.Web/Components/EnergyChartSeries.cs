@@ -38,9 +38,6 @@ namespace Gleanvolt.Web.Components;
 /// heard of "Central Europe Standard Time".
 /// </param>
 /// <param name="HasForecast">Whether any window of the day had a forecast at all.</param>
-/// <param name="ExportPrice">What the owner was paid per exported kWh, in the price feed's currency; null where no price covered the window.</param>
-/// <param name="HasExportPrice">Whether any window of the day had a price at all.</param>
-/// <param name="ExportPriceUnit">The price axis' label, "CZK/kWh"; empty when there is no price line.</param>
 internal sealed record EnergyChartSeries(
     long[] Timestamps,
     double?[] Solar,
@@ -55,10 +52,7 @@ internal sealed record EnergyChartSeries(
     long DayStart,
     long DayEnd,
     string TimeZoneId,
-    bool HasForecast,
-    double?[] ExportPrice,
-    bool HasExportPrice,
-    string ExportPriceUnit)
+    bool HasForecast)
 {
     /// <summary>
     /// Below this fraction of a window observed, the power figures are not drawn at all. A bucket the
@@ -84,10 +78,8 @@ internal sealed record EnergyChartSeries(
         IReadOnlyList<EnergyInterval> intervals,
         DateTimeOffset dayStart,
         DateTimeOffset dayEnd,
-        TimeZoneInfo zone,
-        IReadOnlyList<Gleanvolt.Core.Models.ExportPrice>? exportPrices = null)
+        TimeZoneInfo zone)
     {
-        exportPrices ??= [];
         var ordered = intervals.OrderBy(i => i.PeriodStart).ToList();
 
         var timestamps = new List<long>(ordered.Count + 2);
@@ -98,7 +90,6 @@ internal sealed record EnergyChartSeries(
         var ev = new List<double?>(timestamps.Capacity);
         var house = new List<double?>(timestamps.Capacity);
         var soc = new List<double?>(timestamps.Capacity);
-        var price = new List<double?>(timestamps.Capacity);
 
         void Append(long seconds, EnergyInterval? interval)
         {
@@ -114,12 +105,6 @@ internal sealed record EnergyChartSeries(
             // time here, and it is drawn as one. Kept even for a window too thin to give a power
             // figure -- a reading that stood for ten seconds is still where the pack was.
             soc.Add(interval?.SocMeanPercent);
-
-            // Matched by instant, so the repeated 02:00 hour of the autumn clocks change gets its own
-            // two prices rather than one.
-            price.Add(interval is null
-                ? null
-                : (double?)EnergyExportPrices.PriceFor(interval.PeriodStart, interval.PeriodEnd, exportPrices));
         }
 
         for (var i = 0; i < ordered.Count; i++)
@@ -166,12 +151,7 @@ internal sealed record EnergyChartSeries(
             ChartTimeZone.IanaId(zone),
             // Null rather than zero everywhere, so the legend does not offer a "Forecast" line that is
             // nothing but a gap: no forecast covered the day is a different fact from a flat zero.
-            ordered.Any(i => i.ForecastSolarKwh is not null),
-            [.. price],
-            price.Any(p => p is not null),
-            price.Any(p => p is not null)
-                ? string.Join("/", exportPrices.Select(slot => slot.Currency).Distinct()) + "/kWh"
-                : "");
+            ordered.Any(i => i.ForecastSolarKwh is not null));
     }
 
     /// <summary>
