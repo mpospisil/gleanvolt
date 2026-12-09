@@ -36,6 +36,16 @@ question, and the prices sit beside the control that uses them. Spec and plan:
   screenshots regenerated (`grid-export`, `energy`; `settings-export-price` removed), the Grid export scene with a
   paired plugin and two days of prices dipping below zero; `DECISIONS.md` record.
 
+- **Review fixes**: the Grid export chart compares a reload with what it last *drew*, not with the previous load, so
+  the "now" rule follows the clock while the page stays open; and a slot before a gap in the feed closes at its end
+  with its own price and breaks a second later, because uPlot clips a gap back to the last non-null point and took
+  the whole slot with it.
+
+**Deferred minors.** On the Energy export chart a priced quarter right before an unpriced one is clipped the same way
+(prices stopping mid-day only); the Energy page keeps the export uPlot instance when moving to an empty day (as the
+main chart does); two overlapping price loads can land out of order; the nav link compares state outside the
+dispatcher; no test of the 49-hour Grid export window.
+
 **Kept.** The Energy table, the store, the feed contract, the SDK and the REST API are untouched.
 
 ---
