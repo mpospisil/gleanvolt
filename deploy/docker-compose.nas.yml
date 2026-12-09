@@ -49,6 +49,8 @@ services:
       - ${GLEANVOLT_DIR:-.}/plugins/volkswagen:/plugins/volkswagen
       - ${GLEANVOLT_DIR:-.}/plugins/skoda:/plugins/skoda
       - ${GLEANVOLT_DIR:-.}/plugins/vwgroup:/plugins/vwgroup
+      - ${GLEANVOLT_DIR:-.}/plugins/solax-inverter:/plugins/solax-inverter
+      - ${GLEANVOLT_DIR:-.}/plugins/huawei-inverter:/plugins/huawei-inverter
     restart: "no"
     network_mode: none
 
@@ -76,9 +78,8 @@ services:
     environment:
       TZ: ${TZ:-Europe/Prague}
       Web__Port: ${WEB_PORT:-8090}
-      # Optional: the setup wizard finds and asks for it. Setting it here only saves it the asking. The charger is
-      # its plugin's (#445), below, at EV_CHARGER_HOST: the controller never opens a connection to it.
-      Pv__Inverter__Host: ${INVERTER_HOST:-}
+      # No devices here: the inverter is its plugin's (1.5), at INVERTER_HOST, and the charger its plugin's (#445),
+      # at EV_CHARGER_HOST, both below. The controller never opens a connection to either.
     volumes:
       - ${GLEANVOLT_DIR:-.}/data:/app/data
       - ${GLEANVOLT_DIR:-.}/logs:/app/logs
@@ -118,6 +119,64 @@ services:
     volumes:
       - ${GLEANVOLT_DIR:-.}/plugins/openweather:/data
     mem_limit: ${OPENWEATHER_MEM_LIMIT:-160m}
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+  # The solax-inverter plugin (1.5): SolaX X1/X3 hybrid inverters, from gleanvolt-inverters. Opt-in with the
+  # `solax-inverter` profile; at most one inverter plugin. It is how the controller reaches the inverter. The
+  # inverter's address is INVERTER_HOST, or the one saved on the plugin's page.
+  gleanvolt-plugin-solax-inverter:
+    image: ghcr.io/mpospisil/gleanvolt-plugin-solax-inverter:${SOLAX_INVERTER_PLUGIN_TAG:-latest}
+    container_name: gleanvolt-plugin-solax-inverter
+    restart: unless-stopped
+    profiles: ["solax-inverter"]
+    init: true
+    network_mode: host
+    depends_on:
+      gleanvolt-init:
+        condition: service_completed_successfully
+    environment:
+      TZ: ${TZ:-Europe/Prague}
+      Urls: http://0.0.0.0:${SOLAX_INVERTER_PORT:-8107}
+      Gleanvolt__Endpoint: http://localhost:${WEB_PORT:-8090}
+      Gleanvolt__Token: ${GLEANVOLT_PROVIDER_TOKEN:-}
+      Gleanvolt__PageUrl: http://localhost:${SOLAX_INVERTER_PORT:-8107}/
+      SolaxInverter__Host: ${INVERTER_HOST:-}
+    volumes:
+      - ${GLEANVOLT_DIR:-.}/plugins/solax-inverter:/data
+    mem_limit: ${SOLAX_INVERTER_MEM_LIMIT:-160m}
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+  # The huawei-inverter plugin (1.5): Huawei SUN2000 with a battery, from gleanvolt-inverters. Opt-in with the
+  # `huawei-inverter` profile; at most one inverter plugin. Behind a Huawei EMMA, set PV_INVERTER_TOPOLOGY to emma.
+  gleanvolt-plugin-huawei-inverter:
+    image: ghcr.io/mpospisil/gleanvolt-plugin-huawei-inverter:${HUAWEI_INVERTER_PLUGIN_TAG:-latest}
+    container_name: gleanvolt-plugin-huawei-inverter
+    restart: unless-stopped
+    profiles: ["huawei-inverter"]
+    init: true
+    network_mode: host
+    depends_on:
+      gleanvolt-init:
+        condition: service_completed_successfully
+    environment:
+      TZ: ${TZ:-Europe/Prague}
+      Urls: http://0.0.0.0:${HUAWEI_INVERTER_PORT:-8108}
+      Gleanvolt__Endpoint: http://localhost:${WEB_PORT:-8090}
+      Gleanvolt__Token: ${GLEANVOLT_PROVIDER_TOKEN:-}
+      Gleanvolt__PageUrl: http://localhost:${HUAWEI_INVERTER_PORT:-8108}/
+      HuaweiInverter__Host: ${INVERTER_HOST:-}
+      HuaweiInverter__Topology: ${PV_INVERTER_TOPOLOGY:-}
+    volumes:
+      - ${GLEANVOLT_DIR:-.}/plugins/huawei-inverter:/data
+    mem_limit: ${HUAWEI_INVERTER_MEM_LIMIT:-160m}
     logging:
       driver: json-file
       options:
