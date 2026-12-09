@@ -44,8 +44,7 @@ public static class SetupStatusEvaluator
 
         var pv = configuration.GetSection(PvSystemOptions.SectionName).Get<PvSystemOptions>() ?? new PvSystemOptions();
         var pvProblems = new ConfigurationProblems();
-        PvSystemRules.Resolve(pv, ModbusClientKeys.Inverter, pvProblems, InverterDrivers.Known,
-            Gleanvolt.Hosting.Inverters.ExternalInverterOptions.UsePluginIn(configuration));
+        PvSystemRules.Resolve(pv, PvSystemRules.InverterDeviceId, pvProblems);
 
         var phrases = pvProblems.Phrases;
         for (var index = 0; index < pvProblems.Count; index++)

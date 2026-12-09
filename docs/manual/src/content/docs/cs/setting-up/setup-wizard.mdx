@@ -8,8 +8,8 @@ import { Steps } from '@astrojs/starlight/components';
 Když Gleanvolt otevřete poprvé, provede vás nastavením. Zvolíte heslo a potom se **průvodce** zeptá na
 to, co Gleanvolt potřebuje vědět, po jedné stránce. Trvá to asi pět minut.
 
-Povinné je jen heslo a IP adresa střídače. Nabíječka není součástí tohoto nastavení: je to plugin s vlastní
-stránkou, který přidáte na konci nebo kdykoli později. Předpověď, auto a doplňky jsou v **Nastavení**.
+Povinné je jen heslo. Střídač i nabíječka jsou pluginy, každý s vlastní stránkou: první krok průvodce
+připojí plugin střídače a plugin nabíječky přidáte na konci nebo kdykoli později. Předpověď, auto a doplňky jsou v **Nastavení**.
 Návod k nastavení pro vaši instalaci, například [Linux a Raspberry Pi](../../installation/linux/), vás po
 průvodci provede pluginy.
 
@@ -19,8 +19,9 @@ průvodci provede pluginy.
 - Střídač je zapnutý a připojený k domácí síti.
 - **Modbus TCP je ve střídači zapnutý.** Přes něj s ním Gleanvolt komunikuje. Viz
   [Příprava střídače a nabíječky](../../installation/preparing-devices/).
-- Pokud **Home Assistant** čte váš střídač, vypněte tuto integraci, než budete zařízení hledat. Některé
-  střídače přijmou jen jedno spojení najednou.
+- Plugin vašeho střídače je nainstalovaný a běží: návod k nastavení ho má jako krok.
+- Pokud **Home Assistant** čte váš střídač, vypněte tuto integraci. Některé střídače přijmou jen jedno
+  spojení najednou.
 
 ## Otevřete Gleanvolt
 
@@ -67,48 +68,33 @@ Co jste uložili, zůstane uložené, i když prohlížeč v půlce zavřete.
 
 ### 1. Střídač
 
-Tady Gleanvoltu řeknete, které zařízení je váš střídač.
+Tady připojíte **plugin** svého střídače: malý program pro značku vašeho střídače, který pro Gleanvolt
+střídač čte. Nejdřív ho nainstalujte a spusťte podle návodu k nastavení, nebo viz
+[Váš střídač](../inverter/).
 
 <Steps>
 
-1. Klikněte na **Hledat**. Gleanvolt prohledá domácí síť a najde zařízení, která zná. Trvá to minutu
-   nebo dvě.
+1. V seznamu **Pluginy žádající o připojení** najděte plugin svého střídače a klikněte na **Přijmout**.
+   Nepotřebuje token: Gleanvolt ho vytvoří a předá mu ho.
 
-   ![Výsledky hledání: střídač na 192.168.1.10 a nerozpoznaná nabíječka na 192.168.1.11, každý s tlačítkem „Use as inverter“.](../../../../assets/screenshots/wizard-search.png)
+   ![Krok Střídač: plugin střídače žádá o připojení, s tlačítkem Přijmout.](../../../../assets/screenshots/wizard-inverter.png)
 
-2. V seznamu najděte svůj střídač a klikněte na **Použít jako střídač**.
+2. V kroku se otevře stránka pluginu. Zadejte IP adresu střídače, nebo ji nechte stránku v síti vyhledat,
+   a tam uložte.
 
-   Sloupec **Rozpoznáno jako** jmenuje každý střídač, který poznal. Vaše nabíječka odpoví také, jako
-   **nerozpoznáno**: tu nevybírejte.
-
-3. Zkontrolujte formulář pod seznamem. Značka, adresa, port a unit ID střídače jsou teď vyplněné.
-
-   ![Krok střídače po jeho výběru: značka, adresa, port a unit ID jsou vyplněné.](../../../../assets/screenshots/wizard-inverter.png)
-
-4. Klikněte na **Uložit**. Gleanvolt ze střídače přečte jednu hodnotu, aby ověřil, že je to to
-   zařízení, které jste mysleli.
-
-5. Klikněte na **Další**.
+3. Klikněte na **Další**.
 
 </Steps>
 
-:::tip[Hledání nic nenašlo?]
-- Zkontrolujte, že je ve střídači zapnutý Modbus TCP.
-- Vypněte vše ostatní, co je k němu připojené, například integraci SolaX nebo Huawei v Home Assistant,
-  a hledejte znovu.
-- Pokud Gleanvolt běží v Dockeru, hledání možná vidí jen vlastní síť Dockeru. Do pole **Síť** napište
-  rozsah své domácí sítě, například `192.168.1.0/24`, a hledejte znovu.
-- Pokud adresu znáte, můžete ji do formuláře napsat sami.
-:::
+Pokud Gleanvolt střídač už dřív používal (přechod z verze 1.4), krok ukáže jeho starou adresu a plugin,
+který nahrazuje starý ovladač.
 
-:::caution[Nevyberte nabíječku]
-Nabíječka s Modbusem odpovídá na stejném portu jako střídač, takže se k ní Gleanvolt připojí také. Pokud
-ji vyberete jako střídač, stav baterie vypadá zamrzle a výkon slunce ukazuje nulu. Vyberte řádek
-rozpoznaný jako střídač.
+:::tip[Plugin se neobjeví?]
+- Zkontrolujte, že plugin běží: jeho okno nebo služba.
+- Plugin na jiném počítači musí na tento počítač dosáhnout. **Připojit plugin ručně** místo toho ukáže token,
+  který mu předáte.
+- Můžete také kliknout na **Další** bez něj a plugin připojit později v **Nastavení**.
 :::
-
-Pokud střídač při ukládání neodpoví, Gleanvolt se před uložením zeptá. Klikněte na **Přesto uložit**, jen
-pokud jste si jistí, že je adresa správně.
 
 ### 2. Instalace
 
@@ -143,6 +129,10 @@ Poslední krok zkontroluje, že je nastavené vše potřebné. Pokud něco chyb�
 kde se to nastavuje.
 
 ![Krok dokončení: vše potřebné je nastavené, část o nabíječce, která vysvětluje, že nabíječka je plugin, se sbaleným ručním připojením, tři volitelná nastavení ještě ne a tlačítko Restart.](../../../../assets/screenshots/wizard-finish.png)
+
+**Váš střídač.** Pokud není připojený žádný plugin střídače, sekce **Doporučené** to řekne s odkazem zpět
+na krok **Střídač**. Gleanvolt se bez něj spustí, ale neukazuje slunce ani domácí baterii a plány nabíjení
+nic nedělají, dokud se nepřipojí.
 
 **Vaše nabíječka.** Gleanvolt řídí nabíječku přes plugin pro její značku, s vlastní stránkou. Spusťte
 plugin podle stránky [Vaše nabíječka](../charger/): token nepotřebuje. Objeví se tady v části **Pluginy

@@ -8,7 +8,8 @@ namespace Gleanvolt.Core.Models;
 ///
 /// <para>Configuration paths rather than property names, because that is what the overrides file,
 /// the environment variables and the source of each value are all keyed by. The charger isn't here: since
-/// 1.4 (#445) it is set up on its plugin's own page.</para>
+/// 1.4 (#445) it is set up on its plugin's own page, and since 1.5 the inverter is too. What stays of
+/// <c>Pv:Inverter</c> is the grid meter's blind phase, which Gleanvolt's own estimate uses.</para>
 /// </summary>
 public static class PvSystemSettingKeys
 {
@@ -23,12 +24,6 @@ public static class PvSystemSettingKeys
     public const string CapacityKwp = "Pv:CapacityKwp";
     public const string InverterCapacityKw = "Pv:InverterCapacityKw";
     public const string LossFactor = "Pv:LossFactor";
-    public const string InverterDriver = "Pv:Inverter:Driver";
-    public const string InverterTopology = "Pv:Inverter:Topology";
-    public const string InverterModel = "Pv:Inverter:Model";
-    public const string InverterHost = "Pv:Inverter:Host";
-    public const string InverterPort = "Pv:Inverter:Port";
-    public const string InverterUnitId = "Pv:Inverter:UnitId";
     public const string InverterUnmeteredGridPhase = "Pv:Inverter:UnmeteredGridPhase";
 
     // Outside the Pv section, but facts about the same installation (#301): where its day begins and
@@ -55,15 +50,15 @@ public static class PvSystemSettingKeys
         Latitude, Longitude, TimeZone, Currency, AzimuthDegrees, TiltDegrees,
         CapacityKwp, InverterCapacityKw, LossFactor,
         HomeBatteryCapacityKWh, HomeBatteryChargeEfficiency,
-        InverterDriver, InverterTopology, InverterModel, InverterHost, InverterPort, InverterUnitId, InverterUnmeteredGridPhase,
+        InverterUnmeteredGridPhase,
     ];
 
     /// <summary>Whether <paramref name="key"/> is one the web UI may edit. Case-insensitive, as configuration is.</summary>
     public static bool IsEditable(string key) => All.Contains(key, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The environment variable that sets <paramref name="key"/> — <c>Pv__Inverter__Host</c> for
-    /// <c>Pv:Inverter:Host</c> — which is what an operator will look for in <c>.env</c>.
+    /// The environment variable that sets <paramref name="key"/> — <c>Pv__Latitude</c> for
+    /// <c>Pv:Latitude</c> — which is what an operator will look for in <c>.env</c>.
     /// </summary>
     public static string EnvironmentVariable(string key) => key.Replace(":", "__", StringComparison.Ordinal);
 }
@@ -87,21 +82,3 @@ public sealed record PvSystemSettings(
     public IEnumerable<ConfiguredSetting> Pending => Settings.Where(setting => setting.IsPending);
 }
 
-/// <summary>
-/// Which device an address is supposed to reach: since 1.4 (#445) only the inverter, because the charger is its
-/// plugin's to find and reach. Kept as a role so a scan result still says what it found.
-/// </summary>
-public enum PvDeviceRole
-{
-    Inverter,
-}
-
-/// <summary>
-/// What one read against an address found. Advisory only: a charger that is switched off answers
-/// nothing and is still the right address.
-/// </summary>
-/// <param name="Answered">Something replied to the read at all.</param>
-/// <param name="Plausible">What replied looks like the device it was meant to be.</param>
-/// <param name="Message">What to tell the operator.</param>
-/// <param name="MessagePhrase">The same, for the web UI to say in the viewer's language (#290).</param>
-public sealed record DeviceProbeResult(bool Answered, bool Plausible, string Message, Phrase? MessagePhrase = null);

@@ -2,8 +2,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Gleanvolt.Core.Enums;
 using Gleanvolt.Devices;
-using Gleanvolt.Devices.Solax;
-using Gleanvolt.Modbus;
 
 namespace Gleanvolt.Infrastructure.Tests;
 
@@ -14,15 +12,13 @@ namespace Gleanvolt.Infrastructure.Tests;
 /// </summary>
 public class EnergyStateReaderTests
 {
-    private static EnergyStateReader Reader(IModbusClient inverter, IEvChargerDriver charger) =>
-        new(new SolaxInverterDriver(inverter), charger, NullLogger<EnergyStateReader>.Instance);
+    private static EnergyStateReader Reader(IInverterDriver inverter, IEvChargerDriver charger) =>
+        new(inverter, charger, NullLogger<EnergyStateReader>.Instance);
 
     [Fact]
     public async Task Reports_inverter_telemetry_when_the_charger_cannot_be_read()
     {
-        var inverter = new FakeModbusClient();
-        inverter.SetHolding(InverterRegisterMap.BatteryCapacity.Address, 47);
-        inverter.SetHolding(InverterRegisterMap.Powerdc1.Address, 1200);
+        var inverter = new FakeInverter(new InverterReading(1200, 0, 0, 47, null));
 
         var state = await Reader(inverter, FakeCharger.Unreachable()).ReadAsync();
 
@@ -34,7 +30,7 @@ public class EnergyStateReaderTests
     [Fact]
     public async Task Reports_the_charger_as_unknown_when_it_cannot_be_read()
     {
-        var state = await Reader(new FakeModbusClient(), FakeCharger.Unreachable()).ReadAsync();
+        var state = await Reader(new FakeInverter(), FakeCharger.Unreachable()).ReadAsync();
 
         Assert.Equal(EvChargerStatus.Unknown, state.EvChargerStatus);
         Assert.Equal(0, state.EvChargerPowerWatts);
@@ -48,7 +44,7 @@ public class EnergyStateReaderTests
     {
         // The other half of the asymmetry: no inverter means no telemetry worth reporting, so this
         // must keep throwing rather than quietly returning a state full of zeroes.
-        var reader = Reader(new UnreachableModbusClient(), new FakeCharger());
+        var reader = Reader(new FakeInverter { Failure = new IOException("no route to host") }, new FakeCharger());
 
         await Assert.ThrowsAnyAsync<Exception>(() => reader.ReadAsync());
     }
@@ -57,7 +53,7 @@ public class EnergyStateReaderTests
     public async Task Reads_the_charger_normally_once_it_can_be_read_again()
     {
         var charger = FakeCharger.Unreachable();
-        var reader = Reader(new FakeModbusClient(), charger);
+        var reader = Reader(new FakeInverter(), charger);
 
         var duringOutage = await reader.ReadAsync();
         Assert.Equal(EvChargerStatus.Unknown, duringOutage.EvChargerStatus);
@@ -80,7 +76,7 @@ public class EnergyStateReaderTests
         // and a warning with a stack trace on every start only alarms whoever reads the log.
         var logger = new CapturingLogger();
         var reader = new EnergyStateReader(
-            new SolaxInverterDriver(new FakeModbusClient()),
+            new FakeInverter(),
             FakeCharger.Unreachable(() => new ChargerNotConnectedException("No charger plugin is connected to Gleanvolt.")),
             logger);
 
@@ -98,35 +94,12 @@ public class EnergyStateReaderTests
     {
         var logger = new CapturingLogger();
         var reader = new EnergyStateReader(
-            new SolaxInverterDriver(new FakeModbusClient()), FakeCharger.Unreachable(), logger);
+            new FakeInverter(), FakeCharger.Unreachable(), logger);
 
         await reader.ReadAsync();
 
         var entry = Assert.Single(logger.Entries, e => e.Level == LogLevel.Warning);
         Assert.IsType<IOException>(entry.Exception);
-    }
-
-    /// <summary>Nothing at the address at all: every operation fails, the connect included.</summary>
-    private sealed class UnreachableModbusClient : IModbusClient
-    {
-        public bool IsConnected => false;
-
-        public Task ConnectAsync(CancellationToken cancellationToken = default) =>
-            throw new IOException("no route to host");
-
-        public Task<ushort[]> ReadHoldingRegistersAsync(ushort startAddress, ushort numberOfPoints, CancellationToken cancellationToken = default) =>
-            throw new IOException("no route to host");
-
-        public Task<ushort[]> ReadInputRegistersAsync(ushort startAddress, ushort numberOfPoints, CancellationToken cancellationToken = default) =>
-            throw new IOException("no route to host");
-
-        public Task WriteSingleRegisterAsync(ushort address, ushort value, CancellationToken cancellationToken = default) =>
-            throw new IOException("no route to host");
-
-        public Task WriteMultipleRegistersAsync(ushort startAddress, ushort[] values, CancellationToken cancellationToken = default) =>
-            throw new IOException("no route to host");
-
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class CapturingLogger : ILogger<EnergyStateReader>

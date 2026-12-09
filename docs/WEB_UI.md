@@ -395,9 +395,9 @@ starts Gleanvolt; each saves for the next start and says to restart.
 | `setup --file site.json` | Checks the file and applies it. Lists every problem and exits 1 if there is any; exits 0 when saved. |
 | `setup --validate site.json` | Checks the file only. Writes nothing. |
 | `setup --print-schema` | Prints the JSON schema of what a setup file may hold. |
-| `setup` | Asks for each setting in turn, as the wizard does: the password (when none is set), a device search, the addresses, the location, the time zone, the home battery, the Solcast key, the weather source (`NotProvided` or `External`). Passwords and keys are not echoed. |
+| `setup` | Asks for each setting in turn, as the wizard does: the password (when none is set), the location, the time zone, the home battery, the Solcast key, the weather source (`NotProvided` or `External`). Passwords and keys are not echoed. |
 | `set-password`, `reset-password` | Sets a new web UI password, signs every browser out on the next start, and prints a new recovery key. Being able to run this as the service user is the proof a recovery key would otherwise be. |
-| `discover [--json]` | The device search, as `gleanvolt-discover` (see [Finding your devices](DISCOVERY.md)). |
+| `discover` | Says where the device search went since 1.5: each plugin's page (see [Finding your devices](DISCOVERY.md)). Exits 1. |
 
 A setup file is shaped like `appsettings.json`, with only the keys the wizard sets:
 

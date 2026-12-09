@@ -4,6 +4,44 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-09 — The built-in inverter drivers are removed; an old inverter setting is ignored with a warning
+
+**Found.** With the inverter plugins public (gleanvolt-inverters) and the solax-inverter plugin running on the Pi in dry
+run, the built-in SolaX and Huawei drivers, the device search (`Gleanvolt.Discovery`, `gleanvolt-discover`, the wizard's
+Search) and the register snapshot only kept a second path alive that 1.5 is not to ship (rollout step 6 of the
+2026-12-08 decision).
+
+**Decided.**
+- **Removed:** `Gleanvolt.Devices.Solax`, `.Huawei`, `Gleanvolt.Discovery`, `.Discovery.Cli` and their tests; the
+  inverter's keyed Modbus client, `WriteGateModbusClient`, `DriverStateFile`, the device snapshot; the switch
+  `ExternalInverter:UsePlugin`. The inverter hub is always on and `ExternalInverterDriver` is always the driver.
+- **The same rules as #445 for the charger.** `Pv:Inverter:Driver`, `Topology`, `Model`, `Host`, `Port` and `UnitId` are
+  ignored, with a warning at every start naming the plugin that replaced the driver they chose and the address to enter
+  on its page; `BatteryHold:Duration` and `TargetChangeThresholdWatts` are ignored with a warning naming the plugin
+  setting that took over. A save on Settings drops the device keys; a setup file that sets one is refused, naming why.
+  `Pv:Inverter:UnmeteredGridPhase` stays Gleanvolt's.
+- **A Huawei hold left by a crash is named.** If the old driver's state file still holds the original maximum discharge
+  power, the startup warning says to set it back to that many watts in the FusionSolar app: nothing else would.
+- **No inverter is no failure.** Setup requires only the password; the wizard's Inverter step pairs the plugin and
+  shows the old address, and Finish recommends an inverter plugin rather than requiring one. The recommendation is
+  computed in the wizard from the live providers, not by the setup evaluator, which runs at startup when no plugin can
+  have connected yet.
+- `gleanvolt discover` stays, printing where the search went (each plugin's page) and exiting 1.
+- `Gleanvolt.Devices.Abstractions` loses the driver factory, its options and topology, `IDriverStateStore` and its copy
+  of the snapshot; `Gleanvolt.Devices.Hosting` has the snapshot.
+- Deploy: compose (Pi and NAS) gains `gleanvolt-plugin-solax-inverter` and `-huawei-inverter` (profiles of the same
+  names, ports 8107 and 8108); `_lib.sh` allows one inverter plugin, and an `.env` with `INVERTER_HOST` and no inverter
+  plugin runs the one for `PV_INVERTER_DRIVER` and says so, as the charger upgrade does.
+
+**Consequences accepted.** An upgrade to 1.5 reads nothing until the inverter plugin is installed and accepted, and its
+address entered on its page: the wizard, the log warning and the deploy scripts each say so. On the Pi, the
+hand-started `gleanvolt-plugin-solax-inverter` container has to be stopped before a deploy of this compose file, which
+creates a service of the same name. The SolaX export end-to-end tests now run against a fake with the plugin's
+semantics; the real control is tested in gleanvolt-inverters. The UnmeteredGridPhase check against the driver's phases
+is gone with the driver. A third-party plugin built on the 1.5 Abstractions preview's removed types breaks at build.
+
+---
+
 ## 2026-12-08 — The device pieces move to Gleanvolt.Devices.Hosting, shared by charger and inverter plugins
 
 **Found.** The inverter plugins need what `Gleanvolt.Chargers.Hosting` gives a charger plugin besides the charger:

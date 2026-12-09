@@ -8,7 +8,7 @@
 
     <IsPackable>true</IsPackable>
     <PackageId>Gleanvolt.Devices.Abstractions</PackageId>
-    <Description>The device driver contract for the Gleanvolt: the inverter driver and its reading, and the battery hold. No dependencies, deliberately -- it is what a driver for another inverter brand builds against.</Description>
+    <Description>The device contract Gleanvolt drives its devices through: the inverter and its reading, the charger, the battery hold and grid export. Since 1.5 every device is a plugin's, so Gleanvolt implements these over the plugin hubs; a plugin builds on Gleanvolt.Devices.Hosting instead. No dependencies, deliberately.</Description>
   </PropertyGroup>
 
   <!--

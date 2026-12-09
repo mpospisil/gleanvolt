@@ -6,18 +6,18 @@ using Gleanvolt.Core.Models;
 using Gleanvolt.Web.Auth;
 using Gleanvolt.Web.Components;
 using Gleanvolt.Web.Components.Pages;
+using Gleanvolt.Web.Resources;
 
 namespace Gleanvolt.Web.Tests;
 
 /// <summary>
-/// #302: the setup wizard is Settings in a guided order. It reuses the forms, offers what a device
-/// search found, and ends by starting the controller. Since #442 it sets up only Gleanvolt itself: Inverter, Site,
-/// Finish, and Finish says how to add a charger plugin.
+/// #302: the setup wizard is Settings in a guided order. It reuses the forms and ends by starting the controller.
+/// Since #442 it sets up only Gleanvolt itself: Inverter, Site, Finish, and Finish says how to add a charger plugin.
+/// Since 1.5 the Inverter step connects the inverter's plugin.
 /// </summary>
 public class WizardTests : PageTest
 {
     private readonly FakePvSystemEditor _pv = new();
-    private readonly FakeDiscovery _discovery = new();
     private readonly FakeServiceShutdown _shutdown = new();
     private readonly SwitchableSetup _setup = new();
     private readonly FakeExternalProviders _providers = new();
@@ -25,7 +25,6 @@ public class WizardTests : PageTest
     public WizardTests()
     {
         Services.AddSingleton<IPvSystemEditor>(_pv);
-        Services.AddSingleton<IDeviceDiscovery>(_discovery);
         Services.AddSingleton<IServiceShutdown>(_shutdown);
         Services.AddSingleton<ISetupState>(_setup);
         Services.AddSingleton<IExternalProviders>(_providers);
@@ -56,14 +55,96 @@ public class WizardTests : PageTest
     }
 
     [Fact]
-    public void The_inverter_step_shows_only_the_inverters_fields()
+    public void The_inverter_step_connects_the_plugin_and_has_no_address_fields()
+    {
+        _providers.Set(new ExternalProviderStatus("inverter", "Inverter", "/providers/inverter", false, ExternalProviderState.Waiting));
+        _providers.Waiting.Add(new PairingRequestView("r1", "inverter", "solax-inverter", "SolaX inverter", "1.0", "127.0.0.1", true, "4821", DateTimeOffset.UnixEpoch, PairingBlock.None));
+
+        var page = Step("inverter");
+        var inverter = page.Find("#wizard-inverter");
+
+        Assert.Contains(SetupText.InverterIntro, inverter.TextContent);
+        Assert.Contains("setting-up/inverter", inverter.QuerySelector("a[href*='setting-up/inverter']")!.GetAttribute("href"));
+        Assert.Contains("SolaX inverter", inverter.QuerySelector("#pairing-r1")!.TextContent);
+        Assert.NotNull(inverter.QuerySelector("details#wizard-inverter-by-hand"));
+        Assert.Empty(page.FindAll("[id^='pv-Pv-Inverter-Host']"));
+        Assert.Empty(page.FindAll("#discovery"));
+        Assert.NotNull(page.Find(Field(PvSystemSettingKeys.InverterUnmeteredGridPhase)));
+        Assert.Empty(page.FindAll(Field(PvSystemSettingKeys.Latitude)));
+    }
+
+    [Fact]
+    public void The_inverter_step_makes_the_token_a_plugin_connects_with_by_hand()
     {
         var page = Step("inverter");
 
-        Assert.NotNull(page.Find(Field(PvSystemSettingKeys.InverterHost)));
-        Assert.Empty(page.FindAll("[id^='pv-Pv-Chargers']"));
-        Assert.Empty(page.FindAll(Field(PvSystemSettingKeys.Latitude)));
-        Assert.Empty(page.FindAll(Field(PvSystemSettingKeys.HomeBatteryCapacityKWh)));
+        page.Find("#wizard-inverter-make-token").Click();
+
+        Assert.Equal(1, _providers.TokensMade);
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("#wizard-inverter-token")));
+    }
+
+    [Theory]
+    [InlineData("", "solax-inverter")]
+    [InlineData("huawei", "huawei-inverter")]
+    public void After_an_upgrade_the_inverter_step_says_where_the_inverter_was(string driver, string plugin)
+    {
+        Services.AddSingleton(new Gleanvolt.Core.Configuration.PreviousInverter(
+            "192.168.2.10", Gleanvolt.Core.Configuration.InverterPlugins.Replacing(driver, "192.168.2.10")!));
+
+        var previous = Step("inverter").Find("#wizard-inverter-previous");
+
+        Assert.Contains("192.168.2.10", previous.TextContent);
+        Assert.Contains(plugin, previous.TextContent);
+    }
+
+    [Fact]
+    public void With_the_plugin_connected_the_inverter_step_shows_it_instead_of_the_pairing()
+    {
+        _providers.Set(new ExternalProviderStatus("inverter", "Inverter", "/providers/inverter", true, ExternalProviderState.Connected,
+            ProviderId: "solax-inverter", ProviderName: "SolaX inverter", ProviderVersion: "1.0",
+            Since: DateTimeOffset.UnixEpoch, PageUrl: new Uri("http://localhost:8107/")));
+
+        var inverter = Step("inverter").Find("#wizard-inverter");
+
+        Assert.Contains("SolaX inverter", inverter.QuerySelector("#external-inverter-state")!.TextContent);
+        Assert.Null(inverter.QuerySelector("details#wizard-inverter-by-hand"));
+    }
+
+    [Fact]
+    public void With_the_plugin_connected_the_inverter_step_shows_its_page_for_the_address()
+    {
+        // The manual sends the owner here to enter the inverter's address: the plugin's page has to be in the step.
+        _providers.Set(new ExternalProviderStatus("inverter", "Inverter", "/providers/inverter", true, ExternalProviderState.Connected,
+            ProviderId: "solax-inverter", ProviderName: "SolaX inverter", ProviderVersion: "1.0",
+            Since: DateTimeOffset.UnixEpoch, PageUrl: new Uri("http://localhost:8107/")));
+
+        var inverter = Step("inverter").Find("#wizard-inverter");
+
+        Assert.NotNull(inverter.QuerySelector("iframe#external-inverter-frame"));
+        Assert.NotNull(inverter.QuerySelector("a#external-inverter-page-link"));
+    }
+
+    [Fact]
+    public void Without_an_inverter_plugin_finish_recommends_one_and_still_starts()
+    {
+        _providers.Set(new ExternalProviderStatus("inverter", "Inverter", "/providers/inverter", false, ExternalProviderState.Waiting));
+
+        var finish = Step("finish").Find("#wizard-finish");
+
+        var recommended = finish.QuerySelector("#wizard-recommended")!;
+        Assert.Contains(SetupText.NoInverterPlugin, recommended.TextContent);
+        Assert.NotNull(recommended.QuerySelector("a[href='/wizard/inverter']"));
+        Assert.NotNull(finish.QuerySelector("#restart"));
+    }
+
+    [Fact]
+    public void With_the_inverter_plugin_connected_finish_recommends_nothing_about_it()
+    {
+        _providers.Set(new ExternalProviderStatus("inverter", "Inverter", "/providers/inverter", true, ExternalProviderState.Connected,
+            ProviderId: "solax-inverter", ProviderName: "SolaX inverter"));
+
+        Assert.Empty(Step("finish").FindAll("#wizard-recommended"));
     }
 
     [Fact]
@@ -74,121 +155,23 @@ public class WizardTests : PageTest
         Assert.NotNull(page.Find(Field(PvSystemSettingKeys.Latitude)));
         Assert.NotNull(page.Find(Field(PvSystemSettingKeys.TimeZone)));
         Assert.NotNull(page.Find(Field(PvSystemSettingKeys.HomeBatteryCapacityKWh)));
-        Assert.Empty(page.FindAll(Field(PvSystemSettingKeys.InverterHost)));
+        Assert.Empty(page.FindAll(Field(PvSystemSettingKeys.InverterUnmeteredGridPhase)));
     }
 
     [Fact]
     public void An_unknown_step_starts_at_the_inverter()
     {
-        Assert.NotNull(Step("nonsense").Find("#discovery"));
+        Assert.NotNull(Step("nonsense").Find("#wizard-inverter"));
     }
 
     [Theory]
-    [InlineData("devices", "#discovery")]
+    [InlineData("devices", "#wizard-inverter")]
     [InlineData("solcast", "#wizard-finish")]
     [InlineData("car", "#wizard-finish")]
     [InlineData("extras", "#wizard-finish")]
     public void An_address_from_before_442_lands_on_the_step_that_took_it_over(string step, string expected)
     {
         Assert.NotNull(Step(step).Find(expected));
-    }
-
-    [Fact]
-    public void A_search_suggests_this_machines_subnet_and_starts_on_the_button()
-    {
-        var page = Step("inverter");
-
-        Assert.Equal("192.168.1.0/24", page.Find("#discovery-subnet").GetAttribute("placeholder"));
-
-        page.Find("#discovery-scan").Click();
-
-        Assert.Equal([""], _discovery.Starts);
-        Assert.Contains("Searching 192.168.1.0/24", page.Find("#discovery-progress").TextContent);
-        Assert.NotNull(page.Find("#discovery-cancel"));
-    }
-
-    [Fact]
-    public void Found_devices_are_listed_but_only_offered_as_the_inverter()
-    {
-        var page = Step("inverter");
-        page.Find("#discovery-scan").Click();
-
-        _discovery.Finish(Inverter, Charger, Inverter with { Host = "192.168.1.30", Port = 80, UnitId = null, Role = null, Driver = null });
-
-        page.WaitForAssertion(() => Assert.Equal(3, page.FindAll("#discovery-results tbody tr").Count));
-        var rows = page.FindAll("#discovery-results tbody tr");
-        Assert.Single(rows[0].QuerySelectorAll("button"));
-        Assert.Single(rows[1].QuerySelectorAll("button"));
-        Assert.Empty(rows[2].QuerySelectorAll("button"));
-        Assert.DoesNotContain(page.FindAll("button"), button => button.TextContent.Contains("charger", StringComparison.OrdinalIgnoreCase));
-    }
-
-    [Fact]
-    public void Choosing_a_found_inverter_of_another_family_brings_its_driver_and_topology()
-    {
-        // A Huawei behind an EMMA, as the scan reports it (#324); the fake editor's second family stands in.
-        var behindEmma = new FoundDevice("192.168.1.20", 502, 1, PvDeviceRole.Inverter, "SUN2000-10K-MAP0", null, true, "note",
-            Driver: "acme", Topology: "emma");
-        _discovery.Finish(behindEmma);
-        var page = Step("inverter");
-
-        page.Find("#discovery-results tbody tr button").Click();
-
-        Assert.Equal("acme", page.Find(Field(PvSystemSettingKeys.InverterDriver)).GetAttribute("value"));
-        Assert.Equal("emma", page.Find(Field(PvSystemSettingKeys.InverterTopology)).GetAttribute("value"));
-        Assert.NotNull(page.Find("#pv-emma-one-client"));
-
-        page.Find("#pv-save").Click();
-
-        var saved = Assert.Single(_pv.Saves);
-        Assert.Equal("acme", saved[PvSystemSettingKeys.InverterDriver]);
-        Assert.Equal("emma", saved[PvSystemSettingKeys.InverterTopology]);
-    }
-
-    [Fact]
-    public void Choosing_a_found_inverter_of_the_configured_family_is_no_driver_edit()
-    {
-        var solax = Inverter with { Driver = "solax" };
-        _discovery.Finish(solax);
-        var page = Step("inverter");
-
-        page.Find("#discovery-results tbody tr button").Click();
-        page.Find("#pv-save").Click();
-
-        var saved = Assert.Single(_pv.Saves);
-        Assert.False(saved.ContainsKey(PvSystemSettingKeys.InverterDriver));
-        Assert.False(saved.ContainsKey(PvSystemSettingKeys.InverterTopology));
-    }
-
-    [Fact]
-    public void Choosing_a_found_inverter_fills_its_address_and_saves_nothing_until_saved()
-    {
-        _discovery.Finish(Inverter, Charger);
-        var page = Step("inverter");
-
-        page.FindAll("#discovery-results tbody tr")[0].QuerySelector("button")!.Click();
-
-        Assert.Equal("192.168.1.10", page.Find(Field(PvSystemSettingKeys.InverterHost)).GetAttribute("value"));
-        Assert.Empty(_pv.Saves);
-        Assert.Empty(page.FindAll("#discovery-role-warning"));
-
-        page.Find("#pv-save").Click();
-
-        var saved = Assert.Single(_pv.Saves);
-        Assert.Equal("192.168.1.10", saved[PvSystemSettingKeys.InverterHost]);
-        Assert.DoesNotContain(saved.Keys, key => key.StartsWith("Pv:Chargers", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void A_refused_start_says_why()
-    {
-        _discovery.Refusal = new DiscoveryStart(false, "'8.8.8.0/24' is not a private network.");
-        var page = Step("inverter");
-
-        page.Find("#discovery-subnet").Change("8.8.8.0/24");
-        page.Find("#discovery-scan").Click();
-
-        Assert.Contains("not a private network", page.Find("[role=alert]").TextContent);
     }
 
     [Fact]
@@ -206,13 +189,13 @@ public class WizardTests : PageTest
     public void The_finish_step_lists_what_is_missing_with_the_step_that_sets_it()
     {
         _setup.Status = new SetupStatus(
-            [new SetupProblem(SetupArea.Inverter, "No inverter is configured. Set Pv:Inverter:Host.", Phrase.Of("Config.PvNoInverter"))],
+            [new SetupProblem(SetupArea.TimeZone, "Controller:TimeZone ('Mars') is not a time zone this host knows.", Phrase.Of("Config.SetupBadTimeZone", new PhraseArg.Text("Mars")))],
             [OptionalSetting.Solcast]);
 
         var finish = Step("finish").Find("#wizard-finish");
 
-        Assert.Contains("No inverter is configured", finish.TextContent);
-        Assert.NotNull(finish.QuerySelector("a[href='/wizard/inverter']"));
+        Assert.Contains("Mars", finish.TextContent);
+        Assert.NotNull(finish.QuerySelector("a[href='/wizard/site']"));
         Assert.Contains("Solar forecast", finish.TextContent);
         Assert.Null(finish.QuerySelector("#restart"));
     }
@@ -335,24 +318,18 @@ public class WizardTests : PageTest
     [InlineData("finish")]
     public void Every_string_comes_from_a_resource(string step)
     {
-        _discovery.Finish(Inverter, Charger);
+        Services.AddSingleton(new Gleanvolt.Core.Configuration.PreviousInverter(
+            "192.168.1.10", Gleanvolt.Core.Configuration.InverterPlugins.All[0]));
         _setup.Status = new SetupStatus([], [OptionalSetting.Mqtt]);
 
         var page = PseudoLocale.Render(() => Step(step));
 
         // The fixture's own data: addresses, models, file names.
         PseudoLocale.AssertTranslated(
-            page.Markup, "192.168.1.10", "192.168.1.11", "192.168.1.0/24", "X3-HYB-G4 PRO", "Not an inverter Gleanvolt knows.", ".env", "README", "SolaX Acme", "SolaX Wallco",
+            page.Markup, "192.168.1.10", "solax-inverter", ".env", "README", "SolaX Acme", "SolaX Wallco",
             "502", "Home Roof", "home-roof", "SolaX X3-HYB-G4 PRO", "wallbox", "Home Assistant", "CZK EUR PLN",
             "America/New_York UTC-05:00 Asia/Kolkata UTC+05:30 Europe/Prague UTC+01:00");
     }
-
-    private static readonly FoundDevice Inverter =
-        new("192.168.1.10", 502, 1, PvDeviceRole.Inverter, "X3-HYB-G4 PRO", "H34A10", true, "");
-
-    // A charger, as the search sees one since 1.4 (#445): it answers Modbus, and nothing says what it is.
-    private static readonly FoundDevice Charger =
-        new("192.168.1.11", 502, 3, null, null, null, false, "Not an inverter Gleanvolt knows.");
 
     private sealed class SwitchableSetup : ISetupState
     {
@@ -363,40 +340,5 @@ public class WizardTests : PageTest
         public SetupStatus AtStartup => Status;
 
         public SetupStatus Current() => Status;
-    }
-
-    private sealed class FakeDiscovery : IDeviceDiscovery
-    {
-        public List<string> Starts { get; } = [];
-
-        public DiscoveryStart? Refusal { get; set; }
-
-        public DiscoveryScan? Current { get; private set; }
-
-        public event Action? Changed;
-
-        public DiscoverySuggestion Suggest() => new(["192.168.1.0/24"], []);
-
-        public DiscoveryStart Start(string? subnet)
-        {
-            if (Refusal is { } refused)
-            {
-                return refused;
-            }
-
-            Starts.Add(subnet ?? "");
-            Current = new DiscoveryScan(["192.168.1.0/24"], 762, 100, true, false, [], [], DateTimeOffset.UnixEpoch, null);
-            return new DiscoveryStart(true);
-        }
-
-        public void Cancel()
-        {
-        }
-
-        public void Finish(params FoundDevice[] devices)
-        {
-            Current = new DiscoveryScan(["192.168.1.0/24"], 762, 762, false, false, devices, [], DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch);
-            Changed?.Invoke();
-        }
     }
 }

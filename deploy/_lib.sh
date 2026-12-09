@@ -24,10 +24,12 @@ say() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 # with its data in plugins/<name>. GLEANVOLT_PLUGINS in the Pi's .env picks which run. Each is released on its own
 # tags, not IMAGE_TAG: openweather from gleanvolt-feeds, the charger plugins (#444) from gleanvolt-chargers (at most
 # one runs, and since 1.4 (#445) it is the only way the controller reaches the charger), and the car plugins (#476)
-# from gleanvolt-cars (at most one runs; accepted under Settings → Plugins, it is the car's feed).
+# from gleanvolt-cars (at most one runs; accepted under Settings → Plugins, it is the car's feed), and the inverter
+# plugins from gleanvolt-inverters (at most one runs, and since 1.5 it is the only way the controller reaches the inverter).
 CHARGER_PLUGINS="solax huawei goe shelly"
 CAR_PLUGINS="volkswagen skoda vwgroup"
-KNOWN_PLUGINS="openweather $CHARGER_PLUGINS $CAR_PLUGINS"
+INVERTER_PLUGINS="solax-inverter huawei-inverter"
+KNOWN_PLUGINS="openweather $CHARGER_PLUGINS $CAR_PLUGINS $INVERTER_PLUGINS"
 
 # env_value <name>: the value the Pi's .env gives <name> on its last line for it, without quotes or a
 # trailing comment. Empty when it is not set.
@@ -40,8 +42,9 @@ env_value() {
 
 # debs_replacing <enabled>: reads `dpkg-query -W` lines (package, status and Provides, tab-separated) for the
 # installed gleanvolt-plugin-* packages on stdin, and prints "<plugin> <package>" for each Docker plugin in <enabled>
-# that one of them replaces (#499). A charger or car .deb replaces every Docker plugin of its kind, since one of
-# each is supported and the .debs say their kind in Provides (gleanvolt-charger-plugin, gleanvolt-car-plugin); any
+# that one of them replaces (#499). A charger, car or inverter .deb replaces every Docker plugin of its kind, since one
+# of each is supported and the .debs say their kind in Provides (gleanvolt-charger-plugin, gleanvolt-car-plugin,
+# gleanvolt-inverter-plugin); any
 # other .deb replaces only the plugin of its own name. A package removed with its configuration kept doesn't count.
 debs_replacing() {
     local enabled="$1" pkg status provides name kind plugin
@@ -51,6 +54,7 @@ debs_replacing() {
         case "$provides" in
             *gleanvolt-charger-plugin*) kind=$CHARGER_PLUGINS ;;
             *gleanvolt-car-plugin*) kind=$CAR_PLUGINS ;;
+            *gleanvolt-inverter-plugin*) kind=$INVERTER_PLUGINS ;;
             *) kind=$name ;;
         esac
         for plugin in $enabled; do
@@ -74,6 +78,23 @@ built_in_car_plugin() {
             else if ("skoda" in found) print "skoda"
             else if ("vwgroup" in found) print "vwgroup"
         }'
+}
+
+# overridden_inverter: reads an overrides file (data/pv-system.json, nested as appsettings.json is) on stdin and
+# prints the inverter the web UI saved before 1.5 as "<driver>|<host>|<topology>", each empty when not saved. The
+# 1.4 wizard saved the inverter there, not in .env, and what is saved there wins over .env. Pv:Inverter holds no
+# nested object, so the section a line is in is the last one opened.
+overridden_inverter() {
+    awk '{ gsub(/[{,]/, "&\n"); gsub(/\}/, "\n}"); print }' | awk '
+        /"Inverter"[[:space:]]*:[[:space:]]*\{/ { inside = 1; next }
+        /\}/ { inside = 0 }
+        inside && match($0, /"(Driver|Host|Topology)"[[:space:]]*:[[:space:]]*"[^"]*"/) {
+            field = substr($0, RSTART, RLENGTH)
+            key = field; sub(/^"/, "", key); sub(/".*/, "", key)
+            value = field; sub(/^[^:]*:[[:space:]]*"/, "", value); sub(/"$/, "", value)
+            saved[key] = value
+        }
+        END { print saved["Driver"] "|" saved["Host"] "|" saved["Topology"] }'
 }
 
 # ensure_owned_dir <subdir> <mode> <consequence>
@@ -257,6 +278,60 @@ EOF
         exit 1
     fi
 
+    # One inverter plugin at most: one inverter is supported, and two plugins would both want its Modbus connection.
+    local inverter_plugins=""
+    for plugin in $enabled; do
+        case " $INVERTER_PLUGINS " in
+            *" $plugin "*) inverter_plugins="$inverter_plugins $plugin" ;;
+        esac
+    done
+    if [ "$(echo $inverter_plugins | wc -w)" -gt 1 ]; then
+        cat >&2 <<EOF
+error: GLEANVOLT_PLUGINS in $REMOTE_DIR/.env names more than one inverter plugin:$inverter_plugins
+
+One inverter is supported. Keep the one for your inverter and deploy again.
+EOF
+        exit 1
+    fi
+
+    # An installation from before 1.5: the inverter ran on a built-in driver, which is gone. Its address is
+    # INVERTER_HOST and its brand PV_INVERTER_DRIVER in .env, or what the wizard saved in the overrides file, which
+    # wins as it did at runtime (read through a throwaway container: the file is owned by the image's user). Run the
+    # plugin that replaced that driver, hand it that address and topology, and say so.
+    local inverter_host="" inverter_topology=""
+    if [ -z "$inverter_plugins" ]; then
+        local saved_driver saved_host saved_topology inverter_driver
+        IFS='|' read -r saved_driver saved_host saved_topology <<< "$(ssh_pi "test -f '$REMOTE_DIR/data/pv-system.json' \
+                && docker run --rm -v '$REMOTE_DIR/data:/data:ro' alpine cat /data/pv-system.json" 2>/dev/null \
+            | overridden_inverter || true)"
+        inverter_host=${saved_host:-$(env_value INVERTER_HOST)}
+        inverter_driver=${saved_driver:-$(env_value PV_INVERTER_DRIVER)}
+        inverter_topology=${saved_topology:-$(env_value PV_INVERTER_TOPOLOGY)}
+    fi
+    if [ -z "$inverter_plugins" ] && [ -n "$inverter_host" ]; then
+        local inverter_replacing
+        case "$(echo "$inverter_driver" | tr '[:upper:]' '[:lower:]')" in
+            ""|solax) inverter_replacing=solax-inverter ;;
+            huawei) inverter_replacing=huawei-inverter ;;
+            *) inverter_replacing="" ;;
+        esac
+        if [ -n "$inverter_replacing" ]; then
+            say "Running the $inverter_replacing plugin: Gleanvolt 1.5 has no built-in inverter drivers"
+            cat <<EOF
+This installation's inverter is at $inverter_host, and GLEANVOLT_PLUGINS names no inverter plugin. The
+$inverter_replacing plugin replaced the built-in driver it ran on, and is given that address. Add it to
+GLEANVOLT_PLUGINS in $REMOTE_DIR/.env, with INVERTER_HOST=$inverter_host, to say so yourself:
+
+    GLEANVOLT_PLUGINS=$(echo $enabled $inverter_replacing | tr ' ' ',')
+EOF
+            enabled="$enabled $inverter_replacing"
+        else
+            inverter_host="" inverter_topology=""
+        fi
+    else
+        inverter_host="" inverter_topology=""
+    fi
+
     # An .env from before 1.4 (#445): the charger ran on a built-in driver, which is gone. Its address is still
     # EV_CHARGER_HOST and its brand PV_CHARGER_DRIVER, so run the plugin that replaced that driver, and say so.
     if [ -z "$charger_plugins" ] && [ -n "$(env_value EV_CHARGER_HOST)" ]; then
@@ -336,7 +411,7 @@ EOF
         cat <<EOF
 A plugin installed from its .deb runs as a service on $PI_HOST, and a Docker copy of the same kind beside it would
 fight it over the device. Remove the Docker one from GLEANVOLT_PLUGINS in $REMOTE_DIR/.env (for a charger, clear
-EV_CHARGER_HOST too) to silence this. To go back to Docker, remove the .deb (sudo apt remove <package>) and deploy
+EV_CHARGER_HOST too; for an inverter, INVERTER_HOST) to silence this. To go back to Docker, remove the .deb (sudo apt remove <package>) and deploy
 again.
 EOF
     fi
@@ -395,7 +470,9 @@ EOF
     ssh_pi "cd '$REMOTE_DIR' && COMPOSE_PROFILES='$profiles' ${IMAGE_TAG:+IMAGE_TAG='$IMAGE_TAG' }docker compose pull"
 
     say "Starting"
-    ssh_pi "cd '$REMOTE_DIR' && COMPOSE_PROFILES='$profiles' ${IMAGE_TAG:+IMAGE_TAG='$IMAGE_TAG' }docker compose up -d --remove-orphans"
+    # An upgraded inverter's address and topology, when they came from the overrides file rather than .env: the
+    # environment wins over .env in compose, so the plugin gets what the built-in driver used.
+    ssh_pi "cd '$REMOTE_DIR' && COMPOSE_PROFILES='$profiles' ${IMAGE_TAG:+IMAGE_TAG='$IMAGE_TAG' }${inverter_host:+INVERTER_HOST='$inverter_host' }${inverter_topology:+PV_INVERTER_TOPOLOGY='$inverter_topology' }docker compose up -d --remove-orphans"
 
     # A plugin taken off GLEANVOLT_PLUGINS is stopped and removed: `up` leaves a service whose profile
     # is not active alone, and --remove-orphans only removes services the file no longer has. Its data

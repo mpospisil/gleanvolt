@@ -159,6 +159,18 @@ public sealed class SetupDocument
                     continue;
                 }
 
+                // An inverter's address, driver or topology, which 1.5 moved to the inverter's plugin: said, as the
+                // charger's is.
+                if (Configuration.RemovedInverterSettings.IsInverterDeviceKey(key))
+                {
+                    notAllowed.Add(
+                        $"{key}: the inverter isn't part of setup any more. The inverter is a plugin, set up on its own "
+                        + "page, that you accept on Settings → Plugins. Take the inverter's address out of the setup file "
+                        + "and enter it on the plugin's page.",
+                        Phrase.Of("Config.SetupInverterKey", new PhraseArg.Text(key)));
+                    continue;
+                }
+
                 // A built-in car feed's key, which #477 removed: said with the plugin that replaces it.
                 if (RetiredCarPlugin(key) is { } plugin)
                 {
@@ -446,9 +458,9 @@ public sealed class SetupDocument
         return new ConfigurationBuilder().AddConfiguration(current).AddInMemoryCollection(overlay).Build();
     }
 
-    // A device the configuration does not have yet, as opposed to one it has wrong.
-    private static bool IsAbsence(Phrase? phrase) =>
-        phrase?.Key is "Config.PvNoInverter";
+    // A device the configuration does not have yet, as opposed to one it has wrong. Since 1.5 there is none: the
+    // inverter, like the charger, is its plugin's.
+    private static bool IsAbsence(Phrase? phrase) => false;
 
     // The resolver throws its problems; the car's rules return them; a value that is not a number at
     // all is the binder's own InvalidOperationException. All three end up in one list.

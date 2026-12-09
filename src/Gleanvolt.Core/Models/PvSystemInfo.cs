@@ -49,16 +49,10 @@ public sealed record PvSystemInfo(
     public Gleanvolt.Devices.GridPhase? UnmeteredGridPhase { get; init; }
 
     /// <summary>
-    /// The id of the driver that reads and controls the inverter (<c>Pv:Inverter:Driver</c>), lower case;
-    /// <c>solax</c> when the configuration leaves it empty.
+    /// The id of the driver that reads and controls the inverter. Empty here: since 1.5 the inverter is its plugin's,
+    /// and <c>/site</c> fills this from the plugin's description.
     /// </summary>
-    public string InverterDriver { get; init; } = Configuration.PvSystemRules.DefaultInverterDriver;
-
-    /// <summary>
-    /// How the inverter is reached (<c>Pv:Inverter:Topology</c>, issue #322), lower case: the driver's
-    /// default when the configuration leaves it empty, and empty for a driver reached one way only.
-    /// </summary>
-    public string InverterTopology { get; init; } = string.Empty;
+    public string InverterDriver { get; init; } = string.Empty;
 
     /// <summary>
     /// One line for the log at startup, so a `docker logs` dump answers "which installation was this,
@@ -73,7 +67,7 @@ public sealed record PvSystemInfo(
             ? $"; grid meter blind on {blind}, its flow estimated from the inverter's output"
             : string.Empty;
 
-        return $"{name} ({id}) at {where}; inverter {Inverter.Describe()}{meter}";
+        return $"{name} ({id}) at {where}; inverter through its plugin{meter}";
     }
 }
 

@@ -58,48 +58,11 @@
   <data name="ToDashboard" xml:space="preserve">
     <value>To the overview</value>
   </data>
-  <data name="FindDevices" xml:space="preserve">
-    <value>Find the devices</value>
-  </data>
-  <data name="FindDevicesIntro" xml:space="preserve">
-    <value>Searches this network for inverters Gleanvolt supports. A /24 takes a minute or two.</value>
-  </data>
-  <data name="Subnet" xml:space="preserve">
-    <value>Network</value>
-  </data>
-  <data name="Scan" xml:space="preserve">
-    <value>Search</value>
-  </data>
-  <data name="StopScan" xml:space="preserve">
-    <value>Stop</value>
-  </data>
-  <data name="Scanning" xml:space="preserve">
-    <value>Searching {0}: {1}</value>
-    <comment>{0} is a list of networks, {1} a percentage.</comment>
-  </data>
-  <data name="ScanStopped" xml:space="preserve">
-    <value>Stopped; found {0} so far.</value>
-  </data>
-  <data name="ScanDone" xml:space="preserve">
-    <value>Searched {0}; {1} answered.</value>
-  </data>
   <data name="Address" xml:space="preserve">
     <value>Address</value>
   </data>
-  <data name="Identified" xml:space="preserve">
-    <value>Identified as</value>
-  </data>
   <data name="Unit" xml:space="preserve">
     <value>unit</value>
-  </data>
-  <data name="Unidentified" xml:space="preserve">
-    <value>not identified</value>
-  </data>
-  <data name="LooksLikeInverter" xml:space="preserve">
-    <value>an inverter</value>
-  </data>
-  <data name="UseAsInverter" xml:space="preserve">
-    <value>Use as inverter</value>
   </data>
   <data name="SetItUp" xml:space="preserve">
     <value>Set it up</value>
@@ -147,7 +110,7 @@
     <value>Inverter</value>
   </data>
   <data name="InverterIntro" xml:space="preserve">
-    <value>Gleanvolt talks to the inverter over Modbus TCP. Search the network for it, or type its address, then save: saving reads one value from it, to check it is the device you meant.</value>
+    <value>Gleanvolt reads and controls the inverter through a plugin: a small program for your inverter's brand, with its own page where you enter the inverter's address. Install the plugin for your inverter and start it: it asks to connect, and you accept it here.</value>
   </data>
   <data name="ChargerTitle" xml:space="preserve">
     <value>Your charger</value>
@@ -175,5 +138,21 @@
   </data>
   <data name="Recommended" xml:space="preserve">
     <value>recommended</value>
+  </data>
+  <data name="InverterManual" xml:space="preserve">
+    <value>How to add the inverter's plugin</value>
+    <comment>Link to the manual page setting-up/inverter on the wizard's Inverter step (1.5).</comment>
+  </data>
+  <data name="InverterPrevious" xml:space="preserve">
+    <value>Your inverter was at {0}: enter it on the {1} plugin's page.</value>
+    <comment>Wizard, Inverter step, after an upgrade from before 1.5: {0} the old Pv:Inverter:Host, {1} the plugin's name, e.g. solax-inverter.</comment>
+  </data>
+  <data name="InverterByHand" xml:space="preserve">
+    <value>Connect the plugin by hand</value>
+    <comment>The fold on the wizard's Inverter step with the token (1.5).</comment>
+  </data>
+  <data name="NoInverterPlugin" xml:space="preserve">
+    <value>No inverter plugin is connected: Gleanvolt reads nothing and starts no mode until one is.</value>
+    <comment>Wizard, Finish, under recommended (1.5).</comment>
   </data>
 </root>

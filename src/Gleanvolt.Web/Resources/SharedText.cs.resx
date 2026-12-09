@@ -600,9 +600,9 @@
     <value>Export do sítě</value>
   </data>
   <data name="PluginHelpNoInverterTip" xml:space="preserve">
-    <value>Gleanvolt má střídač číst přes plugin: malý program pro značku vašeho střídače, a žádný zatím není připojen. Spusťte ten pro váš střídač a pak ho přijměte v Nastavení → Pluginy.</value>
+    <value>Gleanvolt čte střídač přes plugin: malý program pro značku vašeho střídače, a žádný zatím není připojen. Spusťte ten pro váš střídač a pak ho přijměte v Nastavení → Pluginy.</value>
   </data>
   <data name="PluginHelpNoInverterLink" xml:space="preserve">
-    <value>Jak spustit plugin</value>
+    <value>Jak přidat plugin střídače</value>
   </data>
 </root>

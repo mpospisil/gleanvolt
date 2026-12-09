@@ -66,6 +66,7 @@ public class PluginHelpTests
     [Theory]
     [InlineData("charger", PluginHelp.ChargerPage)]
     [InlineData("weather", "setting-up/weather")]
+    [InlineData("inverter", PluginHelp.InverterPage)]
     [InlineData("tariff", PluginHelp.PluginsPage)]
     [InlineData("solar-forecast", PluginHelp.PluginsPage)]
     [InlineData("vehicle", PluginHelp.PluginsPage)]
@@ -99,7 +100,7 @@ public class PluginHelpTests
         var help = PluginHelp.ForInverter(new InverterAvailability(InverterAvailabilityState.NoPlugin, "why", Phrase.Of("Inverter.NoPlugin")));
 
         Assert.NotNull(help);
-        Assert.Equal(PluginHelp.PluginsPage, help.ManualPage);
+        Assert.Equal(PluginHelp.InverterPage, help.ManualPage);
         Assert.True(help.Prominent);
         Assert.Contains("inverter", help.Tip);
     }
@@ -112,16 +113,16 @@ public class PluginHelpTests
     }
 
     [Fact]
-    public void A_refused_or_failing_inverter_plugin_links_to_the_plugins_page()
+    public void A_refused_inverter_plugin_links_to_the_plugins_page_and_a_failing_one_to_the_inverters()
     {
         Assert.Equal(PluginHelp.PluginsPage,
             PluginHelp.ForInverter(new InverterAvailability(InverterAvailabilityState.NeedsOwner, "why", Phrase.Of("Inverter.PluginRefused")))?.ManualPage);
-        Assert.Equal(PluginHelp.PluginsPage,
+        Assert.Equal(PluginHelp.InverterPage,
             PluginHelp.ForInverter(new InverterAvailability(InverterAvailabilityState.Error, "why"))?.ManualPage);
     }
 
     public static TheoryData<string> LinkedPages() =>
-        [PluginHelp.ChargerPage, PluginHelp.ChargerRefusedPage, PluginHelp.PluginsPage, "setting-up/weather"];
+        [PluginHelp.ChargerPage, PluginHelp.ChargerRefusedPage, PluginHelp.InverterPage, PluginHelp.PluginsPage, "setting-up/weather"];
 
     [Theory]
     [MemberData(nameof(LinkedPages))]

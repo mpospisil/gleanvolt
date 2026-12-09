@@ -1,0 +1,86 @@
+---
+title: Your inverter
+description: Connect your solar inverter to Gleanvolt by starting the plugin for its brand.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Gleanvolt doesn't talk to your solar inverter itself. A **plugin** does: a small program for your inverter's
+brand that runs beside Gleanvolt. The plugin reads the inverter, and holds the home battery or limits grid
+export when Gleanvolt asks. The plugin has its own page, where you enter the inverter's IP address.
+
+The setup wizard's **Inverter** step connects the plugin, but Gleanvolt doesn't need one to finish setup.
+Until the plugin connects, Gleanvolt shows no solar power and no home battery, and charging plans don't act.
+A banner at the top of every page says so.
+
+## Which plugin
+
+| Your inverter | Plugin | Its page |
+|---|---|---|
+| SolaX X1/X3 hybrid (Gen4 and later) | `solax-inverter` | port 8107 |
+| Huawei SUN2000 with a battery | `huawei-inverter` | port 8108 |
+
+Another inverter has no plugin yet. Each plugin's notes, such as what to switch on in the inverter first, are
+in [gleanvolt-inverters](https://github.com/mpospisil/gleanvolt-inverters). See also
+[Preparing your devices](../../installation/preparing-devices/). Run only one inverter plugin.
+
+## Start the plugin
+
+Install it the way you installed Gleanvolt. Each setup guide has it as a step:
+
+- [Linux and Raspberry Pi](../../installation/linux/): `install.sh` with the plugin's name
+- [Windows](../../installation/windows/): the plugin's zip
+- [Docker](../../installation/docker/): the plugin's name in `COMPOSE_PROFILES`
+- [NAS](../../installation/nas/): delete its `profiles:` line in the pasted file
+
+The plugin needs no token and no address of Gleanvolt's: it finds Gleanvolt on this computer or your home
+network, and asks to be let in. It doesn't matter which of the two starts first.
+
+:::note[Raspberry Pi with the deploy scripts]
+Add the plugin to `GLEANVOLT_PLUGINS` in `/opt/gleanvolt/.env` (`GLEANVOLT_PLUGINS=solax-inverter solax`) and
+deploy. `INVERTER_HOST` there is the inverter's IP address until you save one on the plugin's page.
+:::
+
+## Accept it and set it up
+
+<Steps>
+
+1. **Accept the plugin.** While it waits, a band at the top of every page says so. On the wizard's
+   **Inverter** step, or under **Settings → Plugins**, **Plugins asking to connect** lists it: press
+   **Accept**. A plugin on another computer shows a code to check first: see
+   [Accepting a plugin](../plugins/#accepting-a-plugin).
+
+2. **Enter the inverter's IP address.** The **Inverter** section on **Settings** now shows the plugin
+   connected, with its page below. Enter the inverter's IP address there, or let the page search for it, and
+   save. The page can also download a snapshot of the inverter's registers, or record its exchanges with
+   the inverter, for a bug report. **Open in a new tab** opens the page on its own.
+
+3. **Check it.** The Overview shows your solar power and home battery.
+
+</Steps>
+
+Whether the grid meter misses a phase stays a setting of Gleanvolt's, under **Advanced** in the
+**Installation** section on **Settings**: see [unmetered grid phase](../../how-it-works/unmetered-phase/).
+
+## When Gleanvolt loses the inverter
+
+If the plugin stops, or has sent no reading for about 2 minutes, a running charging mode is **suspended**,
+as when the charger is lost. When readings are back, the mode carries on by itself. What the plugin holds on
+the inverter ends on its own: SolaX's battery hold runs out, and the Huawei plugin writes the battery's limit
+back.
+
+## Moving from the built-in driver
+
+Up to 1.4, Gleanvolt read SolaX and Huawei inverters itself. 1.5 removed those built-in drivers: every
+inverter now has a plugin, and Gleanvolt never connects to the inverter itself.
+
+Start the plugin for your inverter as above, accept it, and enter the inverter's address on its page. The
+wizard's **Inverter** step shows the address Gleanvolt used before. Gleanvolt writes a warning to its log at
+every start until the old `Pv:Inverter` settings are gone; the warning names the plugin. On a Raspberry Pi
+with the deploy scripts, the deploy starts the plugin for you, from `INVERTER_HOST` in `/opt/gleanvolt/.env`,
+and says which one; add it to `GLEANVOLT_PLUGINS` to silence that.
+
+:::caution[Huawei after a crash]
+If the old Huawei driver was holding the battery when Gleanvolt last stopped, the log says what the maximum
+discharge power was. Set it back in the FusionSolar app.
+:::

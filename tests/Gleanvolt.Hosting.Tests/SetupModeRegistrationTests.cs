@@ -43,7 +43,7 @@ public class SetupModeRegistrationTests
             .Select(descriptor => descriptor.ImplementationType)];
 
     [Fact]
-    public async Task Empty_device_addresses_start_setup_mode_with_no_controller()
+    public async Task No_password_starts_setup_mode_with_no_controller()
     {
         var services = Register();
 
@@ -53,12 +53,10 @@ public class SetupModeRegistrationTests
         var setup = provider.GetRequiredService<ISetupState>();
 
         Assert.True(setup.SetupMode);
-        Assert.Contains(setup.AtStartup.MissingRequired, problem => problem.Area == Core.Models.SetupArea.Inverter);
+        Assert.Contains(setup.AtStartup.MissingRequired, problem => problem.Area == Core.Models.SetupArea.Password);
 
-        // The client refuses: nothing reached by accident can open a socket to an unconfirmed address.
-        var inverter = provider.GetRequiredKeyedService<IModbusClient>(ModbusClientKeys.Inverter);
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => inverter.ConnectAsync());
+        // Since 1.5 there is no inverter client at all: the inverter is its plugin's, in setup mode too.
+        Assert.Empty(provider.GetServices<IModbusClient>());
     }
 
     [Fact]
@@ -74,8 +72,7 @@ public class SetupModeRegistrationTests
     }
 
     [Theory]
-    [InlineData("Pv:Inverter:Host", "")]              // no inverter
-    [InlineData("Pv:Inverter:Port", "70000")]         // a device that is configured wrong
+    [InlineData("Pv:Latitude", "500")]                // a site that is configured wrong
     [InlineData("Vehicle:BatteryCapacityKWh", "77")]  // a key that has moved
     [InlineData("Web:PasswordHash", "")]              // no password yet
     public void Any_required_problem_keeps_every_worker_out(string key, string? value)
@@ -88,10 +85,11 @@ public class SetupModeRegistrationTests
     [Fact]
     public void Headless_an_unusable_configuration_still_refuses_to_start()
     {
-        var error = Assert.Throws<ConfigurationRefusedException>(() => Register(("Web:Enabled", "false")));
+        var error = Assert.Throws<ConfigurationRefusedException>(
+            () => Register(("Web:Enabled", "false"), ("Vehicle:BatteryCapacityKWh", "77")));
 
         Assert.Contains("Web:Enabled=false", error.Message);
-        Assert.Contains("Pv:Inverter:Host", error.Message);
+        Assert.Contains("Ev:Vehicles:0:BatteryCapacityKWh", error.Message);
     }
 
     [Fact]
@@ -196,7 +194,6 @@ public class SetupModeRegistrationTests
 
             var saved = SetupDocument.From(new Dictionary<string, string>
             {
-                ["Pv:Inverter:Host"] = "192.168.1.10",
                 ["Pv:Latitude"] = "50.0755",
                 ["Pv:Longitude"] = "14.4378",
                 ["Web:Password"] = "correct horse",

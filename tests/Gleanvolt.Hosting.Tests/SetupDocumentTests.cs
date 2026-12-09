@@ -57,7 +57,7 @@ public sealed class SetupDocumentTests : IDisposable
     [Fact]
     public void A_key_outside_the_allowlist_is_refused_by_name()
     {
-        var problems = Document(("Web:Port", "80"), ("Pv:Inverter:Host", "192.168.1.10")).Validate(Target().Configuration);
+        var problems = Document(("Web:Port", "80"), ("Pv:Name", "Home Roof")).Validate(Target().Configuration);
 
         var problem = Assert.Single(problems);
         Assert.Contains("Web:Port", problem);
@@ -68,15 +68,12 @@ public sealed class SetupDocumentTests : IDisposable
     public void The_resolvers_own_rules_judge_the_values()
     {
         var problems = Document(
-            ("Pv:Inverter:Host", "192.168.1.10"),
-            ("Pv:Inverter:Port", "70000"),
             ("Controller:TimeZone", "Mars/Olympus_Mons"),
             ("ChargeControl:Forecast:BatteryCapacityKWh", "-3"),
             ("Web:Password", "short"),
             ("Solcast:ApiKey", "key-without-a-site"))
             .Validate(Target().Configuration);
 
-        Assert.Contains(problems, problem => problem.Contains("Pv:Inverter:Port", StringComparison.Ordinal));
         Assert.Contains(problems, problem => problem.Contains("Mars/Olympus_Mons", StringComparison.Ordinal));
         Assert.Contains(problems, problem => problem.Contains("BatteryCapacityKWh", StringComparison.Ordinal));
         Assert.Contains(problems, problem => problem.Contains("at least 8", StringComparison.Ordinal));
@@ -86,7 +83,7 @@ public sealed class SetupDocumentTests : IDisposable
     [Fact]
     public void An_unknown_currency_is_refused_and_nothing_is_written()
     {
-        var problems = Document(("Pv:Inverter:Host", "192.168.1.10"), ("Tariff:Currency", "CKZ"))
+        var problems = Document(("Pv:Name", "Home Roof"), ("Tariff:Currency", "CKZ"))
             .Validate(Target().Configuration);
 
         Assert.Contains(problems, problem => problem.Contains("Tariff:Currency ('CKZ')", StringComparison.Ordinal));
@@ -96,8 +93,8 @@ public sealed class SetupDocumentTests : IDisposable
     [Fact]
     public void A_step_is_checked_against_what_was_saved_before_it()
     {
-        // The inverter alone: the location is not this step's business, so it is not demanded here.
-        var problems = Document(("Pv:Inverter:Host", "192.168.1.10"))
+        // The name alone: the location is not this step's business, so it is not demanded here.
+        var problems = Document(("Pv:Name", "Home Roof"))
             .Validate(Target().Configuration);
 
         Assert.Empty(problems);
@@ -107,7 +104,7 @@ public sealed class SetupDocumentTests : IDisposable
     public void Apply_writes_plain_values_to_the_file_and_secrets_to_the_store()
     {
         var result = Document(
-            ("Pv:Inverter:Host", "192.168.1.10"),
+            ("Pv:Name", "Home Roof"),
             ("Pv:Latitude", "50.0755"),
             ("Pv:Longitude", "14.4378"),
             ("Controller:TimeZone", "Europe/Prague"),
@@ -121,7 +118,7 @@ public sealed class SetupDocumentTests : IDisposable
         Assert.NotNull(result.RecoveryKey);
 
         var stored = PvSystemOverrides.Read(OverridesPath);
-        Assert.Equal("192.168.1.10", stored["Pv:Inverter:Host"]);
+        Assert.Equal("Home Roof", stored["Pv:Name"]);
         Assert.Equal("Europe/Prague", stored["Controller:TimeZone"]);
         Assert.Equal("9", stored["ChargeControl:Forecast:BatteryCapacityKWh"]);
 
@@ -191,11 +188,11 @@ public sealed class SetupDocumentTests : IDisposable
     [Fact]
     public void Applied_twice_the_second_step_keeps_the_first()
     {
-        Assert.True(Document(("Pv:Inverter:Host", "192.168.1.10")).Apply(Target()).Applied);
+        Assert.True(Document(("Pv:Name", "Home Roof")).Apply(Target()).Applied);
         Assert.True(Document(("Pv:Latitude", "50.0755"), ("Pv:Longitude", "14.4378")).Apply(Target()).Applied);
 
         var stored = PvSystemOverrides.Read(OverridesPath);
-        Assert.Equal("192.168.1.10", stored["Pv:Inverter:Host"]);
+        Assert.Equal("Home Roof", stored["Pv:Name"]);
         Assert.Equal("50.0755", stored["Pv:Latitude"]);
     }
 
@@ -211,7 +208,7 @@ public sealed class SetupDocumentTests : IDisposable
     [Fact]
     public void A_refused_document_writes_nothing()
     {
-        var result = Document(("Pv:Inverter:Host", "192.168.1.10"), ("Pv:Inverter:Port", "0")).Apply(Target());
+        var result = Document(("Pv:Name", "Home Roof"), ("Tariff:Currency", "CKZ")).Apply(Target());
 
         Assert.False(result.Applied);
         Assert.False(File.Exists(OverridesPath));
@@ -233,12 +230,12 @@ public sealed class SetupDocumentTests : IDisposable
     {
         var document = SetupDocument.FromJson("""
             {
-              "Pv": { "Inverter": { "Host": "192.168.1.10" } },
+              "Pv": { "Name": "Home Roof" },
               "Controller": { "TimeZone": "Europe/Prague" }
             }
             """);
 
-        Assert.Equal("192.168.1.10", document.Values["Pv:Inverter:Host"]);
+        Assert.Equal("Home Roof", document.Values["Pv:Name"]);
         Assert.Empty(document.Validate(Target().Configuration));
     }
 

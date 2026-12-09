@@ -122,8 +122,7 @@ public static class GleanvoltHostingExtensions
         services.AddSingleton<IPvSystemEditor>(provider => new PvSystemEditor(
             configuration,
             runningPv,
-            provider.GetRequiredService<ILogger<PvSystemEditor>>(),
-            inverterDrivers: [.. provider.GetServices<IInverterDriverFactory>()]));
+            provider.GetRequiredService<ILogger<PvSystemEditor>>()));
 
         // The Home Assistant link and the API, editable on Settings and in the setup wizard. Read once at
         // startup like the installation, so the snapshot is what "running" means.
@@ -247,80 +246,12 @@ public static class GleanvoltHostingExtensions
                 options.XmlRepository = new FileSystemXmlRepository(new DirectoryInfo(keys), loggers);
             });
 
-        // The inverter behind a plugin (ExternalInverter:UsePlugin): Gleanvolt has no address for it, and opens no socket.
-        var inverterPlugin = Gleanvolt.Hosting.Inverters.ExternalInverterOptions.UsePluginIn(configuration);
-
-        if (setupMode || inverterPlugin)
-        {
-            // No inverter to talk to: its address is missing or wrong, which is why this is setup mode, or the
-            // inverter is behind a plugin. A
-            // client that refuses every call, so that nothing reached by accident in setup mode can open a
-            // socket to an address nobody confirmed.
-            services.AddKeyedSingleton<IModbusClient>(ModbusClientKeys.Inverter, (_, _) => new NotConfiguredModbusClient());
-        }
-        else
-        {
-            services.AddKeyedSingleton<IModbusClient>(ModbusClientKeys.Inverter, (provider, _) =>
-            {
-                // Two features write to the inverter: the battery discharge hold and grid export control. A write
-                // goes through only while the hold is enabled and out of dry-run (from configuration), or grid
-                // export is out of dry run (its runtime switch on the Grid export tab), asked at the moment of the
-                // write. Export control's Enabled does not gate: a saved maximum export power is written while it
-                // is off; the coordinator writes only what it allows. With both in dry run -- the default -- every
-                // write is refused and logged, never sent.
-                // The settings are resolved on the first write, not here: the client is built independently of them.
-                var batteryHold = provider.GetRequiredService<IOptions<BatteryHoldOptions>>().Value;
-                var holdLive = batteryHold.Enabled && !batteryHold.DryRun;
-                var gridExport = new Lazy<Gleanvolt.Hosting.GridExport.GridExportSettings>(
-                    provider.GetRequiredService<Gleanvolt.Hosting.GridExport.GridExportSettings>);
-                return new WriteGateModbusClient(
-                    new ModbusTcpClient(site.Inverter.Connection.ToEndpoint()),
-                    () => holdLive || !gridExport.Value.DryRun,
-                    provider.GetRequiredService<ILogger<WriteGateModbusClient>>());
-            });
-        }
-
-        // The inverter's driver (issues #317, #318): the one Pv:Inverter:Driver names, which the resolver
-        // has already checked is one of these. It gets the inverter's client as registered above -- refusing writes
-        // unless the battery hold or grid export may write -- and never opens a socket of its own.
-        foreach (var make in InverterDrivers.Factories)
-        {
-            services.AddSingleton(provider => make(provider.GetRequiredService<ILoggerFactory>()));
-        }
-
-        // What a driver's hold must be able to undo after a crash (#323), on the data bind mount.
-        services.AddSingleton<IDriverStateStore>(provider =>
-        {
-            var options = provider.GetRequiredService<IOptions<BatteryHoldOptions>>().Value;
-            var environment = provider.GetRequiredService<IHostEnvironment>();
-            var path = Path.IsPathRooted(options.StatePath)
-                ? options.StatePath
-                : Path.Combine(environment.ContentRootPath, options.StatePath);
-            return new DriverStateFile(Path.GetFullPath(path), provider.GetRequiredService<ILogger<DriverStateFile>>());
-        });
-
-        services.AddSingleton<IInverterDriver>(provider =>
-        {
-            if (inverterPlugin)
-            {
-                return new Gleanvolt.Hosting.Inverters.ExternalInverterDriver(
-                    provider.GetRequiredService<Gleanvolt.Hosting.Inverters.ExternalInverterLink>(),
-                    provider.GetRequiredService<IOptions<BatteryHoldOptions>>(),
-                    provider.GetRequiredService<ILogger<Gleanvolt.Hosting.Inverters.ExternalInverterDriver>>());
-            }
-
-            var batteryHold = provider.GetRequiredService<IOptions<BatteryHoldOptions>>().Value;
-            return InverterDriverFactory(provider).Create(
-                provider.GetRequiredKeyedService<IModbusClient>(ModbusClientKeys.Inverter),
-                new InverterDriverOptions
-                {
-                    DryRun = batteryHold.DryRun,
-                    HoldCommandDuration = batteryHold.Duration,
-                    HoldRetargetThresholdWatts = batteryHold.TargetChangeThresholdWatts,
-                    Topology = provider.GetRequiredService<PvSystemInfo>().InverterTopology,
-                    State = provider.GetRequiredService<IDriverStateStore>(),
-                });
-        });
+        // The inverter (1.5): always behind a plugin, on the inverter hub on the web port. Gleanvolt never opens a
+        // connection to the inverter itself, in setup mode neither: the wizard's Inverter step pairs the plugin.
+        services.AddSingleton<IInverterDriver>(provider => new Gleanvolt.Hosting.Inverters.ExternalInverterDriver(
+            provider.GetRequiredService<Gleanvolt.Hosting.Inverters.ExternalInverterLink>(),
+            provider.GetRequiredService<IOptions<BatteryHoldOptions>>(),
+            provider.GetRequiredService<ILogger<Gleanvolt.Hosting.Inverters.ExternalInverterDriver>>()));
 
         // The charger (#445): always behind a plugin, on the charger hub on the web port. Gleanvolt never opens a
         // connection to the charger itself: a charger that serves one Modbus client drops a second.
@@ -329,19 +260,16 @@ public static class GleanvoltHostingExtensions
         services.AddSingleton<IRememberedProviders, RememberedProviders>();
         services.AddExternalProvider<ChargerHub>(ChargerHub.Kind);
 
-        // The inverter behind a plugin: on only with ExternalInverter:UsePlugin, while the built-in drivers remain.
         services.Configure<Gleanvolt.Hosting.Inverters.ExternalInverterOptions>(
             configuration.GetSection(Gleanvolt.Hosting.Inverters.ExternalInverterOptions.SectionName));
         services.AddSingleton<Gleanvolt.Hosting.Inverters.ExternalInverterLink>();
-        if (inverterPlugin)
-        {
-            // /site names the inverter as its plugin described it.
-            services.AddSingleton<IDescribedInverter>(provider => provider.GetRequiredService<Gleanvolt.Hosting.Inverters.ExternalInverterLink>());
 
-            // A missing inverter suspends a running mode, and no mode starts without one.
-            services.AddSingleton<Gleanvolt.Hosting.Inverters.InverterAvailabilityMonitor>();
-            services.AddSingleton<IInverterAvailability>(provider => provider.GetRequiredService<Gleanvolt.Hosting.Inverters.InverterAvailabilityMonitor>());
-        }
+        // /site names the inverter as its plugin described it.
+        services.AddSingleton<IDescribedInverter>(provider => provider.GetRequiredService<Gleanvolt.Hosting.Inverters.ExternalInverterLink>());
+
+        // A missing inverter suspends a running mode, and no mode starts without one.
+        services.AddSingleton<Gleanvolt.Hosting.Inverters.InverterAvailabilityMonitor>();
+        services.AddSingleton<IInverterAvailability>(provider => provider.GetRequiredService<Gleanvolt.Hosting.Inverters.InverterAvailabilityMonitor>());
 
         services.AddExternalProvider<Gleanvolt.Hosting.Inverters.InverterHub>(Gleanvolt.Hosting.Inverters.InverterHub.Kind);
 
@@ -359,10 +287,6 @@ public static class GleanvoltHostingExtensions
         });
 
         services.AddSingleton<IEnergyStateReader, EnergyStateReader>();
-
-        // Settings -> "Save register snapshot" (#319), under the inverter, on its keyed client. In setup mode
-        // the client refuses every call, and the page says so.
-        services.AddSingleton<IDeviceSnapshot, DeviceSnapshot>();
 
         // Solcast solar-forecast integration. The account is a secret and is not stored in
         // appsettings.json -- enter it on Settings (issue #286), which keeps it in the secret store, or
@@ -1030,8 +954,7 @@ public static class GleanvoltHostingExtensions
             pv = new PvSystemOptions();
         }
 
-        return PvSystemRules.Resolve(pv, ModbusClientKeys.Inverter, new ConfigurationProblems(), InverterDrivers.Known,
-            Gleanvolt.Hosting.Inverters.ExternalInverterOptions.UsePluginIn(configuration));
+        return PvSystemRules.Resolve(pv, PvSystemRules.InverterDeviceId, new ConfigurationProblems());
     }
 
     // The configured zone where it resolves, the host's own where it does not: setup mode is there to
@@ -1343,9 +1266,11 @@ public static class GleanvoltHostingExtensions
                     provider.GetRequiredService<IHostEnvironment>().ContentRootPath),
                 "password-reset-code.txt")));
 
-            // The setup wizard's device search (#302): one scanner for the whole process, so one scan
-            // at a time whoever starts it.
-            services.AddSingleton<IDeviceDiscovery, DeviceDiscoveryService>();
+            // The wizard's Inverter step names where an upgraded installation's inverter was, for its plugin's page.
+            if (PreviousInverter.From(configuration["Pv:Inverter:Driver"], configuration["Pv:Inverter:Host"]) is { } previous)
+            {
+                services.AddSingleton(previous);
+            }
 
             services.AddGleanvoltWebUi(web);
         }
@@ -1401,15 +1326,6 @@ public static class GleanvoltHostingExtensions
 
     private static ApiOptions ReadApiOptions(IConfiguration configuration) =>
         configuration.GetSection(ApiOptions.SectionName).Get<ApiOptions>() ?? new ApiOptions();
-
-    // The factory of the driver the site names. Only reached outside setup mode, where the resolver has
-    // refused any id that is not registered, so a miss here is a bug rather than a configuration problem.
-    private static IInverterDriverFactory InverterDriverFactory(IServiceProvider provider)
-    {
-        var id = provider.GetRequiredService<PvSystemInfo>().InverterDriver;
-        return provider.GetServices<IInverterDriverFactory>().SingleOrDefault(candidate => candidate.Id == id)
-            ?? throw new InvalidOperationException($"No inverter driver '{id}' is registered.");
-    }
 
     // Tariff:Currency as every price is labelled with it: upper case, and what the site's zone suggests when unset.
     private static string TariffCurrency(TariffOptions options, TimeZoneInfo zone) =>

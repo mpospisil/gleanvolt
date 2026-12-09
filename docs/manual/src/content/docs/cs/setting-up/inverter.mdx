@@ -1,0 +1,85 @@
+---
+title: Váš střídač
+description: Připojte solární střídač ke Gleanvoltu spuštěním pluginu pro jeho značku.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Gleanvolt se solárním střídačem nekomunikuje sám. Dělá to **plugin**: malý program pro značku vašeho
+střídače, který běží vedle Gleanvoltu. Plugin čte střídač, a když o to Gleanvolt požádá, blokuje vybíjení
+domácí baterie nebo omezí export do sítě. Plugin má vlastní stránku, kde zadáte IP adresu střídače.
+
+Krok průvodce **Střídač** plugin připojí, ale Gleanvolt ho k dokončení nastavení nepotřebuje. Než se plugin
+připojí, Gleanvolt neukazuje výkon slunce ani domácí baterii a plány nabíjení nic nedělají. Říká to pruh
+nahoře na každé stránce.
+
+## Který plugin
+
+| Váš střídač | Plugin | Jeho stránka |
+|---|---|---|
+| SolaX X1/X3 hybrid (Gen4 a novější) | `solax-inverter` | port 8107 |
+| Huawei SUN2000 s baterií | `huawei-inverter` | port 8108 |
+
+Jiný střídač zatím plugin nemá. Poznámky ke každému pluginu, například co ve střídači nejdřív zapnout,
+najdete v [gleanvolt-inverters](https://github.com/mpospisil/gleanvolt-inverters). Viz také
+[Příprava zařízení](../../installation/preparing-devices/). Spusťte jen jeden plugin střídače.
+
+## Spuštění pluginu
+
+Nainstalujte ho stejně jako Gleanvolt. Každý návod k nastavení ho má jako krok:
+
+- [Linux a Raspberry Pi](../../installation/linux/): `install.sh` s názvem pluginu
+- [Windows](../../installation/windows/): zip pluginu
+- [Docker](../../installation/docker/): název pluginu v `COMPOSE_PROFILES`
+- [NAS](../../installation/nas/): smažte jeho řádek `profiles:` ve vloženém souboru
+
+Plugin nepotřebuje token ani adresu Gleanvoltu: najde Gleanvolt na tomto počítači nebo v domácí síti
+a požádá o vpuštění. Nezáleží na tom, co se spustí dřív.
+
+:::note[Raspberry Pi s nasazovacími skripty]
+Přidejte plugin do `GLEANVOLT_PLUGINS` v `/opt/gleanvolt/.env` (`GLEANVOLT_PLUGINS=solax-inverter solax`)
+a nasaďte. `INVERTER_HOST` tam je IP adresa střídače, dokud neuložíte jinou na stránce pluginu.
+:::
+
+## Přijetí a nastavení
+
+<Steps>
+
+1. **Přijměte plugin.** Dokud čeká, říká to pruh nahoře na každé stránce. V kroku průvodce **Střídač** nebo
+   v **Nastavení → Pluginy** ho najdete v seznamu **Pluginy žádající o připojení**: klikněte na
+   **Přijmout**. Plugin na jiném počítači ukáže kód, který je potřeba nejdřív zkontrolovat: viz
+   [Přijetí pluginu](../plugins/#přijetí-pluginu).
+
+2. **Zadejte IP adresu střídače.** Sekce **Střídač** v **Nastavení** teď ukazuje připojený plugin a pod ním
+   jeho stránku. Zadejte tam IP adresu střídače, nebo ji nechte stránku vyhledat, a uložte. Stránka umí také
+   stáhnout snímek registrů střídače nebo zaznamenat výměny se střídačem pro hlášení chyby. **Otevřít na nové kartě** otevře
+   stránku samostatně.
+
+3. **Zkontrolujte to.** Přehled ukazuje výkon slunce a domácí baterii.
+
+</Steps>
+
+Zda elektroměr nevidí jednu fázi, zůstává nastavením Gleanvoltu, pod **Pokročilé** v sekci **Instalace**
+v **Nastavení**: viz [neměřená fáze sítě](../../how-it-works/unmetered-phase/).
+
+## Když Gleanvolt střídač ztratí
+
+Pokud se plugin zastaví nebo asi 2 minuty nepošle žádné měření, běžící režim nabíjení se **přeruší**, stejně
+jako při ztrátě nabíječky. Až měření budou zpět, režim sám pokračuje. Co plugin na střídači drží, skončí
+samo: blokace baterie u SolaXu vyprší a plugin pro Huawei zapíše limit baterie zpět.
+
+## Přechod z vestavěného ovladače
+
+Do verze 1.4 četl Gleanvolt střídače SolaX a Huawei sám. Verze 1.5 tyto vestavěné ovladače odstranila: každý
+střídač má teď plugin a Gleanvolt se ke střídači nikdy nepřipojuje sám.
+
+Spusťte plugin pro svůj střídač podle návodu výše, přijměte ho a zadejte adresu střídače na jeho stránce.
+Krok průvodce **Střídač** ukazuje adresu, kterou Gleanvolt používal dřív. Dokud staré nastavení
+`Pv:Inverter` nezmizí, Gleanvolt při každém startu zapíše do logu varování, které plugin jmenuje. Na
+Raspberry Pi s nasazovacími skripty plugin spustí nasazení samo, podle `INVERTER_HOST`
+v `/opt/gleanvolt/.env`, a řekne který; přidejte ho do `GLEANVOLT_PLUGINS`, aby to přestalo.
+
+:::caution[Huawei po pádu]
+Pokud starý ovladač Huawei blokoval baterii, když se Gleanvolt naposledy zastavil, log řekne, jaký byl
+maximální vybíjecí výkon. Nastavte ho zpět v aplikaci FusionSolar.
+:::

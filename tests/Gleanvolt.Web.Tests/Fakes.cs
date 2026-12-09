@@ -769,8 +769,6 @@ internal sealed class FakePvSystemEditor : IPvSystemEditor
         [PvSystemSettingKeys.Longitude] = "14.4378",
         [PvSystemSettingKeys.TimeZone] = "Europe/Prague",
         [PvSystemSettingKeys.TiltDegrees] = "35",
-        [PvSystemSettingKeys.InverterHost] = "192.168.2.10",
-        [PvSystemSettingKeys.InverterPort] = "502",
     };
 
     public Dictionary<string, string> Stored { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -779,28 +777,9 @@ internal sealed class FakePvSystemEditor : IPvSystemEditor
 
     public string? Unavailable { get; set; }
 
-    public DeviceProbeResult ProbeResult { get; set; } = new(true, true, "answered: battery at 57 %.");
-
     public List<IReadOnlyDictionary<string, string>> Saves { get; } = [];
 
     public List<string> Reverts { get; } = [];
-
-    public List<(string Host, int Port, byte UnitId)> Probes { get; } = [];
-
-    /// <summary>The driver each probe in <see cref="Probes"/> asked for, in the same order.</summary>
-    public List<string?> ProbeDrivers { get; } = [];
-
-    /// <summary>The topology each probe in <see cref="Probes"/> asked for, in the same order.</summary>
-    public List<string?> ProbeTopologies { get; } = [];
-
-    // SolaX as the host has it, and a second family with its own port, so a test can see the form follow
-    // the selected driver's defaults; the second is reached two ways, the second of them an EMMA (#322).
-    public IReadOnlyList<InverterDriverInfo> InverterDrivers { get; set; } =
-    [
-        new("solax", "SolaX", new ModbusDefaults(502, 1, TimeSpan.FromMilliseconds(250)), new InverterCapabilities(true, true, HasExportControl: true)),
-        new("acme", "Acme", new ModbusDefaults(6607, 0, TimeSpan.FromMilliseconds(50)), new InverterCapabilities(false, false),
-            [new InverterTopology("hub", "Hub"), new InverterTopology("emma", "EMMA")]),
-    ];
 
     public IReadOnlyList<string> Currencies { get; set; } = ["CZK", "EUR", "PLN"];
 
@@ -852,14 +831,6 @@ internal sealed class FakePvSystemEditor : IPvSystemEditor
         return SettingsSaveResult.Success;
     }
 
-    public Task<DeviceProbeResult> ProbeAsync(
-        string host, int port, byte unitId, string? driver = null, string? inverterTopology = null, CancellationToken cancellationToken = default)
-    {
-        Probes.Add((host, port, unitId));
-        ProbeDrivers.Add(driver);
-        ProbeTopologies.Add(inverterTopology);
-        return Task.FromResult(ProbeResult);
-    }
 }
 
 /// <summary>
@@ -1304,23 +1275,6 @@ internal sealed class FakePasswordStore : IWebPasswordStore
         PasswordHash = passwordHash;
         RecoveryKeyHash = recoveryKeyHash;
         return true;
-    }
-}
-
-/// <summary>Settings' register snapshot (#319): a fixed file, or the failure the link would give.</summary>
-internal sealed class FakeDeviceSnapshot : IDeviceSnapshot
-{
-    public Exception? Failure { get; set; }
-
-    public List<string> Calls { get; } = [];
-
-    public Task<RegisterSnapshotFile> TakeAsync(string note, CancellationToken cancellationToken = default)
-    {
-        Calls.Add(note);
-        const string name = "gleanvolt-registers-solax-20261108-213000.json";
-        return Failure is { } failure
-            ? Task.FromException<RegisterSnapshotFile>(failure)
-            : Task.FromResult(new RegisterSnapshotFile(name, "{\"format\":\"gleanvolt-register-dump\"}"));
     }
 }
 

@@ -5,6 +5,7 @@ using Gleanvolt.Core.Interfaces;
 using Gleanvolt.Core.Models;
 using Gleanvolt.Web.Components;
 using Gleanvolt.Web.Components.Pages;
+using Gleanvolt.Web.Resources;
 
 namespace Gleanvolt.Web.Tests;
 
@@ -132,7 +133,6 @@ public class PvSystemPageTests : BunitContext
 
         // The edit form's dependencies, in the UI's default state: no login, so the form is read-only.
         context.Services.AddSingleton<IPvSystemEditor>(new FakePvSystemEditor());
-        context.Services.AddSingleton<IDeviceSnapshot>(new FakeDeviceSnapshot());
         context.Services.AddSingleton(Options.Create(signedIn ? new WebOptions { PasswordHash = "hash" } : new WebOptions()));
         context.Services.AddSingleton(new Gleanvolt.Web.Auth.WebPasswordState(signedIn ? "hash" : null));
         context.Services.AddSingleton<IServiceShutdown>(new FakeServiceShutdown());
@@ -319,6 +319,51 @@ public class PvSystemPageTests : BunitContext
         Assert.Equal("/external/charger/page", charger.QuerySelector("#external-charger-frame")!.GetAttribute("src"));
         Assert.Equal("/external/charger/page", charger.QuerySelector("#external-charger-page-link")!.GetAttribute("href"));
         Assert.Empty(page.FindAll("#charger-source-choice"));
+    }
+
+    [Fact]
+    public void The_inverter_has_its_own_section_with_the_connected_plugin()
+    {
+        var providers = new FakeExternalProviders();
+        providers.Set(new ExternalProviderStatus("inverter", "Inverter", "/providers/inverter", HasToken: true, ExternalProviderState.Connected,
+            ProviderId: "solax-inverter", ProviderName: "SolaX inverter", ProviderVersion: "1.0",
+            Since: new DateTimeOffset(2026, 10, 21, 8, 0, 0, TimeSpan.Zero), PageUrl: new Uri("http://localhost:8107/")));
+
+        var page = RenderIn<PvSystem>(this, providers: providers);
+
+        var inverter = page.Find("#inverter-editor");
+        Assert.Contains("SolaX inverter", inverter.QuerySelector("#external-inverter-state")!.TextContent);
+        Assert.Equal("/external/inverter/page", inverter.QuerySelector("#external-inverter-page-link")!.GetAttribute("href"));
+        Assert.Empty(inverter.QuerySelectorAll("#inverter-none"));
+    }
+
+    [Fact]
+    public void Without_an_inverter_plugin_the_section_says_how_to_add_one()
+    {
+        var providers = new FakeExternalProviders();
+        providers.Set(new ExternalProviderStatus("inverter", "Inverter", "/providers/inverter", HasToken: true, ExternalProviderState.Waiting));
+
+        var page = RenderIn<PvSystem>(this, providers: providers);
+
+        var none = page.Find("#inverter-editor #inverter-none");
+        Assert.Contains(SettingsText.NoInverterPlugin, none.TextContent);
+        Assert.Contains("setting-up/inverter", none.QuerySelector("a")!.GetAttribute("href"));
+    }
+
+    [Fact]
+    public void The_installation_has_no_inverter_address_and_no_snapshot_only_the_grid_meter()
+    {
+        var page = Render();
+
+        foreach (var gone in new[] { "Driver", "Topology", "Model", "Host", "Port", "UnitId" })
+        {
+            Assert.Empty(page.FindAll($"#pv-Pv-Inverter-{gone}"));
+        }
+
+        Assert.Empty(page.FindAll(".pv-snapshot"));
+        Assert.Empty(page.FindAll("#pv-probes"));
+        Assert.NotEmpty(page.FindAll("#pv-Pv-Inverter-UnmeteredGridPhase"));
+        Assert.Contains(SettingsText.GroupGridMeter, page.Markup);
     }
 
     [Fact]

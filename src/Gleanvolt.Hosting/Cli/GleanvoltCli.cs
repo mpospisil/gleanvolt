@@ -3,8 +3,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Gleanvolt.Core.Models;
-using Gleanvolt.Discovery;
-using Gleanvolt.Discovery.Cli;
 using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Hosting.Setup;
 using Gleanvolt.Infrastructure.Secrets;
@@ -34,13 +32,15 @@ public static class GleanvoltCli
           setup --print-schema       Print the JSON schema of what a setup file may hold.
           set-password               Set a new web UI password and print its recovery key.
           reset-password             The same: being able to run this as the service user is the proof.
-          discover [options]         Search the network for the inverter (--help for options).
 
         Under the .deb, run as the service user:  sudo -u gleanvolt /opt/gleanvolt/Gleanvolt.Worker setup …
         In Docker:  docker compose run --rm gleanvolt-controller setup --file /app/data/site.json
         """;
 
     private static readonly string[] Commands = ["setup", "set-password", "reset-password", "discover"];
+
+    // How the inverter's plugin is set up, in the manual.
+    private const string InverterManual = "https://mpospisil.github.io/gleanvolt/en/setting-up/inverter/";
 
     /// <summary>Whether <paramref name="args"/> is one of these commands rather than a start of the service.</summary>
     public static bool IsCommand(IReadOnlyList<string> args) =>
@@ -52,9 +52,12 @@ public static class GleanvoltCli
 
         switch (args)
         {
-            case ["discover", .. var rest]:
-                return await DiscoverCommand.RunAsync(rest, "gleanvolt discover", console.Out, console.Error, cancellationToken)
-                    .ConfigureAwait(false);
+            // The device search went to each inverter plugin's own page in 1.5: said, rather than starting the service.
+            case ["discover", ..]:
+                await console.Error.WriteLineAsync(
+                    "Gleanvolt no longer searches the network itself: the inverter is a plugin's since 1.5, and the "
+                    + "search is on the inverter plugin's page. See " + InverterManual + ".").ConfigureAwait(false);
+                return 1;
 
             case ["setup", "--print-schema"]:
                 await console.Out.WriteLineAsync(Schema()).ConfigureAwait(false);
@@ -299,31 +302,11 @@ public static class GleanvoltCli
                 console.Out.WriteLine();
             }
 
-            // 2. The inverter, with the same search the wizard offers. The charger isn't part of setup (#442).
+            // 2. The inverter is a plugin's since 1.5, as the charger is since #442: nothing to ask here.
             console.Out.WriteLine("Inverter");
-            var found = new List<DiscoveredDevice>();
-
-            if (Confirm(console, "Search the network for the inverter? It takes a minute or two.", true))
-            {
-                console.Out.WriteLine("Searching…");
-                found = [.. (await context.Platform.Discover(cancellationToken).ConfigureAwait(false))
-                    .Where(device => device.UnitId is not null)];
-
-                if (found.Count == 0)
-                {
-                    console.Out.WriteLine("Nothing answered. Is Modbus TCP enabled in the inverter's own menu? Type the addresses instead.");
-                }
-
-                foreach (var device in found)
-                {
-                    console.Out.WriteLine(
-                        $"  {device.Host}:{device.Port} unit {device.UnitId} — {device.Model ?? "unidentified"}"
-                        + (device.Role is { } role ? $" ({role.ToString().ToLowerInvariant()})" : ""));
-                }
-            }
-
-            ChooseInverter(console, configuration, values, found,
-                PvSystemSettingKeys.InverterHost, PvSystemSettingKeys.InverterPort, PvSystemSettingKeys.InverterUnitId);
+            console.Out.WriteLine(
+                "The inverter is a plugin with its own setup page, where its address goes. Start the one for your "
+                + "inverter: it asks to connect, and you accept it on Settings → Plugins. See " + InverterManual + ".");
             console.Out.WriteLine();
 
             // 3. The site.
@@ -381,28 +364,6 @@ public static class GleanvoltCli
         }
 
         return Apply(document, context);
-    }
-
-    // A found inverter, or the current address, offered as the default; the port and unit id follow the
-    // address chosen when the search found it.
-    private static void ChooseInverter(
-        CliConsole console,
-        IConfiguration configuration,
-        Dictionary<string, string> values,
-        IReadOnlyList<DiscoveredDevice> found,
-        string hostKey,
-        string portKey,
-        string unitKey)
-    {
-        var suggested = found.FirstOrDefault(device => device.Role == PvDeviceRole.Inverter)?.Host;
-
-        var host = Ask(console, configuration, values, hostKey, "Inverter address", fallback: suggested);
-
-        if (host is not null && found.FirstOrDefault(device => device.Host == host) is { } device)
-        {
-            values[portKey] = device.Port.ToString(CultureInfo.InvariantCulture);
-            values[unitKey] = (device.UnitId ?? 1).ToString(CultureInfo.InvariantCulture);
-        }
     }
 
     // One prompt. The current value, or the fallback, is the default; an answer the same as the

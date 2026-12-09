@@ -34,11 +34,15 @@ power to deliver to the house, every poll:
 
 **How it ends depends on the inverter:**
 
-- **SolaX** — the hold is a command that lapses by itself after `Duration` (60 s) unless renewed, so if
-  Gleanvolt stops, the inverter returns to normal within a minute. Nothing is stored in the inverter.
-- **Huawei** — the hold sets the maximum discharging power to 0, which the inverter keeps. Gleanvolt
-  stores the original value in `StatePath` (`data/inverter-state.json`) and writes it back on release,
-  when it stops normally, and on the first poll after a crash. If Gleanvolt is gone for good while a
+The inverter's plugin carries the hold out (since 1.5), and keeps what it needs for that on its own page and
+in its own data directory:
+
+- **SolaX** — the hold is a command that lapses by itself after the plugin's `HoldCommandDuration` (60 s)
+  unless renewed, so if Gleanvolt or the plugin stops, the inverter returns to normal within a minute.
+  Nothing is stored in the inverter.
+- **Huawei** — the hold sets the maximum discharging power to 0, which the inverter keeps. The plugin
+  stores the original value and writes it back on release, after 2 minutes without a word from Gleanvolt,
+  when it stops, and at its next start after a crash. If Gleanvolt is gone for good while a
   hold is on, set the maximum discharging power back in the FusionSolar app. See
   [Huawei SUN2000](SUPPORTED_INVERTERS.md#huawei-sun2000).
 
@@ -67,9 +71,6 @@ The battery stops serving the house; its power does not reach exactly zero.
 "BatteryHold": {
   "Enabled": false,                 // master switch -- while off, nothing can write to the inverter
   "DryRun": true,                   // decide and log, but write nothing
-  "Duration": "00:01:00",           // SolaX: how long each command lasts; also how soon it lapses
-  "StatePath": "data/inverter-state.json", // Huawei: the setting the hold changed, so it can be put back
-  "TargetChangeThresholdWatts": 100, // how far the target must move before it is sent again
   "BridgeShortfallWatts": 300,      // SolarGrid/Targeted: arm when the car draws this much more than the sun gives
   "BridgeReleaseDwell": "00:03:00", // SolarGrid/Targeted: keep it this long after the last need, while charging
   "FullPackSocPercent": 95,         // at or above this, a battery that isn't charging counts as full

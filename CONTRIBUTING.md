@@ -71,8 +71,6 @@ The solution is organized to keep domain/control logic testable and free of hard
 Gleanvolt.slnx
 ├── src/
 │   ├── Gleanvolt.Devices.Abstractions/ # The driver contract: IModbusClient, IInverterDriver, the battery hold
-│   ├── Gleanvolt.Devices.Solax/        # The SolaX Gen4 inverter driver: register map, decoding, power control
-│   ├── Gleanvolt.Devices.Huawei/       # The Huawei SUN2000 driver: readings, the EMMA topology, the battery hold
 │   │
 │   ├── Gleanvolt.Core/                 # Domain logic, free of hardware and hosting
 │   │   ├── Models/                 # Strongly typed models (EnergyState, DeviceConfig, ...)
@@ -108,8 +106,6 @@ Gleanvolt.slnx
 │   │   ├── Sessions/               # Charging-session recording worker
 │   │   └── Vehicles/               # EV telemetry MQTT subscriber
 │   │
-│   ├── Gleanvolt.Discovery/            # The LAN scan: finds the SolaX and Huawei devices and their Modbus address
-│   ├── Gleanvolt.Discovery.Cli/        # gleanvolt-discover, a thin console over Discovery's DiscoverCommand
 │   │
 │   └── Gleanvolt.Worker/               # The executable host, and nothing else
 │       ├── Program.cs              # .env, Serilog, AddGleanvolt(), the exit code
@@ -122,11 +118,8 @@ Gleanvolt.slnx
 │   ├── Gleanvolt.Web.Tests/            # Component rendering (bUnit) and options binding
 │   ├── Gleanvolt.Web.Screenshots/      # Renders the pages the user manual's screenshots show
 │   ├── Gleanvolt.Hosting.Tests/        # Coordinator, selector and HA discovery tests
-│   ├── Gleanvolt.Discovery.Tests/      # The scan against a fake Modbus TCP server
-│   ├── Gleanvolt.Devices.Testing/      # The driver test kit: the Modbus replay and the inverter conformance tests
-│   ├── Gleanvolt.Devices.Tests/        # The dump format, the snapshot and the replay
-│   ├── Gleanvolt.Devices.Solax.Tests/  # The SolaX driver against the conformance tests and its recordings
-│   └── Gleanvolt.Devices.Huawei.Tests/ # The Huawei driver against the same tests, on synthetic recordings
+│   ├── Gleanvolt.Devices.Testing/      # The Modbus replay
+│   └── Gleanvolt.Devices.Tests/        # The dump format, the snapshot and the replay
 ├── deploy/                         # Raspberry Pi production stack (compose, broker config, deploy.sh)
 ├── dev/homeassistant/              # Local HA + MQTT dev stack (anonymous broker, host-run worker)
 ├── Dockerfile                      # Cross-compiled linux/arm64 image for the Pi
@@ -147,9 +140,6 @@ Gleanvolt.slnx
   other two do, and it owns no decision logic. Composing a targeted request is decision logic, which
   is why that moved into `Gleanvolt.Core` when this surface arrived rather than being written twice.
 - **`Gleanvolt.Web` references `Gleanvolt.Core` and nothing else.** It is a reporting/control *surface*, exactly like the Home Assistant integration: it reads `ChargeControlStatusHolder` and drives the Core selector interfaces, and owns no decision logic. `Gleanvolt.Hosting` hosts it; the dependency never runs the other way.
-- **`Gleanvolt.Discovery` references `Gleanvolt.Infrastructure` and nothing above it**, so the scan
-  runs with no Gleanvolt installed: the Modbus client and the register maps, never the composition root
-  or the configuration. `Gleanvolt.Discovery.Cli` is its console and nothing else.
 - **`Gleanvolt.Core.Tests` mocks the hardware boundary** (`IModbusClient`, etc.) to exercise control logic without a live device.
 
 ## A local Home Assistant to develop against

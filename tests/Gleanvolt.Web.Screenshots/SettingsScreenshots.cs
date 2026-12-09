@@ -23,10 +23,7 @@ public sealed class SettingsScreenshots : ScreenshotTest
 
     private static readonly DateTimeOffset Now = new(2026, 6, 14, 14, 30, 0, TimeSpan.FromHours(2));
 
-    private readonly FakePvSystemEditor _pv = new()
-    {
-        InverterDrivers = InverterDrivers.Known,
-    };
+    private readonly FakePvSystemEditor _pv = new();
 
     private readonly FakeSolcastAccountEditor _solcast = new();
     // With the External strategy too, as the controller registers it (#401).
@@ -46,10 +43,6 @@ public sealed class SettingsScreenshots : ScreenshotTest
         _pv.Running[PvSystemSettingKeys.AzimuthDegrees] = "180";
         _pv.Running[PvSystemSettingKeys.CapacityKwp] = "9.2";
         _pv.Running[PvSystemSettingKeys.InverterCapacityKw] = "8";
-        _pv.Running[PvSystemSettingKeys.InverterDriver] = "solax";
-        _pv.Running[PvSystemSettingKeys.InverterModel] = "X3-HYB-G4 PRO";
-        _pv.Running[PvSystemSettingKeys.InverterHost] = "192.168.1.10";
-        _pv.Running[PvSystemSettingKeys.InverterUnitId] = "1";
         _pv.Running[PvSystemSettingKeys.TimeZone] = "Europe/Prague";
         _pv.Running[PvSystemSettingKeys.HomeBatteryCapacityKWh] = "11.6";
 
@@ -78,8 +71,6 @@ public sealed class SettingsScreenshots : ScreenshotTest
         _providers.Set(new ExternalProviderStatus("weather", "Weather", "/providers/weather", HasToken: false, ExternalProviderState.Off));
         _providers.Set(new ExternalProviderStatus("export-price", "Export price", "/providers/export-price", HasToken: false, ExternalProviderState.Waiting));
         Services.AddSingleton<IIntegrationsEditor>(_integrations);
-        Services.AddSingleton<IDeviceSnapshot>(new FakeDeviceSnapshot());
-        Services.AddSingleton<IDeviceDiscovery>(new NoDiscovery());
         Services.AddSingleton<IServiceShutdown>(new FakeServiceShutdown());
         // As a Linux install describes it: the manual's main platform.
         Services.AddSingleton<ISecretStore>(new FakeSecretStore { Protection = "owner-only files (0600) in the data directory" });
@@ -169,6 +160,45 @@ public sealed class SettingsScreenshots : ScreenshotTest
         Capture(RenderPage<PvSystem>("/settings"), "settings-charger", selector: "#charger-editor",
             frames: new Dictionary<string, string> { ["/external/charger/page"] = ChargerPage });
     }
+
+    /// <summary>
+    /// The inverter's section (1.5): its plugin connected, with the plugin's own page in the frame, where the
+    /// inverter's address is entered. The page is a stand-in: the plugins live in their own repository.
+    /// </summary>
+    [Fact]
+    public void The_inverter()
+    {
+        _providers.Set(new ExternalProviderStatus(
+            "inverter", "Inverter", "/providers/inverter", HasToken: true, ExternalProviderState.Connected,
+            ProviderId: "solax-inverter", ProviderName: "SolaX inverter", ProviderVersion: "1.0.0",
+            Since: Now.AddHours(-3), LastDataAt: Now.AddSeconds(-5), Healthy: true, PageUrl: new Uri("http://192.168.2.7:8107/"),
+            RememberedProviderId: "solax-inverter"));
+        _providers.Token = "gvp_8nR3yW6kM1qT9vB4xC7zD2fG5hJ0sL3eP6iU9oA1wE4";
+
+        Capture(RenderPage<PvSystem>("/settings"), "settings-inverter", selector: "#inverter-editor",
+            frames: new Dictionary<string, string> { ["/external/inverter/page"] = InverterPage });
+    }
+
+    // A plugin's page as the inverter plugins draw one: the inverter's address and a Save button.
+    private const string InverterPage = """
+        <!DOCTYPE html>
+        <html lang="en"><head><meta charset="utf-8"><title>SolaX inverter</title>
+        <style>
+          body { font: 15px system-ui, sans-serif; margin: 16px; color: #1f2933; }
+          h1 { font-size: 18px; margin: 0 0 12px; }
+          label { display: block; margin: 8px 0 4px; }
+          input { font: inherit; padding: 6px 8px; width: 16rem; }
+          button { font: inherit; margin-top: 12px; padding: 6px 14px; }
+          p { color: #52606d; }
+        </style></head>
+        <body>
+          <h1>SolaX inverter</h1>
+          <p>Connected to the inverter. Battery at 63 %, last read 5 s ago.</p>
+          <label for="host">Inverter address</label><input id="host" value="192.168.1.10">
+          <label for="port">Modbus port</label><input id="port" value="502">
+          <div><button>Save</button></div>
+        </body></html>
+        """;
 
     // A plugin's page as the charger plugins draw one: the charger's address and a Save button.
     private const string ChargerPage = """
@@ -337,24 +367,5 @@ public sealed class SettingsScreenshots : ScreenshotTest
         public TimeSpan NextDelay => Timeout.InfiniteTimeSpan;
 
         public Task<VehicleState?> FetchAsync(CancellationToken cancellationToken) => Task.FromResult<VehicleState?>(null);
-    }
-
-    private sealed class NoDiscovery : IDeviceDiscovery
-    {
-        public DiscoveryScan? Current => null;
-
-        public event Action? Changed
-        {
-            add { }
-            remove { }
-        }
-
-        public DiscoverySuggestion Suggest() => new(["192.168.1.0/24"], []);
-
-        public DiscoveryStart Start(string? subnet) => new(false, "not in a picture");
-
-        public void Cancel()
-        {
-        }
     }
 }

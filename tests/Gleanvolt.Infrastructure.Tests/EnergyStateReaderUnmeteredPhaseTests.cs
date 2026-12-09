@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Gleanvolt.Core.Models;
 using Gleanvolt.Devices;
-using Gleanvolt.Devices.Solax;
 
 namespace Gleanvolt.Infrastructure.Tests;
 
@@ -20,22 +19,17 @@ public class EnergyStateReaderUnmeteredPhaseTests
     };
 
     /// <summary>The reference install at 2026-09-12 13:32: car paused, battery full, L3 unmetered.</summary>
-    private static FakeModbusClient Inverter()
-    {
-        var inverter = new FakeModbusClient();
-        inverter.SetHolding(InverterRegisterMap.BatteryCapacity.Address, 99);
-        inverter.SetHolding(InverterRegisterMap.Powerdc1.Address, 1702);
-        inverter.SetHolding(InverterRegisterMap.Powerdc2.Address, 1534);
-        inverter.SetHolding(InverterRegisterMap.FeedinPowerLow.Address, 1031); // SolaX: positive = export
-        inverter.SetHolding(InverterRegisterMap.GridPowerR.Address, 459);
-        inverter.SetHolding(InverterRegisterMap.GridPowerS.Address, 888);
-        inverter.SetHolding(InverterRegisterMap.GridPowerT.Address, 1735);
-        return inverter;
-    }
+    private static FakeInverter Inverter() =>
+        new(new InverterReading(
+            PvWatts: 1702 + 1534,
+            GridWatts: -1031,
+            BatteryWatts: 0,
+            BatterySocPercent: 99,
+            InverterOutputPerPhase: new PhaseWatts(459, 888, 1735)));
 
     private static Task<EnergyState> Read(GridPhase? unmetered) =>
         new EnergyStateReader(
-            new SolaxInverterDriver(Inverter()),
+            Inverter(),
             new FakeCharger(),
             NullLogger<EnergyStateReader>.Instance,
             Site(unmetered),

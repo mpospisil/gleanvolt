@@ -67,7 +67,7 @@ public class PvSystemEditorFormTests : BunitContext
         }
 
         Assert.Null(advanced.QuerySelector(Field(PvSystemSettingKeys.Name)));
-        Assert.Null(advanced.QuerySelector(Field(PvSystemSettingKeys.InverterHost)));
+        Assert.Null(advanced.QuerySelector(Field(PvSystemSettingKeys.TiltDegrees)));
         Assert.Single(form.FindAll(Field(PvSystemSettingKeys.Id)));
     }
 
@@ -126,16 +126,14 @@ public class PvSystemEditorFormTests : BunitContext
         Assert.Contains("comes from this page", tilt.QuerySelector(".info-pop")!.TextContent);
         Assert.Contains("Revert to 35", tilt.QuerySelector(".revert")!.TextContent);
 
-        var host = form.Find(Field(PvSystemSettingKeys.InverterHost)).ParentElement!;
-        Assert.Contains("comes from the environment file", host.QuerySelector(".info-pop")!.TextContent);
-        Assert.Null(host.QuerySelector(".revert"));
+        var name = form.Find(Field(PvSystemSettingKeys.Name)).ParentElement!;
+        Assert.Contains("comes from the environment file", name.QuerySelector(".info-pop")!.TextContent);
+        Assert.Null(name.QuerySelector(".revert"));
     }
 
     [Fact]
     public void Every_field_says_what_it_means_before_where_it_comes_from()
     {
-        // A driver reached two ways, so the topology field is on the page too.
-        _editor.Running[PvSystemSettingKeys.InverterDriver] = "acme";
         var form = Render<PvSystemEditorForm>();
 
         foreach (var key in PvSystemSettingKeys.All)
@@ -181,48 +179,6 @@ public class PvSystemEditorFormTests : BunitContext
     }
 
     [Fact]
-    public void Probes_a_changed_device_address_before_saving_and_saves_whatever_it_finds()
-    {
-        _editor.ProbeResult = new DeviceProbeResult(false, false, "192.168.2.20:502 did not answer.");
-        var form = Render<PvSystemEditorForm>();
-
-        form.Find(Field(PvSystemSettingKeys.InverterHost)).Input("192.168.2.20");
-        form.Find("#pv-save").Click();
-
-        var probe = Assert.Single(_editor.Probes);
-        Assert.Equal(("192.168.2.20", 502, (byte)1), probe);
-        Assert.Contains("did not answer", form.Find("#pv-probes").TextContent);
-        Assert.Equal("192.168.2.20", _editor.Stored[PvSystemSettingKeys.InverterHost]);
-    }
-
-    // -- The inverter's brand (#318).
-
-    [Fact]
-    public void Offers_every_driver_with_the_default_selected_when_none_is_configured()
-    {
-        var form = Render<PvSystemEditorForm>();
-
-        var select = form.Find(Field(PvSystemSettingKeys.InverterDriver));
-        Assert.Equal("SELECT", select.TagName);
-        Assert.Equal(["solax", "acme"], select.QuerySelectorAll("option").Select(option => option.GetAttribute("value")));
-        Assert.Equal(["SolaX", "Acme"], select.QuerySelectorAll("option").Select(option => option.TextContent));
-        Assert.Equal("solax", select.GetAttribute("value"));
-    }
-
-    [Fact]
-    public void Choosing_a_brand_saves_it_after_probing_the_inverter_with_that_driver()
-    {
-        var form = Render<PvSystemEditorForm>();
-
-        form.Find(Field(PvSystemSettingKeys.InverterDriver)).Change("acme");
-        form.Find("#pv-save").Click();
-
-        Assert.Equal(new Dictionary<string, string> { [PvSystemSettingKeys.InverterDriver] = "acme" }, Assert.Single(_editor.Saves));
-        Assert.Single(_editor.Probes);
-        Assert.Equal("acme", Assert.Single(_editor.ProbeDrivers));
-    }
-
-    [Fact]
     public void Settings_has_no_charger_section_since_the_charger_is_its_plugins()
     {
         // #445: no built-in charger drivers are left, so there is nothing about the charger to set here.
@@ -231,64 +187,6 @@ public class PvSystemEditorFormTests : BunitContext
         Assert.Empty(form.FindAll("[id^='pv-Pv-Chargers']"));
         Assert.DoesNotContain(SettingsText.Charger, form.FindAll("h3").Select(heading => heading.TextContent));
     }
-
-    [Fact]
-    public void The_topology_is_offered_only_for_a_driver_reached_more_than_one_way()
-    {
-        var form = Render<PvSystemEditorForm>();
-        Assert.Empty(form.FindAll(Field(PvSystemSettingKeys.InverterTopology)));
-
-        form.Find(Field(PvSystemSettingKeys.InverterDriver)).Change("acme");
-
-        var select = form.Find(Field(PvSystemSettingKeys.InverterTopology));
-        Assert.Equal(["Hub", "EMMA"], select.QuerySelectorAll("option").Select(option => option.TextContent));
-        Assert.Equal("hub", select.GetAttribute("value"));
-        Assert.Empty(form.FindAll("#pv-emma-one-client"));
-    }
-
-    [Fact]
-    public void Choosing_the_emma_says_it_takes_one_client_and_probes_through_it()
-    {
-        var form = Render<PvSystemEditorForm>();
-        form.Find(Field(PvSystemSettingKeys.InverterDriver)).Change("acme");
-
-        form.Find(Field(PvSystemSettingKeys.InverterTopology)).Change("emma");
-
-        Assert.Contains("one Modbus TCP client", form.Find("#pv-emma-one-client").TextContent);
-
-        form.Find("#pv-save").Click();
-
-        Assert.Equal("emma", Assert.Single(_editor.Saves)[PvSystemSettingKeys.InverterTopology]);
-        Assert.Equal("emma", Assert.Single(_editor.ProbeTopologies));
-    }
-
-    [Fact]
-    public void Leaving_a_driver_takes_its_topology_with_it()
-    {
-        _editor.Running[PvSystemSettingKeys.InverterDriver] = "acme";
-        _editor.Running[PvSystemSettingKeys.InverterTopology] = "emma";
-        var form = Render<PvSystemEditorForm>();
-
-        form.Find(Field(PvSystemSettingKeys.InverterDriver)).Change("solax");
-        form.Find("#pv-save").Click();
-
-        var save = Assert.Single(_editor.Saves);
-        Assert.Equal("solax", save[PvSystemSettingKeys.InverterDriver]);
-        Assert.Equal(string.Empty, save[PvSystemSettingKeys.InverterTopology]);
-    }
-
-    [Fact]
-    public void Choosing_the_brand_already_in_force_is_not_an_edit()
-    {
-        var form = Render<PvSystemEditorForm>();
-
-        form.Find(Field(PvSystemSettingKeys.InverterDriver)).Change("acme");
-        form.Find(Field(PvSystemSettingKeys.InverterDriver)).Change("solax");
-
-        Assert.True(form.Find("#pv-save").HasAttribute("disabled"));
-    }
-
-    // -- The time zone: free text, with the host's zones suggested as it is typed.
 
     [Fact]
     public void The_time_zone_field_suggests_the_hosts_zones()
@@ -369,62 +267,6 @@ public class PvSystemEditorFormTests : BunitContext
     }
 
     [Fact]
-    public void An_id_this_host_does_not_have_is_shown_as_configured()
-    {
-        _editor.Running[PvSystemSettingKeys.InverterDriver] = "huawei";
-
-        var form = Render<PvSystemEditorForm>();
-
-        var select = form.Find(Field(PvSystemSettingKeys.InverterDriver));
-        Assert.Equal("huawei", select.GetAttribute("value"));
-        Assert.Contains("huawei", select.QuerySelectorAll("option").Select(option => option.GetAttribute("value")));
-    }
-
-    [Fact]
-    public void The_unit_id_placeholder_is_the_selected_drivers_default()
-    {
-        var form = Render<PvSystemEditorForm>();
-        Assert.Equal("1", form.Find(Field(PvSystemSettingKeys.InverterUnitId)).GetAttribute("placeholder"));
-
-        form.Find(Field(PvSystemSettingKeys.InverterDriver)).Change("acme");
-
-        Assert.Equal("0", form.Find(Field(PvSystemSettingKeys.InverterUnitId)).GetAttribute("placeholder"));
-    }
-
-    [Theory]
-    [InlineData("en", "Inverter brand")]
-    [InlineData("cs", "Značka střídače")]
-    public void The_brand_field_is_labelled_in_the_viewers_language(string culture, string label)
-    {
-        var (previous, previousUi) = (System.Globalization.CultureInfo.CurrentCulture, System.Globalization.CultureInfo.CurrentUICulture);
-        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
-        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
-        try
-        {
-            var form = Render<PvSystemEditorForm>();
-
-            var field = form.Find(Field(PvSystemSettingKeys.InverterDriver)).ParentElement!;
-            Assert.Equal(label, field.QuerySelector("label")!.TextContent);
-        }
-        finally
-        {
-            System.Globalization.CultureInfo.CurrentCulture = previous;
-            System.Globalization.CultureInfo.CurrentUICulture = previousUi;
-        }
-    }
-
-    [Fact]
-    public void Does_not_probe_when_no_address_changed()
-    {
-        var form = Render<PvSystemEditorForm>();
-
-        form.Find(Field(PvSystemSettingKeys.TiltDegrees)).Input("30");
-        form.Find("#pv-save").Click();
-
-        Assert.Empty(_editor.Probes);
-    }
-
-    [Fact]
     public void Asks_before_changing_the_id_and_saves_once_confirmed()
     {
         var form = Render<PvSystemEditorForm>();
@@ -468,7 +310,7 @@ public class PvSystemEditorFormTests : BunitContext
     public void Says_what_is_saved_but_not_running_and_where_the_restart_is()
     {
         _editor.Stored[PvSystemSettingKeys.TiltDegrees] = "30";
-        _editor.Stored[PvSystemSettingKeys.InverterHost] = "192.168.2.20";
+        _editor.Stored[PvSystemSettingKeys.Name] = "Other roof";
 
         var form = Render<PvSystemEditorForm>();
 
@@ -479,8 +321,8 @@ public class PvSystemEditorFormTests : BunitContext
         // Each field still running something else says so under its box.
         var tilt = form.Find(Field(PvSystemSettingKeys.TiltDegrees)).ParentElement!;
         Assert.Contains("Running: 35", tilt.QuerySelector(".field-pending")!.TextContent);
-        var host = form.Find(Field(PvSystemSettingKeys.InverterHost)).ParentElement!;
-        Assert.Contains("Running: 192.168.2.10", host.QuerySelector(".field-pending")!.TextContent);
+        var name = form.Find(Field(PvSystemSettingKeys.Name)).ParentElement!;
+        Assert.Contains("Running: Home Roof", name.QuerySelector(".field-pending")!.TextContent);
         Assert.Equal(2, form.FindAll(".field-pending").Count);
     }
 
@@ -577,10 +419,10 @@ public class PvSystemEditorFormTests : BunitContext
     {
         var form = PseudoLocale.Render(() => Render<PvSystemEditorForm>());
 
-        // The brands in the drop-down are names, the currencies ISO codes, the zones tzdata names with their offsets:
+        // The currencies are ISO codes, the zones tzdata names with their offsets:
         // all stay as they are in every language.
         PseudoLocale.AssertTranslated(form.Markup,
-            [.. _editor.InverterDrivers.Select(driver => driver.DisplayName), .. _editor.Currencies,
+            [.. _editor.Currencies,
              .. _editor.TimeZones.Select(zone => zone.Id), "UTC-05:00", "UTC+05:30", "UTC+01:00"]);
     }
 

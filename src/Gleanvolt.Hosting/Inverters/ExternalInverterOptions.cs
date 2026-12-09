@@ -1,25 +1,12 @@
-using Microsoft.Extensions.Configuration;
-
 namespace Gleanvolt.Hosting.Inverters;
 
 /// <summary>
-/// The inverter behind a plugin, bound from the <c>"ExternalInverter"</c> section. Only <see cref="UsePlugin"/> is
-/// ever set by an owner; the timings suit a plugin on the same machine or LAN.
+/// The inverter behind its plugin, bound from the <c>"ExternalInverter"</c> section. Nothing here is set by an owner:
+/// the timings suit a plugin on the same machine or LAN.
 /// </summary>
 public sealed class ExternalInverterOptions
 {
     public const string SectionName = "ExternalInverter";
-
-    /// <summary>Whether <paramref name="configuration"/> puts the inverter behind a plugin, read before anything is bound.</summary>
-    public static bool UsePluginIn(IConfiguration configuration) =>
-        configuration.GetValue<bool>(SectionName + ":" + nameof(UsePlugin));
-
-    /// <summary>
-    /// Read and control the inverter through a plugin instead of the built-in driver <c>Pv:Inverter:Driver</c>
-    /// names. Off by default while the built-in drivers remain; with it on, Gleanvolt opens no connection to the
-    /// inverter itself, and no inverter address is required.
-    /// </summary>
-    public bool UsePlugin { get; init; }
 
     /// <summary>How long a read waits for the plugin's answer. One that runs out is an inverter Gleanvolt could not read.</summary>
     public TimeSpan ReadTimeout { get; init; } = TimeSpan.FromSeconds(5);

@@ -1064,9 +1064,8 @@ plugin with **Forget**, the last refusal, and links to the plugin's page. There 
 
 Hub: `/providers/inverter`. A program outside Gleanvolt **is** the inverter's driver: it reads the inverter
 every poll and carries out the battery hold and grid export commands. One plugin per device: an inverter
-plugin and a charger plugin run side by side, even from one vendor. While Gleanvolt 1.5 is in preview the
-kind is off unless `ExternalInverter:UsePlugin` is `true`; until then the built-in driver named by
-`Pv:Inverter:Driver` is used. Gleanvolt never sends the plugin an address, a unit id, a topology or a tuning
+plugin and a charger plugin run side by side, even from one vendor. The kind is always on: since 1.5 Gleanvolt
+has no built-in inverter driver, and without a plugin it reads nothing and its plans don't act. Gleanvolt never sends the plugin an address, a unit id, a topology or a tuning
 value: those are on the plugin's own page.
 
 **`Hello(hello)` → `InverterWelcome`.** The hello must carry `inverter`, what it can do and what it is; a hello

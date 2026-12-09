@@ -5,7 +5,8 @@
 @inject NavigationManager Nav
 
 @*
-    Settings: the installation (issue #111) -- the PV system, its battery and inverter, and the charger. The
+    Settings: the installation (issue #111) -- the PV system, its battery and grid meter, the inverter and the
+    charger, both behind their plugins. The
     form (issue #204) edits the configuration the *next* start reads: a save goes to the web UI's overrides
     file, a restart applies it, and until then each field says what is still running. See PvSystemEditorForm.
     The forecast and prices, the integrations and the password have tabs of their own since the
@@ -22,7 +23,9 @@
 
 <OptionalSettingsSection />
 
-<PvSystemEditorForm OfferSnapshot="true" />
+<PvSystemEditorForm />
+
+<InverterProviderForm />
 
 <ChargerProviderForm />
 

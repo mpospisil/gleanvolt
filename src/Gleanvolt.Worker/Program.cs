@@ -182,6 +182,12 @@ while (true)
             log.LogWarning("{Warning}", removed);
         }
 
+        // A built-in inverter driver configured before 1.5, its hold's tuning, a crash's record: ignored, and said so.
+        foreach (var warning in RemovedInverterSettings.Warnings(builder.Configuration, builder.Environment.ContentRootPath))
+        {
+            log.LogWarning("{Warning}", warning);
+        }
+
         // Recommended but not set: the controller runs without these, so a line each rather than a stop.
         foreach (var problem in setup.AtStartup.Recommended)
         {

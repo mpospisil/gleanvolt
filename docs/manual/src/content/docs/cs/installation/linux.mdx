@@ -7,6 +7,7 @@ import { Steps } from '@astrojs/starlight/components';
 import Password from '../../../../partials/cs/password.mdx';
 import Wizard from '../../../../partials/cs/wizard.mdx';
 import ChargerTable from '../../../../partials/cs/charger-table.mdx';
+import InverterTable from '../../../../partials/cs/inverter-table.mdx';
 import CarTable from '../../../../partials/cs/car-table.mdx';
 import AcceptPlugin from '../../../../partials/cs/accept-plugin.mdx';
 import ChargerSetup from '../../../../partials/cs/charger-setup.mdx';
@@ -16,7 +17,7 @@ import FirstCharge from '../../../../partials/cs/first-charge.mdx';
 import NextSteps from '../../../../partials/cs/next-steps.mdx';
 
 Na Raspberry Pi a na každém počítači s Debianem nebo Ubuntu nainstalujete Gleanvolt jedním příkazem a každý
-plugin dalším: plugin nabíječky, auta a počasí. Každý běží jako služba: spustí se sám se spuštěním počítače a
+plugin dalším: plugin střídače, nabíječky, auta a počasí. Každý běží jako služba: spustí se sám se spuštěním počítače a
 sám se vrátí, kdyby nečekaně skončil. Nic dalšího, ani Docker, předem instalovat nemusíte. Tato stránka vás
 provede od začátku až k prvnímu nabíjení.
 
@@ -57,11 +58,27 @@ jméno a heslo a zapnout SSH, abyste se k Pi dostali ze svého počítače.
 
    <Password />
 
-3. **Projděte průvodce nastavením.**
+3. **Nainstalujte plugin střídače.** Vyberte jeho název:
+
+   <InverterTable />
+
+   Zkopírujte příkaz pro svůj střídač a vložte ho do terminálu. Spusťte jen jeden z nich:
+
+   ```bash title="SolaX"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s solax-inverter
+   ```
+
+   ```bash title="Huawei"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s huawei-inverter
+   ```
+
+   Plugin čeká, až ho Gleanvolt přijme, což udělá první krok průvodce.
+
+4. **Projděte průvodce nastavením.**
 
    <Wizard />
 
-4. **Nainstalujte plugin své nabíječky.** Vyberte jeho název:
+5. **Nainstalujte plugin své nabíječky.** Vyberte jeho název:
 
    <ChargerTable />
 
@@ -83,15 +100,15 @@ jméno a heslo a zapnout SSH, abyste se k Pi dostali ze svého počítače.
    curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s shelly
    ```
 
-5. **Přijměte ho.**
+6. **Přijměte ho.**
 
    <AcceptPlugin />
 
-6. **Zadejte mu IP adresu nabíječky.**
+7. **Zadejte mu IP adresu nabíječky.**
 
    <ChargerSetup />
 
-7. **Volitelně: nainstalujte plugin svého auta.** Vyberte jeho název:
+8. **Volitelně: nainstalujte plugin svého auta.** Vyberte jeho název:
 
    <CarTable />
 
@@ -109,11 +126,11 @@ jméno a heslo a zapnout SSH, abyste se k Pi dostali ze svého počítače.
    curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s vwgroup
    ```
 
-   Přijměte ho v **Nastavení → Pluginy** jako v kroku 5.
+   Přijměte ho v **Nastavení → Pluginy** jako v kroku 6.
 
    <CarSetup />
 
-8. **Volitelně: počasí.** Chcete-li u každého nabíjení zaznamenat počasí, nainstalujte stejně plugin
+9. **Volitelně: počasí.** Chcete-li u každého nabíjení zaznamenat počasí, nainstalujte stejně plugin
    `openweather` a přijměte ho:
 
    ```bash title="OpenWeather"
@@ -122,9 +139,9 @@ jméno a heslo a zapnout SSH, abyste se k Pi dostali ze svého počítače.
 
    <WeatherSetup />
 
-9. **Nabijte auto.**
+10. **Nabijte auto.**
 
-   <FirstCharge />
+    <FirstCharge />
 
 </Steps>
 
