@@ -29,8 +29,10 @@ the image itself.
     │   gleanvolt-controller   (state on bind mounts,│
     │                           host network)        │
     │      └── :8090, the web UI                     │
+    │   gleanvolt-plugin-solax-inverter, -solax, …   │
+    │      (GLEANVOLT_PLUGINS, one per device)       │
     └────────────────────────────────────────────────┘
-         │ Modbus TCP
+         │ Modbus TCP, from the plugins
          ▼
   inverter <INVERTER_HOST>:502
   charger  <EV_CHARGER_HOST>:502
@@ -179,7 +181,7 @@ to run rather than guess. It never copies `.env`.
 ## Setting it up
 
 After the deploy, open **`http://192.168.2.7:8090`** (your Pi's address). The first page asks you to
-choose a password; then the **setup wizard** finds the inverter and the charger on your network and
+choose a password; then the **setup wizard** connects the inverter's plugin and
 asks for the site — location, time zone, home battery — and, optionally, the Solcast forecast, the
 car, the grid tariff, weather, Home Assistant and the HTTP API. **This is the recommended way**: every
 value is checked as you save it, and nothing needs editing on the Pi. See
@@ -210,8 +212,9 @@ UI **wins over `.env`**, key by key. [`.env.example`](.env.example) lists every 
 
 ```bash
 TZ=Europe/Prague               # your time zone
-INVERTER_HOST=192.168.1.10     # your inverter's address (an example; there is no default)
-EV_CHARGER_HOST=192.168.1.11   # your charger's address
+INVERTER_HOST=192.168.1.10     # your inverter's address, for its plugin (an example; there is no default)
+EV_CHARGER_HOST=192.168.1.11   # your charger's address, for its plugin
+GLEANVOLT_PLUGINS=solax-inverter,solax   # the plugins for your inverter and your charger
 ```
 
 The rest of the installation:
@@ -228,8 +231,6 @@ PV_CAPACITY_KWP=8.5                   # peak DC capacity of the array
 PV_INVERTER_CAPACITY_KW=8             # AC side, where it is smaller than the array
 PV_LOSS_FACTOR=0.9                    # fraction of DC yield that reaches the meter
 PV_INSTALL_DATE=2026-04-01
-
-PV_INVERTER_MODEL=SolaX X3-HYB-G4 PRO # what the box is; documentation, not a selector
 ```
 
 
@@ -436,7 +437,7 @@ What is saved on **Settings** and **Car** is kept in `/opt/gleanvolt/data/pv-sys
 the file overrode:
 
 ```
-PV system: …; overridden by /app/data/pv-system.json (saved from the web UI): Pv:Inverter:Host.
+PV system: …; overridden by /app/data/pv-system.json (saved from the web UI): Pv:Latitude.
 ```
 
 Use **Revert** on the page to take a key out. Passwords typed in the web UI go to the
