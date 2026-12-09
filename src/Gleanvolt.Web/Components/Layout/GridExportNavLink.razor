@@ -8,9 +8,12 @@
     (a feed that went away leaves export off, and the page has to be reachable to untick export control). Shown
     whether export control is enabled or not: the page is where it is enabled. Hidden before the first poll, since the status is what says so. Asked for
     rather than injected, as the layout wraps every page.
+
+    And for a paired export price plugin alone (2026-12-09), inverter or not: the page is where the export prices are
+    shown and the plugin's settings live, and they matter for the Energy page's earnings without export control too.
 *@
 
-@if (Shown(_status))
+@if (Shown(_status, _paired))
 {
     <NavLink href="/grid-export">@SharedText.NavGridExport</NavLink>
 }
@@ -20,14 +23,27 @@
 
     private GridExportStatusHolder? _holder;
     private GridExportStatus? _status;
+    private IExternalProviders? _providers;
+    private bool _paired;
 
-    /// <summary>Whether the navigation lists the Grid export page for <paramref name="status"/>.</summary>
-    internal static bool Shown(GridExportStatus? status) =>
-        status is { Supported: true }
-        && (status.PriceFeedConfigured || status.Enabled || status.HoldsExportOff);
+    /// <summary>
+    /// Whether the navigation lists the Grid export page: for a paired export price plugin, or for
+    /// <paramref name="status"/> when there is export to control.
+    /// </summary>
+    internal static bool Shown(GridExportStatus? status, bool priceFeedConfigured) =>
+        priceFeedConfigured
+        || (status is { Supported: true }
+            && (status.PriceFeedConfigured || status.Enabled || status.HoldsExportOff));
 
     protected override void OnInitialized()
     {
+        _providers = Services.GetService<IExternalProviders>();
+        if (_providers is not null)
+        {
+            _paired = ExportPriceFeed.IsConfigured(_providers);
+            _providers.Changed += OnProvidersChanged;
+        }
+
         _holder = Services.GetService<GridExportStatusHolder>();
         if (_holder is null)
         {
@@ -40,6 +56,11 @@
 
     public void Dispose()
     {
+        if (_providers is not null)
+        {
+            _providers.Changed -= OnProvidersChanged;
+        }
+
         if (_holder is not null)
         {
             _holder.Updated -= OnUpdated;
@@ -49,8 +70,19 @@
     // Re-rendered only when the answer changes: the poll publishes every few seconds, and the link rarely moves.
     private void OnUpdated(GridExportStatus status)
     {
-        var changed = Shown(status) != Shown(_status);
+        var changed = Shown(status, _paired) != Shown(_status, _paired);
         _status = status;
+        if (changed)
+        {
+            _ = InvokeAsync(_viewer.Wrap(StateHasChanged));
+        }
+    }
+
+    private void OnProvidersChanged()
+    {
+        var paired = ExportPriceFeed.IsConfigured(_providers!);
+        var changed = Shown(_status, paired) != Shown(_status, _paired);
+        _paired = paired;
         if (changed)
         {
             _ = InvokeAsync(_viewer.Wrap(StateHasChanged));

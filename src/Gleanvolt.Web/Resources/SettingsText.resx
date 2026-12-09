@@ -1071,9 +1071,6 @@
   <data name="ExportPrice" xml:space="preserve">
     <value>Export price</value>
   </data>
-  <data name="ExportPriceIntro" xml:space="preserve">
-    <value>What you are paid for energy you send to the grid, from a plugin. Set your terms on its page below.</value>
-  </data>
   <data name="GroupGridMeter" xml:space="preserve">
     <value>Grid meter</value>
     <comment>Heading of the group holding the grid meter's unmetered phase on Settings → Installation and the wizard (1.5).</comment>

@@ -218,8 +218,8 @@ public class ExternalProvidersFormTests : BunitContext
     [Fact]
     public void The_export_price_kind_opens_its_section()
     {
-        Assert.Equal("/settings/forecast-prices#export-price-editor", ProviderSections.SettingsPath("export-price"));
-        Assert.Equal("/settings/forecast-prices", ProviderSections.PathOnly("export-price"));
+        Assert.Equal("/grid-export#export-price", ProviderSections.SettingsPath("export-price"));
+        Assert.Equal("/grid-export", ProviderSections.PathOnly("export-price"));
     }
 
     [Theory]
@@ -236,7 +236,7 @@ public class ExternalProvidersFormTests : BunitContext
             var link = RenderForm().Find("#external-providers-export-price a");
 
             Assert.Equal(name, link.TextContent);
-            Assert.Equal("/settings/forecast-prices#export-price-editor", link.GetAttribute("href"));
+            Assert.Equal("/grid-export#export-price", link.GetAttribute("href"));
         }
         finally
         {

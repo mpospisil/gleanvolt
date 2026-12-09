@@ -19,6 +19,8 @@ public class GridExportPageTests : PageTest
 
     private readonly GridExportStatusHolder _holder = new();
     private readonly FakeGridExportSettings _settings = new(0.50m);
+    private readonly FakeExternalProviders _providers = new();
+    private readonly FakeExportPriceStore _prices = new();
 
     private const string EnableTip =
         "Gleanvolt switches export by the export price: below the minimum, or with no price for now, it sets the "
@@ -44,6 +46,84 @@ public class GridExportPageTests : PageTest
         Services.AddSingleton<TimeProvider>(new FixedTimeProvider(new DateTimeOffset(2026, 8, 12, 12, 0, 0, TimeSpan.Zero), Prague));
         _settings.Enabled = true;
         _settings.DryRun = false;
+        Services.AddSingleton<IExternalProviders>(_providers);
+        Services.AddSingleton<IExportPriceStore>(_prices);
+        JSInterop.Mode = JSRuntimeMode.Loose;
+    }
+
+    private void PairPricePlugin() =>
+        _providers.Set(new ExternalProviderStatus(
+            "export-price", "Export price", "/providers/export-price", HasToken: true, ExternalProviderState.Connected,
+            ProviderId: "spotovky", ProviderName: "Spotovky", RememberedProviderId: "spotovky"));
+
+    [Fact]
+    public void Prices_come_first_then_export_control()
+    {
+        PairPricePlugin();
+        _holder.Set(GridExportStatuses.Make());
+
+        var markup = Render<GridExport>().Markup;
+
+        Assert.True(markup.IndexOf("id=\"export-price\"", StringComparison.Ordinal) >= 0);
+        Assert.True(markup.IndexOf("id=\"export-price\"", StringComparison.Ordinal) < markup.IndexOf("id=\"grid-export-setup\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Shows_the_prices_before_the_first_poll()
+    {
+        PairPricePlugin();
+
+        var page = Render<GridExport>();
+
+        Assert.NotNull(page.Find("#export-price"));
+        Assert.Contains("Export control", page.Markup);
+        Assert.Contains("No poll has completed yet.", page.Markup);
+    }
+
+    [Fact]
+    public void Shows_the_prices_when_the_inverter_cannot_control_export()
+    {
+        PairPricePlugin();
+        _holder.Set(GridExportStatuses.Make(supported: false));
+
+        var page = Render<GridExport>();
+
+        Assert.NotNull(page.Find("#export-price"));
+        Assert.NotNull(page.Find("#grid-export-unavailable"));
+    }
+
+    [Fact]
+    public void Passes_the_minimum_only_while_export_control_is_on()
+    {
+        PairPricePlugin();
+        _holder.Set(GridExportStatuses.Make());
+
+        _settings.Enabled = true;
+        Assert.Equal(0.50m, Render<GridExport>().FindComponent<ExportPriceSection>().Instance.MinimumPerKwh);
+
+        _settings.Enabled = false;
+        Assert.Null(Render<GridExport>().FindComponent<ExportPriceSection>().Instance.MinimumPerKwh);
+    }
+
+    [Fact]
+    public void The_link_shows_for_a_paired_price_plugin_without_an_inverter()
+    {
+        Assert.Empty(Render<GridExportNavLink>().FindAll("a"));
+
+        PairPricePlugin();
+
+        Assert.Single(Render<GridExportNavLink>().FindAll("a"));
+    }
+
+    [Fact]
+    public void The_link_appears_when_the_plugin_pairs()
+    {
+        var nav = Render<GridExportNavLink>();
+        Assert.Empty(nav.FindAll("a"));
+
+        PairPricePlugin();
+
+        nav.WaitForAssertion(() => Assert.Single(nav.FindAll("a")));
     }
 
     [Fact]
@@ -299,7 +379,7 @@ public class GridExportPageTests : PageTest
 
         // Export control, the status, the minimum price, then the export limit, last.
         var order = page.FindAll("section").Select(element => element.Id).ToList();
-        Assert.Equal(["grid-export-setup", "grid-export-status", "grid-export-price", "grid-export-maximum-section"], order);
+        Assert.Equal(["export-price", "grid-export-setup", "grid-export-status", "grid-export-price", "grid-export-maximum-section"], order);
     }
 
     [Fact]
@@ -531,7 +611,7 @@ public class GridExportPageTests : PageTest
 
         Assert.True(box.HasAttribute("disabled"));
         Assert.Equal(
-            "No export price feed is set up, so export control cannot be switched on. Set one up in Settings, under Forecast & prices.",
+            "No export price plugin is connected, so export control cannot be switched on. Connect one under Export prices above.",
             page.Find("#grid-export-no-feed").TextContent.Trim());
 
         // bUnit changes a disabled box too: the refusal is said, nothing is switched on, and the box is unticked.

@@ -196,7 +196,9 @@ public class PvSystemPageTests : BunitContext
         Assert.NotEmpty(page.FindAll("#solcast-editor"));
         Assert.NotEmpty(page.FindAll("#weather-editor"));
         Assert.NotEmpty(page.FindAll("#tariff-editor"));
-        Assert.NotEmpty(page.FindAll("#export-price-editor"));
+        // The export price moved on to Grid export (2026-12-09).
+        Assert.Empty(page.FindAll("#export-price-editor"));
+        Assert.Empty(page.FindAll("#export-price"));
         Assert.Empty(page.FindAll("#pv-editor"));
     }
 

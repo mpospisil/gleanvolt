@@ -1,0 +1,199 @@
+using Bunit;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using Gleanvolt.Core.Interfaces;
+using Gleanvolt.Core.Models;
+using Gleanvolt.Web.Components;
+
+namespace Gleanvolt.Web.Tests;
+
+/// <summary>
+/// The export price section on the Grid export page: today's and tomorrow's prices drawn, a note while tomorrow is
+/// not out yet, the plugin's own page collapsed beneath, and the chart kept current while the page is open.
+/// </summary>
+public class ExportPriceSectionTests : PageTest
+{
+    private static readonly TimeZoneInfo Prague = TimeZoneInfo.FindSystemTimeZoneById("Europe/Prague");
+    private static readonly TimeSpan Winter = TimeSpan.FromHours(1);
+    private static readonly DateTimeOffset Today = new(2026, 12, 9, 0, 0, 0, Winter);
+
+    private readonly FakeExternalProviders _providers = new();
+    private readonly FakeExportPriceStore _prices = new();
+    private readonly FakeTimeProvider _time = new(Today.AddHours(10));
+
+    public ExportPriceSectionTests()
+    {
+        _time.SetLocalTimeZone(Prague);
+        Services.AddSingleton<IExternalProviders>(_providers);
+        Services.AddSingleton<IExportPriceStore>(_prices);
+        Services.AddSingleton<TimeProvider>(_time);
+        JSInterop.Mode = JSRuntimeMode.Loose;
+    }
+
+    private void Paired() =>
+        _providers.Set(new ExternalProviderStatus(
+            "export-price", "Export price", "/providers/export-price", HasToken: true, ExternalProviderState.Connected,
+            ProviderId: "spotovky", ProviderName: "Spotovky", PageUrl: new Uri("http://127.0.0.1:8110/"),
+            RememberedProviderId: "spotovky"));
+
+    private void AddDay(DateTimeOffset start, decimal price = 1.5m)
+    {
+        for (var h = 0; h < 24; h++)
+        {
+            _prices.Slots.Add(new ExportPrice(start.AddHours(h), start.AddHours(h + 1), price, "CZK"));
+        }
+    }
+
+    private IReadOnlyList<JSRuntimeInvocation> Draws() =>
+        JSInterop.Invocations["solaxCharts.renderExportPriceChart"];
+
+    private ExportPriceChartSeries LastDrawn() =>
+        Assert.IsType<ExportPriceChartSeries>(Draws()[^1].Arguments[1]);
+
+    [Fact]
+    public void Draws_todays_prices_and_says_tomorrow_is_pending()
+    {
+        Paired();
+        AddDay(Today);
+
+        var section = Render<ExportPriceSection>();
+
+        section.WaitForAssertion(() =>
+        {
+            Assert.NotNull(section.Find("#export-price-chart"));
+            Assert.Equal("export-price-chart", Assert.Single(Draws()).Arguments[0]);
+            Assert.Contains("Tomorrow's prices usually come in the early afternoon.", section.Find("#export-price-tomorrow-pending").TextContent);
+        });
+    }
+
+    [Fact]
+    public void With_tomorrows_prices_the_pending_note_goes()
+    {
+        Paired();
+        AddDay(Today);
+        AddDay(Today.AddDays(1));
+
+        var section = Render<ExportPriceSection>();
+
+        section.WaitForAssertion(() => Assert.True(LastDrawn().HasTomorrow));
+        Assert.Empty(section.FindAll("#export-price-tomorrow-pending"));
+    }
+
+    [Fact]
+    public void The_plugin_page_is_collapsed()
+    {
+        Paired();
+        AddDay(Today);
+
+        var details = Render<ExportPriceSection>().Find("details#export-price-plugin");
+
+        Assert.False(details.HasAttribute("open"));
+        Assert.Contains("Plugin settings (Spotovky)", details.QuerySelector("summary")!.TextContent);
+        Assert.NotNull(details.QuerySelector("iframe#external-export-price-frame"));
+    }
+
+    [Fact]
+    public void Passes_the_minimum_to_the_chart()
+    {
+        Paired();
+        AddDay(Today);
+
+        var section = Render<ExportPriceSection>(p => p.Add(s => s.MinimumPerKwh, 0.50m));
+        section.WaitForAssertion(() => Assert.Equal(0.5, LastDrawn().MinimumPerKwh));
+
+        var before = Draws().Count;
+        section.Render(p => p.Add(s => s.MinimumPerKwh, (decimal?)null));
+
+        section.WaitForAssertion(() =>
+        {
+            Assert.True(Draws().Count > before);
+            Assert.Null(LastDrawn().MinimumPerKwh);
+        });
+    }
+
+    [Fact]
+    public void Refreshes_when_the_provider_publishes()
+    {
+        Paired();
+        AddDay(Today);
+        var section = Render<ExportPriceSection>();
+        section.WaitForAssertion(() => Assert.Single(Draws()));
+
+        AddDay(Today.AddDays(1));
+        _providers.RaiseChanged();
+
+        section.WaitForAssertion(() =>
+        {
+            Assert.True(LastDrawn().HasTomorrow);
+            Assert.Empty(section.FindAll("#export-price-tomorrow-pending"));
+        });
+    }
+
+    [Fact]
+    public void Rolls_to_the_next_day_at_midnight()
+    {
+        Paired();
+        AddDay(Today);
+        AddDay(Today.AddDays(1));
+        var section = Render<ExportPriceSection>();
+        section.WaitForAssertion(() => Assert.Single(Draws()));
+
+        _time.Advance(TimeSpan.FromHours(14) + TimeSpan.FromMinutes(5));
+
+        section.WaitForAssertion(() =>
+            Assert.Equal(Today.AddDays(1).ToUnixTimeSeconds(), LastDrawn().DayStart));
+    }
+
+    [Fact]
+    public void The_now_marker_moves_on_while_the_page_stays_open()
+    {
+        Paired();
+        AddDay(Today);
+        var section = Render<ExportPriceSection>();
+        section.WaitForAssertion(() => Assert.Single(Draws()));
+
+        // Tick by tick, as the five-minute timer does: each tick alone moves "now" by less than the redraw threshold.
+        for (var tick = 0; tick < 3; tick++)
+        {
+            _time.Advance(TimeSpan.FromMinutes(5));
+        }
+
+        section.WaitForAssertion(() =>
+            Assert.Equal(Today.AddHours(10).AddMinutes(15).ToUnixTimeSeconds(), LastDrawn().Now));
+    }
+
+    [Fact]
+    public void Paired_without_prices_says_so()
+    {
+        Paired();
+
+        var section = Render<ExportPriceSection>();
+
+        section.WaitForAssertion(() => Assert.Contains("No export prices for today yet.", section.Find("#export-price-none").TextContent));
+        Assert.Empty(section.FindAll("#export-price-chart"));
+    }
+
+    [Fact]
+    public void Without_a_plugin_shows_only_the_panel()
+    {
+        _providers.Set(new ExternalProviderStatus("export-price", "Export price", "/providers/export-price", HasToken: false, ExternalProviderState.Waiting));
+
+        var section = Render<ExportPriceSection>();
+
+        Assert.NotNull(section.Find("section#export-price"));
+        Assert.Empty(section.FindAll("#export-price-chart"));
+        Assert.Empty(section.FindAll("#export-price-none"));
+        Assert.Empty(section.FindAll("details#export-price-plugin"));
+    }
+
+    [Fact]
+    public void Every_string_comes_from_a_resource()
+    {
+        Paired();
+        AddDay(Today);
+
+        var section = PseudoLocale.Render(() => Render<ExportPriceSection>());
+
+        section.WaitForAssertion(() => PseudoLocale.AssertTranslated(section.Markup, "Spotovky"));
+    }
+}

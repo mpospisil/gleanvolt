@@ -11,7 +11,7 @@ source, such as one for spotovky.cz, and applies your own terms. Gleanvolt keeps
 look back at any day on the [Energy](../../using/energy/) page.
 
 It is optional, and changes nothing about how the car charges. Without a plugin, the Energy page simply
-has no price columns.
+has no price columns and no export chart.
 
 ## Connect an export price plugin
 
@@ -21,12 +21,15 @@ has no price columns.
 
 2. Accept it under **Settings → Plugins**, when it asks to connect. See [Plugins](../plugins/).
 
-3. Open **Settings → Forecast & prices** and find **Export price**. Once the plugin connects, its own page
-   appears there. Enter your export terms on it, such as the fixed fee you pay per kWh, and save.
+3. Open **Grid export** in the menu. It appears once the plugin is accepted, whatever your inverter can
+   do. Under **Export prices**, open **Plugin settings** to see the plugin's own page. Enter your export
+   terms on it, such as the fixed fee you pay per kWh, and save.
 
 </Steps>
 
-![The export price section on Settings, waiting for a plugin to connect.](../../../../assets/screenshots/settings-export-price.png)
+**Export prices** then shows today's and tomorrow's prices as a chart, with a line at the time now.
+Tomorrow's prices usually come in the early afternoon; until then that half of the chart is empty. While
+[grid export control](../../using/grid-export/) is on, your minimum export price is drawn as a dashed line.
 
 There is nothing to choose in this section: the price always comes from the plugin. Gleanvolt uses only
 the first export price plugin you accepted, so two can't write over each other's prices. To use another,

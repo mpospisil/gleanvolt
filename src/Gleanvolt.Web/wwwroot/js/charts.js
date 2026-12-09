@@ -266,22 +266,6 @@ window.solaxCharts = (function () {
             });
         data.push(day.grid, day.battery, day.ev, day.house, day.soc);
 
-        if (day.hasExportPrice) {
-            // On its own right-hand scale: a price per kWh shares no unit with watts or percent. Drawn
-            // stepped like the rest, and null breaks the line where no price covered a window.
-            const price = (u, v) => (v == null ? "-" : v.toLocaleString(locale(text), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + day.exportPriceUnit);
-            series.push({
-                label: label(text, "exportPrice", "Export price"),
-                scale: "price",
-                stroke: ink,
-                width: 1.5,
-                paths: stepped,
-                points: { show: false },
-                value: price,
-            });
-            data.push(day.exportPrice);
-        }
-
         const opts = {
             width: el.clientWidth || 600,
             height: 320,
@@ -291,7 +275,6 @@ window.solaxCharts = (function () {
                 x: { time: true, range: [day.dayStart, day.dayEnd] },
                 w: {},
                 p: { range: [0, 100] },
-                price: {},
             },
             cursor: { drag: { x: true, y: false } },
             series,
@@ -301,15 +284,6 @@ window.solaxCharts = (function () {
                 // that does not fit loses its minus sign against the canvas edge rather than wrapping.
                 { scale: "w", stroke: ink, font: axisFont(), grid: { stroke: line }, size: 78, values: (u, vals) => vals.map((v) => v.toLocaleString(locale(text)) + " W") },
                 { scale: "p", side: 1, stroke: ink, font: axisFont(), grid: { show: false }, size: 50, values: (u, vals) => vals.map((v) => v + "%") },
-                ...(day.hasExportPrice
-                    ? [{
-                        // Labelled with its unit because, unlike W and %, a price axis has no suffix
-                        // that could say it on every tick.
-                        scale: "price", side: 1, stroke: ink, font: axisFont(), grid: { show: false }, size: 70,
-                        label: day.exportPriceUnit, labelFont: axisFont(), labelSize: 20,
-                        values: (u, vals) => vals.map((v) => v.toLocaleString(locale(text), { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
-                    }]
-                    : []),
             ],
             hooks: {
                 draw: [
@@ -727,6 +701,248 @@ window.solaxCharts = (function () {
         charts.set(elementId, { chart, resize });
     }
 
+    // A price scale that always shows zero once any price is below it: a negative price means exporting
+    // costs money, and which side of zero a step is on is the reading. Otherwise uPlot's own fit.
+    function priceRange(values, extra) {
+        return (u, min, max) => {
+            const known = values.filter((v) => v != null).concat(extra == null ? [] : [extra]);
+            if (known.length === 0) {
+                return [0, 1];
+            }
+            let lo = Math.min(...known);
+            let hi = Math.max(...known);
+            if (lo < 0) {
+                hi = Math.max(hi, 0);
+            }
+            const pad = (hi - lo) * 0.1 || Math.abs(hi) * 0.1 || 0.1;
+            return [lo < 0 ? lo - pad : Math.max(0, lo - pad), hi + pad];
+        };
+    }
+
+    // A horizontal rule at a value of a scale, when the value is in view.
+    function rule(u, scale, value, stroke, dash) {
+        const y = u.valToPos(value, scale, true);
+        if (y < u.bbox.top || y > u.bbox.top + u.bbox.height) {
+            return;
+        }
+        const ctx = u.ctx;
+        ctx.save();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1;
+        if (dash) {
+            ctx.setLineDash(dash.map((d) => d * devicePixelRatio));
+        } else {
+            ctx.globalAlpha = 0.35;
+        }
+        ctx.beginPath();
+        ctx.moveTo(u.bbox.left, y);
+        ctx.lineTo(u.bbox.left + u.bbox.width, y);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // The site's zone for the time axis, probed once: see renderEnergyDayChart.
+    function siteZone(opts, timeZoneId) {
+        try {
+            uPlot.tzDate(new Date(), timeZoneId);
+            opts.tzDate = (ts) => uPlot.tzDate(new Date(ts * 1000), timeZoneId);
+        } catch {
+            // Left to uPlot's default, the browser's local time.
+        }
+    }
+
+    function money(text, v, unit) {
+        return v == null ? "-" : v.toLocaleString(locale(text), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (unit ? " " + unit : "");
+    }
+
+    // The Energy page's second chart: what went to the grid each quarter hour (bars) and the export price it
+    // was paid at (a stepped line on its own axis). One payload, ExportDayChartSeries; the earnings ride in
+    // the legend only.
+    function renderExportDayChart(elementId, day, text) {
+        const el = document.getElementById(elementId);
+        if (!el || typeof uPlot === "undefined") {
+            return;
+        }
+
+        dispose(elementId);
+
+        const ink = cssVar("--ink", "#201f1d");
+        const line = cssVar("--line", "#dcd9d6");
+        const gridColour = cssVar("--grid-flow", "#7d7872");
+        const currency = day.priceUnit.replace(/\/kWh$/, "");
+        const kwh = (u, v) => (v == null ? "-" : v.toLocaleString(locale(text), { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + " kWh");
+
+        const series = [
+            {},
+            {
+                label: label(text, "exported", "Exported"),
+                scale: "kwh",
+                stroke: gridColour,
+                fill: gridColour + "66",
+                width: 1,
+                paths: uPlot.paths.bars({ align: 1, size: [0.9, Infinity] }),
+                points: { show: false },
+                value: kwh,
+            },
+            {
+                label: label(text, "exportPrice", "Export price"),
+                scale: "price",
+                stroke: ink,
+                width: 1.5,
+                paths: uPlot.paths.stepped({ align: 1 }),
+                points: { show: false },
+                value: (u, v) => money(text, v, day.priceUnit),
+            },
+            {
+                // Not drawn: the legend reads it at the cursor, beside the bar and the price it is the product of.
+                label: label(text, "earnings", "Earnings"),
+                scale: "price",
+                stroke: "transparent",
+                paths: () => null,
+                points: { show: false },
+                value: (u, v) => money(text, v, currency),
+            },
+        ];
+
+        const opts = {
+            width: el.clientWidth || 600,
+            height: 240,
+            scales: {
+                x: { time: true, range: [day.dayStart, day.dayEnd] },
+                kwh: { range: (u, min, max) => [0, Math.max(max || 0, 0.01) * 1.1] },
+                price: { range: priceRange(day.pricePerKwh) },
+            },
+            cursor: { drag: { x: true, y: false } },
+            series,
+            axes: [
+                { stroke: ink, font: axisFont(), grid: { stroke: line } },
+                { scale: "kwh", stroke: ink, font: axisFont(), grid: { stroke: line }, size: 70, values: (u, vals) => vals.map((v) => v.toLocaleString(locale(text)) + " kWh") },
+                {
+                    scale: "price", side: 1, stroke: ink, font: axisFont(), grid: { show: false }, size: 70,
+                    label: day.priceUnit, labelFont: axisFont(), labelSize: 20,
+                    values: (u, vals) => vals.map((v) => money(text, v)),
+                },
+            ],
+            hooks: {
+                draw: [(u) => rule(u, "price", 0, ink)],
+            },
+        };
+
+        siteZone(opts, day.timeZoneId);
+
+        const chart = new uPlot(localize(opts, text), [day.timestamps, day.exportedKwh, day.pricePerKwh, day.earnings], el);
+
+        const resize = () => chart.setSize({ width: el.clientWidth || 600, height: 240 });
+        window.addEventListener("resize", resize);
+
+        charts.set(elementId, { chart, resize });
+    }
+
+    // The Grid export page's price chart: today and tomorrow, stepped, with a rule at "now", a faint one where
+    // tomorrow starts, and the owner's minimum dashed across both days while export control is on. One payload,
+    // ExportPriceChartSeries.
+    function renderExportPriceChart(elementId, prices, text) {
+        const el = document.getElementById(elementId);
+        if (!el || typeof uPlot === "undefined") {
+            return;
+        }
+
+        dispose(elementId);
+
+        const ink = cssVar("--ink", "#201f1d");
+        const line = cssVar("--line", "#dcd9d6");
+        const muted = cssVar("--muted", "#5f5b56");
+        const accent = cssVar("--ev", "#b4532a");
+        const minimum = prices.minimumPerKwh;
+        const minimumDash = [6, 4];
+
+        const series = [
+            {},
+            {
+                label: label(text, "exportPrice", "Export price"),
+                scale: "price",
+                stroke: ink,
+                width: 2,
+                fill: ink + "14",
+                paths: uPlot.paths.stepped({ align: 1 }),
+                points: { show: false },
+                value: (u, v) => money(text, v, prices.priceUnit),
+            },
+        ];
+        const data = [prices.timestamps, prices.pricePerKwh];
+
+        if (minimum != null) {
+            // Drawn by the hook across the whole window; the series is here for its legend entry.
+            series.push({
+                label: label(text, "minimum", "Your minimum"),
+                scale: "price",
+                stroke: muted,
+                dash: minimumDash,
+                paths: () => null,
+                points: { show: false },
+                value: () => money(text, minimum, prices.priceUnit),
+            });
+            data.push(prices.timestamps.map(() => minimum));
+        }
+
+        const opts = {
+            width: el.clientWidth || 600,
+            height: 240,
+            scales: {
+                x: { time: true, range: [prices.dayStart, prices.dayEnd] },
+                price: { range: priceRange(prices.pricePerKwh, minimum) },
+            },
+            cursor: { drag: { x: true, y: false } },
+            series,
+            axes: [
+                { stroke: ink, font: axisFont(), grid: { stroke: line } },
+                {
+                    scale: "price", stroke: ink, font: axisFont(), grid: { stroke: line }, size: 70,
+                    label: prices.priceUnit, labelFont: axisFont(), labelSize: 20,
+                    values: (u, vals) => vals.map((v) => money(text, v)),
+                },
+            ],
+            hooks: {
+                draw: [
+                    (u) => {
+                        rule(u, "price", 0, ink);
+                        if (minimum != null) {
+                            rule(u, "price", minimum, muted, minimumDash);
+                        }
+
+                        const ctx = u.ctx;
+                        const vertical = (ts, stroke, alpha) => {
+                            const x = u.valToPos(ts, "x", true);
+                            if (x < u.bbox.left || x > u.bbox.left + u.bbox.width) {
+                                return;
+                            }
+                            ctx.save();
+                            ctx.strokeStyle = stroke;
+                            ctx.globalAlpha = alpha;
+                            ctx.lineWidth = 1.5 * devicePixelRatio;
+                            ctx.beginPath();
+                            ctx.moveTo(x, u.bbox.top);
+                            ctx.lineTo(x, u.bbox.top + u.bbox.height);
+                            ctx.stroke();
+                            ctx.restore();
+                        };
+                        vertical(prices.tomorrowStart, ink, 0.25);
+                        vertical(prices.now, accent, 0.9);
+                    },
+                ],
+            },
+        };
+
+        siteZone(opts, prices.timeZoneId);
+
+        const chart = new uPlot(localize(opts, text), data, el);
+
+        const resize = () => chart.setSize({ width: el.clientWidth || 600, height: 240 });
+        window.addEventListener("resize", resize);
+
+        charts.set(elementId, { chart, resize });
+    }
+
     function dispose(elementId) {
         const entry = charts.get(elementId);
         if (!entry) {
@@ -738,5 +954,5 @@ window.solaxCharts = (function () {
         charts.delete(elementId);
     }
 
-    return { renderTimelineChart, renderEnergyDayChart, renderSessionChart, renderForecastChart, dispose };
+    return { renderTimelineChart, renderEnergyDayChart, renderExportDayChart, renderExportPriceChart, renderSessionChart, renderForecastChart, dispose };
 })();

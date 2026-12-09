@@ -68,7 +68,7 @@ public sealed class HistoryScreenshots : ScreenshotTest
         var page = RenderPage<Energy>("/energy");
         page.WaitForAssertion(() => Assert.Contains("energy-chart", page.Markup));
 
-        Capture(page, "energy", selector: Main, height: 1150);
+        Capture(page, "energy", selector: Main, height: 1450);
     }
 
     [Fact]

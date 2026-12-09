@@ -28,6 +28,10 @@
     the box follows the settings live unless the owner is typing in it. The register as read at the last poll is
     shown under it, also in dry run, with what dry run would set it to when that differs.
 
+    The export prices come first (ExportPriceSection, moved here from Settings on 2026-12-09): today's and tomorrow's
+    prices with the minimum drawn while export control is on, and the price plugin's own page collapsed beneath. They
+    show whether or not the inverter can switch export, so the page serves a site with a price plugin and no control.
+
     Detailed descriptions sit in (i) tips, as on Charging plan; what is true now (dry run, no feed, the maximum
     locked, the limit now, a save still to be written) stays visible.
 *@
@@ -38,12 +42,17 @@
 
 <GridExportWarning Links="false" />
 
+@* The prices first, whatever the inverter can do: they are shown, and the plugin set up, here (2026-12-09). *@
+<ExportPriceSection MinimumPerKwh="@(_enabled ? Settings.MinimumPricePerKwh : null)" />
+
 @if (_status is null)
 {
+    <h2>@GridExportText.SetupHeading</h2>
     <p class="muted">@GridExportText.NoPollYet</p>
 }
 else if (!_status.Supported)
 {
+    <h2>@GridExportText.SetupHeading</h2>
     <p class="muted" id="grid-export-unavailable">@GridExportText.NotSupported</p>
 }
 else

@@ -76,10 +76,10 @@
     <value>Poslední zápis do střídače selhal: {0}. Gleanvolt to zkusí znovu v dalším cyklu.</value>
   </data>
   <data name="PriceHeading" xml:space="preserve">
-    <value>Cena exportu</value>
+    <value>Minimální cena</value>
   </data>
   <data name="NoFeed" xml:space="preserve">
-    <value>Není nastaven zdroj ceny exportu, takže řízení exportu nejde zapnout. Nastavíte ho v Nastavení, v části Předpověď a ceny.</value>
+    <value>Není připojen plugin s cenou exportu, takže řízení exportu nejde zapnout. Připojíte ho výše, v části Ceny exportu.</value>
   </data>
   <data name="Minimum" xml:space="preserve">
     <value>Minimální cena exportu</value>
@@ -161,5 +161,23 @@
   </data>
   <data name="RefusedWhileEnabled" xml:space="preserve">
     <value>Maximální výkon exportu nejde změnit, když je řízení exportu zapnuté. Nejdřív zrušte zaškrtnutí Zapnout řízení exportu.</value>
+  </data>
+  <data name="PricesHeading" xml:space="preserve">
+    <value>Ceny exportu</value>
+  </data>
+  <data name="PriceIntro" xml:space="preserve">
+    <value>Kolik dostáváte za energii poslanou do sítě, z pluginu. Podmínky nastavíte na jeho stránce níže.</value>
+  </data>
+  <data name="PluginSettings" xml:space="preserve">
+    <value>Nastavení pluginu ({0})</value>
+  </data>
+  <data name="TomorrowPending" xml:space="preserve">
+    <value>Ceny na zítřek obvykle přicházejí brzy odpoledne.</value>
+  </data>
+  <data name="NoPrices" xml:space="preserve">
+    <value>Ceny exportu na dnešek zatím nejsou.</value>
+  </data>
+  <data name="SeriesMinimum" xml:space="preserve">
+    <value>Vaše minimum</value>
   </data>
 </root>

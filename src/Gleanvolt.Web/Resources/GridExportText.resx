@@ -89,11 +89,11 @@
     <comment>{0} is the error, as the inverter's connection reported it (English).</comment>
   </data>
   <data name="PriceHeading" xml:space="preserve">
-    <value>Export price</value>
+    <value>Minimum price</value>
     <comment>The heading of the section with the minimum export price.</comment>
   </data>
   <data name="NoFeed" xml:space="preserve">
-    <value>No export price feed is set up, so export control cannot be switched on. Set one up in Settings, under Forecast &amp; prices.</value>
+    <value>No export price plugin is connected, so export control cannot be switched on. Connect one under Export prices above.</value>
   </data>
   <data name="Minimum" xml:space="preserve">
     <value>Minimum export price</value>
@@ -184,5 +184,23 @@
   <data name="RefusedWhileEnabled" xml:space="preserve">
     <value>The maximum export power cannot be changed while export control is on. Untick Enable export control first.</value>
     <comment>A Save of the maximum export power refused because export control was switched on meanwhile.</comment>
+  </data>
+  <data name="PricesHeading" xml:space="preserve">
+    <value>Export prices</value>
+  </data>
+  <data name="PriceIntro" xml:space="preserve">
+    <value>What you are paid for energy you send to the grid, from a plugin. Set your terms on its page below.</value>
+  </data>
+  <data name="PluginSettings" xml:space="preserve">
+    <value>Plugin settings ({0})</value>
+  </data>
+  <data name="TomorrowPending" xml:space="preserve">
+    <value>Tomorrow's prices usually come in the early afternoon.</value>
+  </data>
+  <data name="NoPrices" xml:space="preserve">
+    <value>No export prices for today yet.</value>
+  </data>
+  <data name="SeriesMinimum" xml:space="preserve">
+    <value>Your minimum</value>
   </data>
 </root>

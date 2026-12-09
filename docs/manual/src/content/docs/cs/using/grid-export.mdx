@@ -10,16 +10,25 @@ export vypne, dokud je cena pod minimem, které nastavíte, a znovu ho zapne, kd
 S vypnutým exportem střídač dál pokrývá dům, domácí baterii i auto. Jen přestane posílat zbytek do sítě
 a místo toho omezí výkon panelů.
 
-![Stránka Export do sítě: Zapnout řízení exportu je zaškrtnuté a zkušební režim vypnutý; export je vypnutý, protože cena 0,12 CZK/kWh je pod minimem 0,50 CZK/kWh; maximální výkon exportu 7,5 kW nejde změnit, dokud je řízení exportu zapnuté, a limit exportu na střídači je nyní 0 kW, protože je export vypnutý.](../../../../assets/screenshots/grid-export.png)
+![Stránka Export do sítě: nahoře ceny exportu na dnešek a zítřek, dnes kolem 13:00 těsně pod nulou, s minimem 0,50 CZK/kWh jako přerušovanou čarou a sbaleným nastavením pluginu; pod tím je Zapnout řízení exportu zaškrtnuté a zkušební režim vypnutý; export je vypnutý, protože cena 0,12 CZK/kWh je pod minimem 0,50 CZK/kWh; maximální výkon exportu 7,5 kW nejde změnit, dokud je řízení exportu zapnuté, a limit exportu na střídači je nyní 0 kW, protože je export vypnutý.](../../../../assets/screenshots/grid-export.png)
 
 ## Než začnete
 
 - **Střídač SolaX.** Jiné střídače to zatím nepodporují.
 - **Cenu exportu.** Nastavte plugin pro [výkupní cenu](../../setting-up/export-price/). Bez něj řízení
-  exportu zapnout nejde: „Není nastaven zdroj ceny exportu, takže řízení exportu nejde zapnout.“
+  exportu zapnout nejde: „Není připojen plugin s cenou exportu, takže řízení exportu nejde zapnout.“
 
-**Export do sítě** se objeví v menu, když střídač umí export přepínat a je k dispozici cena exportu, nebo
-dokud je řízení exportu ještě zapnuté či má Gleanvolt export ještě vypnutý.
+**Export do sítě** se objeví v menu, když vpustíte plugin s cenou exportu, nebo když střídač umí export
+přepínat a řízení exportu je ještě zapnuté či má Gleanvolt export ještě vypnutý.
+
+## Ceny exportu
+
+Nahoře na stránce jsou dnešní a zítřejší ceny exportu, s čárou v místě nynějšího času a, dokud je řízení
+exportu zapnuté, s vaším minimem jako přerušovanou čarou: kde je cena pod ním, je export vypnutý. Ceny na
+zítřek obvykle přicházejí brzy odpoledne. **Nastavení pluginu** otevře vlastní stránku pluginu s cenou, kde
+se nastavují vaše podmínky exportu. Viz [Cena exportu](../../setting-up/export-price/).
+
+Ceny se zobrazí, i když střídač export přepínat neumí.
 
 ## Nastavení minima a zapnutí
 
@@ -47,7 +56,7 @@ střídači přepínat.
 :::caution[Bez ceny žádný export]
 Když je řízení exportu zapnuté a pro aktuální interval není cena exportu, je export **vypnutý**: „Pro tuto
 chvíli není cena exportu: export je zablokovaný.“ Zobrazí se to i v Přehledu. Zkontrolujte plugin ceny
-exportu v **Nastavení**, **Předpověď a ceny**. Pokud plugin zmizel natrvalo, zrušte zaškrtnutí
+exportu v části **Ceny exportu** nahoře na stránce. Pokud plugin zmizel natrvalo, zrušte zaškrtnutí
 **Zapnout řízení exportu**.
 :::
 

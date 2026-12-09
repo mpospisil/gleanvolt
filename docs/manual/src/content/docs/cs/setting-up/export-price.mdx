@@ -10,7 +10,7 @@ i to, kolik vynesl export v každé čtvrthodině. Cenu přináší plugin: čte
 z pluginu pro spotovky.cz, a uplatní vaše podmínky. Gleanvolt ceny uchovává, takže se na stránce
 [Energie](../../using/energy/) můžete podívat na kterýkoli den zpět.
 
-Je to nepovinné a na samotném nabíjení to nic nemění. Bez pluginu nemá stránka Energie sloupce s cenou.
+Je to nepovinné a na samotném nabíjení to nic nemění. Bez pluginu nemá stránka Energie sloupce s cenou ani graf exportu.
 
 ## Připojení pluginu s cenou exportu
 
@@ -20,13 +20,15 @@ Je to nepovinné a na samotném nabíjení to nic nemění. Bez pluginu nemá st
 
 2. Vpusťte ho v **Nastavení → Pluginy**, když požádá o připojení. Viz [Pluginy](../plugins/).
 
-3. Otevřete **Nastavení → Předpověď a ceny** a najděte **Cena exportu**. Jakmile se plugin připojí,
-   objeví se tam jeho vlastní stránka. Zadejte na ní své podmínky exportu, například pevný poplatek za
-   kWh, a uložte.
+3. Otevřete v menu **Export do sítě**. Objeví se, jakmile plugin vpustíte, ať umí váš střídač cokoli. V části
+   **Ceny exportu** otevřete **Nastavení pluginu** a uvidíte jeho vlastní stránku. Zadejte na ní své
+   podmínky exportu, například pevný poplatek za kWh, a uložte.
 
 </Steps>
 
-![Sekce Cena exportu v Nastavení, čeká na připojení pluginu.](../../../../assets/screenshots/settings-export-price.png)
+**Ceny exportu** pak ukazují dnešní a zítřejší ceny v grafu, s čárou v místě nynějšího času. Ceny na zítřek
+obvykle přicházejí brzy odpoledne; do té doby je ta polovina grafu prázdná. Dokud je zapnuté
+[řízení exportu](../../using/grid-export/), je vaše minimální cena exportu nakreslená přerušovanou čarou.
 
 V této sekci se nic nevybírá: cena vždy pochází z pluginu. Gleanvolt používá jen první plugin s cenou
 exportu, který jste vpustili, aby si dva nepřepisovaly ceny. Chcete-li použít jiný, první **Zapomeňte** v

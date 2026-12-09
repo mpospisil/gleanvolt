@@ -1388,8 +1388,14 @@ h1 {
 */
 .chart.day,
 .chart.session,
-.chart.forecast {
+.chart.forecast,
+.chart.prices {
     height: auto;
+}
+
+/* The Grid export price chart, with the note and the plugin's collapsed settings under it. */
+.chart.prices {
+    margin-bottom: 0.75rem;
 }
 
 /*

@@ -6,7 +6,7 @@ description: One day of your installation, quarter hour by quarter hour.
 **Energy** shows one recorded day: where your energy came from and where it went, drawn as a chart and
 printed as a table.
 
-![The Energy page for 14 June: the sun rising to 7.4 kW at midday with the forecast beside it, the battery filling in the morning, the car charging from 11:30 to 16:00, and the table below.](../../../../assets/screenshots/energy.png)
+![The Energy page for 14 June: the sun rising to 7.4 kW at midday with the forecast beside it, the battery filling in the morning, the car charging from 11:30 to 16:00; below it the Export and price chart, with the export bars and a price falling just below zero after 13:00; and the table below.](../../../../assets/screenshots/energy.png)
 
 ## Choosing the day
 
@@ -22,13 +22,24 @@ The chart shows average power in each quarter hour, in watts:
   right-hand scale.
 - **EV charger**: what the car took.
 - **House**: what the house used, without the car.
-- **Export price**: what you are paid per exported kWh, as a stepped line on its own scale at the far right. It is only there when an [export price plugin](../../setting-up/export-price/) has sent prices. Where there is no price, the line has a gap.
 
 The day is drawn in your installation's time zone. Click a name in the legend to hide that line.
 
 **A gap is a gap.** If Gleanvolt wasn't running, for example during an update, that stretch is left
 empty rather than drawn as if the sun had gone out. A band along the bottom marks quarter hours that were
 only partly recorded.
+
+## Export and price
+
+On a day with export prices, a second chart shows what you sold and what it was paid. It is only there when
+an [export price plugin](../../setting-up/export-price/) has sent prices for the day.
+
+- **Exported**: the bars, in kWh per quarter hour. The same figures as the table's **Export** column.
+- **Export price**: what you were paid per kWh, as a stepped line on the right-hand scale. Where there is
+  no price, the line has a gap. When a price drops below zero, the scale shows zero as a line, so you can
+  see the quarter hours where exporting cost you money.
+
+Point at the chart to read the quarter hour's export, price and **Earnings**.
 
 ## The table
 

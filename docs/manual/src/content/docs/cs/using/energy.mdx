@@ -6,7 +6,7 @@ description: Jeden den vaší instalace, čtvrthodinu po čtvrthodině.
 **Energie** ukazuje jeden zaznamenaný den: odkud energie přišla a kam šla, nakreslené jako graf a
 vypsané jako tabulka.
 
-![Stránka Energie pro 14. června: slunce stoupá k poledni na 7,4 kW a vedle něj předpověď, dopoledne se plní baterie, auto se nabíjí od 11:30 do 16:00, a pod tím tabulka.](../../../../assets/screenshots/energy.png)
+![Stránka Energie pro 14. června: slunce stoupá k poledni na 7,4 kW a vedle něj předpověď, dopoledne se plní baterie, auto se nabíjí od 11:30 do 16:00; pod tím graf Export a cena se sloupci exportu a cenou, která po 13:00 klesne těsně pod nulu; a pod tím tabulka.](../../../../assets/screenshots/energy.png)
 
 ## Výběr dne
 
@@ -21,13 +21,24 @@ Graf ukazuje průměrný výkon v každé čtvrthodině ve wattech:
 - **Baterie**: nabíjení nad nulou, vybíjení pod ní. Stav baterie je tečkovaná čára na pravé ose.
 - **Nabíječka**: co bralo auto.
 - **Dům**: co spotřeboval dům, bez auta.
-- **Cena exportu**: kolik dostáváte za exportovanou kWh, jako stupňovitá čára na vlastní ose zcela vpravo. Je tam, jen když [plugin s cenou exportu](../../setting-up/export-price/) poslal ceny. Kde cena chybí, má čára mezeru.
 
 Den se kreslí v časovém pásmu vaší instalace. Kliknutím na název v legendě čáru skryjete.
 
 **Mezera je mezera.** Pokud Gleanvolt neběžel, například během aktualizace, zůstane ten úsek prázdný,
 místo aby se kreslil, jako by zapadlo slunce. Pás podél spodního okraje označuje čtvrthodiny, které byly
 zaznamenané jen zčásti.
+
+## Export a cena
+
+Ve dni s cenami exportu ukazuje druhý graf, kolik jste prodali a za kolik. Je tam, jen když
+[plugin s cenou exportu](../../setting-up/export-price/) poslal ceny pro ten den.
+
+- **Export**: sloupce, v kWh za čtvrthodinu. Stejná čísla jako sloupec **Export** v tabulce.
+- **Cena exportu**: kolik jste dostali za kWh, jako stupňovitá čára na pravé ose. Kde cena chybí, má čára
+  mezeru. Když cena klesne pod nulu, osa ukáže nulu jako čáru, takže vidíte čtvrthodiny, kdy vás export
+  stál peníze.
+
+Ukažte na graf a přečtete export, cenu a **Výdělek** dané čtvrthodiny.
 
 ## Tabulka
 

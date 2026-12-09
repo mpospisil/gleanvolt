@@ -14,7 +14,13 @@ using ExportPrice = Gleanvolt.Core.Models.ExportPrice;
 
 /// <summary>What the coordinator asks of the driver each poll, and what it reports.</summary>
 public sealed class GridExportCoordinatorTests : IDisposable
-{
+{    [Fact]
+    public void The_feed_check_names_the_contracts_kind()
+    {
+        Assert.Equal(ExportPriceContract.Kind, ExportPriceFeed.Kind);
+    }
+
+
     private static readonly DateTimeOffset Now = new(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"grid-export-coord-{Guid.NewGuid():N}");
     private readonly FakeControl _control = new();

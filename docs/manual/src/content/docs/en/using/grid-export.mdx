@@ -11,17 +11,26 @@ reaches it.
 With export off, the inverter still covers the house, the home battery and the car. It only stops
 sending the rest to the grid, and turns the panels down instead.
 
-![The Grid export page: Enable export control is ticked and dry run is off; export is off because the price, 0.12 CZK/kWh, is below the minimum of 0.50 CZK/kWh; the maximum export power, 7.5 kW, cannot be changed while export control is on, and the inverter's export limit now is 0 kW because export is off.](../../../../assets/screenshots/grid-export.png)
+![The Grid export page: at the top the export prices for today and tomorrow, falling just below zero around 13:00 today, with the minimum of 0.50 CZK/kWh dashed across and the plugin settings collapsed; below, Enable export control is ticked and dry run is off; export is off because the price, 0.12 CZK/kWh, is below the minimum of 0.50 CZK/kWh; the maximum export power, 7.5 kW, cannot be changed while export control is on, and the inverter's export limit now is 0 kW because export is off.](../../../../assets/screenshots/grid-export.png)
 
 ## Before you start
 
 - **A SolaX inverter.** Other inverters don't support it yet.
 - **An export price.** Set up the [export price](../../setting-up/export-price/) plugin. Without one,
-  export control cannot be switched on: "No export price feed is set up, so export control cannot be
+  export control cannot be switched on: "No export price plugin is connected, so export control cannot be
   switched on."
 
-**Grid export** appears in the menu when the inverter can switch export and there is an export price, or
-while export control is still on or Gleanvolt still has export off.
+**Grid export** appears in the menu when an export price plugin is accepted, or when the inverter can switch
+export and export control is still on or Gleanvolt still has export off.
+
+## Export prices
+
+The top of the page shows today's and tomorrow's export prices, with a line at the time now and, while
+export control is on, your minimum as a dashed line: where the price is below it, export is off. Tomorrow's
+prices usually come in the early afternoon. **Plugin settings** opens the price plugin's own page, where
+your export terms are set. See [Export price](../../setting-up/export-price/).
+
+The prices are shown even when the inverter can't switch export.
 
 ## Set the minimum and switch it on
 
@@ -47,8 +56,8 @@ off when you expected. Then untick **Dry run** and Gleanvolt starts switching ex
 
 :::caution[No price, no export]
 With export control on and no export price for the current slot, export is **off**: "No export price for
-now: export is blocked." This shows on the Overview too. Check the export price plugin on **Settings**,
-**Forecast & prices**. If the plugin is gone for good, untick **Enable export control**.
+now: export is blocked." This shows on the Overview too. Check the export price plugin under **Export
+prices** at the top of the page. If the plugin is gone for good, untick **Enable export control**.
 :::
 
 ## Maximum export power

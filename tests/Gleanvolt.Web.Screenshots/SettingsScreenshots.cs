@@ -87,11 +87,6 @@ public sealed class SettingsScreenshots : ScreenshotTest
     public void The_installation_tab() =>
         Capture(RenderPage<PvSystem>("/settings"), "settings-installation", selector: "#pv-editor");
 
-    /// <summary>The export price section with no plugin yet: it waits for one to ask to connect.</summary>
-    [Fact]
-    public void The_export_price() =>
-        Capture(RenderPage<ForecastPrices>("/settings/forecast-prices"), "settings-export-price", selector: "#export-price-editor");
-
     [Fact]
     public void The_solar_forecast() =>
         Capture(RenderPage<ForecastPrices>("/settings/forecast-prices"), "settings-solcast", selector: "#solcast-editor");

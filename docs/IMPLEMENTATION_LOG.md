@@ -4,6 +4,52 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-09 — Export price charts: prices on Grid export, export and price on Energy
+
+**Why.** #520 drew the export price on the Energy day chart as a third axis, and the export price plugin's section
+sat on Settings, away from the page that acts on the price. The owner asked for simpler charts: each answers one
+question, and the prices sit beside the control that uses them. Spec and plan:
+`docs/superpowers/specs/2026-12-09-export-price-charts-design.md`, `docs/superpowers/plans/2026-12-09-export-price-charts.md`.
+
+**What changed.**
+- **Energy day chart** (`EnergyChartSeries.cs`, `charts.js`): #520's price line, scale and axis reversed exactly.
+- **Energy, *Export and price*** (`ExportDayChartSeries.cs`, `renderExportDayChart`, `Energy.razor`): shown on days
+  with price slots. Bars are `GridExportKwh` per interval (the table's figure); the price is
+  `EnergyExportPrices.PriceFor`, matched by instant, so the repeated 02:00 hour gets two prices and an hourly slot
+  prices all four quarters. Earnings ride in the legend only, and are null on a day in more than one currency, as the
+  table's day total is.
+- **Grid export, *Export prices*** (`ExportPriceSection.razor`, `ExportPriceChartSeries.cs`, `renderExportPriceChart`):
+  local midnight today to midnight the day after tomorrow (47–49 h on clocks-change days); a gap where the feed has
+  no slot; a "now" rule, a faint rule at tomorrow, the minimum dashed while export control is on; a note until
+  tomorrow's slots arrive. Reloaded on `IExternalProviders.Changed` and on a 5-minute `TimeProvider` timer, which also
+  rolls the window at midnight; redrawn only when the drawing changed. The plugin's page sits in a closed `<details>`.
+- **Moved off Settings**: `ExternalExportPricePanel.razor` deleted; `ProviderSections` and the PvSystem old-anchor map
+  point to `/grid-export`; `SettingsText.ExportPriceIntro` became `GridExportText.PriceIntro`.
+- **Grid export page and link** (`GridExport.razor`, `GridExportNavLink.razor`): the price section first, outside the
+  poll-status branches, so it shows before the first poll and on an inverter that cannot switch export. The link
+  shows for a paired price plugin alone and follows pairing live; it resolves `IExternalProviders` optionally, as
+  it already did the status holder, since the layout wraps every page. `ExportPriceFeed` moved from Hosting to Core
+  (public, with the kind as a literal pinned to `ExportPriceContract.Kind` by a Hosting test).
+- **Wording**: the minimum section's heading is now *Minimum price* beside the new *Export prices*; the "no feed"
+  line points to the section above instead of Settings.
+- **Docs**: manual en + cs (`using/energy`, `using/grid-export`, `setting-up/export-price`, `setting-up/settings`);
+  screenshots regenerated (`grid-export`, `energy`; `settings-export-price` removed), the Grid export scene with a
+  paired plugin and two days of prices dipping below zero; `DECISIONS.md` record.
+
+- **Review fixes**: the Grid export chart compares a reload with what it last *drew*, not with the previous load, so
+  the "now" rule follows the clock while the page stays open; and a slot before a gap in the feed closes at its end
+  with its own price and breaks a second later, because uPlot clips a gap back to the last non-null point and took
+  the whole slot with it.
+
+**Deferred minors.** On the Energy export chart a priced quarter right before an unpriced one is clipped the same way
+(prices stopping mid-day only); the Energy page keeps the export uPlot instance when moving to an empty day (as the
+main chart does); two overlapping price loads can land out of order; the nav link compares state outside the
+dispatcher; no test of the 49-hour Grid export window.
+
+**Kept.** The Energy table, the store, the feed contract, the SDK and the REST API are untouched.
+
+---
+
 ## 2026-12-09 — Inverters as plugins: the review's minors after #532
 
 **Why.** The minors deferred from #532's final review. Two of them were real startup bugs: a leftover value
