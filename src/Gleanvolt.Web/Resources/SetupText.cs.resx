@@ -60,47 +60,11 @@
   <data name="ToDashboard" xml:space="preserve">
     <value>Na přehled</value>
   </data>
-  <data name="FindDevices" xml:space="preserve">
-    <value>Vyhledání zařízení</value>
-  </data>
-  <data name="FindDevicesIntro" xml:space="preserve">
-    <value>Prohledá tuto síť a najde střídače, které Gleanvolt podporuje. Síť /24 trvá minutu nebo dvě.</value>
-  </data>
-  <data name="Subnet" xml:space="preserve">
-    <value>Síť</value>
-  </data>
-  <data name="Scan" xml:space="preserve">
-    <value>Hledat</value>
-  </data>
-  <data name="StopScan" xml:space="preserve">
-    <value>Zastavit</value>
-  </data>
-  <data name="Scanning" xml:space="preserve">
-    <value>Prohledává se {0}: {1}</value>
-  </data>
-  <data name="ScanStopped" xml:space="preserve">
-    <value>Zastaveno; zatím nalezeno {0}.</value>
-  </data>
-  <data name="ScanDone" xml:space="preserve">
-    <value>Prohledáno {0}; odpovědělo {1}.</value>
-  </data>
   <data name="Address" xml:space="preserve">
     <value>Adresa</value>
   </data>
-  <data name="Identified" xml:space="preserve">
-    <value>Rozpoznáno jako</value>
-  </data>
   <data name="Unit" xml:space="preserve">
     <value>jednotka</value>
-  </data>
-  <data name="Unidentified" xml:space="preserve">
-    <value>nerozpoznáno</value>
-  </data>
-  <data name="LooksLikeInverter" xml:space="preserve">
-    <value>střídač</value>
-  </data>
-  <data name="UseAsInverter" xml:space="preserve">
-    <value>Použít jako střídač</value>
   </data>
   <data name="SetItUp" xml:space="preserve">
     <value>Nastavit</value>
@@ -145,7 +109,7 @@
     <value>Střídač</value>
   </data>
   <data name="InverterIntro" xml:space="preserve">
-    <value>Gleanvolt komunikuje se střídačem přes Modbus TCP. Vyhledejte ho v síti nebo zadejte jeho adresu a uložte: uložení z něj přečte jednu hodnotu, aby se ověřilo, že jde o zařízení, které jste mysleli.</value>
+    <value>Gleanvolt čte a řídí střídač přes plugin: malý program pro značku vašeho střídače s vlastní stránkou, kde zadáte adresu střídače. Nainstalujte plugin pro svůj střídač a spusťte ho: požádá o připojení a vy ho přijmete tady.</value>
   </data>
   <data name="ChargerTitle" xml:space="preserve">
     <value>Vaše nabíječka</value>
@@ -173,5 +137,17 @@
   </data>
   <data name="Recommended" xml:space="preserve">
     <value>doporučeno</value>
+  </data>
+  <data name="InverterManual" xml:space="preserve">
+    <value>Jak přidat plugin střídače</value>
+  </data>
+  <data name="InverterPrevious" xml:space="preserve">
+    <value>Váš střídač byl na adrese {0}: zadejte ji na stránce pluginu {1}.</value>
+  </data>
+  <data name="InverterByHand" xml:space="preserve">
+    <value>Připojit plugin ručně</value>
+  </data>
+  <data name="NoInverterPlugin" xml:space="preserve">
+    <value>Není připojen žádný plugin střídače: dokud se nepřipojí, Gleanvolt nic nečte a nespustí žádný režim.</value>
   </data>
 </root>

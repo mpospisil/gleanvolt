@@ -3,17 +3,17 @@ using Gleanvolt.Core.Models;
 
 namespace Gleanvolt.Core.Tests.Configuration;
 
-/// <summary>With the inverter behind a plugin, Gleanvolt has no address and no driver for it: none is asked for.</summary>
+/// <summary>Since 1.5 the inverter is behind a plugin: Gleanvolt has no address and no driver for it, and none is asked for.</summary>
 public class PvSystemRulesPluginTests
 {
     private static (PvSystemInfo Site, ConfigurationProblems Problems) Resolve(PvSystemOptions pv)
     {
         var problems = new ConfigurationProblems();
-        return (PvSystemRules.Resolve(pv, "Inverter", problems, inverterFromPlugin: true), problems);
+        return (PvSystemRules.Resolve(pv, "Inverter", problems), problems);
     }
 
     [Fact]
-    public void With_the_inverter_from_a_plugin_no_inverter_or_driver_is_required()
+    public void No_inverter_or_driver_is_required()
     {
         var (site, problems) = Resolve(new PvSystemOptions());
 
@@ -21,7 +21,6 @@ public class PvSystemRulesPluginTests
         Assert.Equal("Inverter", site.Inverter.Id);
         Assert.Equal(string.Empty, site.Inverter.Connection.Host);
         Assert.Equal(string.Empty, site.InverterDriver);
-        Assert.Equal(string.Empty, site.InverterTopology);
     }
 
     [Fact]
@@ -37,12 +36,10 @@ public class PvSystemRulesPluginTests
     }
 
     [Fact]
-    public void Without_the_plugin_a_missing_inverter_is_still_a_problem()
+    public void The_grid_meters_blind_phase_is_still_read_and_checked()
     {
-        var problems = new ConfigurationProblems();
-
-        PvSystemRules.Resolve(new PvSystemOptions(), "Inverter", problems);
-
-        Assert.Contains(problems, problem => problem.Contains("Pv:Inverter:Host", StringComparison.Ordinal));
+        Assert.Equal(Gleanvolt.Devices.GridPhase.L3,
+            Resolve(new PvSystemOptions { Inverter = new PvInverterOptions { UnmeteredGridPhase = "T" } }).Site.UnmeteredGridPhase);
+        Assert.Single(Resolve(new PvSystemOptions { Inverter = new PvInverterOptions { UnmeteredGridPhase = "L4" } }).Problems);
     }
 }

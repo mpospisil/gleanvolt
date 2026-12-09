@@ -22,6 +22,9 @@ public sealed record PluginHelp(string Tip, string LinkText, string? ManualPage,
     /// <summary>What to do when Gleanvolt turns the charger's plugin away.</summary>
     public const string ChargerRefusedPage = "setting-up/charger-refused";
 
+    /// <summary>Adding the inverter's plugin, by installation (1.5).</summary>
+    public const string InverterPage = "setting-up/inverter";
+
     /// <summary>Plugins in general: starting one, accepting it, Forget.</summary>
     public const string PluginsPage = "setting-up/plugins";
 
@@ -48,8 +51,7 @@ public sealed record PluginHelp(string Tip, string LinkText, string? ManualPage,
     }
 
     /// <summary>
-    /// What an inverter behind a plugin that Gleanvolt can't read needs, or null when it is read (or is the built-in
-    /// driver, which has no availability). Every reason links to the plugins page until the inverter has a page of its own.
+    /// What an inverter that Gleanvolt can't read through its plugin needs, or null when it is read.
     /// </summary>
     public static PluginHelp? ForInverter(InverterAvailability? inverter)
     {
@@ -61,10 +63,10 @@ public sealed record PluginHelp(string Tip, string LinkText, string? ManualPage,
         return (inverter.ReasonPhrase?.Key, inverter.State) switch
         {
             ("Inverter.NoPlugin", _) or (null, InverterAvailabilityState.NoPlugin) =>
-                new PluginHelp(SharedText.PluginHelpNoInverterTip, SharedText.PluginHelpNoInverterLink, PluginsPage, null, Prominent: true),
+                new PluginHelp(SharedText.PluginHelpNoInverterTip, SharedText.PluginHelpNoInverterLink, InverterPage, null, Prominent: true),
             ("Inverter.PluginRefused", _) =>
                 new PluginHelp(SharedText.PluginHelpRefusedTip, SharedText.PluginHelpRefusedLink, PluginsPage, null),
-            _ => new PluginHelp(SharedText.PluginHelpProblemTip, SharedText.PluginHelpStartLink, PluginsPage, null),
+            _ => new PluginHelp(SharedText.PluginHelpProblemTip, SharedText.PluginHelpStartLink, InverterPage, null),
         };
     }
 
@@ -79,6 +81,8 @@ public sealed record PluginHelp(string Tip, string LinkText, string? ManualPage,
             new PluginHelp(SharedText.PluginHelpRefusedTip, SharedText.PluginHelpRefusedLink, ChargerRefusedPage, null),
         ExternalProviderState.Waiting when status.Kind == "charger" =>
             new PluginHelp(SharedText.PluginHelpNoPluginTip, SharedText.PluginHelpNoPluginLink, ChargerPage, null, Prominent: true),
+        ExternalProviderState.Waiting when status.Kind == "inverter" =>
+            new PluginHelp(SharedText.PluginHelpNoInverterTip, SharedText.PluginHelpNoInverterLink, InverterPage, null, Prominent: true),
         ExternalProviderState.Waiting => new PluginHelp(SharedText.PluginHelpWaitingTip, SharedText.PluginHelpStartLink, Page(status.Kind), null),
         ExternalProviderState.Disconnected => new PluginHelp(SharedText.PluginHelpDisconnectedTip, SharedText.PluginHelpStartLink, Page(status.Kind), null),
         _ => null,
@@ -88,6 +92,7 @@ public sealed record PluginHelp(string Tip, string LinkText, string? ManualPage,
     private static string Page(string kind) => kind switch
     {
         "charger" => ChargerPage,
+        "inverter" => InverterPage,
         "weather" => "setting-up/weather",
         _ => PluginsPage,
     };

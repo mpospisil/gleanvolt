@@ -16,13 +16,8 @@ public class PvSystemResolverTests
             .AddInMemoryCollection(settings.Select(s => new KeyValuePair<string, string?>(s.Key, s.Value)))
             .Build());
 
-    private static readonly (string Key, string? Value)[] PvDevices =
-    [
-        ("Pv:Inverter:Host", "192.168.2.10"),
-    ];
-
-    private static (string Key, string? Value)[] WithDevices(params (string Key, string? Value)[] settings) =>
-        [.. PvDevices, .. settings];
+    // Since 1.5 the inverter is its plugin's: a site needs no device to resolve.
+    private static (string Key, string? Value)[] WithDevices(params (string Key, string? Value)[] settings) => settings;
 
     [Fact]
     public void ASystemDescribedInThePvSectionIsWhatComesOut()
@@ -40,6 +35,8 @@ public class PvSystemResolverTests
             ("Pv:Inverter:Model", "SolaX X3-HYB-G4 PRO"),
             ("Pv:Inverter:Host", "192.168.2.10"));
 
+        // The inverter's address and model are its plugin's now: an old one is not read (RemovedInverterSettings warns).
+
         Assert.Equal("home-roof", site.Id);
         Assert.Equal("Home Roof", site.Name);
         Assert.Equal("Krásného 12, Praha", site.Address);
@@ -51,18 +48,8 @@ public class PvSystemResolverTests
         Assert.Equal(new DateOnly(2024, 5, 1), site.InstallDate);
         Assert.True(site.HasLocation);
 
-        Assert.Equal("SolaX X3-HYB-G4 PRO", site.Inverter.Model);
-        Assert.Equal("192.168.2.10", site.Inverter.Connection.Host);
-    }
-
-    [Fact]
-    public void AnUnsetPortOrIntervalTakesTheDeviceDefaultRatherThanZero()
-    {
-        var site = Resolve(WithDevices());
-
-        Assert.Equal(502, site.Inverter.Connection.Port);
-        Assert.Equal(1, site.Inverter.Connection.UnitId);
-        Assert.Equal(TimeSpan.FromMilliseconds(250), site.Inverter.Connection.MinRequestInterval);
+        Assert.Equal(string.Empty, site.Inverter.Model);
+        Assert.Equal(string.Empty, site.Inverter.Connection.Host);
     }
 
     [Fact]
@@ -112,11 +99,9 @@ public class PvSystemResolverTests
     }
 
     [Fact]
-    public void NoInverterIsAStartupFailureRatherThanAConnectionErrorLater()
+    public void NoInverterAddressIsNoProblem()
     {
-        var error = Assert.ThrowsAny<InvalidOperationException>(() => Resolve(("Pv:Name", "Home")));
-
-        Assert.Contains("Pv:Inverter:Host", error.Message);
+        Assert.Equal("Home", Resolve(("Pv:Name", "Home")).Name);
     }
 
     [Theory]
@@ -126,9 +111,9 @@ public class PvSystemResolverTests
     public void A_charger_from_before_1_4_is_ignored_rather_than_refused(string driver, string host)
     {
         // #445: no built-in charger drivers are left. An upgraded installation's charger starts on the plugin.
-        var site = Resolve(WithDevices(("Pv:Chargers:0:Driver", driver), ("Pv:Chargers:0:Host", host), ("Pv:Chargers:1:Host", "192.168.2.7")));
+        var site = Resolve(WithDevices(("Pv:Name", "Home"), ("Pv:Chargers:0:Driver", driver), ("Pv:Chargers:0:Host", host), ("Pv:Chargers:1:Host", "192.168.2.7")));
 
-        Assert.Equal("192.168.2.10", site.Inverter.Connection.Host);
+        Assert.Equal("Home", site.Name);
     }
 
     [Fact]
@@ -145,7 +130,6 @@ public class PvSystemResolverTests
         Assert.Contains("Pv:TiltDegrees", error.Message);
         Assert.Contains("Pv:LossFactor", error.Message);
         Assert.Contains("Pv:InstallDate", error.Message);
-        Assert.Contains("Pv:Inverter:Host", error.Message);
     }
 
     [Theory]
@@ -193,13 +177,13 @@ public class PvSystemResolverTests
 
         Assert.Contains("Home Roof (home-roof)", description);
         Assert.Contains("50.0755,14.4378", description);
-        Assert.Contains("SolaX X3-HYB-G4 PRO at 192.168.2.10:502", description);
+        Assert.Contains("inverter through its plugin", description);
     }
 
     [Fact]
     public void A_meter_that_sees_every_phase_is_the_default()
     {
-        var site = Resolve(PvDevices);
+        var site = Resolve(WithDevices());
 
         Assert.Null(site.UnmeteredGridPhase);
         Assert.DoesNotContain("blind", site.Describe());

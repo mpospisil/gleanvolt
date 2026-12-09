@@ -279,9 +279,6 @@
   <data name="DiscardChanges" xml:space="preserve">
     <value>Discard changes</value>
   </data>
-  <data name="SavedAnyway" xml:space="preserve">
-    <value>Saved anyway: an inverter that is switched off does not answer and can still be the right address. A charger answers Modbus on port 502 too, so the charger's address here shows up as a frozen battery and zero solar once running — check it before restarting.</value>
-  </data>
   <data name="NotSaved" xml:space="preserve">
     <value>Not saved — the controller would refuse to start with this:</value>
   </data>
@@ -332,24 +329,6 @@
   </data>
   <data name="FieldLossFactor" xml:space="preserve">
     <value>Loss factor</value>
-  </data>
-  <data name="FieldInverterDriver" xml:space="preserve">
-    <value>Inverter brand</value>
-  </data>
-  <data name="FieldInverterTopology" xml:space="preserve">
-    <value>Connected through</value>
-  </data>
-  <data name="FieldInverterModel" xml:space="preserve">
-    <value>Inverter model</value>
-  </data>
-  <data name="FieldInverterHost" xml:space="preserve">
-    <value>Inverter host</value>
-  </data>
-  <data name="FieldInverterPort" xml:space="preserve">
-    <value>Inverter port</value>
-  </data>
-  <data name="FieldInverterUnitId" xml:space="preserve">
-    <value>Inverter unit id</value>
   </data>
   <data name="FieldUnmeteredPhase" xml:space="preserve">
     <value>Unmetered grid phase</value>
@@ -827,29 +806,8 @@
   <data name="HelpHomeBatteryEfficiency" xml:space="preserve">
     <value>The share of the solar energy sent to the home battery that ends up stored, for example 0.95. With the capacity, it says how much sun refilling the battery takes.</value>
   </data>
-  <data name="HelpInverterDriver" xml:space="preserve">
-    <value>Which family of inverters Gleanvolt is talking to. It decides which registers are read and how the home battery is held. Every model of a brand that shares the same Modbus registers uses the same entry.</value>
-  </data>
-  <data name="HelpInverterTopology" xml:space="preserve">
-    <value>How Gleanvolt reaches the inverter. With the inverter's own dongle, everything is read from the inverter. Behind an energy manager such as Huawei's EMMA, Gleanvolt talks to the energy manager instead: the grid comes from its own sensor, and the inverter is reached through it, on the unit id the energy manager assigned to the inverter. Enter that id as the inverter unit id.</value>
-  </data>
   <data name="NoteCurrencyNotConverted" xml:space="preserve">
     <value>Prices you entered are not converted: check the tariff's prices, an external tariff and any plugin's fee after the restart.</value>
-  </data>
-  <data name="NoteEmmaOneClient" xml:space="preserve">
-    <value>The EMMA accepts only one Modbus TCP client and resets any further connection. Gleanvolt has to be the only one, or put a Modbus proxy in front of the EMMA. Modbus TCP is enabled with the installer account: Commission device → Communication settings → Modbus TCP.</value>
-  </data>
-  <data name="HelpInverterModel" xml:space="preserve">
-    <value>The inverter's model, for example SolaX X3-HYB-G4 PRO. For reference only: the brand above decides how Gleanvolt talks to the device.</value>
-  </data>
-  <data name="HelpInverterHost" xml:space="preserve">
-    <value>The inverter's IP address or host name on your network. Gleanvolt reads the solar power, the home battery and the grid flow from it over Modbus TCP.</value>
-  </data>
-  <data name="HelpPort" xml:space="preserve">
-    <value>The Modbus TCP port the device answers on. Almost always 502, which is also what an empty field means.</value>
-  </data>
-  <data name="HelpUnitId" xml:space="preserve">
-    <value>Leave it at 1. The unit id tells apart devices that share one network address, for example an inverter and a battery behind one Modbus gateway. Empty also means 1.</value>
   </data>
   <data name="HelpUnmeteredPhase" xml:space="preserve">
     <value>Leave it empty if your grid meter measures all three phases, which is the normal case. If it misses one, it reads 0 W there: Gleanvolt then misses the sun exported and the car's power on that phase, so the solar modes start late or take grid power. Enter that phase (L1, L2, L3, or SolaX's R, S, T) and Gleanvolt estimates it instead.</value>
@@ -859,27 +817,6 @@
   </data>
   <data name="HelpUnmeteredPhaseLink" xml:space="preserve">
     <value>How to tell whether your meter misses a phase</value>
-  </data>
-  <data name="SnapshotButton" xml:space="preserve">
-    <value>Save register snapshot</value>
-  </data>
-  <data name="SnapshotHelp" xml:space="preserve">
-    <value>Reads every register the inverter driver uses, once, and saves them to a file. The serial number is cut to its model prefix. Attach the file to an issue when you test an inverter Gleanvolt does not support yet.</value>
-  </data>
-  <data name="SnapshotNote" xml:space="preserve">
-    <value>What is happening now</value>
-  </data>
-  <data name="SnapshotNoteHint" xml:space="preserve">
-    <value>for example: night, battery idle, importing</value>
-  </data>
-  <data name="SnapshotReading" xml:space="preserve">
-    <value>Reading the inverter…</value>
-  </data>
-  <data name="SnapshotSaved" xml:space="preserve">
-    <value>Saved {0}.</value>
-  </data>
-  <data name="SnapshotFailed" xml:space="preserve">
-    <value>The inverter could not be read: {0}</value>
   </data>
   <!-- External data providers (#386, #401) -->
   <data name="TariffProvider_External" xml:space="preserve">
@@ -1136,5 +1073,25 @@
   </data>
   <data name="ExportPriceIntro" xml:space="preserve">
     <value>What you are paid for energy you send to the grid, from a plugin. Set your terms on its page below.</value>
+  </data>
+  <data name="GroupGridMeter" xml:space="preserve">
+    <value>Grid meter</value>
+    <comment>Heading of the group holding the grid meter's unmetered phase on Settings → Installation and the wizard (1.5).</comment>
+  </data>
+  <data name="InverterTopic" xml:space="preserve">
+    <value>the inverter</value>
+    <comment>Accessible name of the (i) beside the Inverter heading on Settings: "About the inverter" (1.5).</comment>
+  </data>
+  <data name="InverterTip1" xml:space="preserve">
+    <value>The inverter is read and controlled by its plugin; its address and settings are on the plugin's page.</value>
+    <comment>The Inverter section's tip on Settings (1.5).</comment>
+  </data>
+  <data name="NoInverterPlugin" xml:space="preserve">
+    <value>No inverter plugin is connected. Until one is, Gleanvolt reads nothing and no mode starts.</value>
+    <comment>Settings → Installation, Inverter section, while no inverter plugin is connected (1.5).</comment>
+  </data>
+  <data name="InverterManual" xml:space="preserve">
+    <value>How to add the inverter's plugin</value>
+    <comment>Link to the manual page setting-up/inverter, after NoInverterPlugin (1.5).</comment>
   </data>
 </root>

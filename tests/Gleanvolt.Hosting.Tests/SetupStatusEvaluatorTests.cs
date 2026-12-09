@@ -29,21 +29,25 @@ public class SetupStatusEvaluatorTests
     private static IEnumerable<SetupArea> Areas(SetupStatus status) => status.MissingRequired.Select(problem => problem.Area);
 
     [Fact]
-    public void With_the_inverter_plugin_chosen_no_inverter_address_is_required()
+    public void No_inverter_is_required()
     {
-        var status = Usable(("Pv:Inverter:Host", ""), ("ExternalInverter:UsePlugin", "true"));
+        var status = Usable();
 
         Assert.True(status.Usable);
         Assert.DoesNotContain(SetupArea.Inverter, Areas(status));
     }
 
-    [Fact]
-    public void Without_the_plugin_a_missing_inverter_address_is_still_required()
+    [Theory]
+    [InlineData("Pv:Inverter:Host", "192.168.2.10")]
+    [InlineData("Pv:Inverter:Driver", "nonsense")]
+    [InlineData("Pv:Inverter:Port", "70000")]
+    [InlineData("Pv:Inverter:Topology", "nonsense")]
+    public void An_old_inverter_setting_is_neither_required_nor_a_problem(string key, string value)
     {
-        var status = Usable(("Pv:Inverter:Host", ""));
+        var status = Usable((key, value));
 
-        Assert.False(status.Usable);
-        Assert.Contains(SetupArea.Inverter, Areas(status));
+        Assert.True(status.Usable);
+        Assert.Empty(status.MissingRequired);
     }
 
     [Fact]
@@ -62,14 +66,13 @@ public class SetupStatusEvaluatorTests
 
         Assert.False(status.Usable);
         // The charger isn't part of setup (#442): none configured is the plugin's.
-        Assert.Equal([SetupArea.Password, SetupArea.Inverter], Areas(status));
+        Assert.Equal([SetupArea.Password], Areas(status));
         Assert.All(status.MissingRequired, problem => Assert.NotNull(problem.Phrase));
         Assert.Equal([SetupArea.Location], status.Recommended.Select(problem => problem.Area));
     }
 
     [Theory]
     [InlineData("Web:PasswordHash", SetupArea.Password)]
-    [InlineData("Pv:Inverter:Host", SetupArea.Inverter)]
     public void Each_missing_item_is_named_on_its_own(string key, SetupArea area)
     {
         var status = Usable((key, ""));

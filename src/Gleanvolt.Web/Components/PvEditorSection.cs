@@ -7,5 +7,5 @@ public enum PvEditorSection
     Location,
     Capacity,
     HomeBattery,
-    Inverter,
+    GridMeter,
 }

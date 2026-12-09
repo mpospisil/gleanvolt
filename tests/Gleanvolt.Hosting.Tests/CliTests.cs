@@ -2,7 +2,6 @@ using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Gleanvolt.Core.Interfaces;
 using Gleanvolt.Core.Models;
-using Gleanvolt.Discovery;
 using Gleanvolt.Hosting.Cli;
 using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Infrastructure.Secrets;
@@ -23,7 +22,6 @@ public sealed class CliTests : IDisposable
     private readonly StringWriter _out = new();
     private readonly StringWriter _error = new();
     private readonly HashSet<string> _worldReadable = [];
-    private IReadOnlyList<DiscoveredDevice> _found = [];
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -43,8 +41,7 @@ public sealed class CliTests : IDisposable
             userName,
             windowsDpapi,
             windowsDpapi ? SecretStoreKind.Dpapi : SecretStoreKind.File,
-            path => _worldReadable.Contains(path),
-            _ => Task.FromResult(_found));
+            path => _worldReadable.Contains(path));
 
         return new CliContext(configuration, _root, new CliConsole(new StringReader(input), _out, _error), platform, _secrets);
     }
@@ -61,8 +58,7 @@ public sealed class CliTests : IDisposable
 
     private const string Site = """
         {
-          "Pv": { "Id": "home-roof", "Latitude": 50.0755, "Longitude": 14.4378,
-                  "Inverter": { "Host": "192.168.1.10" } },
+          "Pv": { "Id": "home-roof", "Latitude": 50.0755, "Longitude": 14.4378 },
           "Controller": { "TimeZone": "Europe/Prague" },
           "Web": { "Password": "correct horse" },
           "Solcast": { "ApiKey": "solcast-secret", "ResourceId": "abcd-1234" },
@@ -75,7 +71,7 @@ public sealed class CliTests : IDisposable
     public void Only_the_setup_commands_are_commands()
     {
         Assert.True(GleanvoltCli.IsCommand(["setup", "--file", "x"]));
-        Assert.True(GleanvoltCli.IsCommand(["discover", "--json"]));
+        Assert.True(GleanvoltCli.IsCommand(["discover", "--json"])); // says where the search went (1.5)
         Assert.True(GleanvoltCli.IsCommand(["reset-password"]));
         Assert.False(GleanvoltCli.IsCommand([]));
         Assert.False(GleanvoltCli.IsCommand(["--urls", "http://*:8090"]));
@@ -90,7 +86,7 @@ public sealed class CliTests : IDisposable
         Assert.Equal(0, await Run(Context(), "setup", "--file", path));
 
         var stored = PvSystemOverrides.Read(OverridesPath);
-        Assert.Equal("192.168.1.10", stored["Pv:Inverter:Host"]);
+        Assert.Equal("home-roof", stored["Pv:Id"]);
         Assert.Equal("192.168.1.5", stored["HomeAssistant:BrokerHost"]);
         Assert.True(WebPasswordHasher.Verify(stored[WebPasswordStore.Key], "correct horse"));
 
@@ -173,7 +169,7 @@ public sealed class CliTests : IDisposable
     [Fact]
     public async Task A_world_readable_file_without_secrets_is_fine()
     {
-        var path = File("""{ "Pv": { "Inverter": { "Host": "192.168.1.10" } } }""");
+        var path = File("""{ "Pv": { "Latitude": 50.0755, "Longitude": 14.4378 } }""");
         _worldReadable.Add(path);
 
         Assert.Equal(0, await Run(Context(), "setup", "--file", path));
@@ -197,7 +193,7 @@ public sealed class CliTests : IDisposable
     [Fact]
     public async Task The_service_user_is_let_through_and_told_how_to_restart()
     {
-        var path = File("""{ "Pv": { "Inverter": { "Host": "192.168.1.10" } } }""");
+        var path = File("""{ "Pv": { "Latitude": 50.0755, "Longitude": 14.4378 } }""");
 
         Assert.Equal(0, await Run(Context(serviceUser: "gleanvolt", userName: "gleanvolt"), "setup", "--file", path));
         Assert.Contains("systemctl restart gleanvolt", _out.ToString(), StringComparison.Ordinal);
@@ -235,23 +231,17 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
-    public async Task The_prompts_follow_the_wizard_and_take_a_found_device()
+    public async Task The_prompts_follow_the_wizard()
     {
-        _found =
-        [
-            new DiscoveredDevice("192.168.1.10", 502, 1, DiscoveryFinding.SolaxDevice, PvDeviceRole.Inverter, "X3-HYB-G4 PRO", null, "H34", SupportTier.Verified, true, ""),
-            new DiscoveredDevice("192.168.1.11", 502, 3, DiscoveryFinding.NotSolax, null, null, null, null, SupportTier.NotSolax, null, ""),
-        ];
-
-        // Password twice; search yes; take the inverter's suggestion; the site; skip the optional ones; save.
-        // No charger prompt (#442): the charger is a plugin, and the setup says so.
+        // Password twice; the site; skip the optional ones; save. No inverter or charger prompt: since 1.5 the
+        // inverter is a plugin's, as the charger is since #442, and the setup says so.
         var input = string.Join('\n',
-            "correct horse", "correct horse", "y", "", "50.0755", "14.4378", "Europe/Prague", "", "9", "", "", "y") + "\n";
+            "correct horse", "correct horse", "50.0755", "14.4378", "Europe/Prague", "", "9", "", "", "y") + "\n";
 
         Assert.Equal(0, await Run(Context(input), "setup"));
 
         var stored = PvSystemOverrides.Read(OverridesPath);
-        Assert.Equal("192.168.1.10", stored["Pv:Inverter:Host"]);
+        Assert.False(stored.ContainsKey("Pv:Inverter:Host"));
         Assert.False(stored.ContainsKey("Pv:Chargers:0:Host"));
         Assert.Equal("9", stored["ChargeControl:Forecast:BatteryCapacityKWh"]);
         Assert.DoesNotContain("Charger address", _out.ToString(), StringComparison.Ordinal);
@@ -260,10 +250,44 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
+    public async Task Setup_says_the_inverter_is_set_up_with_its_plugin()
+    {
+        var input = string.Join('\n', "50", "14", "Europe/Prague", "", "", "", "", "y") + "\n";
+
+        Assert.Equal(0, await Run(Context(input, current: (WebPasswordStore.Key, "hash")), "setup"));
+
+        var output = _out.ToString();
+        Assert.DoesNotContain("Inverter address", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("Search the network", output, StringComparison.Ordinal);
+        Assert.Contains("The inverter is a plugin", output, StringComparison.Ordinal);
+        Assert.Contains("setting-up/inverter", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Discover_says_where_the_search_went()
+    {
+        Assert.Equal(1, await Run(Context(), "discover"));
+
+        Assert.Contains("inverter plugin's page", _error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_setup_file_with_the_inverters_address_is_refused_with_why()
+    {
+        var file = File("""{ "Pv": { "Inverter": { "Host": "192.168.1.10", "UnmeteredGridPhase": "L3" } } }""");
+
+        Assert.Equal(1, await Run(Context(current: (WebPasswordStore.Key, "hash")), "setup", "--file", file));
+
+        Assert.Contains("Pv:Inverter:Host: the inverter isn't part of setup any more", _error.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("UnmeteredGridPhase", _error.ToString(), StringComparison.Ordinal);
+        Assert.False(System.IO.File.Exists(OverridesPath));
+    }
+
+    [Fact]
     public async Task An_external_weather_source_asks_for_no_key()
     {
         var external = string.Join('\n',
-            "n", "192.168.1.10", "50", "14", "Europe/Prague", "", "", "", "External", "y") + "\n";
+            "50", "14", "Europe/Prague", "", "", "", "External", "y") + "\n";
 
         Assert.Equal(0, await Run(Context(external, current: (WebPasswordStore.Key, "hash")), "setup"));
 
@@ -277,7 +301,7 @@ public sealed class CliTests : IDisposable
     public async Task The_setup_asks_for_the_currency_the_zone_suggests(string answer, string stored)
     {
         var input = string.Join('\n',
-            "n", "192.168.1.10", "50", "14", "Europe/Prague", answer, "", "", "External", "y") + "\n";
+            "50", "14", "Europe/Prague", answer, "", "", "External", "y") + "\n";
 
         Assert.Equal(0, await Run(Context(input, current: (WebPasswordStore.Key, "hash")), "setup"));
 
@@ -289,7 +313,7 @@ public sealed class CliTests : IDisposable
     public async Task A_setup_file_with_the_chargers_keys_is_refused_with_why()
     {
         var file = File("""
-            { "Pv": { "Inverter": { "Host": "192.168.1.10" }, "Chargers": [ { "Host": "192.168.1.11" } ] } }
+            { "Pv": { "Latitude": 50.0755, "Longitude": 14.4378, "Chargers": [ { "Host": "192.168.1.11" } ] } }
             """);
 
         Assert.Equal(1, await Run(Context(current: (WebPasswordStore.Key, "hash")), "setup", "--file", file));

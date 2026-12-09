@@ -270,9 +270,6 @@
   <data name="DiscardChanges" xml:space="preserve">
     <value>Zahodit změny</value>
   </data>
-  <data name="SavedAnyway" xml:space="preserve">
-    <value>Přesto uloženo: vypnutý střídač neodpovídá, a přesto to může být správná adresa. Na Modbus na portu 502 odpovídá i nabíječka, takže její adresa zadaná sem se po spuštění projeví jako zamrzlá baterie a nulová výroba — před restartem ji ověřte.</value>
-  </data>
   <data name="NotSaved" xml:space="preserve">
     <value>Neuloženo — s tímto nastavením by správce nabíjení nenastartoval:</value>
   </data>
@@ -323,24 +320,6 @@
   </data>
   <data name="FieldLossFactor" xml:space="preserve">
     <value>Ztrátový koeficient</value>
-  </data>
-  <data name="FieldInverterDriver" xml:space="preserve">
-    <value>Značka střídače</value>
-  </data>
-  <data name="FieldInverterTopology" xml:space="preserve">
-    <value>Připojení přes</value>
-  </data>
-  <data name="FieldInverterModel" xml:space="preserve">
-    <value>Model střídače</value>
-  </data>
-  <data name="FieldInverterHost" xml:space="preserve">
-    <value>Adresa střídače</value>
-  </data>
-  <data name="FieldInverterPort" xml:space="preserve">
-    <value>Port střídače</value>
-  </data>
-  <data name="FieldInverterUnitId" xml:space="preserve">
-    <value>Unit ID střídače</value>
   </data>
   <data name="FieldUnmeteredPhase" xml:space="preserve">
     <value>Neměřená fáze sítě</value>
@@ -813,29 +792,8 @@
   <data name="HelpHomeBatteryEfficiency" xml:space="preserve">
     <value>Podíl solární energie poslané do domácí baterie, který se v ní skutečně uloží, například 0.95. Spolu s kapacitou určuje, kolik slunce je potřeba na dobití baterie.</value>
   </data>
-  <data name="HelpInverterDriver" xml:space="preserve">
-    <value>S jakou rodinou střídačů Gleanvolt komunikuje. Určuje, které registry čte a jak drží domácí baterii. Všechny modely jedné značky se stejnými registry Modbus používají stejnou položku.</value>
-  </data>
-  <data name="HelpInverterTopology" xml:space="preserve">
-    <value>Jak se Gleanvolt ke střídači připojuje. Přes vlastní dongle střídače čte všechno přímo ze střídače. Za správcem energie, jako je EMMA od Huawei, komunikuje Gleanvolt se správcem energie: síť čte z jeho vlastního senzoru a ke střídači se dostane přes něj, na Unit ID, které správce energie střídači přidělil. To ID zadejte do pole Unit ID střídače.</value>
-  </data>
   <data name="NoteCurrencyNotConverted" xml:space="preserve">
     <value>Zadané ceny se nepřepočítají: po restartu zkontrolujte ceny tarifu, externí tarif a poplatky v pluginech.</value>
-  </data>
-  <data name="NoteEmmaOneClient" xml:space="preserve">
-    <value>EMMA přijímá jen jednoho klienta Modbus TCP a každé další spojení ukončí. Gleanvolt musí být jediný klient, nebo před EMMA zařaďte proxy Modbus. Modbus TCP se zapíná instalačním účtem: Commission device → Communication settings → Modbus TCP.</value>
-  </data>
-  <data name="HelpInverterModel" xml:space="preserve">
-    <value>Model střídače, například SolaX X3-HYB-G4 PRO. Jen pro informaci: jak Gleanvolt se zařízením komunikuje, určuje značka výše.</value>
-  </data>
-  <data name="HelpInverterHost" xml:space="preserve">
-    <value>IP adresa nebo název střídače v místní síti. Gleanvolt z něj přes Modbus TCP čte výkon panelů, stav domácí baterie a tok energie ze sítě a do sítě.</value>
-  </data>
-  <data name="HelpPort" xml:space="preserve">
-    <value>Port Modbus TCP, na kterém zařízení odpovídá. Téměř vždy 502; prázdné pole znamená také 502.</value>
-  </data>
-  <data name="HelpUnitId" xml:space="preserve">
-    <value>Nechte 1. Unit ID rozlišuje zařízení, která sdílejí jednu síťovou adresu, například střídač a baterii za jednou bránou Modbus. Prázdné pole znamená také 1.</value>
   </data>
   <data name="HelpUnmeteredPhase" xml:space="preserve">
     <value>Nechte prázdné, pokud elektroměr měří všechny tři fáze, což je běžné. Pokud jednu neměří, ukazuje na ní 0 W: Gleanvolt pak nevidí přetoky ze slunce ani odběr auta na té fázi, takže solární režimy začnou nabíjet pozdě nebo berou energii ze sítě. Zadejte tu fázi (L1, L2, L3, nebo podle SolaX R, S, T) a Gleanvolt ji místo měření odhadne.</value>
@@ -845,27 +803,6 @@
   </data>
   <data name="HelpUnmeteredPhaseLink" xml:space="preserve">
     <value>Jak poznat, že elektroměr jednu fázi neměří</value>
-  </data>
-  <data name="SnapshotButton" xml:space="preserve">
-    <value>Uložit snímek registrů</value>
-  </data>
-  <data name="SnapshotHelp" xml:space="preserve">
-    <value>Jednou přečte všechny registry, které ovladač střídače používá, a uloží je do souboru. Sériové číslo se zkrátí na předponu modelu. Soubor přiložte k issue, když testujete střídač, který Gleanvolt zatím nepodporuje.</value>
-  </data>
-  <data name="SnapshotNote" xml:space="preserve">
-    <value>Co se právě děje</value>
-  </data>
-  <data name="SnapshotNoteHint" xml:space="preserve">
-    <value>například: noc, baterie v klidu, odběr ze sítě</value>
-  </data>
-  <data name="SnapshotReading" xml:space="preserve">
-    <value>Čtu střídač…</value>
-  </data>
-  <data name="SnapshotSaved" xml:space="preserve">
-    <value>Uloženo: {0}.</value>
-  </data>
-  <data name="SnapshotFailed" xml:space="preserve">
-    <value>Střídač se nepodařilo přečíst: {0}</value>
   </data>
   <!-- External data providers (#386, #401) -->
   <data name="TariffProvider_External" xml:space="preserve">
@@ -1101,5 +1038,20 @@
   </data>
   <data name="ExportPriceIntro" xml:space="preserve">
     <value>Kolik dostáváte za energii poslanou do sítě, z pluginu. Podmínky nastavíte na jeho stránce níže.</value>
+  </data>
+  <data name="GroupGridMeter" xml:space="preserve">
+    <value>Elektroměr</value>
+  </data>
+  <data name="InverterTopic" xml:space="preserve">
+    <value>střídač</value>
+  </data>
+  <data name="InverterTip1" xml:space="preserve">
+    <value>Střídač čte a řídí jeho plugin; adresa a nastavení střídače jsou na stránce pluginu.</value>
+  </data>
+  <data name="NoInverterPlugin" xml:space="preserve">
+    <value>Není připojen žádný plugin střídače. Dokud se nepřipojí, Gleanvolt nic nečte a žádný režim se nespustí.</value>
+  </data>
+  <data name="InverterManual" xml:space="preserve">
+    <value>Jak přidat plugin střídače</value>
   </data>
 </root>

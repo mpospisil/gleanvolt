@@ -39,3 +39,18 @@ public static class InverterPlugins
         _ => null,
     };
 }
+
+/// <summary>
+/// Where an installation upgraded from before 1.5 had its inverter, and the plugin that replaced its driver: the
+/// wizard shows it as help for the plugin's page. Gleanvolt never sends it to the plugin.
+/// </summary>
+/// <param name="Host">The old <c>Pv:Inverter:Host</c>.</param>
+/// <param name="Plugin">The plugin that replaced the driver <c>Pv:Inverter:Driver</c> named.</param>
+public sealed record PreviousInverter(string Host, InverterPlugin Plugin)
+{
+    /// <summary>The previous inverter, or null when there was no address or the driver was none a plugin replaced.</summary>
+    public static PreviousInverter? From(string? driverId, string? host) =>
+        !string.IsNullOrWhiteSpace(host) && InverterPlugins.Replacing(driverId, host) is { } plugin
+            ? new PreviousInverter(host.Trim(), plugin)
+            : null;
+}

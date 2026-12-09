@@ -13,7 +13,7 @@ namespace Gleanvolt.Hosting.Inverters;
 /// The inverter's hub: a plugin publishes readings of the inverter, describes its device and answers each command,
 /// and <see cref="ExternalInverterLink"/> hands all of it to whoever waits for it. Nothing here waits.
 ///
-/// <para>On only with <see cref="ExternalInverterOptions.UsePlugin"/>, while the built-in drivers remain.</para>
+/// <para>Always on: since 1.5 every inverter is a plugin.</para>
 /// </summary>
 public sealed class InverterHub(
     ExternalProviderRegistry registry,
@@ -30,7 +30,8 @@ public sealed class InverterHub(
         InverterContract.Major,
         InverterContract.Minor,
         InverterContract.HubPath,
-        services => services.GetService<IOptions<ExternalInverterOptions>>()?.Value.UsePlugin == true)
+        // Always on: since 1.5 the inverter is always behind a plugin.
+        _ => true)
     {
         // A plugin writes to a device: a second one started by mistake must not take it over.
         RemembersProvider = true,

@@ -1,5 +1,4 @@
 using Gleanvolt.Core.Interfaces;
-using Gleanvolt.Discovery;
 using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Infrastructure.Secrets;
 
@@ -98,14 +97,12 @@ public sealed class CliConsole(TextReader input, TextWriter output, TextWriter e
 /// <param name="IsWindows">Whether secrets may be sealed with DPAPI to the user running this.</param>
 /// <param name="SecretStore">Which secret store the configuration selects.</param>
 /// <param name="WorldReadable">Whether a file can be read by every user on this machine.</param>
-/// <param name="Discover">The device search the interactive setup offers.</param>
 public sealed record CliPlatform(
     string? ServiceUser,
     string UserName,
     bool IsWindows,
     SecretStoreKind SecretStore,
-    Func<string, bool> WorldReadable,
-    Func<CancellationToken, Task<IReadOnlyList<DiscoveredDevice>>> Discover)
+    Func<string, bool> WorldReadable)
 {
     public static CliPlatform Current(string? serviceUser, IConfiguration configuration)
     {
@@ -117,13 +114,6 @@ public sealed record CliPlatform(
             Environment.UserName,
             OperatingSystem.IsWindows(),
             store.Kind,
-            path => !OperatingSystem.IsWindows() && (File.GetUnixFileMode(path) & UnixFileMode.OtherRead) != 0,
-            async cancellationToken =>
-            {
-                var selection = NetworkSelection.FromInterfaces(NetworkSelection.LocalInterfaces(), NetworkSelection.RunningInContainer());
-                var report = await new DeviceScanner().ScanAsync(
-                    ScanPlan.ForSubnets(selection.Subnets, selection.Warnings), _ => { }, cancellationToken).ConfigureAwait(false);
-                return report.Devices;
-            });
+            path => !OperatingSystem.IsWindows() && (File.GetUnixFileMode(path) & UnixFileMode.OtherRead) != 0);
     }
 }

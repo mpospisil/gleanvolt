@@ -31,7 +31,6 @@ public sealed class ExternalInverterTests : IAsyncLifetime, IDisposable
 
     private WebApplication? _app;
     private string _token = string.Empty;
-    private bool _usePlugin = true;
 
     private ExternalInverterLink Link => _app!.Services.GetRequiredService<ExternalInverterLink>();
 
@@ -155,22 +154,6 @@ public sealed class ExternalInverterTests : IAsyncLifetime, IDisposable
 
         Assert.False(Link.IsAttached);
         Assert.Equal(moved, Link.Device);
-    }
-
-    [Fact]
-    public async Task With_UsePlugin_off_the_inverter_hub_refuses_as_disabled()
-    {
-        await StopGleanvoltAsync();
-        _usePlugin = false;
-        await StartGleanvoltAsync();
-
-        var plugin = await StartPluginAsync(attaches: false);
-        await Task.Delay(500);
-
-        // A kind that is off refuses quietly: nothing for the owner to see beside the session.
-        Assert.False(Registry.IsEnabled(InverterHub.Kind));
-        Assert.False(Link.IsAttached);
-        Assert.False(plugin.IsAttached);
     }
 
     // ---- The driver the control loop gets ----
@@ -304,7 +287,6 @@ public sealed class ExternalInverterTests : IAsyncLifetime, IDisposable
         builder.Services.AddSingleton(new ProviderHostInfo("1.5.0-test"));
         builder.Services.AddSingleton(Options.Create(new ExternalInverterOptions
         {
-            UsePlugin = _usePlugin,
             ReadTimeout = TimeSpan.FromSeconds(1),
             CommandTimeout = TimeSpan.FromSeconds(2),
             ReadingMaxAge = TimeSpan.Zero,

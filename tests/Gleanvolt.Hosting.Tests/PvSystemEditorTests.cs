@@ -2,10 +2,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Gleanvolt.Core.Models;
 using Gleanvolt.Hosting.Configuration;
-using Gleanvolt.Devices;
-using Gleanvolt.Devices.Solax;
-using Gleanvolt.Devices.Testing;
-using Gleanvolt.Modbus;
 
 namespace Gleanvolt.Hosting.Tests;
 
@@ -25,8 +21,7 @@ public sealed class PvSystemEditorTests : IDisposable
 
     private static readonly Dictionary<string, string?> AppSettings = new()
     {
-        ["Pv:Inverter:Host"] = "192.168.2.10",
-        ["Pv:Inverter:Port"] = "502",
+        ["Pv:Name"] = "Home Roof",
         ["Pv:TiltDegrees"] = "35",
     };
 
@@ -70,21 +65,21 @@ public sealed class PvSystemEditorTests : IDisposable
         return configuration;
     }
 
-    private static PvSystemEditor Editor(IConfiguration configuration, Func<DeviceConfig, IModbusClient>? clients = null) =>
-        new(configuration, PvSystemEditor.Snapshot(configuration), NullLogger<PvSystemEditor>.Instance, clients);
+    private static PvSystemEditor Editor(IConfiguration configuration) =>
+        new(configuration, PvSystemEditor.Snapshot(configuration), NullLogger<PvSystemEditor>.Instance);
 
     // -- Precedence: where the file sits among the sources.
 
     [Fact]
     public void The_file_wins_over_the_environment()
     {
-        // The case the order exists for: compose always sets the device addresses from .env.
-        SetEnvironment(PvSystemSettingKeys.InverterHost, "192.168.2.10");
-        WriteFile((PvSystemSettingKeys.InverterHost, "192.168.2.20"));
+        // The case the order exists for: compose sets the site from .env.
+        SetEnvironment(PvSystemSettingKeys.TiltDegrees, "25");
+        WriteFile((PvSystemSettingKeys.TiltDegrees, "30"));
 
         var configuration = Configuration();
 
-        Assert.Equal("192.168.2.20", PvSystemResolver.Resolve(configuration).Inverter.Connection.Host);
+        Assert.Equal(30, PvSystemResolver.Resolve(configuration).TiltDegrees);
     }
 
     [Fact]
@@ -147,15 +142,15 @@ public sealed class PvSystemEditorTests : IDisposable
     [Fact]
     public void Each_value_says_where_it_comes_from()
     {
-        SetEnvironment(PvSystemSettingKeys.Name, "Home");
+        SetEnvironment(PvSystemSettingKeys.Address, "Krásného 12");
         WriteFile((PvSystemSettingKeys.TiltDegrees, "30"));
 
         var settings = Editor(Configuration()).Read();
 
         Assert.Equal(SettingSource.WebUi, settings[PvSystemSettingKeys.TiltDegrees].Source);
         Assert.Equal("35", settings[PvSystemSettingKeys.TiltDegrees].Underlying);
-        Assert.Equal(SettingSource.Environment, settings[PvSystemSettingKeys.Name].Source);
-        Assert.Equal(SettingSource.AppSettings, settings[PvSystemSettingKeys.InverterHost].Source);
+        Assert.Equal(SettingSource.Environment, settings[PvSystemSettingKeys.Address].Source);
+        Assert.Equal(SettingSource.AppSettings, settings[PvSystemSettingKeys.Name].Source);
         Assert.Equal(SettingSource.Default, settings[PvSystemSettingKeys.Latitude].Source);
         Assert.Equal(OverridesPath, settings.OverridesPath);
         Assert.Null(settings.Unavailable);
@@ -192,7 +187,7 @@ public sealed class PvSystemEditorTests : IDisposable
         {
             [PvSystemSettingKeys.TiltDegrees] = "30",
             // Unchanged from appsettings.json: not an edit, so not written.
-            [PvSystemSettingKeys.InverterHost] = "192.168.2.10",
+            [PvSystemSettingKeys.Name] = "Home Roof",
         });
 
         Assert.Equal(
@@ -221,6 +216,35 @@ public sealed class PvSystemEditorTests : IDisposable
     }
 
     [Fact]
+    public void An_inverter_saved_before_1_5_leaves_the_file_with_the_next_save_and_the_grid_meter_stays()
+    {
+        // 1.5: the inverter's address, driver and topology are its plugin's; its blind phase is the grid meter's.
+        PvSystemOverrides.Write(OverridesPath, new Dictionary<string, string>
+        {
+            ["Pv:Inverter:Host"] = "192.168.2.10",
+            ["Pv:Inverter:Driver"] = "huawei",
+            ["Pv:Inverter:Topology"] = "emma",
+            [PvSystemSettingKeys.InverterUnmeteredGridPhase] = "T",
+        });
+        var editor = Editor(Configuration());
+
+        Assert.True(editor.Save(new Dictionary<string, string> { [PvSystemSettingKeys.TiltDegrees] = "30" }).Saved);
+
+        Assert.Equal(
+            new Dictionary<string, string> { [PvSystemSettingKeys.InverterUnmeteredGridPhase] = "T", [PvSystemSettingKeys.TiltDegrees] = "30" },
+            PvSystemOverrides.Read(OverridesPath));
+    }
+
+    [Fact]
+    public void An_inverter_address_is_not_editable_any_more()
+    {
+        var result = Editor(Configuration()).Save(new Dictionary<string, string> { ["Pv:Inverter:Host"] = "192.168.2.10" });
+
+        Assert.False(result.Saved);
+        Assert.False(File.Exists(OverridesPath));
+    }
+
+    [Fact]
     public void A_save_the_resolver_refuses_writes_nothing_and_says_why()
     {
         var editor = Editor(Configuration());
@@ -228,12 +252,12 @@ public sealed class PvSystemEditorTests : IDisposable
         var result = editor.Save(new Dictionary<string, string>
         {
             [PvSystemSettingKeys.LossFactor] = "2",
-            [PvSystemSettingKeys.InverterHost] = string.Empty,
+            [PvSystemSettingKeys.InverterUnmeteredGridPhase] = "L4",
         });
 
         Assert.False(result.Saved);
         Assert.Contains(result.Problems, problem => problem.Contains("Pv:LossFactor", StringComparison.Ordinal));
-        Assert.Contains(result.Problems, problem => problem.Contains("Pv:Inverter:Host", StringComparison.Ordinal));
+        Assert.Contains(result.Problems, problem => problem.Contains("Pv:Inverter:UnmeteredGridPhase", StringComparison.Ordinal));
         Assert.False(File.Exists(OverridesPath));
     }
 
@@ -263,15 +287,15 @@ public sealed class PvSystemEditorTests : IDisposable
     [Fact]
     public void Revert_goes_back_to_the_environment()
     {
-        SetEnvironment(PvSystemSettingKeys.InverterHost, "192.168.2.10");
-        WriteFile((PvSystemSettingKeys.InverterHost, "192.168.2.20"), (PvSystemSettingKeys.TiltDegrees, "30"));
+        SetEnvironment(PvSystemSettingKeys.Address, "Krásného 12");
+        WriteFile((PvSystemSettingKeys.Address, "Krásného 14"), (PvSystemSettingKeys.TiltDegrees, "30"));
         var editor = Editor(Configuration());
 
-        Assert.True(editor.Revert(PvSystemSettingKeys.InverterHost).Saved);
+        Assert.True(editor.Revert(PvSystemSettingKeys.Address).Saved);
 
-        var host = editor.Read()[PvSystemSettingKeys.InverterHost];
-        Assert.Equal("192.168.2.10", host.Saved);
-        Assert.Equal(SettingSource.Environment, host.Source);
+        var address = editor.Read()[PvSystemSettingKeys.Address];
+        Assert.Equal("Krásného 12", address.Saved);
+        Assert.Equal(SettingSource.Environment, address.Source);
         Assert.True(File.Exists(OverridesPath));
     }
 
@@ -307,122 +331,6 @@ public sealed class PvSystemEditorTests : IDisposable
 
         Assert.NotNull(editor.Read().Unavailable);
         Assert.False(editor.Save(new Dictionary<string, string> { [PvSystemSettingKeys.TiltDegrees] = "30" }).Saved);
-    }
-
-    // -- Probing an address.
-
-    [Theory]
-    [InlineData((ushort)57, true)]
-    [InlineData((ushort)1234, false)]
-    public async Task A_probe_says_whether_what_answered_looks_like_the_inverter(ushort value, bool plausible)
-    {
-        DeviceConfig? probed = null;
-        var editor = Editor(Configuration(), device =>
-        {
-            probed = device;
-            return new OneRegisterClient(value);
-        });
-
-        var result = await editor.ProbeAsync("192.168.2.20", 502, 1);
-
-        Assert.True(result.Answered);
-        Assert.Equal(plausible, result.Plausible);
-        Assert.Equal("192.168.2.20", probed!.Host);
-    }
-
-    [Fact]
-    public async Task A_device_that_does_not_answer_is_reported_not_thrown()
-    {
-        var editor = Editor(Configuration(), _ => new OneRegisterClient(null));
-
-        var result = await editor.ProbeAsync("192.168.2.20", 502, 1);
-
-        Assert.False(result.Answered);
-        Assert.Contains("did not answer", result.Message);
-    }
-
-    [Fact]
-    public async Task The_inverter_probe_is_the_selected_drivers_and_writes_nothing()
-    {
-        var other = new RecordingDriverFactory("acme");
-        var client = new OneRegisterClient(57);
-        var editor = new PvSystemEditor(
-            Configuration(), PvSystemEditor.Snapshot(Configuration()), NullLogger<PvSystemEditor>.Instance,
-            _ => client, [new SolaxInverterDriverFactory(), other]);
-
-        var result = await editor.ProbeAsync("192.168.2.20", 502, 1, driver: "ACME");
-
-        Assert.True(result.Plausible);
-        Assert.Equal(1, other.Probes);
-        Assert.Equal(["solax", "acme"], editor.InverterDrivers.Select(driver => driver.Id));
-    }
-
-    [Fact]
-    public void Without_drivers_given_the_editor_offers_the_hosts_catalog()
-    {
-        Assert.Equal(InverterDrivers.Known, Editor(Configuration()).InverterDrivers);
-    }
-
-    /// <summary>A driver family whose probe always recognises what answered, and counts how often it was asked.</summary>
-    private sealed class RecordingDriverFactory(string id) : IInverterDriverFactory
-    {
-        public int Probes { get; private set; }
-
-        public string Id => id;
-
-        public string DisplayName => id;
-
-        public ModbusDefaults Defaults { get; } = new(502, 1, TimeSpan.Zero);
-
-        public InverterCapabilities Capabilities { get; } = new(false, false);
-
-        public RegisterSnapshotSpec Snapshot { get; } = new([new RegisterRange(RegisterTable.Input, 0, 1)]);
-
-        public IInverterDriver Create(IModbusClient client, InverterDriverOptions options) => new Driver(this, client);
-
-        private sealed class Driver(RecordingDriverFactory factory, IModbusClient client) : IInverterDriver
-        {
-            public InverterCapabilities Capabilities => factory.Capabilities;
-
-            public IBatteryDischargeControl? BatteryHold => null;
-
-            public Task<InverterReading> ReadAsync(CancellationToken cancellationToken = default) =>
-                throw new NotSupportedException();
-
-            public async Task<InverterProbeResult> ProbeAsync(CancellationToken cancellationToken = default)
-            {
-                factory.Probes++;
-                var value = (await client.ReadInputRegistersAsync(0, 1, cancellationToken))[0];
-                return new InverterProbeResult(true, value);
-            }
-        }
-    }
-
-    /// <summary>A device that answers every read with one value, or refuses the connection when there is none.</summary>
-    // One input register, and the SolaX inverter's model prefix ("10K0") at the start of the holding
-    // registers, where the inverter keeps its serial number: the probe asks for both.
-    private sealed class OneRegisterClient(ushort? value) : IModbusClient
-    {
-        public bool IsConnected => value is not null;
-
-        public Task ConnectAsync(CancellationToken cancellationToken = default) =>
-            value is null ? Task.FromException(new TimeoutException("Timed out connecting.")) : Task.CompletedTask;
-
-        public Task<ushort[]> ReadHoldingRegistersAsync(ushort startAddress, ushort numberOfPoints, CancellationToken cancellationToken = default) =>
-            Task.FromResult(startAddress == 0
-                ? [.. new ushort[] { 0x3130, 0x4B30 }.Concat(Enumerable.Repeat((ushort)0, Math.Max(0, numberOfPoints - 2))).Take(numberOfPoints)]
-                : new[] { value!.Value });
-
-        public Task<ushort[]> ReadInputRegistersAsync(ushort startAddress, ushort numberOfPoints, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new[] { value!.Value });
-
-        public Task WriteSingleRegisterAsync(ushort address, ushort value, CancellationToken cancellationToken = default) =>
-            throw new InvalidOperationException("A probe never writes.");
-
-        public Task WriteMultipleRegistersAsync(ushort startAddress, ushort[] values, CancellationToken cancellationToken = default) =>
-            throw new InvalidOperationException("A probe never writes.");
-
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     // -- The site's keys outside the Pv section: time zone and home battery (#301).

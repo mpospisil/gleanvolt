@@ -105,15 +105,6 @@
   <data name="Action_StopRefused" xml:space="preserve">
     <value>Řízení nabíjení bylo vypnuto, ale nabíječka nepřijala příkaz Stop. {0}</value>
   </data>
-  <data name="Probe_InverterOk" xml:space="preserve">
-    <value>{0} odpovídá: baterie na {1} %.</value>
-  </data>
-  <data name="Probe_InverterImplausible" xml:space="preserve">
-    <value>{0} odpovídá, ale nevypadá jako střídač zvolené značky (registr baterie: {1}). Není to adresa nabíječky?</value>
-  </data>
-  <data name="Probe_NoAnswer" xml:space="preserve">
-    <value>{0} neodpovídá ({1}).</value>
-  </data>
   <data name="Topic_Availability" xml:space="preserve">
     <value>Dostupnost</value>
   </data>
@@ -186,9 +177,6 @@
   <data name="Config_Positive" xml:space="preserve">
     <value>{0} ({1}) musí být větší než nula.</value>
   </data>
-  <data name="Config_PvDriver" xml:space="preserve">
-    <value>Pv:Inverter:Driver ('{0}') není ovladač střídače, který tento Gleanvolt zná. Známé ovladače: {1}. Prázdná hodnota znamená {2}.</value>
-  </data>
   <data name="Config_ChargerMinAmps" xml:space="preserve">
     <value>ChargeControl:MinChargingCurrentAmps ({0} A) je pod nejnižším proudem, při kterém nabíječka {1} nabíjí ({2} A).</value>
   </data>
@@ -198,15 +186,6 @@
   <data name="Config_ChargerPhases" xml:space="preserve">
     <value>ChargeControl:Phases ({0}) je víc fází, než nabíječka {1} dodává ({2}).</value>
   </data>
-  <data name="Config_PvTopology" xml:space="preserve">
-    <value>Pv:Inverter:Topology ('{0}') není způsob, jakým ovladač {1} střídač připojuje: {2}. Prázdná hodnota znamená {3}.</value>
-  </data>
-  <data name="Config_PvTopologyNone" xml:space="preserve">
-    <value>Pv:Inverter:Topology ('{0}') nelze použít s ovladačem {1}: ten se připojuje jen jedním způsobem. Nechte pole prázdné.</value>
-  </data>
-  <data name="Config_PvPhaseNotSupported" xml:space="preserve">
-    <value>Pv:Inverter:UnmeteredGridPhase nelze použít s ovladačem {0}: ten neposkytuje výkon střídače po fázích, který odhad potřebuje. Nechte pole prázdné.</value>
-  </data>
   <data name="Config_PvPhase" xml:space="preserve">
     <value>Pv:Inverter:UnmeteredGridPhase ('{0}') musí být L1, L2 nebo L3 (nebo R, S či T podle SolaXu), případně prázdné pro elektroměr, který měří všechny tři fáze.</value>
   </data>
@@ -215,15 +194,6 @@
   </data>
   <data name="Config_PvLocation" xml:space="preserve">
     <value>Zeměpisná šířka bez délky (nebo naopak) neurčuje žádné místo. Nastavte Pv:Latitude i Pv:Longitude, nebo ani jedno.</value>
-  </data>
-  <data name="Config_PvNoInverter" xml:space="preserve">
-    <value>Není nastaven žádný střídač. Nastavte Pv:Inverter:Host.</value>
-  </data>
-  <data name="Config_PvPort" xml:space="preserve">
-    <value>{0}:Port ({1}) není port TCP.</value>
-  </data>
-  <data name="Config_PvInterval" xml:space="preserve">
-    <value>{0}:MinRequestInterval ({1}) nesmí být záporný.</value>
   </data>
   <data name="Config_PvInstallDate" xml:space="preserve">
     <value>Pv:InstallDate ('{0}') není datum. Zapište ho jako yyyy-MM-dd.</value>
@@ -661,6 +631,12 @@
   </data>
   <data name="Config_SetupChargerKey" xml:space="preserve">
     <value>{0}: nabíječka už není součástí nastavení. Nabíječka je plugin s vlastní stránkou nastavení, který přijmete v Nastavení → Pluginy. Klíče nabíječky z instalačního souboru odstraňte.</value>
+  </data>
+  <data name="Probe_NoAnswer" xml:space="preserve">
+    <value>{0} neodpovídá ({1}).</value>
+  </data>
+  <data name="Config_SetupInverterKey" xml:space="preserve">
+    <value>{0}: střídač už není součástí nastavení. Střídač je plugin s vlastní stránkou nastavení, který přijmete v Nastavení → Pluginy. Adresu střídače z instalačního souboru odstraňte a zadejte ji na stránce pluginu.</value>
   </data>
   <data name="Config_SetupRetiredCarKey" xml:space="preserve">
     <value>{0}: Gleanvolt už auto sám nečte. Čte ho plugin {1}: spusťte ho, přijměte ho v Nastavení → Pluginy, na jeho stránce nastavte účet a na stránce Auto zvolte Plugin auta. Klíč z instalačního souboru odstraňte.</value>

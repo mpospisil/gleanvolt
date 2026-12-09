@@ -112,16 +112,6 @@
     <value>Charge control was switched off, but the charger did not accept Stop. {0}</value>
   </data>
   <!-- Checking a device address -->
-  <data name="Probe_InverterOk" xml:space="preserve">
-    <value>{0} answered: battery at {1} %.</value>
-  </data>
-  <data name="Probe_InverterImplausible" xml:space="preserve">
-    <value>{0} answered, but it does not look like an inverter of the selected brand (battery register: {1}). Is this the charger's address?</value>
-  </data>
-  <data name="Probe_NoAnswer" xml:space="preserve">
-    <value>{0} did not answer ({1}).</value>
-    <comment>{1} is the network error, in the operating system's words.</comment>
-  </data>
   <!-- Home Assistant's MQTT topics, as the Settings page lists them -->
   <data name="Topic_Availability" xml:space="preserve">
     <value>Availability</value>
@@ -206,9 +196,6 @@
     <value>{0} ({1}) must be greater than zero.</value>
   </data>
   <!-- The installation's settings, as the form or startup checks them -->
-  <data name="Config_PvDriver" xml:space="preserve">
-    <value>Pv:Inverter:Driver ('{0}') is not an inverter driver this Gleanvolt knows. Known drivers: {1}. Empty means {2}.</value>
-  </data>
   <data name="Config_ChargerMinAmps" xml:space="preserve">
     <value>ChargeControl:MinChargingCurrentAmps ({0} A) is below the lowest current the {1} charger charges at ({2} A).</value>
   </data>
@@ -218,15 +205,6 @@
   <data name="Config_ChargerPhases" xml:space="preserve">
     <value>ChargeControl:Phases ({0}) is more than the {1} charger supplies ({2}).</value>
   </data>
-  <data name="Config_PvTopology" xml:space="preserve">
-    <value>Pv:Inverter:Topology ('{0}') is not a way the {1} driver reaches an inverter: {2}. Empty means {3}.</value>
-  </data>
-  <data name="Config_PvTopologyNone" xml:space="preserve">
-    <value>Pv:Inverter:Topology ('{0}') cannot be used with the {1} driver: it is reached one way only. Leave it empty.</value>
-  </data>
-  <data name="Config_PvPhaseNotSupported" xml:space="preserve">
-    <value>Pv:Inverter:UnmeteredGridPhase cannot be used with the {0} driver: it does not report the inverter's output per phase, which the estimate needs. Leave it empty.</value>
-  </data>
   <data name="Config_PvPhase" xml:space="preserve">
     <value>Pv:Inverter:UnmeteredGridPhase ('{0}') must be L1, L2 or L3 (or SolaX's R, S or T), or empty for a grid meter that measures all three phases.</value>
   </data>
@@ -235,15 +213,6 @@
   </data>
   <data name="Config_PvLocation" xml:space="preserve">
     <value>A latitude without a longitude (or the other way round) is not a location. Set both Pv:Latitude and Pv:Longitude, or neither.</value>
-  </data>
-  <data name="Config_PvNoInverter" xml:space="preserve">
-    <value>No inverter is configured. Set Pv:Inverter:Host.</value>
-  </data>
-  <data name="Config_PvPort" xml:space="preserve">
-    <value>{0}:Port ({1}) is not a TCP port.</value>
-  </data>
-  <data name="Config_PvInterval" xml:space="preserve">
-    <value>{0}:MinRequestInterval ({1}) cannot be negative.</value>
   </data>
   <data name="Config_PvInstallDate" xml:space="preserve">
     <value>Pv:InstallDate ('{0}') is not a date. Write it as yyyy-MM-dd.</value>
@@ -742,6 +711,13 @@
   </data>
   <data name="Config_SetupChargerKey" xml:space="preserve">
     <value>{0}: the charger isn't part of setup any more. A charger is a plugin, set up on its own page, that you accept on Settings → Plugins. Take the charger's keys out of the setup file.</value>
+  </data>
+  <data name="Probe_NoAnswer" xml:space="preserve">
+    <value>{0} did not answer ({1}).</value>
+    <comment>{1} is the network error, in the operating system's words.</comment>
+  </data>
+  <data name="Config_SetupInverterKey" xml:space="preserve">
+    <value>{0}: the inverter isn't part of setup any more. The inverter is a plugin, set up on its own page, that you accept on Settings → Plugins. Take the inverter's address out of the setup file and enter it on the plugin's page.</value>
   </data>
   <data name="Config_SetupRetiredCarKey" xml:space="preserve">
     <value>{0}: Gleanvolt doesn't read the car itself any more. The {1} plugin does: run it, accept it on Settings → Plugins and set up the account on its page, then choose A car plugin on the Car page. Take the key out of the setup file.</value>

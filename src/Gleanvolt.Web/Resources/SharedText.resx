@@ -647,9 +647,9 @@
     <comment>The navigation link to the Grid export page.</comment>
   </data>
   <data name="PluginHelpNoInverterTip" xml:space="preserve">
-    <value>Gleanvolt is set to read the inverter through a plugin: a small program for your inverter's brand, and none is connected yet. Start the one for your inverter, then accept it on Settings → Plugins.</value>
+    <value>Gleanvolt reads the inverter through a plugin: a small program for your inverter's brand, and none is connected yet. Start the one for your inverter, then accept it on Settings → Plugins.</value>
   </data>
   <data name="PluginHelpNoInverterLink" xml:space="preserve">
-    <value>How to start a plugin</value>
+    <value>How to add the inverter's plugin</value>
   </data>
 </root>

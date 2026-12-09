@@ -1,5 +1,4 @@
 @using Gleanvolt.Core.Configuration
-@using Gleanvolt.Devices
 @inject IPvSystemEditor Editor
 @inject IOptions<WebOptions> Web
 @inject Gleanvolt.Web.Auth.WebPasswordState WebPassword
@@ -7,8 +6,8 @@
 @*
     The installation, editable (issue #204). Everything below this form on /pv-system is what the process
     is running with; this is what the next start will read. The two are kept apart on purpose: the
-    running PvSystemInfo and the Modbus clients built from it are a decision already made, and a save
-    never touches them. It writes the web UI's overrides file, and a restart applies it.
+    running PvSystemInfo is a decision already made, and a save never touches it. The inverter's own
+    settings are on its plugin's page (1.5); what stays here is the grid meter's blind phase. It writes the web UI's overrides file, and a restart applies it.
 
     Each field says where its value comes from, because the file wins over .env: a value set here and
     forgotten is exactly the thing that makes ".env isn't working" a mystery. Revert takes a key back
@@ -46,16 +45,11 @@
         <h3>@group</h3>
 
         <div class="pv-fields">
-            @foreach (var key in keys.Where(key => Shown(key) && !(Folds && AdvancedKeys.Contains(key))))
+            @foreach (var key in keys.Where(key => !(Folds && AdvancedKeys.Contains(key))))
             {
                 @Field(key)
             }
         </div>
-
-        @if (!Folds && OfferSnapshot && !ReadOnly && section is PvEditorSection.Inverter)
-        {
-            <DeviceSnapshotPanel />
-        }
     }
 
     @*
@@ -69,16 +63,11 @@
             <summary>@SettingsText.GroupAdvanced</summary>
 
             <div class="pv-fields">
-                @foreach (var key in AdvancedKeys.Where(Shown))
+                @foreach (var key in AdvancedKeys)
                 {
                     @Field(key)
                 }
             </div>
-
-            @if (OfferSnapshot && !ReadOnly)
-            {
-                <DeviceSnapshotPanel />
-            }
         </details>
     }
 
@@ -106,22 +95,6 @@
         </div>
     }
 
-    @if (_probes.Count > 0)
-    {
-        <ul class="probes" id="pv-probes">
-            @foreach (var (role, probe) in _probes)
-            {
-                <li class="@(probe.Answered && probe.Plausible ? null : "error")">@role: @Localized.Say(probe.MessagePhrase, probe.Message)</li>
-            }
-        </ul>
-        @if (_probes.Any(entry => !entry.Result.Answered || !entry.Result.Plausible))
-        {
-            <p class="table-note muted">
-                @SettingsText.SavedAnyway
-            </p>
-        }
-    }
-
     @if (_problems.Count > 0)
     {
         <div id="pv-problems">
@@ -145,52 +118,13 @@
     private const string Missing = Units.Missing;
 
     /// <summary>
-    /// Which groups to show; all of them when null. The setup wizard (#302) shows the devices on one
-    /// step and the site on another, through this one form rather than a copy of it.
+    /// Which groups to show; all of them when null. The setup wizard (#302) shows the site's groups on its
+    /// steps through this one form rather than a copy of it.
     /// </summary>
     [Parameter] public IReadOnlyCollection<PvEditorSection>? Sections { get; set; }
 
-    /// <summary>
-    /// Values to put in the fields, as though typed: the wizard's device search fills the addresses it
-    /// found. Applied when a new dictionary arrives; nothing is saved until Save is pressed.
-    /// </summary>
-    [Parameter] public IReadOnlyDictionary<string, string>? Suggested { get; set; }
-
     /// <summary>Raised after a save that wrote something.</summary>
     [Parameter] public EventCallback OnSaved { get; set; }
-
-    // Settings offers "Save register snapshot" under the inverter (#319); the wizard
-    // does not, because in setup mode there is no running device to read.
-    [Parameter] public bool OfferSnapshot { get; set; }
-
-    private IReadOnlyDictionary<string, string>? _applied;
-
-    protected override void OnParametersSet()
-    {
-        if (Suggested is null || ReferenceEquals(Suggested, _applied))
-        {
-            return;
-        }
-
-        _applied = Suggested;
-        foreach (var (key, value) in Suggested)
-        {
-            // The driver and its topology as if picked from their drop-downs: what is configured already is
-            // not an edit, and another brand's topology goes. The driver comes first in a suggestion.
-            if (key.Equals(PvSystemSettingKeys.InverterDriver, StringComparison.OrdinalIgnoreCase))
-            {
-                SelectDriver(value);
-            }
-            else if (key.Equals(PvSystemSettingKeys.InverterTopology, StringComparison.OrdinalIgnoreCase))
-            {
-                SelectTopology(value);
-            }
-            else if (_values.ContainsKey(key))
-            {
-                _values[key] = value;
-            }
-        }
-    }
 
     private static (PvEditorSection Section, string Group, string[] Keys)[] Groups =>
     [
@@ -198,7 +132,7 @@
         (PvEditorSection.Location, SettingsText.GroupLocation, [PvSystemSettingKeys.Latitude, PvSystemSettingKeys.Longitude, PvSystemSettingKeys.TimeZone, PvSystemSettingKeys.Currency, PvSystemSettingKeys.AzimuthDegrees, PvSystemSettingKeys.TiltDegrees]),
         (PvEditorSection.Capacity, SettingsText.GroupCapacity, [PvSystemSettingKeys.CapacityKwp, PvSystemSettingKeys.InverterCapacityKw, PvSystemSettingKeys.LossFactor]),
         (PvEditorSection.HomeBattery, SettingsText.GroupHomeBattery, [PvSystemSettingKeys.HomeBatteryCapacityKWh, PvSystemSettingKeys.HomeBatteryChargeEfficiency]),
-        (PvEditorSection.Inverter, SettingsText.Inverter, [PvSystemSettingKeys.InverterDriver, PvSystemSettingKeys.InverterTopology, PvSystemSettingKeys.InverterModel, PvSystemSettingKeys.InverterHost, PvSystemSettingKeys.InverterPort, PvSystemSettingKeys.InverterUnitId, PvSystemSettingKeys.InverterUnmeteredGridPhase]),
+        (PvEditorSection.GridMeter, SettingsText.GroupGridMeter, [PvSystemSettingKeys.InverterUnmeteredGridPhase]),
     ];
 
     private static Dictionary<string, string> Labels => new(StringComparer.OrdinalIgnoreCase)
@@ -218,12 +152,6 @@
         [PvSystemSettingKeys.Currency] = SettingsText.FieldCurrency,
         [PvSystemSettingKeys.HomeBatteryCapacityKWh] = SettingsText.FieldHomeBatteryCapacity,
         [PvSystemSettingKeys.HomeBatteryChargeEfficiency] = SettingsText.FieldHomeBatteryEfficiency,
-        [PvSystemSettingKeys.InverterDriver] = SettingsText.FieldInverterDriver,
-        [PvSystemSettingKeys.InverterTopology] = SettingsText.FieldInverterTopology,
-        [PvSystemSettingKeys.InverterModel] = SettingsText.FieldInverterModel,
-        [PvSystemSettingKeys.InverterHost] = SettingsText.FieldInverterHost,
-        [PvSystemSettingKeys.InverterPort] = SettingsText.FieldInverterPort,
-        [PvSystemSettingKeys.InverterUnitId] = SettingsText.FieldInverterUnitId,
         [PvSystemSettingKeys.InverterUnmeteredGridPhase] = SettingsText.FieldUnmeteredPhase,
     };
 
@@ -246,12 +174,6 @@
         [PvSystemSettingKeys.Currency] = SettingsText.HelpCurrency,
         [PvSystemSettingKeys.HomeBatteryCapacityKWh] = SettingsText.HelpHomeBatteryCapacity,
         [PvSystemSettingKeys.HomeBatteryChargeEfficiency] = SettingsText.HelpHomeBatteryEfficiency,
-        [PvSystemSettingKeys.InverterDriver] = SettingsText.HelpInverterDriver,
-        [PvSystemSettingKeys.InverterTopology] = SettingsText.HelpInverterTopology,
-        [PvSystemSettingKeys.InverterModel] = SettingsText.HelpInverterModel,
-        [PvSystemSettingKeys.InverterHost] = SettingsText.HelpInverterHost,
-        [PvSystemSettingKeys.InverterPort] = SettingsText.HelpPort,
-        [PvSystemSettingKeys.InverterUnitId] = SettingsText.HelpUnitId,
         [PvSystemSettingKeys.InverterUnmeteredGridPhase] = SettingsText.HelpUnmeteredPhase,
     };
 
@@ -268,20 +190,7 @@
         [PvSystemSettingKeys.HomeBatteryCapacityKWh] = SettingsText.HintHomeBatteryCapacity,
         [PvSystemSettingKeys.HomeBatteryChargeEfficiency] = SettingsText.HintHomeBatteryEfficiency,
         [PvSystemSettingKeys.InverterUnmeteredGridPhase] = SettingsText.HintPhase,
-        [PvSystemSettingKeys.InverterPort] = "502",
-        [PvSystemSettingKeys.InverterUnitId] = "1",
     };
-
-    private static readonly string[] InverterAddress =
-        [PvSystemSettingKeys.InverterHost, PvSystemSettingKeys.InverterPort, PvSystemSettingKeys.InverterUnitId];
-
-    // What makes the inverter worth probing again before a save: its address, or the driver, whose own
-    // probe decides whether the box at that address is one it can speak to.
-    private static readonly string[] InverterProbeKeys =
-        [.. InverterAddress, PvSystemSettingKeys.InverterDriver, PvSystemSettingKeys.InverterTopology];
-
-    // Huawei's EMMA (#322), the one topology the page has something to say about: it takes one client.
-    private const string EmmaTopology = "emma";
 
     // One field: label and (i), its input, and what it says about being pending or edited. Shared by the
     // groups and the Advanced fold.
@@ -305,38 +214,7 @@
                     <p>@SourceTitle(setting)</p>
                 </InfoTip>
             </div>
-            @if (key == PvSystemSettingKeys.InverterDriver)
-            {
-                <select id="@id" disabled="@(!Editable || _busy)" value="@SelectedDriverId"
-                        @onchange="e => SelectDriver(e.Value?.ToString() ?? string.Empty)">
-                    @foreach (var driver in Editor.InverterDrivers)
-                    {
-                        <option value="@driver.Id">@driver.DisplayName</option>
-                    }
-                    @if (SelectedDriver is null)
-                    {
-                        @* Configured outside the page with an id this build does not have: shown as it is, so
-                           the owner can see what the save is refusing, and pick a real one. *@
-                        <option value="@SelectedDriverId">@SelectedDriverId</option>
-                    }
-                </select>
-            }
-            else if (key == PvSystemSettingKeys.InverterTopology && SelectedDriver is { } topologyDriver)
-            {
-                <select id="@id" disabled="@(!Editable || _busy)" value="@SelectedTopologyId"
-                        @onchange="e => SelectTopology(e.Value?.ToString() ?? string.Empty)">
-                    @foreach (var topology in topologyDriver.Topologies)
-                    {
-                        <option value="@topology.Id">@topology.DisplayName</option>
-                    }
-                    @if (topologyDriver.Topologies.All(topology => topology.Id != SelectedTopologyId))
-                    {
-                        @* Configured outside the page with a way this driver does not have: shown as it is, as for the driver. *@
-                        <option value="@SelectedTopologyId">@SelectedTopologyId</option>
-                    }
-                </select>
-            }
-            else if (key == PvSystemSettingKeys.Currency)
+            @if (key == PvSystemSettingKeys.Currency)
             {
                 <select id="@id" disabled="@(!Editable || _busy)" value="@SelectedCurrency"
                         @onchange="e => SelectCurrency(e.Value?.ToString() ?? string.Empty)">
@@ -346,7 +224,7 @@
                     }
                     @if (!Editor.Currencies.Contains(SelectedCurrency))
                     {
-                        @* Configured outside the page with a code this host does not know: shown as it is, as for the driver. *@
+                        @* Configured outside the page with a code this host does not know: shown as it is, so the owner can see it. *@
                         <option value="@SelectedCurrency">@SelectedCurrency</option>
                     }
                 </select>
@@ -354,7 +232,7 @@
             else
             {
                 <input id="@id" type="text" spellcheck="false" autocomplete="off"
-                       placeholder="@Hint(key)"
+                       placeholder="@Hints.GetValueOrDefault(key)"
                        list="@(key == PvSystemSettingKeys.TimeZone ? TimeZoneList : null)"
                        disabled="@(!Editable || _busy)"
                        value="@_values[key]"
@@ -377,10 +255,6 @@
             @if (key == PvSystemSettingKeys.Currency && SelectedCurrency != RunningCurrency)
             {
                 <span class="field-note" id="pv-currency-not-converted">@SettingsText.NoteCurrencyNotConverted</span>
-            }
-            @if (key == PvSystemSettingKeys.InverterTopology && SelectedTopologyId == EmmaTopology)
-            {
-                <span class="field-note" id="pv-emma-one-client">@SettingsText.NoteEmmaOneClient</span>
             }
             @if (setting.IsPending)
             {
@@ -411,24 +285,6 @@
     private bool AdvancedOpen =>
         _advancedOpened |= _problems.Count > 0 || AdvancedKeys.Any(key => _settings[key].IsPending);
 
-    // A field the selected driver has no use for is not shown: the topology, for a driver reached one way.
-    private bool Shown(string key) =>
-        key != PvSystemSettingKeys.InverterTopology || SelectedDriver is { Topologies.Count: > 0 };
-
-    // The topology the form has selected, as an id: empty means the driver's first, as in configuration.
-    private string SelectedTopologyId =>
-        NormaliseTopology(_values.GetValueOrDefault(PvSystemSettingKeys.InverterTopology));
-
-    private string NormaliseTopology(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? SelectedDriver?.Topologies.FirstOrDefault()?.Id ?? string.Empty : value.Trim().ToLowerInvariant();
-
-    // As for the driver: choosing what is already configured leaves the setting as it is.
-    private void SelectTopology(string id)
-    {
-        var configured = _settings[PvSystemSettingKeys.InverterTopology].Saved ?? string.Empty;
-        _values[PvSystemSettingKeys.InverterTopology] = NormaliseTopology(id) == NormaliseTopology(configured) ? configured : id;
-    }
-
     // The currency the form has selected: empty means what the zone being edited suggests, as it does at startup.
     private string SelectedCurrency =>
         NormaliseCurrency(_values.GetValueOrDefault(PvSystemSettingKeys.Currency), _values.GetValueOrDefault(PvSystemSettingKeys.TimeZone));
@@ -447,7 +303,7 @@
     private string NormaliseCurrency(string? value, string? timeZone) =>
         string.IsNullOrWhiteSpace(value) ? Editor.SuggestCurrency(timeZone) : value.Trim().ToUpperInvariant();
 
-    // As for the driver: choosing what is effectively configured leaves the setting as it is, so picking the
+    // Choosing what is effectively configured leaves the setting as it is, so picking the
     // suggestion on a site that never named a currency is not an edit.
     private void SelectCurrency(string code)
     {
@@ -457,51 +313,15 @@
             NormaliseCurrency(code, zone) == NormaliseCurrency(configured, zone) ? configured : code;
     }
 
-    // The driver the form has selected, as an id: empty means the default, as it does in configuration.
-    private string SelectedDriverId => NormaliseDriver(_values.GetValueOrDefault(PvSystemSettingKeys.InverterDriver));
-
-    // Null when the configured id is not one this host has; the save will say so.
-    private InverterDriverInfo? SelectedDriver =>
-        Editor.InverterDrivers.FirstOrDefault(driver => driver.Id == SelectedDriverId);
-
-    private static string NormaliseDriver(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? PvSystemRules.DefaultInverterDriver : value.Trim().ToLowerInvariant();
-
-    // Choosing what is already configured -- the default, when the setting is empty -- leaves the setting as
-    // it is, so picking SolaX on a site that never named a driver is not an edit.
-    private void SelectDriver(string id)
-    {
-        var configured = _settings[PvSystemSettingKeys.InverterDriver].Saved ?? string.Empty;
-        _values[PvSystemSettingKeys.InverterDriver] = NormaliseDriver(id) == NormaliseDriver(configured) ? configured : id;
-
-        // A way to reach one brand means nothing to another, and the save would refuse it: back to the
-        // saved value if the new driver has it, otherwise empty, its default.
-        var topology = _settings[PvSystemSettingKeys.InverterTopology].Saved ?? string.Empty;
-        _values[PvSystemSettingKeys.InverterTopology] =
-            SelectedDriver is { } driver && (topology.Length == 0 || driver.Topologies.Any(candidate => candidate.Id == NormaliseTopology(topology)))
-                ? topology
-                : string.Empty;
-    }
-
-    // The placeholder: what an empty field means. The inverter's port and unit id are its selected driver's.
-    private string? Hint(string key) =>
-        (key, SelectedDriver?.Defaults) switch
-        {
-            (PvSystemSettingKeys.InverterPort, { } defaults) => defaults.Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            (PvSystemSettingKeys.InverterUnitId, { } defaults) => defaults.UnitId.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            _ => Hints.GetValueOrDefault(key),
-        };
-
     private PvSystemSettings _settings = new(string.Empty, []);
     private Dictionary<string, string> _values = [];
     private List<ConfiguredSetting> _pending = [];
     private IReadOnlyList<string> _problems = [];
     private List<string> _warnings = [];
-    private List<(string Role, DeviceProbeResult Result)> _probes = [];
     private string? _message;
     private bool _busy;
 
-    // Editing device addresses redirects Modbus writes, so an open UI shows the form without letting
+    // Editing the installation changes what the controller plans with, so an open UI shows the form without letting
     // anyone use it. Restart is not held to this: it follows Stop, which an open UI already offers.
     // The password in force, not the startup one, so a password set on /setup unlocks this at once.
     private bool ReadOnly => !Web.Value.LoginEnforced(WebPassword);
@@ -553,8 +373,6 @@
 
         try
         {
-            _probes = await ProbeAsync(edits);
-
             var result = Editor.Save(edits);
 
             if (!result.Saved)
@@ -578,7 +396,6 @@
     private void Revert(string key)
     {
         _message = null;
-        _probes = [];
         var result = Editor.Revert(key);
 
         if (!result.Saved)
@@ -619,47 +436,6 @@
         }
 
         return warnings;
-    }
-
-    // One read against the inverter when its address changed, before the save: the charger's address entered
-    // instead is invisible until it is running, and then it looks like a frozen battery.
-    private async Task<List<(string Role, DeviceProbeResult Result)>> ProbeAsync(Dictionary<string, string> edits)
-    {
-        var probes = new List<(string, DeviceProbeResult)>();
-
-        if (InverterProbeKeys.Any(edits.ContainsKey) && Address(InverterAddress, SelectedDriver?.Defaults) is { } inverter)
-        {
-            probes.Add((SettingsText.Inverter, await Editor.ProbeAsync(
-                inverter.Host, inverter.Port, inverter.UnitId, SelectedDriverId,
-                _values.GetValueOrDefault(PvSystemSettingKeys.InverterTopology))));
-        }
-
-        return probes;
-    }
-
-    // The address as the form now has it, with the same defaults the device options take; null when it
-    // is not one the resolver would accept, which the save will say better than a probe could.
-    private (string Host, int Port, byte UnitId)? Address(string[] keys, ModbusDefaults? defaults = null)
-    {
-        var host = _values[keys[0]].Trim();
-        var port = _values[keys[1]].Trim();
-        var unit = _values[keys[2]].Trim();
-
-        if (host.Length == 0)
-        {
-            return null;
-        }
-
-        var portNumber = defaults?.Port ?? 502;
-        var unitId = defaults?.UnitId ?? (byte)1;
-
-        if ((port.Length > 0 && !int.TryParse(port, out portNumber))
-            || (unit.Length > 0 && !byte.TryParse(unit, out unitId)))
-        {
-            return null;
-        }
-
-        return (host, portNumber, unitId);
     }
 
     private static string Show(string? value) => string.IsNullOrWhiteSpace(value) ? Missing : value;

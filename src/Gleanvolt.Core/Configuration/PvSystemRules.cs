@@ -30,21 +30,6 @@ namespace Gleanvolt.Core.Configuration;
 /// </summary>
 public static partial class PvSystemRules
 {
-    /// <summary>The inverter driver an empty <c>Pv:Inverter:Driver</c> means (issue #318).</summary>
-    public const string DefaultInverterDriver = "solax";
-
-    // What a caller that names no drivers is held to: the default, with DeviceConfig's defaults and SolaX's
-    // capabilities. A host passes the drivers it has registered instead; this is for the portal, and for
-    // the rules on their own.
-    private static readonly IReadOnlyList<InverterDriverInfo> DefaultInverterDrivers =
-    [
-        new(
-            DefaultInverterDriver,
-            "SolaX",
-            new ModbusDefaults(Port: 502, UnitId: 1, MinRequestInterval: TimeSpan.FromMilliseconds(250)),
-            new InverterCapabilities(HasBatteryHold: true, HasPhaseOutput: true, HasExportControl: true)),
-    ];
-
     [GeneratedRegex("^[a-z0-9][a-z0-9_-]{0,47}$")]
     private static partial Regex Slug();
 
@@ -60,11 +45,6 @@ public static partial class PvSystemRules
     /// Collects every problem found, each naming the configuration key it is about. The caller decides
     /// what a non-empty list means: a startup failure in the controller, a rejected save in the portal.
     /// </param>
-    /// <param name="inverterDrivers">
-    /// The inverter drivers the caller can run, which <c>Pv:Inverter:Driver</c> must name one of. Their
-    /// defaults fill in an inverter address the configuration left incomplete. Null means only
-    /// <see cref="DefaultInverterDriver"/>.
-    /// </param>
     /// <returns>
     /// The resolved system. When <paramref name="problems"/> is non-empty this is a partially-filled
     /// placeholder — it exists so that resolution can continue and report everything, not to be used.
@@ -72,30 +52,14 @@ public static partial class PvSystemRules
     public static PvSystemInfo Resolve(
         PvSystemOptions pv,
         string inverterDeviceId,
-        ConfigurationProblems problems,
-        IReadOnlyList<InverterDriverInfo>? inverterDrivers = null,
-        bool inverterFromPlugin = false)
+        ConfigurationProblems problems)
     {
         ArgumentNullException.ThrowIfNull(pv);
         ArgumentNullException.ThrowIfNull(problems);
 
-        // Behind a plugin, the inverter's address, driver and topology are on the plugin's own page: none is asked
-        // for here, and a leftover Pv:Inverter section is not read.
-        var driver = inverterFromPlugin ? null : ResolveInverterDriver(pv, inverterDrivers ?? DefaultInverterDrivers, problems);
+        // The inverter is its plugin's (1.5): its address, driver and topology are on the plugin's own page, and a
+        // leftover Pv:Inverter device key is ignored with a warning (RemovedInverterSettings), not judged here.
         var unmeteredGridPhase = ResolveUnmeteredGridPhase(pv, problems);
-
-        // The blind-phase estimate is built from the inverter's own output per phase; a family that does not
-        // report it cannot be corrected, and running uncorrected while the owner believes otherwise is the
-        // failure the setting exists to end.
-        if (unmeteredGridPhase is not null && driver is { Capabilities.HasPhaseOutput: false })
-        {
-            problems.Add(
-                $"Pv:Inverter:UnmeteredGridPhase cannot be used with the {driver.DisplayName} driver: it does not "
-                + "report the inverter's output per phase, which the estimate needs. Leave it empty.",
-                Phrase.Of("Config.PvPhaseNotSupported", new PhraseArg.Text(driver.DisplayName)));
-        }
-
-        var topology = inverterFromPlugin ? string.Empty : ResolveTopology(pv, driver, problems);
         var id = ResolveId(pv, problems);
         var (latitude, longitude) = ResolveLocation(pv, problems);
 
@@ -112,76 +76,10 @@ public static partial class PvSystemRules
             InverterCapacityWatts: Positive(pv.InverterCapacityKw, "Pv:InverterCapacityKw", problems) * 1000,
             LossFactor: Fraction(pv.LossFactor, "Pv:LossFactor", problems),
             InstallDate: ParseInstallDate(pv.InstallDate, problems),
-            Inverter: inverterFromPlugin
-                ? new PvDeviceInfo(inverterDeviceId, string.Empty, string.Empty, new DeviceConfig { Host = string.Empty })
-                : ResolveInverter(pv, inverterDeviceId, driver?.Defaults, problems))
+            Inverter: new PvDeviceInfo(inverterDeviceId, string.Empty, string.Empty, new DeviceConfig { Host = string.Empty }))
         {
             UnmeteredGridPhase = unmeteredGridPhase,
-            InverterDriver = inverterFromPlugin ? string.Empty : driver?.Id ?? NormaliseDriverId(pv),
-            InverterTopology = topology,
         };
-    }
-
-    // Empty is the driver's first way; anything else must be one the driver lists. A driver reached one way
-    // only takes nothing here: a value would claim a gateway the driver never reads through.
-    private static string ResolveTopology(PvSystemOptions pv, InverterDriverInfo? driver, ConfigurationProblems problems)
-    {
-        var value = pv.Inverter?.Topology.Trim().ToLowerInvariant() ?? string.Empty;
-        if (driver is null)
-        {
-            return value;
-        }
-
-        if (driver.Topologies.Count == 0)
-        {
-            if (value.Length > 0)
-            {
-                problems.Add(
-                    $"Pv:Inverter:Topology ('{value}') cannot be used with the {driver.DisplayName} driver: it is reached "
-                    + "one way only. Leave it empty.",
-                    Phrase.Of("Config.PvTopologyNone", new PhraseArg.Text(value), new PhraseArg.Text(driver.DisplayName)));
-            }
-
-            return string.Empty;
-        }
-
-        if (value.Length == 0)
-        {
-            return driver.Topologies[0].Id;
-        }
-
-        if (driver.Topologies.All(topology => topology.Id != value))
-        {
-            var known = string.Join(", ", driver.Topologies.Select(topology => topology.Id));
-            problems.Add(
-                $"Pv:Inverter:Topology ('{value}') is not a way the {driver.DisplayName} driver reaches an inverter: "
-                + $"{known}. Empty means {driver.Topologies[0].Id}.",
-                Phrase.Of("Config.PvTopology", new PhraseArg.Text(value), new PhraseArg.Text(driver.DisplayName),
-                    new PhraseArg.Text(known), new PhraseArg.Text(driver.Topologies[0].Id)));
-        }
-
-        return value;
-    }
-
-    // Empty is the default, so nothing configured before the field existed has to change. Anything else
-    // must be a driver this host has: an inverter spoken to in another family's dialect reads nonsense,
-    // and a fallback to SolaX would hide the typo behind exactly that.
-    private static InverterDriverInfo? ResolveInverterDriver(
-        PvSystemOptions pv, IReadOnlyList<InverterDriverInfo> drivers, ConfigurationProblems problems)
-    {
-        var id = NormaliseDriverId(pv);
-        var driver = drivers.FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal));
-
-        if (driver is null)
-        {
-            var known = string.Join(", ", drivers.Select(candidate => candidate.Id));
-            problems.Add(
-                $"Pv:Inverter:Driver ('{id}') is not an inverter driver this Gleanvolt knows. Known drivers: {known}. "
-                + $"Empty means {DefaultInverterDriver}.",
-                Phrase.Of("Config.PvDriver", new PhraseArg.Text(id), new PhraseArg.Text(known), new PhraseArg.Text(DefaultInverterDriver)));
-        }
-
-        return driver;
     }
 
     /// <summary>
@@ -229,12 +127,6 @@ public static partial class PvSystemRules
         }
     }
 
-    private static string NormaliseDriverId(PvSystemOptions pv)
-    {
-        var id = pv.Inverter?.Driver.Trim().ToLowerInvariant() ?? string.Empty;
-        return id.Length == 0 ? DefaultInverterDriver : id;
-    }
-
     // Empty is the ordinary installation. Both spellings are accepted because the one on the inverter's
     // display and in its register names is SolaX's R/S/T, and the one on an electrician's drawing is L1-L3.
     private static Gleanvolt.Devices.GridPhase? ResolveUnmeteredGridPhase(PvSystemOptions pv, ConfigurationProblems problems)
@@ -265,17 +157,15 @@ public static partial class PvSystemRules
     /// </summary>
     /// <returns>Every problem found, each naming the configuration key it is about. Empty means usable.</returns>
     /// <param name="pv">The section as bound.</param>
-    /// <param name="inverterDrivers">See <see cref="Resolve"/>.</param>
-    public static ConfigurationProblems Validate(PvSystemOptions pv, IReadOnlyList<InverterDriverInfo>? inverterDrivers = null)
+    public static ConfigurationProblems Validate(PvSystemOptions pv)
     {
         var problems = new ConfigurationProblems();
-        Resolve(pv, DefaultInverterDeviceId, problems, inverterDrivers);
+        Resolve(pv, InverterDeviceId, problems);
         return problems;
     }
 
-    // Only ever handed to the throwaway Resolve in Validate, whose PvSystemInfo is discarded. The host
-    // passes its own; this exists so Validate does not ask its caller for an id it will not look at.
-    private const string DefaultInverterDeviceId = "Inverter";
+    /// <summary>The id the resolved inverter is given: <c>/site</c>'s inverter id.</summary>
+    public const string InverterDeviceId = "Inverter";
 
     // Optional, still. Nothing consumes the id yet -- it becomes the MQTT topic segment and the Home
     // Assistant device identity in the phase that publishes them, and that is the phase in which an
@@ -314,39 +204,6 @@ public static partial class PvSystemRules
         Range(pv.Longitude, -180, 180, "Pv:Longitude", problems);
 
         return (pv.Latitude, pv.Longitude);
-    }
-
-    private static PvDeviceInfo ResolveInverter(
-        PvSystemOptions pv, string inverterDeviceId, ModbusDefaults? defaults, ConfigurationProblems problems)
-    {
-        var name = pv.Inverter?.Name.Trim() ?? string.Empty;
-        var model = pv.Inverter?.Model.Trim() ?? string.Empty;
-
-        if (string.IsNullOrWhiteSpace(pv.Inverter?.Host))
-        {
-            problems.Add("No inverter is configured. Set Pv:Inverter:Host.", Phrase.Of("Config.PvNoInverter"));
-
-            // A placeholder so the rest of the resolution can be reported too; the throw the caller makes
-            // is unconditional once anything has landed in `problems`.
-            return new PvDeviceInfo(inverterDeviceId, name, model, new DeviceConfig { Host = string.Empty });
-        }
-
-        ValidateConnection(pv.Inverter, "Pv:Inverter", problems);
-
-        return new PvDeviceInfo(inverterDeviceId, name, model, pv.Inverter.ToDeviceConfig(defaults));
-    }
-
-    private static void ValidateConnection(PvDeviceOptions device, string path, ConfigurationProblems problems)
-    {
-        if (device.Port is { } port && port is < 1 or > 65535)
-        {
-            problems.Add($"{path}:Port ({port}) is not a TCP port.", Phrase.Of("Config.PvPort", new PhraseArg.Text(path), new PhraseArg.Number(port)));
-        }
-
-        if (device.MinRequestInterval is { } interval && interval < TimeSpan.Zero)
-        {
-            problems.Add($"{path}:MinRequestInterval ({interval}) cannot be negative.", Phrase.Of("Config.PvInterval", new PhraseArg.Text(path), new PhraseArg.Duration(interval)));
-        }
     }
 
     private static DateOnly? ParseInstallDate(string value, ConfigurationProblems problems)

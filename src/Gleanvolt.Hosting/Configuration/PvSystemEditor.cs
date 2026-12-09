@@ -2,11 +2,7 @@ using Gleanvolt.Core.Configuration;
 using Microsoft.Extensions.Configuration.CommandLine;
 using Microsoft.Extensions.Configuration.EnvironmentVariables;
 using Gleanvolt.Core.Interfaces;
-using Gleanvolt.Devices;
-using Microsoft.Extensions.Logging.Abstractions;
 using Gleanvolt.Core.Models;
-using Gleanvolt.Infrastructure.Modbus;
-using Gleanvolt.Modbus;
 
 namespace Gleanvolt.Hosting.Configuration;
 
@@ -23,15 +19,9 @@ namespace Gleanvolt.Hosting.Configuration;
 /// </summary>
 public sealed class PvSystemEditor : IPvSystemEditor
 {
-    // One read is all a probe does, so a device that does not answer should not hold the Save button
-    // for longer than the Modbus client's own connect timeout plus one request.
-    private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(8);
-
     private readonly IConfigurationRoot? _configuration;
     private readonly PvSystemOverridesProvider? _overrides;
     private readonly IReadOnlyDictionary<string, string?> _running;
-    private readonly Func<DeviceConfig, IModbusClient> _clientFactory;
-    private readonly IReadOnlyList<IInverterDriverFactory> _inverterDrivers;
     private readonly ILogger<PvSystemEditor> _logger;
 
     // Two browser tabs saving at once must not interleave a read-modify-write of the same file.
@@ -41,29 +31,20 @@ public sealed class PvSystemEditor : IPvSystemEditor
     /// <param name="configuration">The process's configuration, whose providers are walked.</param>
     /// <param name="running">Each editable key's value as this process started, taken before anything could change.</param>
     /// <param name="logger">Where saves are recorded.</param>
-    /// <param name="clientFactory">Builds the Modbus client a probe reads through; a real TCP client by default.</param>
     public PvSystemEditor(
         IConfiguration configuration,
         IReadOnlyDictionary<string, string?> running,
-        ILogger<PvSystemEditor> logger,
-        Func<DeviceConfig, IModbusClient>? clientFactory = null,
-        IReadOnlyList<IInverterDriverFactory>? inverterDrivers = null)
+        ILogger<PvSystemEditor> logger)
     {
         _configuration = configuration as IConfigurationRoot;
         _overrides = PvSystemOverrides.Find(configuration);
         _running = running;
         _logger = logger;
-        _clientFactory = clientFactory ?? (device => new ModbusTcpClient(device.ToEndpoint()));
-
-        _inverterDrivers = inverterDrivers ?? [.. Gleanvolt.Hosting.InverterDrivers.Factories.Select(make => make(null))];
-        InverterDrivers = [.. _inverterDrivers.Select(InverterDriverInfo.Of)];
     }
 
     /// <summary>Each editable key's value in <paramref name="configuration"/>, for the <c>running</c> argument.</summary>
     public static IReadOnlyDictionary<string, string?> Snapshot(IConfiguration configuration) =>
         PvSystemSettingKeys.All.ToDictionary(key => key, key => configuration[key], StringComparer.OrdinalIgnoreCase);
-
-    public IReadOnlyList<InverterDriverInfo> InverterDrivers { get; }
 
     public IReadOnlyList<string> Currencies => SiteCurrency.Known;
 
@@ -142,66 +123,6 @@ public sealed class PvSystemEditor : IPvSystemEditor
         return Change(stored => stored.Remove(key), "reverted");
     }
 
-    public async Task<DeviceProbeResult> ProbeAsync(
-        string host,
-        int port,
-        byte unitId,
-        string? driver = null,
-        string? inverterTopology = null,
-        CancellationToken cancellationToken = default)
-    {
-        var address = $"{host}:{port}";
-
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(ProbeTimeout);
-
-        try
-        {
-            await using var client = _clientFactory(new DeviceConfig { Host = host, Port = port, UnitId = unitId });
-            await client.ConnectAsync(timeout.Token).ConfigureAwait(false);
-
-            // Through the driver, so "Test connection" asks whatever the family's own probe asks. The
-            // client refuses writes, and the probe makes none: an address nobody has confirmed yet is
-            // never written to.
-            var inverter = InverterDriverFactory(driver).Create(
-                new ReadOnlyModbusClient(client, NullLogger<ReadOnlyModbusClient>.Instance),
-                new InverterDriverOptions { DryRun = true, Topology = KnownTopology(driver, inverterTopology) });
-            var probe = await inverter.ProbeAsync(timeout.Token).ConfigureAwait(false);
-            var reading = (long)Math.Round(probe.Reading);
-
-            return probe.Recognised
-                ? new DeviceProbeResult(true, true, $"{address} answered: battery at {reading} %.",
-                    Phrase.Of("Probe.InverterOk", new PhraseArg.Text(address), new PhraseArg.Number(reading)))
-                : new DeviceProbeResult(true, false,
-                    $"{address} answered, but it does not look like an inverter of the selected brand "
-                    + $"(battery register: {reading}). Is this the charger's address?",
-                    Phrase.Of("Probe.InverterImplausible", new PhraseArg.Text(address), new PhraseArg.Number(reading)));
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
-        {
-            return new DeviceProbeResult(false, false, $"{address} did not answer ({ex.Message}).",
-                Phrase.Of("Probe.NoAnswer", new PhraseArg.Text(address), new PhraseArg.Text(ex.Message)));
-        }
-    }
-
-    // The driver the form has selected. An id this host does not have probes with the default: the save
-    // refuses that id with a message naming the known ones, which says more than a probe could.
-    private IInverterDriverFactory InverterDriverFactory(string? id)
-    {
-        var wanted = string.IsNullOrWhiteSpace(id) ? PvSystemRules.DefaultInverterDriver : id.Trim().ToLowerInvariant();
-        return _inverterDrivers.FirstOrDefault(candidate => candidate.Id == wanted)
-            ?? _inverterDrivers.FirstOrDefault(candidate => candidate.Id == PvSystemRules.DefaultInverterDriver)
-            ?? _inverterDrivers[0];
-    }
-
-    // The topology the form has selected, if the driver has it; anything else probes the default, and the
-    // save refuses it with a message naming the ones there are.
-    private string KnownTopology(string? driverId, string? topology)
-    {
-        var wanted = topology?.Trim().ToLowerInvariant() ?? string.Empty;
-        return InverterDriverFactory(driverId).Topologies.Any(candidate => candidate.Id == wanted) ? wanted : string.Empty;
-    }
-
     // One read-modify-write of the file: apply the change, check the result would start, write it.
     private SettingsSaveResult Change(Action<Dictionary<string, string>> change, string verb)
     {
@@ -227,8 +148,10 @@ public sealed class PvSystemEditor : IPvSystemEditor
             var before = new Dictionary<string, string>(stored, StringComparer.OrdinalIgnoreCase);
             change(stored);
 
-            // A charger saved here before 1.4 (#445) means nothing now: it goes with the next change.
-            foreach (var key in stored.Keys.Where(RemovedChargerSettings.IsChargerKey).ToList())
+            // A charger saved here before 1.4 (#445), or an inverter's address, driver or topology before 1.5, means
+            // nothing now: it goes with the next change. The grid meter's blind phase stays.
+            foreach (var key in stored.Keys
+                .Where(key => RemovedChargerSettings.IsChargerKey(key) || RemovedInverterSettings.IsInverterDeviceKey(key)).ToList())
             {
                 stored.Remove(key);
             }
