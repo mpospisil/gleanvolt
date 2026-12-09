@@ -1,0 +1,11 @@
+<Project>
+  <!--
+    The namespaces an inverter plugin uses without saying so, beside `using Gleanvolt.Inverters;`: the shared host's
+    (PluginInfo, PluginSettings, Words) and the device layer's (DeviceAddress, ModbusDevice, LanScan, the snapshot).
+    A .targets, not a .props: the Razor SDK writes build/<PackageId>.props itself for a package with static web assets.
+  -->
+  <ItemGroup>
+    <Using Include="Gleanvolt.Plugins" />
+    <Using Include="Gleanvolt.Devices.Hosting" />
+  </ItemGroup>
+</Project>

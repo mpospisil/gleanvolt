@@ -1,4 +1,4 @@
-namespace Gleanvolt.Chargers;
+namespace Gleanvolt.Devices.Hosting;
 
 /// <summary>A device's address on the LAN: a host, and a port when it is not the device's usual one.</summary>
 /// <param name="Host">A host name or an IPv4 address.</param>
@@ -7,7 +7,7 @@ public sealed record DeviceAddress(string Host, int Port)
 {
     /// <summary>
     /// <paramref name="text"/> as an address, <paramref name="defaultPort"/> when it names none: <c>192.168.1.6</c>,
-    /// <c>charger.local:8080</c>, or an <c>http://</c> address with nothing after the host. Null when it is none of these.
+    /// <c>device.local:8080</c>, or an <c>http://</c> address with nothing after the host. Null when it is none of these.
     /// </summary>
     public static DeviceAddress? Parse(string? text, int defaultPort)
     {

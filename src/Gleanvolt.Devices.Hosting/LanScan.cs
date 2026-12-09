@@ -2,17 +2,17 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 
-namespace Gleanvolt.Chargers;
+namespace Gleanvolt.Devices.Hosting;
 
 /// <summary>A device the search found.</summary>
 /// <param name="Address">Where it answered.</param>
 /// <param name="Description">What it said it is, as the plugin's probe words it.</param>
-public sealed record FoundCharger(DeviceAddress Address, string Description);
+public sealed record FoundDevice(DeviceAddress Address, string Description);
 
 /// <summary>
-/// A helper for a plugin's own search for its charger, for one found by its port: every address of a private network (this machine's own /24s, or one
-/// the owner types, no larger than a /22) tried on the charger's port, and each one that accepts a connection asked
-/// by the plugin's probe whether it is this charger. Reads only: a probe never writes.
+/// A helper for a plugin's own search for its device, for one found by its port: every address of a private network (this machine's own /24s, or one
+/// the owner types, no larger than a /22) tried on the device's port, and each one that accepts a connection asked
+/// by the plugin's probe whether it is this device. Reads only: a probe never writes.
 /// </summary>
 public static class LanScan
 {
@@ -56,15 +56,15 @@ public static class LanScan
 
     /// <summary>
     /// Searches <paramref name="hosts"/> on <paramref name="port"/>, at most 64 at a time, and asks
-    /// <paramref name="probe"/> about each that answers; its description, or null for "not this charger".
+    /// <paramref name="probe"/> about each that answers; its description, or null for "not this device".
     /// </summary>
-    public static async Task<IReadOnlyList<FoundCharger>> SearchAsync(
+    public static async Task<IReadOnlyList<FoundDevice>> SearchAsync(
         IReadOnlyList<IPAddress> hosts,
         int port,
         Func<DeviceAddress, CancellationToken, Task<string?>> probe,
         CancellationToken cancellationToken)
     {
-        var found = new List<FoundCharger>();
+        var found = new List<FoundDevice>();
         var gate = new Lock();
 
         await Parallel.ForEachAsync(
@@ -92,12 +92,12 @@ public static class LanScan
                 {
                     lock (gate)
                     {
-                        found.Add(new FoundCharger(address, description));
+                        found.Add(new FoundDevice(address, description));
                     }
                 }
             }).ConfigureAwait(false);
 
-        return [.. found.OrderBy(charger => charger.Address.Host, StringComparer.Ordinal)];
+        return [.. found.OrderBy(device => device.Address.Host, StringComparer.Ordinal)];
     }
 
     private static async Task<bool> AcceptsAsync(IPAddress host, int port, CancellationToken cancellationToken)

@@ -6,5 +6,11 @@
   -->
   <ItemGroup>
     <Using Include="Gleanvolt.Plugins" />
+    <!--
+      The device pieces moved to Gleanvolt.Devices.Hosting for the inverter plugins (SDK 1.5): still in reach of
+      `using Gleanvolt.Chargers;`, and the search's result keeps its charger name, so a charger plugin changes nothing.
+    -->
+    <Using Include="Gleanvolt.Devices.Hosting" />
+    <Using Include="Gleanvolt.Devices.Hosting.FoundDevice" Alias="FoundCharger" />
   </ItemGroup>
 </Project>

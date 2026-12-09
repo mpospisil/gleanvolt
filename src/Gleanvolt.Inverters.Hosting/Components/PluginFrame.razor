@@ -1,0 +1,154 @@
+@implements IDisposable
+@inject PluginInfo Plugin
+@inject PluginInverter Inverter
+@inject Gleanvolt.Providers.Client.Inverter.InverterProviderConnection Connection
+@inject Gleanvolt.Providers.Client.ProviderCredentials Credentials
+@inject TimeProvider Time
+@inject IServiceProvider Services
+
+@*
+    Every inverter plugin's page: the status, what Gleanvolt said, what the inverter can do and the device Gleanvolt is
+    told about, the last reading, the plugin's own view (ChildContent), its settings (address, search, anything else),
+    the register snapshot when the plugin offers one, and the recording for testers. Opening the page writes nothing
+    to the inverter.
+*@
+
+<PageTitle>@Plugin.Name</PageTitle>
+
+<h1>@Plugin.Name</h1>
+
+<p id="status" class="@StatusClass">@StatusText</p>
+
+<section>
+    <h2>@InverterText.Gleanvolt</h2>
+
+    @if (Connection.Welcome is { } welcome)
+    {
+        @if (welcome.DryRun)
+        {
+            <p class="muted" id="dry-run">@InverterText.DryRun</p>
+        }
+    }
+    else
+    {
+        <p class="muted" id="not-connected">@InverterText.NotConnected</p>
+    }
+
+    <dl id="features">
+        <dt>@InverterText.InverterCan</dt>
+        <dd id="capabilities">@Can</dd>
+        <dt>@InverterText.Described</dt>
+        <dd id="device">@InverterText.DescribeDevice(Inverter.Device)</dd>
+    </dl>
+
+    @if (TokenSource is { } source)
+    {
+        <p class="muted" id="token-source">@source</p>
+    }
+</section>
+
+<section>
+    <h2>@InverterText.Inverter</h2>
+
+    @if (Inverter.LastReading is { } reading)
+    {
+        <dl id="reading">
+            <dt>@InverterText.Solar</dt>
+            <dd id="reading-solar">@Watts(reading.PvWatts)</dd>
+            <dt>@InverterText.Grid</dt>
+            <dd id="reading-grid">@Watts(reading.GridWatts)</dd>
+            <dt>@InverterText.Battery</dt>
+            <dd id="reading-battery">@Watts(reading.BatteryWatts)</dd>
+            <dt>@InverterText.Charge</dt>
+            <dd id="reading-soc">@reading.BatterySocPercent.ToString("0", CultureInfo.CurrentCulture) %</dd>
+            <dt>@InverterText.Read</dt>
+            <dd>@Local(reading.ReadAt)</dd>
+        </dl>
+    }
+    else
+    {
+        <p class="muted" id="reading-none">@InverterText.NoReadingYet</p>
+    }
+
+    @ChildContent
+</section>
+
+@Settings
+
+@if (Services.GetService<IRegisterSnapshotSource>() is not null)
+{
+    <SnapshotSection />
+}
+
+<RecordingSection />
+
+@code {
+    /// <summary>The plugin's own view of the inverter, under the reading.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The plugin's own settings as sections of their own: the address, the search, anything else.</summary>
+    [Parameter] public RenderFragment? Settings { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Inverter.Changed += Refresh;
+        Connection.Welcomed += OnWelcomed;
+    }
+
+    public void Dispose()
+    {
+        Inverter.Changed -= Refresh;
+        Connection.Welcomed -= OnWelcomed;
+    }
+
+    private void OnWelcomed(InverterWelcome welcome) => Refresh();
+
+    // The viewer's culture, for the renders an event from another thread asks for.
+    private readonly ViewerCulture _viewer = new();
+
+    private void Refresh() => _ = InvokeAsync(_viewer.Wrap(StateHasChanged));
+
+    private string StatusText => Inverter.Status switch
+    {
+        null => InverterText.StatusWaiting.ToString(),
+        { Healthy: true } => InverterText.StatusReading.ToString(),
+        _ => (Inverter.StatusWords ?? InverterText.StatusNotReading).ToString(),
+    };
+
+    private string? StatusClass => Inverter.Status switch
+    {
+        { Healthy: true } => "ok",
+        { NeedsOwner: true } => "error",
+        _ => null,
+    };
+
+    private Words? TokenSource => Credentials.Source switch
+    {
+        Gleanvolt.Providers.Client.CredentialSource.Configuration => InverterText.TokenFromConfiguration,
+        Gleanvolt.Providers.Client.CredentialSource.Paired => InverterText.TokenFromPairing,
+        _ => null,
+    };
+
+    private string Can
+    {
+        get
+        {
+            var features = Inverter.Features;
+            var can = new List<string>();
+            if (features.HasBatteryHold) can.Add(InverterText.BatteryHold.ToString());
+            if (features.HasPhaseOutput) can.Add(InverterText.PhaseOutput.ToString());
+            if (features.HasExportControl) can.Add(InverterText.ExportControl.ToString());
+            return can.Count == 0 ? InverterText.NothingMore.ToString() : string.Join(", ", can);
+        }
+    }
+
+    private static string Watts(double watts) =>
+        Math.Abs(watts) >= 1000 ? (watts / 1000).ToString("0.00", CultureInfo.CurrentCulture) + " kW" : watts.ToString("0", CultureInfo.CurrentCulture) + " W";
+
+    private TimeZoneInfo Zone => Connection.Welcome?.TimeZone is { Length: > 0 } id && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var found)
+        ? found
+        : Time.LocalTimeZone;
+
+    private string Local(DateTimeOffset at) =>
+        TimeZoneInfo.ConvertTime(at, Zone).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+}

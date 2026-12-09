@@ -3,9 +3,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Gleanvolt.Modbus;
 
-namespace Gleanvolt.Chargers;
+namespace Gleanvolt.Devices.Hosting;
 
-/// <summary>One exchange with the charger, as sent and as received.</summary>
+/// <summary>One exchange with the device, as sent and as received.</summary>
 /// <param name="At">When it was sent.</param>
 /// <param name="Request">What was sent: a register read or write, or an HTTP request line.</param>
 /// <param name="Response">What came back, or null when it failed.</param>
@@ -14,9 +14,9 @@ namespace Gleanvolt.Chargers;
 public sealed record RecordedExchange(DateTimeOffset At, string Request, string? Response, string? Error, long Milliseconds);
 
 /// <summary>
-/// The recording for testers (#350's register snapshot, as a plugin's own): every exchange with the charger for a
+/// The recording for testers (#350's register snapshot, as a plugin's own): every exchange with the device for a
 /// while, as sent and as received, while Gleanvolt runs as usual. A tester downloads it from the page and attaches
-/// it to an issue; it is how a charger nobody here has is verified. Recorded by <see cref="RecordingModbusClient"/>
+/// it to an issue; it is how a device nobody here has is verified. Recorded by <see cref="RecordingModbusClient"/>
 /// and <see cref="RecordingHandler"/>, so a plugin records whatever its transport sends. Never a password: the
 /// HTTP recording leaves the Authorization header out.
 /// </summary>
@@ -170,25 +170,28 @@ public sealed class DeviceRecorder
 /// <summary>A Modbus client that records every exchange while <see cref="DeviceRecorder"/> runs.</summary>
 public sealed class RecordingModbusClient(IModbusClient inner, DeviceRecorder recorder) : IModbusClient
 {
+    // "unit 0 " on a view of another unit (ForUnit), empty on the client itself.
+    private string _unit = string.Empty;
+
     public bool IsConnected => inner.IsConnected;
 
     public Task ConnectAsync(CancellationToken cancellationToken = default) => inner.ConnectAsync(cancellationToken);
 
     public Task<ushort[]> ReadHoldingRegistersAsync(ushort startAddress, ushort numberOfPoints, CancellationToken cancellationToken = default) =>
         recorder.RecordAsync(
-            $"read holding 0x{startAddress:X4} x{numberOfPoints}",
+            $"{_unit}read holding 0x{startAddress:X4} x{numberOfPoints}",
             () => inner.ReadHoldingRegistersAsync(startAddress, numberOfPoints, cancellationToken),
             DeviceRecorder.Registers);
 
     public Task<ushort[]> ReadInputRegistersAsync(ushort startAddress, ushort numberOfPoints, CancellationToken cancellationToken = default) =>
         recorder.RecordAsync(
-            $"read input 0x{startAddress:X4} x{numberOfPoints}",
+            $"{_unit}read input 0x{startAddress:X4} x{numberOfPoints}",
             () => inner.ReadInputRegistersAsync(startAddress, numberOfPoints, cancellationToken),
             DeviceRecorder.Registers);
 
     public Task WriteSingleRegisterAsync(ushort address, ushort value, CancellationToken cancellationToken = default) =>
         recorder.RecordAsync(
-            $"write 0x{address:X4} = {value:X4}",
+            $"{_unit}write 0x{address:X4} = {value:X4}",
             async () =>
             {
                 await inner.WriteSingleRegisterAsync(address, value, cancellationToken).ConfigureAwait(false);
@@ -198,13 +201,20 @@ public sealed class RecordingModbusClient(IModbusClient inner, DeviceRecorder re
 
     public Task WriteMultipleRegistersAsync(ushort startAddress, ushort[] values, CancellationToken cancellationToken = default) =>
         recorder.RecordAsync(
-            $"write 0x{startAddress:X4} = {DeviceRecorder.Registers(values)}",
+            $"{_unit}write 0x{startAddress:X4} = {DeviceRecorder.Registers(values)}",
             async () =>
             {
                 await inner.WriteMultipleRegistersAsync(startAddress, values, cancellationToken).ConfigureAwait(false);
                 return true;
             },
             _ => "ok");
+
+    /// <summary>
+    /// The same connection, addressed to another unit id, recorded as "unit N" (a gateway such as Huawei's EMMA).
+    /// Disposing the view leaves the connection open.
+    /// </summary>
+    public IModbusClient ForUnit(byte unitId) =>
+        new RecordingModbusClient(inner.ForUnit(unitId), recorder) { _unit = $"unit {unitId} " };
 
     public ValueTask DisposeAsync() => inner.DisposeAsync();
 }

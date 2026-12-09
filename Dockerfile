@@ -58,6 +58,8 @@ COPY src/Gleanvolt.Providers.Contracts/Gleanvolt.Providers.Contracts.csproj src/
 COPY src/Gleanvolt.Providers.Client/Gleanvolt.Providers.Client.csproj src/Gleanvolt.Providers.Client/
 COPY src/Gleanvolt.Providers.Testing/Gleanvolt.Providers.Testing.csproj src/Gleanvolt.Providers.Testing/
 COPY src/Gleanvolt.Chargers.Hosting/Gleanvolt.Chargers.Hosting.csproj src/Gleanvolt.Chargers.Hosting/
+COPY src/Gleanvolt.Devices.Hosting/Gleanvolt.Devices.Hosting.csproj src/Gleanvolt.Devices.Hosting/
+COPY src/Gleanvolt.Inverters.Hosting/Gleanvolt.Inverters.Hosting.csproj src/Gleanvolt.Inverters.Hosting/
 COPY src/Gleanvolt.Plugins.Hosting/Gleanvolt.Plugins.Hosting.csproj src/Gleanvolt.Plugins.Hosting/
 COPY src/Gleanvolt.Cars.Hosting/Gleanvolt.Cars.Hosting.csproj src/Gleanvolt.Cars.Hosting/
 COPY src/Gleanvolt.Feeds.Hosting/Gleanvolt.Feeds.Hosting.csproj src/Gleanvolt.Feeds.Hosting/
