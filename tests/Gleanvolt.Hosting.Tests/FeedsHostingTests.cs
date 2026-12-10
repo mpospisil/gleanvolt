@@ -12,12 +12,12 @@ using Gleanvolt.Hosting.Tariff.External;
 using Gleanvolt.Hosting.Weather;
 using Gleanvolt.Plugins;
 using Gleanvolt.Providers.Client;
-using Gleanvolt.Providers.Client.ExportPrice;
+using Gleanvolt.Providers.Client.GridPrice;
 using Gleanvolt.Providers.Client.SolarForecast;
 using Gleanvolt.Providers.Client.Tariff;
 using Gleanvolt.Providers.Client.Weather;
 using Gleanvolt.Providers.Contracts;
-using Gleanvolt.Providers.Contracts.ExportPrice;
+using Gleanvolt.Providers.Contracts.GridPrice;
 using Gleanvolt.Providers.Contracts.SolarForecast;
 using Gleanvolt.Providers.Contracts.Tariff;
 using Gleanvolt.Providers.Contracts.Weather;
@@ -140,7 +140,7 @@ public sealed class FeedsHostingTests : IAsyncLifetime
     [InlineData(WeatherContract.Kind)]
     [InlineData(SolarForecastContract.Kind)]
     [InlineData(TariffContract.Kind)]
-    [InlineData(ExportPriceContract.Kind)]
+    [InlineData(GridPriceContract.Kind)]
     public async Task AFeedThatThrowsKeepsItsOwnStatus(string kind)
     {
         var plugin = Build(kind);
@@ -200,9 +200,9 @@ public sealed class FeedsHostingTests : IAsyncLifetime
     [Fact]
     public void An_export_price_feed_builds_with_its_kind()
     {
-        var plugin = Build(ExportPriceContract.Kind);
+        var plugin = Build(GridPriceContract.Kind);
 
-        Assert.NotNull(plugin.Services.GetRequiredService<ExportPriceProviderConnection>());
+        Assert.NotNull(plugin.Services.GetRequiredService<GridPriceProviderConnection>());
         Assert.Equal("export-price", plugin.Services.GetRequiredService<IOptions<ProviderPageOptions>>().Value.Kind);
     }
 
@@ -224,7 +224,7 @@ public sealed class FeedsHostingTests : IAsyncLifetime
             WeatherContract.Kind => FeedPluginHost.CreateWeatherBuilder<WeatherFeed>(args, plugin),
             SolarForecastContract.Kind => FeedPluginHost.CreateSolarForecastBuilder<SolarForecastFeed>(args, plugin),
             TariffContract.Kind => FeedPluginHost.CreateTariffBuilder<TariffFeed>(args, plugin),
-            ExportPriceContract.Kind => FeedPluginHost.CreateExportPriceBuilder<ExportPriceFeed>(args, plugin),
+            GridPriceContract.Kind => FeedPluginHost.CreateGridPriceBuilder<GridPriceFeed>(args, plugin),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };
 
@@ -253,7 +253,7 @@ public sealed class FeedsHostingTests : IAsyncLifetime
         WeatherContract.Kind => plugin.Services.GetRequiredService<WeatherProviderConnection>().PublishNowAsync(),
         SolarForecastContract.Kind => plugin.Services.GetRequiredService<SolarForecastProviderConnection>().PublishNowAsync(),
         TariffContract.Kind => plugin.Services.GetRequiredService<TariffProviderConnection>().PublishNowAsync(),
-        ExportPriceContract.Kind => plugin.Services.GetRequiredService<ExportPriceProviderConnection>().PublishNowAsync(),
+        GridPriceContract.Kind => plugin.Services.GetRequiredService<GridPriceProviderConnection>().PublishNowAsync(),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
 
@@ -329,9 +329,9 @@ public sealed class FeedsHostingTests : IAsyncLifetime
             Task.FromResult(Answer(new TariffData(DateTimeOffset.UtcNow, null, "CZK", [])));
     }
 
-    public sealed class ExportPriceFeed : TestFeed, IExportPriceSource
+    public sealed class GridPriceFeed : TestFeed, IGridPriceSource
     {
-        public Task<ExportPriceData> GetPricesAsync(ExportPriceWelcome site, CancellationToken cancellationToken) =>
-            Task.FromResult(Answer(new ExportPriceData(DateTimeOffset.UtcNow, null, "CZK", [])));
+        public Task<GridPriceData> GetPricesAsync(GridPriceWelcome site, CancellationToken cancellationToken) =>
+            Task.FromResult(Answer(new GridPriceData(DateTimeOffset.UtcNow, null, "CZK", [])));
     }
 }

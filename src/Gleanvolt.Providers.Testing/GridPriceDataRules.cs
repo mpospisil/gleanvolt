@@ -1,13 +1,13 @@
-using Gleanvolt.Providers.Contracts.ExportPrice;
+using Gleanvolt.Providers.Contracts.GridPrice;
 
 namespace Gleanvolt.Providers.Testing;
 
 /// <summary>
-/// Gleanvolt's checks on published export prices (ExportPriceRules, in a package this one can't use), in English
+/// Gleanvolt's checks on published grid prices (GridPriceRules, in a package this one can't use), in English
 /// only, so a plugin's own tests can tell whether Gleanvolt would take what its source returns. A test in Gleanvolt
 /// compares the two, so they don't drift apart.
 /// </summary>
-public static class ExportPriceDataRules
+public static class GridPriceDataRules
 {
     private static readonly TimeSpan MinSlot = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan MaxSlot = TimeSpan.FromMinutes(60);
@@ -17,9 +17,9 @@ public static class ExportPriceDataRules
 
     /// <summary>Every problem Gleanvolt would find with <paramref name="data"/>; empty when it would be stored.</summary>
     /// <param name="data">What the source returned.</param>
-    /// <param name="expectedCurrency">The installation's currency, from <see cref="ExportPriceWelcome.Currency"/>.</param>
+    /// <param name="expectedCurrency">The installation's currency, from <see cref="GridPriceWelcome.Currency"/>.</param>
     /// <param name="now">When it is published.</param>
-    public static IReadOnlyList<string> Check(ExportPriceData data, string expectedCurrency, DateTimeOffset now)
+    public static IReadOnlyList<string> Check(GridPriceData data, string expectedCurrency, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(data);
         var slots = data.Slots;
@@ -62,7 +62,11 @@ public static class ExportPriceDataRules
                 problems.Add($"Slot {i + 1} is longer than {MaxSlot.TotalMinutes:0} minutes.");
             }
 
-            if (Math.Abs(slot.PricePerKwh) > 1_000_000m)
+            if (slot.Import is null && slot.Export is null)
+            {
+                problems.Add($"Slot {i + 1} has neither an import nor an export price.");
+            }
+            else if (Absurd(slot.Import) || Absurd(slot.Export))
             {
                 problems.Add($"Slot {i + 1} has a price that cannot be right.");
             }
@@ -94,4 +98,7 @@ public static class ExportPriceDataRules
 
         return problems;
     }
+
+    private static bool Absurd(GridSlotPrice? price) =>
+        price is not null && (Math.Abs(price.SpotPerKwh) > 1_000_000m || Math.Abs(price.FinalPerKwh) > 1_000_000m);
 }

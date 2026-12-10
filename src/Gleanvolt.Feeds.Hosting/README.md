@@ -1,8 +1,8 @@
 # Gleanvolt.Feeds.Hosting
 
-Write a weather, solar-forecast, tariff or export-price plugin for [Gleanvolt](https://github.com/mpospisil/gleanvolt) in your own
+Write a weather, solar-forecast, tariff or grid-price plugin for [Gleanvolt](https://github.com/mpospisil/gleanvolt) in your own
 repository. Gleanvolt asks for the data when it needs it (the weather when it records a charging session, the forecast
-the tariff and the export price when it plans); your plugin reads it from its service. This package is everything else: the host on
+the tariff and the grid prices when it plans); your plugin reads it from its service. This package is everything else: the host on
 [`Gleanvolt.Plugins.Hosting`](https://www.nuget.org/packages/Gleanvolt.Plugins.Hosting) (it starts before Gleanvolt,
 finds it, and waits for the owner to accept it on Settings → Plugins), the page Gleanvolt frames, in English and Czech,
 saved settings, and the feed's base with the status Gleanvolt shows.
@@ -36,7 +36,7 @@ builder.Services.AddHttpClient();
 FeedPluginHost.Build(builder).Run();
 ```
 
-`CreateSolarForecastBuilder`, `CreateTariffBuilder` and `CreateExportPriceBuilder` are the same for the other three kinds.
+`CreateSolarForecastBuilder`, `CreateTariffBuilder` and `CreateGridPriceBuilder` are the same for the other three kinds.
 
 `MyWeather.cs`: the feed, read from its service when Gleanvolt asks.
 
@@ -94,7 +94,7 @@ or `Unhealthy(words, code)` when the next request may heal it. Gleanvolt is told
 changes, in both languages, and the page shows it in the viewer's. `Published(at)`, with the time it answered (the
 clock's now, not the data's own time), puts Last sent on the page.
 
-A kind whose answer cannot be empty (the solar forecast, the tariff, the export price) throws when it has nothing to
+A kind whose answer cannot be empty (the solar forecast, the tariff, the grid prices) throws when it has nothing to
 send. Set the status first: when it already says something is wrong, Gleanvolt keeps it, "needs the owner" and its code
 included, rather than the exception's bare message. A source that throws while healthy is reported with the message.
 

@@ -125,10 +125,10 @@ var hub = await harness.ConnectAsync(mine, quietAfter: TimeSpan.FromMinutes(2), 
 `ReplayModbusClient` answers from a `RegisterDump`, such as a snapshot downloaded from a real inverter's page, and
 records every write: a driver's readings are tested against the real thing.
 
-## An export-price plugin
+## A grid-price plugin
 
-`ExportPriceDataRules.Check(data, currency, now)` returns the problems Gleanvolt would find with what your
-`IExportPriceSource` returned (currency, slot length, UTC, order, how far ahead or back, absurd prices), in English;
+`GridPriceDataRules.Check(data, currency, now)` returns the problems Gleanvolt would find with what your
+`IGridPriceSource` returned (currency, slot length, UTC, order, how far ahead or back, a slot with neither an import nor an export price, absurd prices), in English;
 an empty list means it would be stored. Assert it is empty in your plugin's tests.
 
 MIT licence.
