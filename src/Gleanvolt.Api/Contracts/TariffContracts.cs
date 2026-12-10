@@ -53,11 +53,13 @@ public sealed record TariffResponse(
             schedule.Currency,
             schedule.Unavailable,
             timeline?.WindowAt(now) is { } current
-                ? new TariffNowResponse(current.Rate, timeline.PriceAt(now), timeline.NextChangeAfter(now))
+                ? new TariffNowResponse(current.Rate, timeline.PriceAt(now), timeline.NextChangeAfter(now),
+                    current.ExportPricePerKwh ?? settings.ExportPriceFor(current.Rate))
                 : null,
             [
                 .. (timeline?.Windows ?? []).Select(window => new TariffWindowResponse(
-                    window.Window.Start, window.Window.End, window.Rate, timeline!.PriceAt(window.Window.Start))),
+                    window.Window.Start, window.Window.End, window.Rate, timeline!.PriceAt(window.Window.Start),
+                    window.ExportPricePerKwh ?? settings.ExportPriceFor(window.Rate))),
             ],
             settings.LowPricePerKwh,
             settings.HighPricePerKwh,
@@ -70,14 +72,16 @@ public sealed record TariffResponse(
 /// <param name="Rate">Which rate.</param>
 /// <param name="PricePerKwh">What a grid kWh costs now, or null without prices.</param>
 /// <param name="Until">When the rate next changes, or null when that is beyond what the strategy knows.</param>
-public sealed record TariffNowResponse(TariffRate Rate, decimal? PricePerKwh, DateTimeOffset? Until);
+/// <param name="ExportPricePerKwh">What a kWh exported now earns on fixed export pricing: the window's own, or the rate's; null without either.</param>
+public sealed record TariffNowResponse(TariffRate Rate, decimal? PricePerKwh, DateTimeOffset? Until, decimal? ExportPricePerKwh = null);
 
 /// <summary>One stretch of a single rate, <c>[start, end)</c>.</summary>
 /// <param name="Start">When it begins.</param>
 /// <param name="End">When it ends; the next window's start.</param>
 /// <param name="Rate">Which rate.</param>
 /// <param name="PricePerKwh">The price throughout it: the window's own, or its rate's shared one; null without either.</param>
-public sealed record TariffWindowResponse(DateTimeOffset Start, DateTimeOffset End, TariffRate Rate, decimal? PricePerKwh);
+/// <param name="ExportPricePerKwh">The fixed export price throughout it: the window's own, or its rate's; null without either.</param>
+public sealed record TariffWindowResponse(DateTimeOffset Start, DateTimeOffset End, TariffRate Rate, decimal? PricePerKwh, decimal? ExportPricePerKwh = null);
 
 /// <summary>A tariff strategy this build has.</summary>
 /// <param name="Id">What <c>provider</c> in the settings is set to, to select it.</param>
@@ -98,11 +102,26 @@ public sealed record TariffProviderResponse(string Id, string Name, bool Selecte
 /// given replaces that strategy's settings; one left out is kept as it is, so selecting a strategy never
 /// costs another one its settings.
 /// </param>
+/// <param name="ImportPricing">
+/// How import is priced: <c>fixed</c> (the low and high prices are the whole price) or <c>spot</c> (the grid-price
+/// provider's price, with the low and high prices added as distribution). Left out, the stored one is kept.
+/// </param>
+/// <param name="ExportPricing">
+/// How export is priced: <c>fixed</c> (the export prices below) or <c>spot</c> (the grid-price provider's). Left out,
+/// the stored export pricing and export prices are all kept; given, the export prices are taken as sent, a null
+/// clearing one.
+/// </param>
+/// <param name="ExportLowPricePerKwh">What a kWh exported in low tariff earns, for fixed export.</param>
+/// <param name="ExportHighPricePerKwh">What a kWh exported in high tariff earns, for fixed export.</param>
 public sealed record TariffSettingsRequest(
     string Provider,
     decimal? LowPricePerKwh,
     decimal? HighPricePerKwh,
-    IReadOnlyDictionary<string, JsonElement>? Settings);
+    IReadOnlyDictionary<string, JsonElement>? Settings,
+    GridPricing? ImportPricing = null,
+    GridPricing? ExportPricing = null,
+    decimal? ExportLowPricePerKwh = null,
+    decimal? ExportHighPricePerKwh = null);
 
 /// <summary>The tariff settings as stored.</summary>
 /// <param name="Provider">The selected strategy's id.</param>
@@ -110,19 +129,31 @@ public sealed record TariffSettingsRequest(
 /// <param name="HighPricePerKwh">The high-tariff price per kWh, or null.</param>
 /// <param name="Settings">Every strategy's settings by key, including those of strategies this build lacks.</param>
 /// <param name="Warnings">What a save went through despite: odd, not unusable. Empty on a read.</param>
+/// <param name="ImportPricing">How import is priced: <c>fixed</c> or <c>spot</c>.</param>
+/// <param name="ExportPricing">How export is priced: <c>fixed</c> or <c>spot</c>.</param>
+/// <param name="ExportLowPricePerKwh">The low-tariff export price per kWh, or null.</param>
+/// <param name="ExportHighPricePerKwh">The high-tariff export price per kWh, or null.</param>
 public sealed record TariffSettingsResponse(
     string Provider,
     decimal? LowPricePerKwh,
     decimal? HighPricePerKwh,
     IReadOnlyDictionary<string, JsonElement> Settings,
-    IReadOnlyList<TariffProblemResponse> Warnings)
+    IReadOnlyList<TariffProblemResponse> Warnings,
+    GridPricing ImportPricing,
+    GridPricing ExportPricing,
+    decimal? ExportLowPricePerKwh,
+    decimal? ExportHighPricePerKwh)
 {
     internal static TariffSettingsResponse From(TariffSettings settings, IEnumerable<TariffProblem>? warnings = null) => new(
         settings.Provider,
         settings.LowPricePerKwh,
         settings.HighPricePerKwh,
         settings.Sections.ToDictionary(entry => entry.Key, entry => entry.Value),
-        [.. (warnings ?? []).Select(TariffProblemResponse.From)]);
+        [.. (warnings ?? []).Select(TariffProblemResponse.From)],
+        settings.ImportPricing,
+        settings.ExportPricing,
+        settings.ExportLowPricePerKwh,
+        settings.ExportHighPricePerKwh);
 }
 
 /// <summary>One thing wrong with tariff settings, where it is, and whether it stopped the save.</summary>

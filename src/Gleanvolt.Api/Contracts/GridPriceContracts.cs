@@ -41,3 +41,33 @@ public sealed record GridPriceSeriesResponse(
     DateTimeOffset To,
     int Count,
     IReadOnlyList<GridPriceSlotResponse> Slots);
+
+/// <summary>One stretch of the resolved price timeline: import and export, final and spot, per kWh. Null is not known.</summary>
+/// <param name="Start">Start of the stretch, inclusive.</param>
+/// <param name="End">End of the stretch, exclusive.</param>
+/// <param name="ImportFinalPerKwh">What a kWh bought costs, distribution included.</param>
+/// <param name="ImportSpotPerKwh">The market price of import, when import is priced by the grid price plugin.</param>
+/// <param name="ExportFinalPerKwh">What a kWh sold earns.</param>
+/// <param name="ExportSpotPerKwh">The market price of export, when export is priced by the grid price plugin.</param>
+public sealed record ResolvedGridPriceResponse(
+    DateTimeOffset Start,
+    DateTimeOffset End,
+    decimal? ImportFinalPerKwh,
+    decimal? ImportSpotPerKwh,
+    decimal? ExportFinalPerKwh,
+    decimal? ExportSpotPerKwh)
+{
+    internal static ResolvedGridPriceResponse From(ResolvedGridPrice slot) =>
+        new(slot.Start, slot.End, slot.ImportFinal, slot.ImportSpot, slot.ExportFinal, slot.ExportSpot);
+}
+
+/// <summary>The resolved price timeline for a requested range.</summary>
+/// <param name="From">The start of the range that was queried, inclusive.</param>
+/// <param name="To">The end of the range that was queried, exclusive.</param>
+/// <param name="Currency">ISO 4217 code of every price: the site's.</param>
+/// <param name="Slots">The stretches, in order and without overlap; a stretch where nothing is known is left out.</param>
+public sealed record GridPriceTimelineResponse(
+    DateTimeOffset From,
+    DateTimeOffset To,
+    string Currency,
+    IReadOnlyList<ResolvedGridPriceResponse> Slots);

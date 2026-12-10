@@ -134,6 +134,8 @@ internal sealed class ApiTestHost : IAsyncDisposable
         builder.Services.AddSingleton<IForecastRuntimeSettings>(Settings);
         builder.Services.AddSingleton<ISolarGridSettings>(Settings);
         builder.Services.AddSingleton<ITariffSchedule>(new FakeTariffSchedule(Tariff, clock));
+        builder.Services.AddSingleton<IGridPriceTimelineSource>(provider => new FakeGridPriceTimelineSource(
+            provider.GetRequiredService<IGridPriceStore>(), provider.GetRequiredService<ITariffSchedule>(), Tariff));
         builder.Services.AddSingleton<IExternalProviders>(Providers);
         builder.Services.AddSingleton(GridExport);
         builder.Services.AddSingleton<IGridExportSettings>(GridExportSettings);

@@ -60,7 +60,19 @@ internal static class TariffEndpoints
                     Provider = body.Provider.Trim(),
                     LowPricePerKwh = body.LowPricePerKwh,
                     HighPricePerKwh = body.HighPricePerKwh,
+                    ImportPricing = body.ImportPricing ?? editor.Read().ImportPricing,
                 };
+
+                // A client written before export pricing sends none of it, and must not wipe it.
+                if (body.ExportPricing is { } exportPricing)
+                {
+                    settings = settings with
+                    {
+                        ExportPricing = exportPricing,
+                        ExportLowPricePerKwh = body.ExportLowPricePerKwh,
+                        ExportHighPricePerKwh = body.ExportHighPricePerKwh,
+                    };
+                }
 
                 foreach (var (key, section) in body.Settings ?? new Dictionary<string, System.Text.Json.JsonElement>())
                 {
@@ -84,7 +96,9 @@ internal static class TariffEndpoints
             .WithSummary("Store the tariff settings, applied at once")
             .WithDescription(
                 "Selects a strategy and sets the shared prices, and replaces the settings of each strategy "
-                + "whose key is given; the others are kept. Checked by the same rules as Settings: a 400 "
+                + "whose key is given; the others are kept. 'importPricing' and 'exportPricing' (fixed or spot) say "
+                + "how each direction is priced; left out, the stored ones are kept, and with 'exportPricing' left "
+                + "out the export prices are kept too. Checked by the same rules as Settings: a 400 "
                 + "lists every problem under 'problems', each with its field and row, and nothing is "
                 + "written. Warnings (a low price above the high one, no low-tariff periods) do not stop "
                 + "the save and come back with it. Writes no hardware; the next poll reads the new tariff.")

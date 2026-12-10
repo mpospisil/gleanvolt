@@ -1,3 +1,4 @@
+using Gleanvolt.Core.Models;
 using System.Net;
 using System.Text.Json;
 
@@ -242,5 +243,84 @@ public sealed class TariffEndpointTests : IAsyncDisposable
 
         Assert.True(low.GetProperty("waiting").GetBoolean());
         Assert.Equal(until, low.GetProperty("until").GetDateTimeOffset());
+    }
+
+    [Fact]
+    public async Task APutSetsPricingAndExportPrices()
+    {
+        var client = await _host.StartAsync();
+
+        var response = await client.PutAsJsonAsync("/api/v1/tariff/settings", new
+        {
+            provider = "Table",
+            lowPricePerKwh = 2.10m,
+            highPricePerKwh = 4.80m,
+            importPricing = "spot",
+            exportPricing = "fixed",
+            exportLowPricePerKwh = 0.90m,
+            exportHighPricePerKwh = 1.10m,
+        });
+        var body = await response.ReadAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("spot", body.Text("importPricing"));
+        Assert.Equal("fixed", body.Text("exportPricing"));
+        Assert.Equal(0.9, body.Number("exportLowPricePerKwh"));
+        Assert.Equal(GridPricing.Spot, _host.Tariff.Read().ImportPricing);
+        Assert.Equal(1.10m, _host.Tariff.Read().ExportHighPricePerKwh);
+    }
+
+    [Fact]
+    public async Task APutWithoutTheNewFieldsKeepsThem()
+    {
+        var client = await _host.StartAsync();
+        _host.Tariff.Stored = TariffSettings.None with
+        {
+            ImportPricing = GridPricing.Spot,
+            ExportPricing = GridPricing.Fixed,
+            ExportLowPricePerKwh = 0.9m,
+            ExportHighPricePerKwh = 1.1m,
+        };
+
+        var response = await client.PutAsJsonAsync("/api/v1/tariff/settings", Night());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var stored = _host.Tariff.Read();
+        Assert.Equal(GridPricing.Spot, stored.ImportPricing);
+        Assert.Equal(GridPricing.Fixed, stored.ExportPricing);
+        Assert.Equal(0.9m, stored.ExportLowPricePerKwh);
+        Assert.Equal(1.1m, stored.ExportHighPricePerKwh);
+    }
+
+    [Fact]
+    public async Task APutWithExportPricingTakesItsPricesAsSent()
+    {
+        var client = await _host.StartAsync();
+        _host.Tariff.Stored = TariffSettings.None with { ExportPricing = GridPricing.Fixed, ExportLowPricePerKwh = 0.9m };
+
+        await client.PutAsJsonAsync("/api/v1/tariff/settings", new { provider = "None", exportPricing = "fixed", exportHighPricePerKwh = 1.2m });
+
+        Assert.Null(_host.Tariff.Read().ExportLowPricePerKwh);
+        Assert.Equal(1.2m, _host.Tariff.Read().ExportHighPricePerKwh);
+    }
+
+    [Fact]
+    public async Task TheTimelineCarriesTheExportPrice()
+    {
+        var client = await _host.StartAsync();
+        await client.PutAsJsonAsync("/api/v1/tariff/settings", new
+        {
+            provider = "Table",
+            lowPricePerKwh = 2.10m,
+            highPricePerKwh = 4.80m,
+            exportPricing = "fixed",
+            exportLowPricePerKwh = 0.90m,
+            exportHighPricePerKwh = 1.10m,
+        });
+
+        var tariff = await (await client.GetAsync("/api/v1/tariff")).ReadAsync();
+
+        Assert.Equal(1.1, tariff.GetProperty("now").Number("exportPricePerKwh"));
+        Assert.Equal(1.1, tariff.GetProperty("windows")[0].Number("exportPricePerKwh"));
     }
 }

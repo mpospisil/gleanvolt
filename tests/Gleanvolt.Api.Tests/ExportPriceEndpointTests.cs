@@ -93,14 +93,33 @@ public sealed class ExportPriceEndpointTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task Export_prices_report_a_failing_store_as_unavailable()
+    public async Task Export_prices_answer_without_the_plugins_prices_when_the_store_fails()
     {
         var client = await _host.StartAsync();
         _host.Prices.Fails = true;
 
         var response = await client.GetAsync("/api/v1/export-prices");
 
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(0, (await response.ReadAsync()).Number("count"));
+    }
+
+    [Fact]
+    public async Task Export_prices_answer_the_fixed_export_price()
+    {
+        var client = await _host.StartAsync();
+        _host.Tariff.Stored = TariffSettings.None with
+        {
+            Provider = TariffProviderIds.Table,
+            ExportPricing = GridPricing.Fixed,
+            ExportLowPricePerKwh = 0.9m,
+            ExportHighPricePerKwh = 1.1m,
+        };
+
+        var body = await (await client.GetAsync("/api/v1/export-prices")).ReadAsync();
+
+        Assert.True(body.Number("count") > 0);
+        Assert.Equal(1.1, body.GetProperty("slots")[0].Number("pricePerKwh"));
     }
 
     [Fact]
