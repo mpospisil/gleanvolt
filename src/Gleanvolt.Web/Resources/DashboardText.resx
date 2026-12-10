@@ -564,7 +564,7 @@
     <comment>A warning while grid export is off because no export price covers now.</comment>
   </data>
   <data name="GridExportMayStillBeOff" xml:space="preserve">
-    <value>The inverter may still have export off after export control was switched off. Untick dry run on the Grid export tab so Gleanvolt can set the export limit back.</value>
+    <value>The inverter may still have export off after export control was switched off. Untick dry run on the Grid export page so Gleanvolt can set the export limit back.</value>
     <comment>A warning: export control was switched off while Gleanvolt had the inverter's export limit at 0, and it has not set it back yet (dry run is on, or the write failed).</comment>
   </data>
   <data name="GridExportMayStillBeOffHere" xml:space="preserve">
@@ -576,7 +576,7 @@
     <comment>A link from a grid export warning to the Grid export page.</comment>
   </data>
   <data name="GridExportMayStillBeOffRetry" xml:space="preserve">
-    <value>The inverter may still have export off after export control was switched off: Gleanvolt could not set the export limit back yet. See the error on the Grid export tab, or set the maximum export power there; Gleanvolt tries again at the next poll.</value>
+    <value>The inverter may still have export off after export control was switched off: Gleanvolt could not set the export limit back yet. See the error on the Grid export page, or set the maximum export power there; Gleanvolt tries again at the next poll.</value>
     <comment>The same warning with dry run off: the write back failed, or no maximum export power is known.</comment>
   </data>
   <data name="GridExportMayStillBeOffRetryHere" xml:space="preserve">

@@ -4,6 +4,39 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-10 — Plugin texts and startup lines that said the wrong thing (#546, #549, #550)
+
+**Why.** These are three small findings from comparing the manual with the deployed code, all in what Gleanvolt
+says rather than what it does.
+
+**What changed.**
+- **#546:** when Accept is greyed because a plugin of the same kind is remembered, the text said "another charger
+  plugin" for every kind: inverter, car and grid price too. It now says "another plugin of this kind" (en and cs).
+- **#549:**
+  - The blind-meter warning ("this inverter does not report its output per phase") was logged at start, before an
+    inverter plugin had said what it can do, so it was false for solax-inverter. It is now said once, at the first
+    reading without per-phase output.
+  - The grid export startup line says support is known once the plugin connects, instead of "does not support it".
+  - Two log lines became whole sentences: the charger plugin's current and allow/stop lines, which started in lower
+    case outside dry run; and the night forecast refresh, which said "around first light" when the six-hour cap
+    made it come earlier.
+- **#550:** the Overview's grid export warnings said "Grid export tab"; it is a page. Fixed in en and cs, in the
+  API descriptions and comments, and in the manual's quotes.
+
+**Quirks.**
+- The issue also said the `export-price` remembered plugin was not carried over to `grid-price`. That was decided in
+  #536 (the plan's "removed, not aliased; Spotovky re-paired once"), and `GridPriceHubTests` pins it. A carry-over
+  was tried and reverted, and the issue says so.
+- The screenshots check passes: none of the changed strings is in a picture.
+
+**Files.** `src/Gleanvolt.Web/Resources/SettingsText*.resx`, `src/Gleanvolt.Web/Resources/DashboardText*.resx`,
+`src/Gleanvolt.Infrastructure/EnergyStateReader.cs`, `src/Gleanvolt.Hosting/Inverters/ExternalInverterDriver.cs`,
+`src/Gleanvolt.Hosting/GridExport/GridExportCoordinator.cs`, `src/Gleanvolt.Hosting/Chargers/ExternalChargerDriver.cs`,
+`src/Gleanvolt.Hosting/SolarForecastRefreshWorker.cs`, API descriptions, tests, and
+`docs/manual/src/content/docs/{en,cs}/using/grid-export.mdx`.
+
+---
+
 ## 2026-12-10 — Under spot import, the price now is the whole price (#544)
 
 **Why.** Under spot import the tariff's prices are only the distribution. Three places still showed

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Gleanvolt.Core.Enums;
+using Gleanvolt.Core.Models;
 using Gleanvolt.Devices;
 
 namespace Gleanvolt.Infrastructure.Tests;
@@ -100,6 +101,34 @@ public class EnergyStateReaderTests
 
         var entry = Assert.Single(logger.Entries, e => e.Level == LogLevel.Warning);
         Assert.IsType<IOException>(entry.Exception);
+    }
+
+    // #549: an inverter behind a plugin says what it can do only once it has connected, so the missing per-phase output
+    // is said at the first reading without it, once, and never at the start.
+    [Fact]
+    public async Task A_blind_meter_without_per_phase_output_is_said_once_at_the_first_reading_not_at_the_start()
+    {
+        var logger = new CapturingLogger();
+        var site = new PvSystemInfo(
+            Id: "", Name: "", Address: "", Latitude: null, Longitude: null, AzimuthDegrees: null, TiltDegrees: null,
+            PeakPowerWatts: null, InverterCapacityWatts: null, LossFactor: null, InstallDate: null,
+            Inverter: new PvDeviceInfo("Inverter", "", "", new DeviceConfig { Host = "inverter" }))
+        {
+            UnmeteredGridPhase = GridPhase.L3,
+        };
+
+        var reader = new EnergyStateReader(
+            new FakeInverter(new InverterReading(PvWatts: 1000, GridWatts: 200, BatteryWatts: 0, BatterySocPercent: 50, InverterOutputPerPhase: null)),
+            new FakeCharger(),
+            logger,
+            site);
+        Assert.Empty(logger.Entries);
+
+        await reader.ReadAsync();
+        await reader.ReadAsync();
+
+        var warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
+        Assert.Contains("blind on L3", warning.Message);
     }
 
     private sealed class CapturingLogger : ILogger<EnergyStateReader>

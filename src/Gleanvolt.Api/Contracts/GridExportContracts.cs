@@ -3,7 +3,7 @@ using Gleanvolt.Core.Models;
 namespace Gleanvolt.Api.Contracts;
 
 /// <summary>The state of grid export control: whether Gleanvolt switches export by price, and what it decided.</summary>
-/// <param name="Enabled">Whether export control is enabled (on the Grid export tab or through <c>PUT /grid-export/settings</c>): Gleanvolt then switches export by the export price.</param>
+/// <param name="Enabled">Whether export control is enabled (on the Grid export page or through <c>PUT /grid-export/settings</c>): Gleanvolt then switches export by the export price.</param>
 /// <param name="Supported">Whether the inverter supports it.</param>
 /// <param name="DryRun">True when decisions are made and reported but nothing is written to the inverter.</param>
 /// <param name="PriceFeedConfigured">Whether export has a price source, which export control needs: a paired grid price plugin, or fixed export prices in the tariff.</param>
@@ -15,7 +15,7 @@ namespace Gleanvolt.Api.Contracts;
 /// <param name="Since">When <c>exportOn</c> last changed, or null when not known.</param>
 /// <param name="LastWriteError">The last failure to write to the inverter, or null.</param>
 /// <param name="Timestamp">When this status was made.</param>
-/// <param name="MaximumExportPowerKw">The maximum export power, in kW: the inverter's export limit as saved here or on the Grid export tab, or as read from the inverter (a limit changed in the SolaX app is taken over). While export control is enabled Gleanvolt switches export between 0 and this value. Null until it is saved or read from the inverter.</param>
+/// <param name="MaximumExportPowerKw">The maximum export power, in kW: the inverter's export limit as saved here or on the Grid export page, or as read from the inverter (a limit changed in the SolaX app is taken over). While export control is enabled Gleanvolt switches export between 0 and this value. Null until it is saved or read from the inverter.</param>
 /// <param name="InverterLimitKw">The inverter's real export limit as read at the last poll, in kW, also in dry run (where nothing is written); read also while export control is off. Null when it could not be read.</param>
 /// <param name="PriceBasis">Which export price <c>pricePerKwh</c> is and the minimum is compared with: <c>final</c> (what a kWh sold earns) or <c>spot</c>. Fixed export prices are always final.</param>
 public sealed record GridExportResponse(
@@ -42,7 +42,7 @@ public sealed record GridExportResponse(
 }
 
 /// <summary>
-/// Changes to grid export control, the same as on the Grid export tab: its two switches, the minimum price and the
+/// Changes to grid export control, the same as on the Grid export page: its two switches, the minimum price and the
 /// maximum export power. A field left out is left as it is. Each takes effect at the next poll; the configuration's
 /// <c>GridExport:Enabled</c>/<c>DryRun</c> only seed the switches.
 /// </summary>

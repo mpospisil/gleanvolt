@@ -106,10 +106,11 @@ public sealed class ExternalChargerDriver : IEvChargerDriver
             return;
         }
 
-        var prefix = _dryRun ? "[DRY RUN] would set " : "";
+        // Whole sentences either way: an empty prefix used to leave a line starting in lower case (#549).
         _logger.LogInformation(
-            "{Prefix}charger current through the plugin: {OldAmps}A -> {NewAmps}A{Pause}. {Reason}",
-            prefix, activeAmps, clampedAmps, clampedAmps < Capabilities.MinCurrentAmps ? " (a pause)" : "", reason);
+            "{Action} the charger current through the plugin: {OldAmps}A -> {NewAmps}A{Pause}. {Reason}",
+            _dryRun ? "[DRY RUN] Would set" : "Setting",
+            activeAmps, clampedAmps, clampedAmps < Capabilities.MinCurrentAmps ? " (a pause)" : "", reason);
 
         if (_dryRun)
         {
@@ -122,8 +123,16 @@ public sealed class ExternalChargerDriver : IEvChargerDriver
 
     public async Task SetChargingAllowedAsync(bool allowed, string reason, CancellationToken cancellationToken = default)
     {
-        var prefix = _dryRun ? "[DRY RUN] would " : "";
-        _logger.LogInformation("{Prefix}{Action} charging through the plugin. {Reason}", prefix, allowed ? "allow" : "stop", reason);
+        _logger.LogInformation(
+            "{Action} charging through the plugin. {Reason}",
+            (_dryRun, allowed) switch
+            {
+                (true, true) => "[DRY RUN] Would allow",
+                (true, false) => "[DRY RUN] Would stop",
+                (false, true) => "Allowing",
+                (false, false) => "Stopping",
+            },
+            reason);
 
         if (_dryRun)
         {

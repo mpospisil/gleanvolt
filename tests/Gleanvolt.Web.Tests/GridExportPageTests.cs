@@ -852,7 +852,7 @@ public class GridExportDashboardTests : PageTest
         var warning = Render<Dashboard>().Find("#grid-export-warning");
 
         Assert.Contains(
-            "The inverter may still have export off after export control was switched off. Untick dry run on the Grid export tab so Gleanvolt can set the export limit back.",
+            "The inverter may still have export off after export control was switched off. Untick dry run on the Grid export page so Gleanvolt can set the export limit back.",
             warning.TextContent);
         Assert.Equal("/grid-export", warning.QuerySelector("a")!.GetAttribute("href"));
     }
@@ -865,7 +865,7 @@ public class GridExportDashboardTests : PageTest
         var warning = Render<Dashboard>().Find("#grid-export-warning");
 
         Assert.Contains(
-            "The inverter may still have export off after export control was switched off: Gleanvolt could not set the export limit back yet. See the error on the Grid export tab, or set the maximum export power there; Gleanvolt tries again at the next poll.",
+            "The inverter may still have export off after export control was switched off: Gleanvolt could not set the export limit back yet. See the error on the Grid export page, or set the maximum export power there; Gleanvolt tries again at the next poll.",
             warning.TextContent);
         Assert.Equal("/grid-export", warning.QuerySelector("a")!.GetAttribute("href"));
     }

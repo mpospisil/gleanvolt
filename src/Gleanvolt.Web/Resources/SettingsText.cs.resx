@@ -1031,7 +1031,7 @@
     <value>Tento druh pluginu je vypnutý.</value>
   </data>
   <data name="PairingBlockAnotherProvider" xml:space="preserve">
-    <value>Gleanvolt už používá jiný plugin nabíječky. Nejdřív ho zapomeňte.</value>
+    <value>Gleanvolt už používá jiný plugin tohoto druhu. Nejdřív ho zapomeňte.</value>
   </data>
   <data name="PairingGone" xml:space="preserve">
     <value>Tento plugin už nečeká nebo ho už nelze přijmout.</value>

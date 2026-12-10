@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Routing;
 namespace Gleanvolt.Api.Endpoints;
 
 /// <summary>
-/// Whether the inverter exports to the grid: read the status, and change what the Grid export tab changes -- export
+/// Whether the inverter exports to the grid: read the status, and change what the Grid export page changes -- export
 /// control and its dry run, the minimum price and the maximum export power. Nothing more: there is no command to
 /// switch export on or off, since export control on is price control.
 /// </summary>
@@ -115,7 +115,7 @@ internal static class GridExportEndpoints
             .WithName("setGridExportSettings")
             .WithSummary("Set up grid export control")
             .WithDescription(
-                "The same settings as the Grid export tab: enable or disable export control, switch its dry run, "
+                "The same settings as the Grid export page: enable or disable export control, switch its dry run, "
                 + "and set the minimum export price and the maximum export power; a field left out is left as it "
                 + "is, and a body with none is 400. Enabled, Gleanvolt switches export by the export price: the "
                 + "inverter's export limit is set to 0 while the price is below the minimum or there is no price "
@@ -135,7 +135,7 @@ internal static class GridExportEndpoints
                 + "enabled = true; so one request can disable and set the maximum, or set the maximum and enable. "
                 + "A refused field stops the request, and the fields applied before it are kept. The "
                 + "configuration's GridExport:Enabled and GridExport:DryRun only seed the two switches; once set "
-                + "here or on the Grid export tab, the setting is kept. "
+                + "here or on the Grid export page, the setting is kept. "
                 + Applied)
             .Produces<GridExportResponse>()
             .Produces(StatusCodes.Status204NoContent)

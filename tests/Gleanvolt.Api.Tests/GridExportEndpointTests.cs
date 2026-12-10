@@ -3,7 +3,7 @@ using Gleanvolt.Core.Models;
 
 namespace Gleanvolt.Api.Tests;
 
-/// <summary>Grid export control over the API: the status and the settings, the same as the Grid export tab.</summary>
+/// <summary>Grid export control over the API: the status and the settings, the same as the Grid export page.</summary>
 public sealed class GridExportEndpointTests : IAsyncDisposable
 {
     private readonly ApiTestHost _host = new();
