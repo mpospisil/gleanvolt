@@ -4,6 +4,48 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-10 — Grid prices, step 5: the clients follow the price limit
+
+**Why.** Step 5 of the [grid price plan](superpowers/plans/2026-12-10-grid-price.md). Steps 1–4 changed the API
+that gleanvolt-ha and gleanvolt-mcp call. This step makes those two clients use it. This repo changes only its
+documentation of the integration.
+
+**What changed.**
+- **gleanvolt-ha #9.** On an installation whose `/status` carries `priceLimit`, the integration creates:
+  - **Fast/SolarGrid price limit** switches and **Fast/SolarGrid max price** numbers, which read and write
+    `/charging/price-limit`;
+  - **Target price limit** and **Target max price**, sent as `editable.priceLimit`;
+  - **Grid price** from `/grid-prices/timeline`, with distribution included, and a new **Export price**;
+  - `max_price_per_kwh` on the service actions.
+
+  These replace the low-tariff-only switches. Older installations keep the switches. Manifest 0.4.0.
+- **gleanvolt-mcp #29.**
+  - `gleanvolt_set_price_limit` replaces `gleanvolt_set_low_tariff_only`.
+  - `gleanvolt_grid_prices`, which reads the timeline, replaces `gleanvolt_export_prices`.
+  - `gleanvolt_tariff` reads the price limits.
+  - The targeted tools take `maxPricePerKwh`.
+- **Docs.** HOME_ASSISTANT.md, the sections on the integration and its entity table.
+
+**Quirks.**
+- A limit sent as on with no price means the low tariff's price, or a 400 when the tariff has none. Both clients
+  therefore send each mode's whole limit: the HA switch sends the stored max, and the MCP set tool reads the limits
+  and then writes them. A bare `enabled: true` would otherwise replace the owner's max price.
+- Both clients gate on the field, not the version, as the charger-availability entities did: a build from main
+  reports `x.y.0-dev`. The Pi pins 1.4, so its behaviour has to stay as it is. The MCP server still sends
+  `lowTariffOnly` as it is, not as a `priceLimit`, because 1.4 would silently ignore a `priceLimit`.
+- The contract copies were regenerated with a temporary `ApiTestHost` fact in `Gleanvolt.Api.Tests`, so no Solcast
+  call was spent. The fact was then removed.
+- HA tests run in `python:3.13` under Docker with a cached venv volume, because the machine has only Python 3.10.
+- Fixed a test from step 4. `TariffRegistrationTests` used the default `data/charge-settings.json` under the test's
+  content root, which every run shares. Step 4 made the first run save the converted limit as Off, so every later
+  local run read that file and lost the upgrade note. CI was unaffected because each run starts from a fresh
+  checkout. The test now gives the file its own temp path.
+
+**Files (this repo).** `docs/HOME_ASSISTANT.md`, `docs/superpowers/plans/2026-12-10-grid-price.md`,
+`docs/IMPLEMENTATION_LOG.md`, `tests/Gleanvolt.Hosting.Tests/TariffRegistrationTests.cs`.
+
+---
+
 ## 2026-12-10 — Grid prices, step 4: low tariff only becomes a price limit; export price basis
 
 **Why.** Step 4 of the [grid price plan](superpowers/plans/2026-12-10-grid-price.md). With every import price resolved
