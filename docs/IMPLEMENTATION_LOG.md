@@ -24,7 +24,9 @@ The tariff's pricing kinds, the price resolver and the grid energy rule (which r
   reads through. `IGridPriceStore` and its `GetExportSlotsAsync` extension. The service text keys moved from
   `ExportPrice_*` to `GridPrice_*` (en + cs).
 - **Store.** Schema v3: a `grid_prices` table (import and export, spot and final, all nullable), filled from
-  `export_prices`, which is then dropped. The v2 file shape is tested with a hand-built v2 database.
+  `export_prices`. The old table is kept, though nothing writes it any more, so that a v2 build started on the
+  file after a rollback still finds it. The version is read again under the write lock, so the energy monitor
+  and an early reader starting together migrate once. Both cases are tested on a hand-built v2 database.
 - **Hosting.** `GridPriceHub` (the display name is "Grid price") and `GridPriceRefreshWorker` live in
   `Gleanvolt.Hosting.GridPrices`. The namespace is plural because a `GridPrice` namespace would hide the Core
   type in every `Gleanvolt.Hosting.*` file. Grid export control, the energy monitor's pruning, the Energy page

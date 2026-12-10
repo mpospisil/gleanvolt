@@ -22,8 +22,9 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
   which live in Gleanvolt's tariff, so Gleanvolt adds it. The plugin sends spot plus the supplier's fee and never
   asks for the HDO times. Entering the times twice would let them drift, and a drifted time means charging at the
   expensive rate.
-- **The prices live in one table.** Schema v3 moves `export_prices` into `grid_prices`: every old row becomes export
-  final with no spot. Every export consumer (the Energy page, the export chart, grid export control,
+- **The prices live in one table.** Schema v3 copies `export_prices` into `grid_prices`: every old row becomes export
+  final with no spot. The old table stays, though nothing writes it any more, so a rollback to a v2 build
+  still works. Every export consumer (the Energy page, the export chart, grid export control,
   `/export-prices`) reads the export final price through `GridPrices.ExportFinal`, so an import-only slot is
   never mistaken for an export price.
 - **`GET /api/v1/grid-prices` is the API.** `GET /api/v1/export-prices` stays for one release, marked deprecated.

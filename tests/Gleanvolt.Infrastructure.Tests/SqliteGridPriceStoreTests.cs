@@ -190,24 +190,7 @@ public sealed class SqliteGridPriceStoreTests : IDisposable
     [Fact]
     public async Task Version_2_file_upgrades_keeping_export_prices()
     {
-        // What a version 2 build left: the export_prices table with two slots, user_version 2.
-        Directory.CreateDirectory(_directory);
-        await using (var raw = new SqliteConnection($"Data Source={DbPath};Pooling=False"))
-        {
-            await raw.OpenAsync(Ct);
-            await using var command = raw.CreateCommand();
-            command.CommandText = """
-                CREATE TABLE export_prices (
-                    slot_start TEXT PRIMARY KEY, slot_end TEXT NOT NULL, price_per_kwh REAL NOT NULL,
-                    currency TEXT NOT NULL, provider_id TEXT NOT NULL, issued_at TEXT NOT NULL, stored_at TEXT NOT NULL);
-                CREATE INDEX ix_export_prices_end ON export_prices (slot_end);
-                INSERT INTO export_prices VALUES
-                    ('2026-12-05T12:00:00.0000000+00:00', '2026-12-05T12:15:00.0000000+00:00', 1.25, 'CZK', 'spotovky', '2026-12-05T00:00:00.0000000+00:00', '2026-12-05T00:00:00.0000000+00:00'),
-                    ('2026-12-05T12:15:00.0000000+00:00', '2026-12-05T12:30:00.0000000+00:00', -0.4, 'CZK', 'spotovky', '2026-12-05T00:00:00.0000000+00:00', '2026-12-05T00:00:00.0000000+00:00');
-                PRAGMA user_version = 2;
-                """;
-            await command.ExecuteNonQueryAsync(Ct);
-        }
+        await WriteVersion2FileAsync();
 
         using var store = NewStore();
         await store.InitializeAsync(Ct);
@@ -220,6 +203,52 @@ public sealed class SqliteGridPriceStoreTests : IDisposable
             ],
             read);
         Assert.Equal(3, await UserVersionAsync());
+    }
+
+    [Fact]
+    public async Task Version_2_file_initialized_twice_at_once_migrates_once()
+    {
+        // The energy monitor initializes the store directly while an early reader initializes it through its
+        // own path: on the first start after an upgrade both may find version 2. Holding the write lock while
+        // both start makes them both read version 2 before either can migrate.
+        await WriteVersion2FileAsync();
+        using var first = NewStore();
+        using var second = NewStore();
+        Task both;
+
+        await using (var holder = new SqliteConnection($"Data Source={DbPath};Pooling=False"))
+        {
+            await holder.OpenAsync(Ct);
+            await using (var begin = holder.CreateCommand())
+            {
+                begin.CommandText = "BEGIN IMMEDIATE;";
+                await begin.ExecuteNonQueryAsync(Ct);
+            }
+
+            both = Task.WhenAll(Task.Run(() => first.InitializeAsync(Ct)), Task.Run(() => second.InitializeAsync(Ct)));
+            await Task.Delay(500, Ct);
+
+            await using var commit = holder.CreateCommand();
+            commit.CommandText = "COMMIT;";
+            await commit.ExecuteNonQueryAsync(Ct);
+        }
+
+        await both;
+        Assert.Equal(2, (await ((IGridPriceStore)first).GetSlotsAsync(Day, Day.AddDays(1), Ct)).Count);
+    }
+
+    [Fact]
+    public async Task Version_2_table_is_kept_for_a_rollback()
+    {
+        await WriteVersion2FileAsync();
+
+        using (var store = NewStore())
+        {
+            await store.InitializeAsync(Ct);
+        }
+
+        // A v2 build started on this file reads user_version 3, skips its migrations and expects its own table.
+        Assert.True(await TableExistsAsync("export_prices"));
     }
 
     [Fact]
@@ -282,6 +311,40 @@ public sealed class SqliteGridPriceStoreTests : IDisposable
         Assert.Equal(
             [new ExportPrice(start.AddMinutes(15), start.AddMinutes(30), 1.7m, "CZK")],
             await prices.GetExportSlotsAsync(Day, Day.AddDays(1), Ct));
+    }
+
+    // What a version 2 build left: the export_prices table with two slots, user_version 2.
+    private async Task WriteVersion2FileAsync()
+    {
+        Directory.CreateDirectory(_directory);
+        await using (var raw = new SqliteConnection($"Data Source={DbPath};Pooling=False"))
+        {
+            await raw.OpenAsync(Ct);
+            await using var command = raw.CreateCommand();
+            command.CommandText = """
+                PRAGMA journal_mode=WAL;
+                CREATE TABLE export_prices (
+                    slot_start TEXT PRIMARY KEY, slot_end TEXT NOT NULL, price_per_kwh REAL NOT NULL,
+                    currency TEXT NOT NULL, provider_id TEXT NOT NULL, issued_at TEXT NOT NULL, stored_at TEXT NOT NULL);
+                CREATE INDEX ix_export_prices_end ON export_prices (slot_end);
+                INSERT INTO export_prices VALUES
+                    ('2026-12-05T12:00:00.0000000+00:00', '2026-12-05T12:15:00.0000000+00:00', 1.25, 'CZK', 'spotovky', '2026-12-05T00:00:00.0000000+00:00', '2026-12-05T00:00:00.0000000+00:00'),
+                    ('2026-12-05T12:15:00.0000000+00:00', '2026-12-05T12:30:00.0000000+00:00', -0.4, 'CZK', 'spotovky', '2026-12-05T00:00:00.0000000+00:00', '2026-12-05T00:00:00.0000000+00:00');
+                PRAGMA user_version = 2;
+                """;
+            await command.ExecuteNonQueryAsync(Ct);
+        }
+
+    }
+
+    private async Task<bool> TableExistsAsync(string name)
+    {
+        await using var raw = new SqliteConnection($"Data Source={DbPath};Pooling=False");
+        await raw.OpenAsync(Ct);
+        await using var command = raw.CreateCommand();
+        command.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $name;";
+        command.Parameters.AddWithValue("$name", name);
+        return await command.ExecuteScalarAsync(Ct) is not null;
     }
 
     private async Task<SqliteEnergyIntervalStore> OpenAsync()

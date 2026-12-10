@@ -411,7 +411,15 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IGridPrice
 
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
-        // An ordered, idempotent list, as in the session store: each step moves the file forward one
+        // Read again under the write lock: two openers (the energy monitor, and an early reader through
+        // EnsureInitializedAsync) can both have seen the old version, and the second must not run the steps again.
+        version = await ReadUserVersionAsync(connection, cancellationToken, (SqliteTransaction)transaction).ConfigureAwait(false);
+        if (version >= SchemaVersion)
+        {
+            return;
+        }
+
+        // An ordered list, as in the session store: each step moves the file forward one
         // version and a fresh file simply runs all of them.
         foreach (var (target, sql) in Migrations)
         {
@@ -438,9 +446,11 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IGridPrice
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<int> ReadUserVersionAsync(SqliteConnection connection, CancellationToken cancellationToken)
+    private static async Task<int> ReadUserVersionAsync(
+        SqliteConnection connection, CancellationToken cancellationToken, SqliteTransaction? transaction = null)
     {
         await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version;";
         var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
         return Convert.ToInt32(value, CultureInfo.InvariantCulture);
@@ -583,7 +593,9 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IGridPrice
             """),
         (3, """
             -- Grid prices: import and export per slot, each as spot and final. The export prices so far
-            -- become export final; their spot was never stored, so it stays NULL.
+            -- become export final; their spot was never stored, so it stays NULL. export_prices is left as it
+            -- was, no longer written: a v2 build started on this file reads user_version 3, skips its
+            -- migrations and still finds its table.
             CREATE TABLE IF NOT EXISTS grid_prices (
                 slot_start     TEXT PRIMARY KEY,   -- UTC
                 slot_end       TEXT NOT NULL,      -- UTC
@@ -601,8 +613,6 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IGridPrice
 
             INSERT INTO grid_prices (slot_start, slot_end, currency, export_final, provider_id, issued_at, stored_at)
                 SELECT slot_start, slot_end, currency, price_per_kwh, provider_id, issued_at, stored_at FROM export_prices;
-
-            DROP TABLE export_prices;
             """),
     ];
 }
