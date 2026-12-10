@@ -365,194 +365,178 @@ Manual en + cs (tariff page: pricing choices, export prices; grid export page: f
 plugin), screenshots regenerated and `npm run screenshots:check`; DECISIONS.md (pricing kinds, Export default Spot,
 past days); IMPLEMENTATION_LOG.md; `dotnet test Gleanvolt.slnx -c Release`; one fresh reviewer; PR.
 
-## PR 4: grid energy rule and export price basis
+## PR 4: charge price limit and export price basis
 
-Branch `feat/grid-energy-rule` from main. *Low tariff only* becomes one case of a per-mode grid energy rule; grid
-export gets a final-or-spot basis; the charts draw spot when known.
+Branch `feat/grid-energy-rule` from main. *Low tariff only* becomes **"Charge only when the price is at or under the
+limit"**: on or off, with a limit, judged by the **final import price** from the resolver (tariff prices, or plugin
+price + distribution). Grid export gets a final-or-spot basis; the charts draw spot when known.
 
-### Calls made for PR 4 (rulings on the spec)
+### Calls made for PR 4 (agreed with Martin 2026-12-10; they replace the spec's grid energy rule)
 
-- **Low tariff keeps today's machinery.** A `LowTariff` rule is gated by the tariff timeline exactly as now (same
-  "ignored" status with no tariff, same wait text). Only `MaxPrice` reads the price timeline, and only then does a
-  poll read `IGridPriceTimelineSource` (from now to now + 48 h).
-- **Unknown is forbidden, live and in the plan.** A `MaxPrice` gate with no price for now waits (reason `NoPrice`);
-  Targeted forbids every stretch past the known prices, so a deadline beyond them shows as shortfall until the
-  prices arrive. (Day-ahead prices arrive by early afternoon, so overnight targets are covered.)
-- **The old "off" never wipes a price rule.** `low tariff only = false` (API, HA switch) sets `Any` only while the rule
-  is `LowTariff`; with `MaxPrice` it changes nothing, since the switch already reads off. `true` sets `LowTariff`.
-  (The spec maps false to Any outright; an automation switching an already-off switch off should not erase a limit.)
-- **Saved settings stay readable both ways.** `charge-settings.json` gains a rule per mode; a file with only the old
-  bools reads `true` as `LowTariff`. A save also writes the old bool (`true` exactly when `LowTariff`), so a rollback
-  build keeps low tariff only.
-- **Basis checks.** `MaxPrice` needs a limit (−100…100). `Spot` basis is refused while `ImportPricing = Fixed`;
-  grid export's `Spot` basis is refused while `ExportPricing = Fixed` (there is no spot). Both refusals happen on save;
-  a tariff changed later leaves the rule, and the price resolves unknown (waits / export off) with the status saying so.
-- **Home Assistant** gets a select (Any / Low tariff / Max price) and a limit number per mode (Fast, SolarGrid, and
-  the Targeted request being composed); the basis is set on the web or the API only. The three `*_low_tariff_only`
-  switches stay, as aliases, for one release.
-- `ILowTariffSettings` and `LowTariffOption.razor` are removed, not kept beside the new ones; the aliases live in the
-  API and MQTT layers. `LowTariffStatus` stays on the status (deprecated, filled only for a `LowTariff` rule) so
-  old clients keep reading it.
-
-### Global constraints for PR 4
-
-- `GridEnergyKind { Any, LowTariff, MaxPrice }`, `PriceBasis { Final, Spot }`,
-  `GridEnergyRule(GridEnergyKind Kind, decimal? MaxPerKwh = null, PriceBasis Basis = PriceBasis.Final)` — the spec's names.
-- Aliases (`/charging/low-tariff-only`, `lowTariffOnly` on Targeted requests and status, the HA switches) are marked
-  deprecated in OpenAPI and docs, and removed in the release after next.
-- docs/HOME_ASSISTANT.md's entity table gets every new entity; the manual (en + cs) and screenshots follow the UI.
+- **No rate case, no basis.** The spec's `GridEnergyKind { Any, LowTariff, MaxPrice }` and `PriceBasis` on charging
+  are dropped. A slot is allowed when its resolved import final price ≤ the limit. "Low tariff only" is the case
+  limit = the tariff's low import price: low slots pass, high slots wait.
+- **Upgrade.** A mode (or a saved Targeted request) with low tariff only on becomes on, limit = `TariffSettings.LowPricePerKwh`.
+  With no low price entered (times only, or an External tariff without a shared low price) it stays off; the log and
+  the option say "enter the tariff's prices to use it", and it cannot be switched on until a price is known.
+- **Unknown is forbidden, live and in the plan.** No price for now → wait, reason `NoPrice`. Targeted forbids every
+  stretch past the known prices; a deadline beyond them shows as shortfall until they arrive.
+- **Switching on is refused** without a limit (−100…100), and while the tariff is None with import Fixed (no price can
+  ever be known). A tariff changed later leaves the limit; the price then resolves unknown and the status says so.
+- **Aliases for one release**: `low tariff only = true` (API, HA switches, `lowTariffOnly` on Targeted requests) sets
+  on with limit = the low price (refused/republished off when there is none); `false` sets off. Reads give true while
+  the limit is on. `LowTariffStatus` stays on the status, deprecated, filled from the limit's status.
+- **Saved settings stay readable both ways**: `charge-settings.json` gains the limit per mode; a save also writes the
+  old bool (true while on), so a rollback build keeps waiting in high tariff.
+- **Grid export** keeps the spec's `PriceBasis { Final, Spot }` for its minimum (default Final); Spot is refused while
+  `ExportPricing = Fixed`.
+- **Home Assistant**: a switch and a limit number per mode (Fast, SolarGrid, the Targeted request being composed); the
+  `*_low_tariff_only` switches stay as aliases.
+- `ILowTariffSettings`, `LowTariffOption.razor`, `TariffGate` and `TariffWait` are removed; aliases live in the API
+  and MQTT layers.
 
 ### Review Focus (PR 4)
 
-1. **An upgraded site with low tariff only on** (saved bool, or config seed) waits through high tariff exactly as
-   before: rule `LowTariff`, same gate, same wait text, same status. (Tasks 2, 3.)
-2. **Prices missing now** (plugin stopped) under `MaxPrice`: the car waits, the status says no price is known, nothing
-   is bought. (Tasks 1, 3.)
-3. **A Targeted request saved before the upgrade** with `lowTariffOnly: true` restores as `LowTariff`. (Task 3.)
-4. **An old client or HA switch sending low tariff only = false** while the rule is `MaxPrice` leaves the limit in
-   place. (Tasks 5, 7.)
+1. **An upgraded site with low tariff only on and tariff prices entered** waits through high tariff and charges in
+   low, as before; only the wait text names the price. (Tasks 2, 3.)
+2. **Prices missing now** (plugin stopped under import Spot, or past an External tariff's end): the car waits, the
+   status says no price is known, nothing is bought. (Tasks 1, 3.)
+3. **A Targeted request saved before the upgrade** with `lowTariffOnly: true` restores as on with the low price. (Task 3.)
+4. **Low tariff only on with no tariff prices** upgrades to off with a visible reason, never to "wait forever". (Task 2.)
 5. **The wait's "until"** across a price edge and at the end of known prices: the time the price next falls to the
    limit, or "no price known after HH:mm". (Task 1.)
 
-### Task 1: The rule, the gate and the wait (Core)
+### Task 1: The limit, the gate and the wait (Core)
 
-**Files:** create `src/Gleanvolt.Core/Models/GridEnergyRule.cs`, `src/Gleanvolt.Core/Models/GridGate.cs`,
-`src/Gleanvolt.Core/Strategies/GridWait.cs`; delete `src/Gleanvolt.Core/Strategies/TariffWait.cs` and `TariffGate`
-(in TariffTimeline.cs); modify `GridPriceTimeline.cs`, `ChargingControlDecision.cs`, the three controllers.
-Tests: `tests/Gleanvolt.Core.Tests/GridGateTests.cs`, `GridWaitTests.cs`, the controllers' existing low-tariff tests.
+**Files:** create `src/Gleanvolt.Core/Models/ChargePriceLimit.cs`, `src/Gleanvolt.Core/Models/PriceGate.cs`,
+`src/Gleanvolt.Core/Strategies/PriceWait.cs`; delete `TariffWait.cs` and `TariffGate` (in TariffTimeline.cs); modify
+`GridPriceTimeline.cs`, `ChargingControlDecision.cs`, the three controllers. Tests: `PriceGateTests`, `PriceWaitTests`,
+the controllers' existing low-tariff tests (rewritten to a limit).
 
 **Produces:**
-- `GridEnergyRule` with `static Any`, `static LowTariff`, `bool NeedsPrices => Kind == MaxPrice`.
-- `GridGateReason { HighTariff, PriceAboveLimit, NoPrice }`.
-- `GridGate(bool Allowed, DateTimeOffset? NextChange, GridGateReason? Reason, decimal? PricePerKwh, decimal? LimitPerKwh, DateTimeOffset? KnownUntil)`.
-- `static GridGate? GridGate.For(GridEnergyRule rule, TariffTimeline? tariff, GridPriceTimeline prices, DateTimeOffset now)`:
-  null for `Any`, and for `LowTariff` when the tariff does not cover now (the "ignored" case).
-- `static IReadOnlyList<TimeWindow> GridGate.Forbidden(GridEnergyRule rule, TariffTimeline? tariff, GridPriceTimeline prices, DateTimeOffset from, DateTimeOffset to)`.
-- `decimal? ResolvedGridPrice.Import(PriceBasis)`, `decimal? ResolvedGridPrice.Export(PriceBasis)`,
-  `IReadOnlyList<ExportPrice> GridPriceTimeline.ExportPrices(PriceBasis)` (`ExportFinal()` = `ExportPrices(Final)`).
-- `ChargingControlInput.Grid` (`GridGate?`) replaces `LowTariffOnly`; `GridWait.For(input, mode)` replaces `TariffWait.For`.
+- `ChargePriceLimit(bool Enabled, decimal? MaxPerKwh)` with `static Off`.
+- `PriceGateReason { AboveLimit, NoPrice }`;
+  `PriceGate(bool Allowed, DateTimeOffset? NextChange, PriceGateReason? Reason, decimal? PricePerKwh, decimal LimitPerKwh, DateTimeOffset? KnownUntil)`.
+- `static PriceGate? PriceGate.For(ChargePriceLimit limit, GridPriceTimeline prices, DateTimeOffset now)` (null while off);
+  `static IReadOnlyList<TimeWindow> PriceGate.Forbidden(ChargePriceLimit limit, GridPriceTimeline prices, DateTimeOffset from, DateTimeOffset to)`.
+- `IReadOnlyList<ExportPrice> GridPriceTimeline.ExportPrices(PriceBasis basis)` (`ExportFinal()` = `ExportPrices(Final)`),
+  `PriceBasis { Final, Spot }` in Core for grid export.
+- `ChargingControlInput.PriceGate` (`PriceGate?`) replaces `LowTariffOnly`; `PriceWait.For(input, mode)` replaces `TariffWait.For`.
 
-- [ ] Tests first (`GridGateTests`): `LowTariffMatchesTheOldTariffGate` (high now → not allowed, NextChange = the
-  tariff's next change, reason HighTariff; low → allowed; no tariff → null); `MaxPriceAllowsAtOrBelowTheLimit` (price
-  2.50, limit 2.50 → allowed); `MaxPriceAboveTheLimitWaitsUntilThePriceFalls` (4.12 until 13:00, then 2.10 → NextChange
-  13:00, PricePerKwh 4.12); `MaxPriceWithNoPriceIsNotAllowed` (reason NoPrice); `NextChangeStopsAtTheEndOfKnownPrices`
-  (above the limit through the last slot → NextChange null, KnownUntil = last slot's end); `SpotBasisJudgesTheSpotPrice`;
-  `ForbiddenCoversEveryNotAllowedStretchAndEverythingUnknown`; `ForbiddenForLowTariffIsTheHighWindows`.
-- [ ] `GridWaitTests`: the high-tariff text is today's ("High tariff until 22:00; waiting for low tariff (Fast, low
-  tariff only)."); `PriceAboveLimit` → "Import price 4.12 above 2.50 until 13:00; waiting (Fast, at most 2.50)."; `NoPrice`
-  → "No import price known; waiting (Fast, at most 2.50)."; with `KnownUntil` and no NextChange → "… no price known after
-  23:59 …". The pause-or-stand-down choice stays `ChargerWait.For`.
-- [ ] Run, watch RED; implement; rename the input field through the controllers; run Core tests GREEN; commit.
+- [ ] Tests first: `LowPriceAsLimitPassesLowAndStopsHigh` (tariff 2.10/4.80, limit 2.10 → low allowed, high waits
+  until the low window); `AtTheLimitIsAllowed`; `AboveTheLimitWaitsUntilThePriceFalls` (4.12 until 13:00, then 2.10
+  → NextChange 13:00); `NoPriceIsNotAllowed`; `NextChangeStopsAtTheEndOfKnownPrices` (NextChange null, KnownUntil =
+  last slot's end); `ForbiddenCoversEveryStretchAboveTheLimitAndEverythingUnknown`.
+- [ ] `PriceWaitTests`: "Import price 4.80 above 2.10 until 22:00; waiting (Fast, price limit)." / "No import price
+  known; waiting (Fast, price limit)." / "… no price known after 23:59 …"; the pause-or-stand-down choice stays
+  `ChargerWait.For`.
+- [ ] RED; implement; rename through the controllers; Core GREEN; commit.
 
 ### Task 2: Per-mode settings (Hosting)
 
-**Files:** create `src/Gleanvolt.Core/Interfaces/IGridEnergySettings.cs`, `src/Gleanvolt.Hosting/Tariff/GridEnergySettings.cs`;
-delete `ILowTariffSettings.cs`, `LowTariffSettings.cs`; modify `ChargeSettingsFile.cs`, `GleanvoltHostingExtensions.cs`.
-Tests: `tests/Gleanvolt.Hosting.Tests/GridEnergySettingsTests.cs` (replacing `LowTariffSettingsTests`).
+**Files:** create `src/Gleanvolt.Core/Interfaces/IChargePriceLimitSettings.cs`,
+`src/Gleanvolt.Hosting/Tariff/ChargePriceLimitSettings.cs`; delete `ILowTariffSettings.cs`, `LowTariffSettings.cs`;
+modify `ChargeSettingsFile.cs`, `GleanvoltHostingExtensions.cs`. Tests: `ChargePriceLimitSettingsTests` (replacing
+`LowTariffSettingsTests`).
 
 **Produces:**
-- `IGridEnergySettings { GridEnergyRule RuleFor(ChargeControlMode mode); GridEnergySetResult Set(ChargeControlMode mode, GridEnergyRule rule, string source); }`
-  and `GridEnergyModes.All` (FastNoBattery, SolarGrid; replaces `LowTariffModes`).
-- `GridEnergySetResult { Accepted, RefusedNoLimit, RefusedLimitOutOfRange, RefusedSpotBasisWithFixedImport }`; the
-  check is a Core static `GridEnergyRules.Check(GridEnergyRule rule, TariffSettings tariff)` reused by Targeted.
-- `SavedChargeSettings.FastNoBatteryGridEnergy`, `SolarGridGridEnergy` (`GridEnergyRule?`).
+- `IChargePriceLimitSettings { ChargePriceLimit LimitFor(ChargeControlMode mode); PriceLimitSetResult Set(ChargeControlMode mode, ChargePriceLimit limit, string source); string? UpgradeNote(ChargeControlMode mode); }`,
+  `PriceLimitModes.All` (FastNoBattery, SolarGrid).
+- `PriceLimitSetResult { Accepted, RefusedNoLimit, RefusedLimitOutOfRange, RefusedNoPriceSource }`; the check is a
+  Core static `ChargePriceLimitRules.Check(ChargePriceLimit limit, TariffSettings tariff)`, reused by Targeted and the aliases.
+- `ChargePriceLimitRules.FromLowTariffOnly(TariffSettings tariff)` → on with the low price, or null when none.
+- `SavedChargeSettings.FastNoBatteryPriceLimit`, `SolarGridPriceLimit` (`ChargePriceLimit?`).
 
-- [ ] Tests first: `OldSavedBoolReadsAsLowTariff`, `ConfiguredLowTariffOnlySeedsLowTariff`, `SavedRuleWinsOverTheSeed`,
-  `SetMaxPriceRoundTripsThroughTheFile`, `SaveAlsoWritesTheOldBool` (true exactly when LowTariff),
-  `MaxPriceWithoutALimitIsRefused`, `SpotBasisWithFixedImportIsRefused`, `NonGridModeThrows`.
-- [ ] RED; implement (`GridEnergySettings` takes `ITariffEditor` for the basis check); GREEN; commit.
+- [ ] Tests first: `OldSavedBoolBecomesTheLowPrice`, `ConfiguredLowTariffOnlySeedsTheLowPrice`,
+  `OldBoolWithoutTariffPricesStaysOffWithANote`, `SavedLimitWinsOverTheSeed`, `SetRoundTripsThroughTheFile`,
+  `SaveAlsoWritesTheOldBool`, `OnWithoutALimitIsRefused`, `OnWithNoTariffAndFixedImportIsRefused`, `NonGridModeThrows`.
+- [ ] RED; implement (`ChargePriceLimitSettings` takes `ITariffEditor`); GREEN; commit.
 
 ### Task 3: The poll, the status and Targeted
 
 **Files:** `PollingService.cs`, `ChargingControlCoordinator.cs`, `ChargeControlStatus.cs`, `TargetedChargeConstraints.cs`,
-`TargetedChargeProvider.cs`, `SavedChargeMode.cs`. Tests: `PollingServiceTests` (low tariff cases), `TargetedChargeProviderTests`,
-`SavedChargeModeTests`, `TargetedChargeConstraintsTests`.
+`TargetedChargeProvider.cs`, `SavedChargeMode.cs`. Tests: the polling service's low-tariff tests,
+`TargetedChargeProviderTests`, `SavedChargeModeTests`, `TargetedChargeConstraintsTests`.
 
 **Produces:**
-- `GridEnergyStatus(GridEnergyKind Kind, bool Waiting, DateTimeOffset? Until, bool Ignored, GridGateReason? Reason, decimal? PricePerKwh, decimal? LimitPerKwh)`
-  on `ChargeControlStatus.GridEnergy`; `LowTariff` still filled, only for a `LowTariff` rule.
-- `TargetedChargeConstraints.GridEnergy` (`GridEnergyRule?`) replaces `LowTariffOnly`; `Of(bool sunOnly, GridEnergyRule? grid)`;
-  `Normalized()` drops the rule under sun only; `WithGridForbidden(TariffTimeline?, GridPriceTimeline, DateTimeOffset from, DateTimeOffset to)`
+- `PriceLimitStatus(bool Waiting, DateTimeOffset? Until, PriceGateReason? Reason, decimal? PricePerKwh, decimal LimitPerKwh)`
+  on `ChargeControlStatus.PriceLimit`; the deprecated `LowTariff` filled from it (`Ignored` = false).
+- `TargetedChargeConstraints.PriceLimit` (`ChargePriceLimit?`) replaces `LowTariffOnly`; `Of(bool sunOnly, ChargePriceLimit? limit)`;
+  `Normalized()` drops it under sun only; `WithPriceForbidden(GridPriceTimeline prices, DateTimeOffset from, DateTimeOffset to)`
   replaces `WithHighTariffForbidden`.
 - `TargetedChargeProvider.Update(EnergyState state, GridPriceTimeline? prices = null)` keeps the last prices for `Preview`.
 
-- [ ] Tests first: `LowTariffWaitIsUnchanged` (status and decision text as before); `MaxPriceWaitsAboveTheLimit`;
-  `MaxPriceWithoutPricesWaitsAndSaysSo`; `PricesAreReadOnlyForMaxPrice` (the source is not asked under LowTariff/Any);
-  `SavedRequestWithLowTariffOnlyRestoresAsLowTariff`; `TargetedMaxPriceForbidsExpensiveAndUnknownStretches`;
-  `SunOnlyDropsTheGridRule`.
-- [ ] RED; implement (the poll reads prices from `IGridPriceTimelineSource.GetAsync(now, now + 48 h)` only when the
-  active rule `NeedsPrices`, and hands them to the gate and to `TargetedChargeProvider.Update`); GREEN; commit.
+- [ ] Tests first: `HighTariffWaitsWithTheLowPriceAsLimit` (decision is a wait, status Until = the low window);
+  `NoPricesWaitsAndSaysSo`; `PricesAreReadOnlyWhileALimitIsOn`; `SavedRequestWithLowTariffOnlyRestoresWithTheLowPrice`;
+  `TargetedForbidsExpensiveAndUnknownStretches`; `SunOnlyDropsTheLimit`.
+- [ ] RED; implement (the poll reads `IGridPriceTimelineSource.GetAsync(now, now + 48 h)` only while the active mode's or
+  request's limit is on, and hands it to the gate and to `TargetedChargeProvider.Update`); GREEN; commit.
 
 ### Task 4: Grid export basis and spot lines
 
 **Files:** `IGridExportSettings.cs`, `GridExportSettings.cs`, `ChargeSettingsFile.cs` (`GridExportPriceBasis`),
-`GridExportCoordinator.cs`, `GridExport.cs` (status gains `PriceBasis`), `ExportDayChartSeries.cs`, `charts.js`,
+`GridExportCoordinator.cs`, `GridExport.cs` (status `PriceBasis`), `ExportDayChartSeries.cs`, `charts.js`,
 `ExportPriceSection.razor`, `Energy.razor`, `GridExport.razor`, GridExportText/HistoryText resx.
 Tests: `GridExportSettingsTests`, `GridExportCoordinatorTests`, `ExportDayChartSeriesTests`, `GridExportPageTests`, `EnergyPageTests`.
 
-**Produces:** `PriceBasis IGridExportSettings.PriceBasis`; `GridExportCommandResult SetPriceBasis(PriceBasis basis, string source)`
-with new `RefusedSpotBasisWithFixedExport`; `ExportDayChartSeries.ImportSpotPerKwh`, `ExportSpotPerKwh` (null when all null).
+**Produces:** `PriceBasis IGridExportSettings.PriceBasis`, `GridExportCommandResult SetPriceBasis(PriceBasis basis, string source)`
+with `RefusedSpotBasisWithFixedExport`; `ExportDayChartSeries.ImportSpotPerKwh`, `ExportSpotPerKwh` (null when all null).
 
 - [ ] Tests first: `PriceBasisDefaultsToFinalAndSurvivesARestart`, `SpotBasisWithFixedExportIsRefused`,
-  `SpotBasisDecidesFromTheSpotPrice` (final 0.80 below a 1.00 minimum, spot 1.20 above → export on),
-  `SpotBasisOnMigratedHistoryIsUnknown` (no spot → NoPrice → off), chart series with and without spot, the page's
-  `#grid-export-basis` select (Spot disabled under fixed export).
+  `SpotBasisDecidesFromTheSpotPrice` (final 0.80 under a 1.00 minimum, spot 1.20 over → on),
+  `SpotBasisOnMigratedHistoryIsUnknown`, chart series with and without spot, `#grid-export-basis` (Spot disabled under
+  fixed export).
 - [ ] RED; implement; spot lines dotted in the series' colour; GREEN; commit.
 
 ### Task 5: API
 
 **Files:** `ControlContracts.cs`, `ControlEndpoints.cs`, `TargetedContracts.cs`, `StatusContracts.cs`,
 `GridExportContracts.cs`, `GridExportEndpoints.cs`, `OpenApiContract.json`, docs/HTTP_API.md.
-Tests: `ControlEndpointTests`, `TargetedEndpointTests`, `StatusEndpointTests`, `GridExportEndpointTests`.
 
 **Produces:**
-- `GET`/`PUT /api/v1/charging/grid-energy` (`getGridEnergyRules`/`setGridEnergyRules`):
-  `GridEnergyRuleDto(GridEnergyKind Kind, decimal? MaxPricePerKwh = null, PriceBasis? Basis = null)`,
-  request `(GridEnergyRuleDto? FastNoBattery, GridEnergyRuleDto? SolarGrid)`, response
-  `(GridEnergyRuleDto FastNoBattery, GridEnergyRuleDto SolarGrid, bool TariffKnown, GridPricing ImportPricing)`; a
-  refusal is 400 naming the field, and fields before it are kept (as grid export's PUT does).
-- `/charging/low-tariff-only` deprecated: GET true only for LowTariff; PUT true → LowTariff, false → Any only while LowTariff.
-- Targeted request `gridEnergy` (wins over the deprecated `lowTariffOnly`); status `gridEnergy`; grid export settings
-  `priceBasis` (request optional, response always).
+- `GET`/`PUT /api/v1/charging/price-limit` (`getChargePriceLimits`/`setChargePriceLimits`):
+  `ChargePriceLimitDto(bool Enabled, decimal? MaxPricePerKwh)`; request `(ChargePriceLimitDto? FastNoBattery, ChargePriceLimitDto? SolarGrid)`;
+  response `(ChargePriceLimitDto FastNoBattery, ChargePriceLimitDto SolarGrid, decimal? LowTariffPricePerKwh, string Currency)`;
+  a refusal is 400 naming the field, fields before it kept.
+- `/charging/low-tariff-only` deprecated, per the aliases call; Targeted request `priceLimit` (wins over `lowTariffOnly`);
+  status `priceLimit`; grid export settings `priceBasis`.
 
-- [ ] Tests first: `GridEnergyRoundTrips`, `MaxPriceWithoutLimitIs400`, `SpotBasisWithFixedImportIs400`,
-  `OldFalseLeavesAMaxPriceRule`, `OldTrueSetsLowTariff`, `TargetedGridEnergyWinsOverLowTariffOnly`,
-  `StatusCarriesGridEnergy`, `GridExportPriceBasisRoundTrips`.
+- [ ] Tests first: `PriceLimitRoundTrips`, `OnWithoutLimitIs400`, `OldTrueSetsTheLowPrice`, `OldTrueWithoutPricesIs400`,
+  `OldFalseTurnsItOff`, `TargetedPriceLimitWinsOverLowTariffOnly`, `StatusCarriesPriceLimit`, `GridExportPriceBasisRoundTrips`.
 - [ ] RED; implement; regenerate the OpenAPI snapshot (`GLEANVOLT_UPDATE_OPENAPI_CONTRACT=1`); GREEN; commit.
 
 ### Task 6: Web
 
-**Files:** create `src/Gleanvolt.Web/Components/Plan/GridEnergyOption.razor`; delete `LowTariffOption.razor`; modify
+**Files:** create `src/Gleanvolt.Web/Components/Plan/PriceLimitOption.razor`; delete `LowTariffOption.razor`; modify
 `FastTab.razor`, `SolarGridTab.razor`, `TargetedTab.razor`, `OverviewNarrative.cs`, PlanText/DashboardText resx (en + cs).
-Tests: `GridEnergyOptionTests` (replacing the low-tariff option tests), `TargetedTabTests`, `OverviewNarrativeTests`.
 
-**Produces:** `GridEnergyOption` with `Mode` (writes `IGridEnergySettings`) or `Value`/`ValueChanged` (Targeted's
-request); ids `grid-energy-{slug}-any|-low-tariff|-max-price`, `-limit`, `-basis` (only while import is Spot), `-state`.
+**Produces:** `PriceLimitOption` with `Mode` (writes `IChargePriceLimitSettings`) or `Value`/`ValueChanged` (Targeted's
+request). Label "Charge only when the price is at or under" + limit field (`price-limit-{slug}`, `price-limit-{slug}-max`),
+prefilled with the low tariff price when empty; `-state` line; `-note` for the upgrade note or "enter the tariff's prices".
 
-- [ ] Tests first: the three choices; Low tariff greyed without a tariff unless chosen (today's rule); the limit
-  field shows only for Max price and blocks nothing until it parses; a refused save shows its reason; the state line
-  for each reason ("Waiting: import price 4.12 above 2.50 until 13:00", "Waiting: no import price known");
-  Targeted's sun only still disables the rule.
+- [ ] Tests first: ticking prefills the low price; greyed with no price source unless on; the limit must parse
+  before save; a refusal shows its reason; the state line ("Waiting: import price 4.80 above 2.10 until 22:00",
+  "Waiting: no import price known"); Targeted's sun only still disables it.
 - [ ] RED; implement; GREEN; commit.
 
 ### Task 7: Home Assistant (MQTT)
 
-**Files:** `HaDiscovery.cs`, `HomeAssistantMqttWorker.cs`, docs/HOME_ASSISTANT.md. Tests: `HaDiscoveryTests`, `HomeAssistantMqttWorkerTests`.
+**Files:** `HaDiscovery.cs`, `HomeAssistantMqttWorker.cs`, docs/HOME_ASSISTANT.md.
 
-**Produces:** selects `fast_grid_energy`, `solar_grid_grid_energy`, `target_grid_energy` (options `Any`, `Low tariff`,
-`Max price`) and numbers `fast_grid_energy_limit`, `solar_grid_grid_energy_limit`, `target_grid_energy_limit`
-(−100…100, step 0.01, unit `<currency>/kWh`). Selecting Max price with no limit set keeps the old rule and republishes it.
+**Produces:** switches `fast_price_limit`, `solar_grid_price_limit`, `target_price_limit`; numbers
+`fast_price_limit_max`, `solar_grid_price_limit_max`, `target_price_limit_max` (−100…100, step 0.01, `<currency>/kWh`).
+A switch ON with no limit takes the low price, or is refused and republished OFF.
 
-- [ ] Tests first: discovery carries the six entities; a select command sets the rule; a number sets the limit
-  (and the kind when Max price is selected); `OldSwitchOffLeavesMaxPrice`; switch state ON only for LowTariff.
-- [ ] RED; implement; GREEN; add the rows to HOME_ASSISTANT.md (switches marked deprecated); commit.
+- [ ] Tests first: discovery carries the six entities; switch and number commands set the limit; the old switches
+  map per the aliases call; their state is ON while the limit is on.
+- [ ] RED; implement; GREEN; rows in HOME_ASSISTANT.md (old switches marked deprecated); commit.
 
 ### Task 8: Docs, verification, PR
 
-Manual en + cs (Fast and SolarGrid pages: the rule; Targeted: the rule on a request; Grid export: basis; Energy: spot
-lines), screenshots and `npm run screenshots:check`; CONFIGURATION.md (charge-settings fields, config seed);
-DECISIONS.md (rule replaces low tariff only, aliases, unknown forbidden in the plan, old false leaves a limit);
-IMPLEMENTATION_LOG.md; `dotnet test Gleanvolt.slnx -c Release`; one fresh reviewer; PR.
+Manual en + cs (Fast, SolarGrid, Targeted: the price limit; Grid export: basis; Energy: spot lines), screenshots and
+`npm run screenshots:check`; CONFIGURATION.md; DECISIONS.md (price limit replaces low tariff only and the spec's rule
+kinds, final price only, upgrade, aliases, unknown forbidden in the plan); IMPLEMENTATION_LOG.md;
+`dotnet test Gleanvolt.slnx -c Release`; one fresh reviewer; PR.
 
 ## PR 5: clients (outline)
 
