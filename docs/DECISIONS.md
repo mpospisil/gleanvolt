@@ -4,6 +4,42 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-10 — Low tariff only becomes a price limit on the final import price
+
+**Found.**
+- With import priced by the tariff or by a grid price plugin (step 3), "low tariff only" asked a question Gleanvolt
+  could now answer for any price: is this stretch cheap enough? The design planned rule kinds per mode (any time,
+  low tariff only, at most a price, judged by the final or the spot price).
+- The owner rejected the kinds: the tariff and the plugin both give prices, so the only comparison is between prices.
+  "Low tariff only" is a limit at the low tariff's price.
+
+**Decided.**
+- **One rule: charge only while the final import price is at or under a limit.** On/off plus a limit, per mode
+  (`FastNoBattery`, `SolarGrid`) and on a Targeted request. No rule kinds and no spot basis for charging. The final
+  price is the tariff's price, or the plugin's price plus the tariff's distribution: what a kWh costs.
+- **An unknown price waits.** In the poll it is a wait like a price above the limit; in a Targeted plan, stretches
+  above the limit or without a price are forbidden windows, rebuilt each poll from the next 48 hours of prices. The
+  old "ignored with no tariff, charge at any hour" is gone.
+- **Prices are read every poll**, not only while a limit is on: the Targeted preview needs them before a request exists.
+- **The upgrade keeps what the owner meant.** A saved or configured `LowTariffOnly` becomes a limit at the tariff's
+  low price; with no low price it stays off and the tab says so. Saving writes the old bool too, so a rollback keeps
+  the setting. A Targeted request saved with `lowTariffOnly: true` becomes a limit on with no price of its own, read
+  as the tariff's low price when the plan is built.
+- **The old surfaces stay one release as aliases**: `/charging/low-tariff-only` (OpenAPI-deprecated), the Targeted
+  `lowTariffOnly` field, the status's `lowTariff` block, and the HA low-tariff switches. Each maps to a limit at the
+  low price.
+- **Grid export keeps a price basis** (final or spot) for its minimum: export earnings are judged before fees by some
+  owners. Spot is refused under fixed export prices, which have none, and an old slot without a spot price is no price.
+
+**Consequences accepted.**
+- A tariff price change moves every limit that means "the low price" only when it was set that way at use (Targeted
+  on with no price); a mode's limit keeps the number it was saved with.
+- An owner with low tariff only on and no tariff prices loses the option until prices are entered (the note says so).
+- A limit with no known price holds the car, where low tariff only used to charge: safer for the bill, worse for a car
+  that must be charged; the departure plan reports the shortfall.
+
+---
+
 ## 2026-12-10 — The tariff names a pricing kind per direction; one resolver gives every price
 
 **Found.**
