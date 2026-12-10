@@ -18,7 +18,7 @@ public sealed class GridExportCoordinator
 {
     private readonly IInverterDriver _driver;
     private readonly GridExportSettings _settings;
-    private readonly IGridPriceStore _prices;
+    private readonly IGridPriceTimelineSource _prices;
     private readonly ITariffEditor _tariff;
     private readonly IExternalProviders _providers;
     private readonly GridExportStatusHolder _holder;
@@ -29,7 +29,7 @@ public sealed class GridExportCoordinator
     public GridExportCoordinator(
         IInverterDriver driver,
         GridExportSettings settings,
-        IGridPriceStore prices,
+        IGridPriceTimelineSource prices,
         ITariffEditor tariff,
         IExternalProviders providers,
         GridExportStatusHolder holder,
@@ -89,11 +89,9 @@ public sealed class GridExportCoordinator
         }
         else
         {
-            // Export control on is price control. A feed that went away leaves stored prices behind, but nothing
-            // to go by any more: no price, export off.
-            var slots = GridPriceFeed.IsConfigured(_providers)
-                ? await ReadSlotsAsync(now, cancellationToken)
-                : [];
+            // Export control on is price control: the export price as the owner's pricing makes it (a grid price
+            // plugin's, or the tariff's fixed one). Unknown is no price, export off.
+            var slots = (await _prices.GetAsync(now, now + TimeSpan.FromMinutes(1), cancellationToken)).ExportFinal();
             var decision = GridExportPriceRule.Decide(slots, now, minimum, _tariff.Currency);
             price = slots.FirstOrDefault(s => s.Start <= now && now < s.End)?.PricePerKwh;
             target = decision.ExportOn ? OnTarget(pending) : ExportTarget.Off;
@@ -148,19 +146,6 @@ public sealed class GridExportCoordinator
 
     private static int Raw(int watts) => (int)Math.Round(watts / 10m, MidpointRounding.AwayFromZero);
 
-    private async Task<IReadOnlyList<Gleanvolt.Core.Models.ExportPrice>> ReadSlotsAsync(DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await _prices.GetExportSlotsAsync(now, now + TimeSpan.FromMinutes(1), cancellationToken);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _logger.LogWarning(ex, "The grid prices could not be read; export is treated as having no price.");
-            return [];
-        }
-    }
-
     private GridExportStatus Publish(
         DateTimeOffset now, bool enabled, bool dryRun, bool supported, decimal minimum,
         bool? exportOn, GridExportReason reason, decimal? price, string? error, int? inverterLimit, int? dryRunLimit,
@@ -176,7 +161,7 @@ public sealed class GridExportCoordinator
             Enabled: enabled,
             Supported: supported,
             DryRun: dryRun,
-            PriceFeedConfigured: GridPriceFeed.IsConfigured(_providers),
+            PriceFeedConfigured: GridPriceFeed.ExportPriceConfigured(_tariff.Read(), _providers),
             ExportOn: exportOn,
             Reason: reason,
             PricePerKwh: price,

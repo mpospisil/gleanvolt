@@ -748,6 +748,7 @@ public static class GleanvoltHostingExtensions
         // same instance.
         services.AddSingleton<IEnergyIntervalStore>(provider => provider.GetRequiredService<SqliteEnergyIntervalStore>());
         services.AddSingleton<IGridPriceStore>(provider => provider.GetRequiredService<SqliteEnergyIntervalStore>());
+        services.AddSingleton<IGridPriceTimelineSource, Gleanvolt.Hosting.GridPrices.GridPriceTimelineSource>();
 
         services.AddHostedService<EnergyMonitorWorker>();
 

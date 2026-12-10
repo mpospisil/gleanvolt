@@ -6,7 +6,7 @@ namespace Gleanvolt.Api.Contracts;
 /// <param name="Enabled">Whether export control is enabled (on the Grid export tab or through <c>PUT /grid-export/settings</c>): Gleanvolt then switches export by the export price.</param>
 /// <param name="Supported">Whether the inverter supports it.</param>
 /// <param name="DryRun">True when decisions are made and reported but nothing is written to the inverter.</param>
-/// <param name="PriceFeedConfigured">Whether an export price feed is set up, which export control needs.</param>
+/// <param name="PriceFeedConfigured">Whether export has a price source, which export control needs: a paired grid price plugin, or fixed export prices in the tariff.</param>
 /// <param name="ExportOn">Whether export is on, or null when unknown or export control is disabled.</param>
 /// <param name="Reason">Why export is on or off, or <c>disabled</c> (<c>mayStillBeOff</c> while the limit Gleanvolt set to 0 is not written back yet).</param>
 /// <param name="PricePerKwh">The export price now, or null when none covers now. May be negative.</param>
