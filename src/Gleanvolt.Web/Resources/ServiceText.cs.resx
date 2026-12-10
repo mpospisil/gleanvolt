@@ -42,6 +42,15 @@
   <data name="Tariff_LowAboveHigh" xml:space="preserve">
     <value>Nízký tarif je dražší než vysoký.</value>
   </data>
+  <data name="Tariff_ImportSpotNeedsTariff" xml:space="preserve">
+    <value>Import oceněný pluginem s cenami elektřiny potřebuje tarif: Gleanvolt k ceně přičte jeho ceny jako distribuci. Bez tarifu je cena importu neznámá.</value>
+  </data>
+  <data name="Tariff_ExportFixedWithoutPrices" xml:space="preserve">
+    <value>Pevné ceny exportu nejsou zadané, takže cena exportu je neznámá a export do sítě zůstane vypnutý.</value>
+  </data>
+  <data name="Tariff_ExportFixedNeedsTariff" xml:space="preserve">
+    <value>Pevné ceny exportu potřebují tarif: řídí se jeho časy nízkého a vysokého tarifu. Bez tarifu je cena exportu neznámá.</value>
+  </data>
   <data name="Tariff_NoPeriods" xml:space="preserve">
     <value>Žádná období nízkého tarifu: vše by bylo ve vysokém tarifu.</value>
   </data>

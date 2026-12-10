@@ -69,10 +69,11 @@ public sealed class TariffSettingsFile : ITariffEditor
     {
         ArgumentNullException.ThrowIfNull(settings);
 
-        // Prices mean nothing without a tariff, and stale ones left behind must not stop a switch to None.
+        // Prices mean nothing without a tariff, and stale ones left behind must not stop a switch to None: only the
+        // pricing warnings are said then.
         if (settings.Selects(TariffProviderIds.None))
         {
-            return [];
+            return [.. TariffRules.CheckPricing(settings).Where(problem => problem.IsWarning)];
         }
 
         if (Find(settings.Provider) is not { } provider)
@@ -82,7 +83,11 @@ public sealed class TariffSettingsFile : ITariffEditor
                 Phrase: Phrase.Of("Tariff.UnknownProvider", new PhraseArg.Text(settings.Provider)))];
         }
 
-        return [.. TariffRules.CheckPrices(settings.LowPricePerKwh, settings.HighPricePerKwh), .. provider.Check(settings.SectionFor(provider.Id))];
+        return [
+            .. TariffRules.CheckPrices(settings.LowPricePerKwh, settings.HighPricePerKwh),
+            .. TariffRules.CheckPricing(settings),
+            .. provider.Check(settings.SectionFor(provider.Id)),
+        ];
     }
 
     public TariffSaveResult Save(TariffSettings settings)
@@ -180,6 +185,10 @@ public sealed class TariffSettingsFile : ITariffEditor
         var provider = TariffProviderIds.None;
         decimal? low = null;
         decimal? high = null;
+        decimal? exportLow = null;
+        decimal? exportHigh = null;
+        var importPricing = GridPricing.Fixed;
+        var exportPricing = GridPricing.Spot;
         var sections = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var (key, node) in root)
@@ -195,6 +204,18 @@ public sealed class TariffSettingsFile : ITariffEditor
                 case "highpriceperkwh":
                     high = node?.GetValue<decimal>();
                     break;
+                case "exportlowpriceperkwh":
+                    exportLow = node?.GetValue<decimal>();
+                    break;
+                case "exporthighpriceperkwh":
+                    exportHigh = node?.GetValue<decimal>();
+                    break;
+                case "importpricing":
+                    importPricing = Pricing(node, GridPricing.Fixed);
+                    break;
+                case "exportpricing":
+                    exportPricing = Pricing(node, GridPricing.Spot);
+                    break;
                 default:
                     if (node is JsonObject section)
                     {
@@ -205,8 +226,20 @@ public sealed class TariffSettingsFile : ITariffEditor
             }
         }
 
-        return new TariffSettings(provider, low, high, sections);
+        return new TariffSettings(provider, low, high, sections)
+        {
+            ImportPricing = importPricing,
+            ExportPricing = exportPricing,
+            ExportLowPricePerKwh = exportLow,
+            ExportHighPricePerKwh = exportHigh,
+        };
     }
+
+    // A pricing this build does not know (a newer file's) reads as the default rather than failing the whole file.
+    private static GridPricing Pricing(JsonNode? node, GridPricing fallback) =>
+        Enum.TryParse<GridPricing>(node?.GetValue<string>(), ignoreCase: true, out var pricing) && Enum.IsDefined(pricing)
+            ? pricing
+            : fallback;
 
     // Atomically, as PvSystemOverrides writes: a temporary file beside it, then a rename, so a power
     // cut mid-write leaves the old settings or the new ones and never half of either.
@@ -217,6 +250,10 @@ public sealed class TariffSettingsFile : ITariffEditor
             ["provider"] = settings.Provider,
             ["lowPricePerKwh"] = settings.LowPricePerKwh,
             ["highPricePerKwh"] = settings.HighPricePerKwh,
+            ["importPricing"] = settings.ImportPricing.ToString(),
+            ["exportPricing"] = settings.ExportPricing.ToString(),
+            ["exportLowPricePerKwh"] = settings.ExportLowPricePerKwh,
+            ["exportHighPricePerKwh"] = settings.ExportHighPricePerKwh,
         };
 
         foreach (var (key, section) in settings.Sections.OrderBy(entry => entry.Key, StringComparer.Ordinal))

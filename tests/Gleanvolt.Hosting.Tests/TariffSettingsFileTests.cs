@@ -234,4 +234,87 @@ public sealed class TariffSettingsFileTests : IDisposable
         // Unset: the site's time zone suggests it (SiteCurrency).
         Assert.Equal(string.Empty, options.Currency);
     }
+
+    [Fact]
+    public void ParsesFileWithoutNewFieldsAsFixedImportSpotExport()
+    {
+        WriteRaw("""{ "provider": "Table", "lowPricePerKwh": 2.1, "highPricePerKwh": 4.8 }""");
+
+        var settings = Open().Read();
+
+        Assert.Equal(GridPricing.Fixed, settings.ImportPricing);
+        Assert.Equal(GridPricing.Spot, settings.ExportPricing);
+        Assert.Null(settings.ExportLowPricePerKwh);
+        Assert.Null(settings.ExportHighPricePerKwh);
+    }
+
+    [Fact]
+    public void RoundTripsPricingAndExportPrices()
+    {
+        var saved = Night() with
+        {
+            ImportPricing = GridPricing.Spot,
+            ExportPricing = GridPricing.Fixed,
+            ExportLowPricePerKwh = 1.10m,
+            ExportHighPricePerKwh = 1.40m,
+        };
+
+        Assert.True(Open().Save(saved).Saved);
+        var json = File.ReadAllText(FilePath);
+        var reopened = Open().Read();
+
+        Assert.Contains("\"importPricing\": \"Spot\"", json);
+        Assert.Contains("\"exportPricing\": \"Fixed\"", json);
+        Assert.Equal(GridPricing.Spot, reopened.ImportPricing);
+        Assert.Equal(GridPricing.Fixed, reopened.ExportPricing);
+        Assert.Equal(1.10m, reopened.ExportLowPricePerKwh);
+        Assert.Equal(1.40m, reopened.ExportHighPricePerKwh);
+    }
+
+    [Fact]
+    public void ASavedFileAlwaysNamesBothPricings()
+    {
+        Open().Save(Night());
+
+        var json = File.ReadAllText(FilePath);
+
+        Assert.Contains("\"importPricing\": \"Fixed\"", json);
+        Assert.Contains("\"exportPricing\": \"Spot\"", json);
+    }
+
+    [Fact]
+    public void NegativeExportPriceIsRefused()
+    {
+        var result = Open().Save(Night() with { ExportPricing = GridPricing.Fixed, ExportLowPricePerKwh = -0.5m, ExportHighPricePerKwh = 1m });
+
+        Assert.False(result.Saved);
+        Assert.Contains(result.Errors, problem => problem.Field == TariffFields.ExportLowPrice);
+    }
+
+    [Fact]
+    public void ImportSpotWithNoTariffWarns()
+    {
+        var result = Open().Save(TariffSettings.None with { ImportPricing = GridPricing.Spot });
+
+        Assert.True(result.Saved);
+        Assert.Contains(result.Warnings, problem => problem.Field == TariffFields.ImportPricing);
+    }
+
+    [Fact]
+    public void FixedExportWithNoTariffWarns()
+    {
+        var result = Open().Save(TariffSettings.None with { ExportPricing = GridPricing.Fixed, ExportHighPricePerKwh = 1m });
+
+        Assert.True(result.Saved);
+        Assert.Contains(result.Warnings, problem => problem.Phrase?.Key == "Tariff.ExportFixedNeedsTariff");
+    }
+
+    [Fact]
+    public void FixedExportWithoutPricesWarns()
+    {
+        var result = Open().Save(Night() with { ExportPricing = GridPricing.Fixed });
+
+        Assert.True(result.Saved);
+        Assert.Contains(result.Warnings, problem => problem.Field == TariffFields.ExportPricing);
+    }
 }
