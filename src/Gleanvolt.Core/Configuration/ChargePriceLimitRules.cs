@@ -28,26 +28,35 @@ public static class ChargePriceLimitRules
     /// <summary>Whether <paramref name="limit"/> can be set while the tariff is <paramref name="tariff"/>. Off always can.</summary>
     public static PriceLimitSetResult Check(ChargePriceLimit limit, TariffSettings tariff)
     {
-        ArgumentNullException.ThrowIfNull(limit);
         ArgumentNullException.ThrowIfNull(tariff);
+
+        // Import is priced from the tariff (fixed), or the tariff adds distribution to the plugin's price (spot):
+        // with no tariff neither gives a final price.
+        return Check(limit, hasTariff: !tariff.Selects(TariffProviderIds.None));
+    }
+
+    /// <summary>The same, for a caller that knows only whether a tariff is selected.</summary>
+    public static PriceLimitSetResult Check(ChargePriceLimit limit, bool hasTariff)
+    {
+        ArgumentNullException.ThrowIfNull(limit);
+
+        // A limit kept while off is the one turning on uses, so it is checked either way.
+        if (limit.MaxPerKwh is { } max && Math.Abs(max) > MaxAbsolutePerKwh)
+        {
+            return PriceLimitSetResult.RefusedLimitOutOfRange;
+        }
+
         if (!limit.Enabled)
         {
             return PriceLimitSetResult.Accepted;
         }
 
-        if (limit.MaxPerKwh is not { } max)
+        if (limit.MaxPerKwh is null)
         {
             return PriceLimitSetResult.RefusedNoLimit;
         }
 
-        if (Math.Abs(max) > MaxAbsolutePerKwh)
-        {
-            return PriceLimitSetResult.RefusedLimitOutOfRange;
-        }
-
-        // Import is priced from the tariff (fixed), or the tariff adds distribution to the plugin's price (spot):
-        // with no tariff neither gives a final price.
-        return tariff.Selects(TariffProviderIds.None) ? PriceLimitSetResult.RefusedNoPriceSource : PriceLimitSetResult.Accepted;
+        return hasTariff ? PriceLimitSetResult.Accepted : PriceLimitSetResult.RefusedNoPriceSource;
     }
 
     /// <summary>

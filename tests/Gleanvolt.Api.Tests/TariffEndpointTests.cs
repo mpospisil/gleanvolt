@@ -181,68 +181,115 @@ public sealed class TariffEndpointTests : IAsyncDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/v1/tariff/settings")).StatusCode);
     }
 
-    // -- Low tariff only (#274)
+    // -- The price limit (once low tariff only, #274)
 
     [Fact]
-    public async Task LowTariffOnlyIsOffByDefaultWithNoTariffToActOn()
-    {
-        var client = await _host.StartAsync();
-
-        var flags = await (await client.GetAsync("/api/v1/charging/low-tariff-only")).ReadAsync();
-
-        Assert.False(flags.GetProperty("fastNoBattery").GetBoolean());
-        Assert.False(flags.GetProperty("solarGrid").GetBoolean());
-        Assert.False(flags.GetProperty("tariffKnown").GetBoolean());
-    }
-
-    [Fact]
-    public async Task APutSetsOnlyTheFlagsItNames()
+    public async Task PriceLimitsAreOffByDefaultAndCarryTheLowTariffsPrice()
     {
         var client = await _host.StartAsync();
         await client.PutAsJsonAsync("/api/v1/tariff/settings", Night());
 
-        var first = await (await client.PutAsJsonAsync("/api/v1/charging/low-tariff-only", new { solarGrid = true })).ReadAsync();
+        var limits = await (await client.GetAsync("/api/v1/charging/price-limit")).ReadAsync();
 
-        Assert.True(first.GetProperty("solarGrid").GetBoolean());
-        Assert.False(first.GetProperty("fastNoBattery").GetBoolean());
-        Assert.True(first.GetProperty("tariffKnown").GetBoolean());
-
-        var second = await (await client.PutAsJsonAsync("/api/v1/charging/low-tariff-only", new { fastNoBattery = true })).ReadAsync();
-
-        Assert.True(second.GetProperty("solarGrid").GetBoolean());
-        Assert.True(second.GetProperty("fastNoBattery").GetBoolean());
-        Assert.All(_host.LowTariff.Sources, source => Assert.Equal($"API ({ApiTestHost.KeyName})", source));
+        Assert.False(limits.GetProperty("fastNoBattery").GetProperty("enabled").GetBoolean());
+        Assert.False(limits.GetProperty("solarGrid").GetProperty("enabled").GetBoolean());
+        Assert.Equal(2.10m, limits.GetProperty("lowTariffPricePerKwh").GetDecimal());
     }
 
     [Fact]
-    public async Task AFlagSetWithNoTariffIsAcceptedAndTheAnswerSaysThereIsNothingToActOn()
+    public async Task APriceLimitPutSetsOnlyTheModesItNames()
+    {
+        var client = await _host.StartAsync();
+
+        var first = await (await client.PutAsJsonAsync("/api/v1/charging/price-limit",
+            new { solarGrid = new { enabled = true, maxPricePerKwh = 3.25m } })).ReadAsync();
+
+        Assert.True(first.GetProperty("solarGrid").GetProperty("enabled").GetBoolean());
+        Assert.Equal(3.25m, first.GetProperty("solarGrid").GetProperty("maxPricePerKwh").GetDecimal());
+        Assert.False(first.GetProperty("fastNoBattery").GetProperty("enabled").GetBoolean());
+        var (mode, limit, source) = Assert.Single(_host.PriceLimits.Sets);
+        Assert.Equal(Gleanvolt.Core.Enums.ChargeControlMode.SolarGrid, mode);
+        Assert.Equal(new Gleanvolt.Core.Models.ChargePriceLimit(true, 3.25m), limit);
+        Assert.Equal($"API ({ApiTestHost.KeyName})", source);
+    }
+
+    [Theory]
+    [InlineData(null, "needs maxPricePerKwh")]
+    [InlineData(150.0, "-100 to 100")]
+    public async Task APriceLimitWithoutAUsableLimitIsRefused(double? max, string said)
+    {
+        var client = await _host.StartAsync();
+
+        var response = await client.PutAsJsonAsync("/api/v1/charging/price-limit",
+            new { fastNoBattery = new { enabled = true, maxPricePerKwh = (decimal?)max } });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains(said, await response.Content.ReadAsStringAsync());
+        Assert.Empty(_host.PriceLimits.Sets);
+    }
+
+    [Fact]
+    public async Task APriceLimitWithNoTariffIsRefused()
+    {
+        var client = await _host.StartAsync();
+        _host.PriceLimits.HasTariff = false;
+
+        var response = await client.PutAsJsonAsync("/api/v1/charging/price-limit",
+            new { fastNoBattery = new { enabled = true, maxPricePerKwh = 2.10m } });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("needs a tariff", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task TheOldLowTariffOnlyPutSetsALimitAtTheLowPrice()
+    {
+        var client = await _host.StartAsync();
+        await client.PutAsJsonAsync("/api/v1/tariff/settings", Night());
+
+        var flags = await (await client.PutAsJsonAsync("/api/v1/charging/low-tariff-only", new { solarGrid = true })).ReadAsync();
+
+        Assert.True(flags.GetProperty("solarGrid").GetBoolean());
+        Assert.False(flags.GetProperty("fastNoBattery").GetBoolean());
+        Assert.Equal(new Gleanvolt.Core.Models.ChargePriceLimit(true, 2.10m), _host.PriceLimits.LimitFor(Gleanvolt.Core.Enums.ChargeControlMode.SolarGrid));
+
+        var off = await (await client.PutAsJsonAsync("/api/v1/charging/low-tariff-only", new { solarGrid = false })).ReadAsync();
+        Assert.False(off.GetProperty("solarGrid").GetBoolean());
+    }
+
+    [Fact]
+    public async Task TheOldLowTariffOnlyPutIsRefusedWithNoLowPrice()
     {
         var client = await _host.StartAsync();
 
         var response = await client.PutAsJsonAsync("/api/v1/charging/low-tariff-only", new { fastNoBattery = true });
-        var flags = await response.ReadAsync();
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.True(flags.GetProperty("fastNoBattery").GetBoolean());
-        Assert.False(flags.GetProperty("tariffKnown").GetBoolean());
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("no low price", await response.Content.ReadAsStringAsync());
     }
 
     [Fact]
-    public async Task TheStatusSaysWhenAModeIsWaitingForLowTariff()
+    public async Task TheStatusSaysWhenAModeIsWaitingAboveItsLimit()
     {
         var client = await _host.StartAsync();
         var until = new DateTimeOffset(2026, 1, 15, 22, 0, 0, TimeSpan.FromHours(1));
+        var limit = new Gleanvolt.Core.Models.PriceLimitStatus(true, until, Gleanvolt.Core.Models.PriceGateReason.AboveLimit, 4.80m, 2.10m, until.AddHours(26));
         _host.Status.Set(Fixtures.Status() with
         {
             Mode = Gleanvolt.Core.Enums.ChargeControlMode.FastNoBattery,
-            LowTariff = new Gleanvolt.Core.Models.LowTariffStatus(Waiting: true, Until: until, Ignored: false),
+            PriceLimit = limit,
+            LowTariff = limit.AsLowTariff(),
         });
 
         var status = await (await client.GetAsync("/api/v1/status")).ReadAsync();
-        var low = status.GetProperty("lowTariff");
+        var price = status.GetProperty("priceLimit");
 
-        Assert.True(low.GetProperty("waiting").GetBoolean());
-        Assert.Equal(until, low.GetProperty("until").GetDateTimeOffset());
+        Assert.True(price.GetProperty("waiting").GetBoolean());
+        Assert.Equal("aboveLimit", price.Text("reason"));
+        Assert.Equal(4.80m, price.GetProperty("pricePerKwh").GetDecimal());
+        Assert.Equal(2.10m, price.GetProperty("limitPerKwh").GetDecimal());
+        Assert.Equal(until, price.GetProperty("until").GetDateTimeOffset());
+        Assert.True(status.GetProperty("lowTariff").GetProperty("waiting").GetBoolean());
     }
 
     [Fact]

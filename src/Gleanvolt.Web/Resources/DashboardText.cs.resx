@@ -522,17 +522,8 @@
   <data name="TomorrowsFirstWindow" xml:space="preserve">
     <value>~{0:HH:mm} (první okno zítra)</value>
   </data>
-  <data name="HighTariffUntil" xml:space="preserve">
-    <value>Do {0:HH:mm} platí vysoký tarif; nabíjení čeká na nízký tarif (zapnuto Jen nízký tarif).</value>
-  </data>
-  <data name="HighTariffWaiting" xml:space="preserve">
-    <value>Platí vysoký tarif; nabíjení čeká na nízký tarif (zapnuto Jen nízký tarif).</value>
-  </data>
   <data name="ResumedAfterRestart" xml:space="preserve">
     <value>Režim se po restartu Gleanvoltu v {0:HH:mm} obnovil sám, jako by byl znovu zvolen.</value>
-  </data>
-  <data name="LowTariffIgnored" xml:space="preserve">
-    <value>Je zapnuto Jen nízký tarif, ale žádný tarif není nastaven, takže se nabíjí kdykoli.</value>
   </data>
   <data name="ForecastFrom" xml:space="preserve">
     <value>Zdroj předpovědi: {0}, přijato {1}.</value>
@@ -578,5 +569,14 @@
   </data>
   <data name="InverterUnmanaged" xml:space="preserve">
     <value>Nabíječka se mezitím řídí svým vlastním nastavením, takže případné nabíjení teď nikdo neřídí. Režim se sám obnoví, až bude střídač zpět.</value>
+  </data>
+  <data name="PriceAboveLimitUntil" xml:space="preserve">
+    <value>Cena za import {0} je nad limitem do {1:HH:mm}; nabíjení čeká.</value>
+  </data>
+  <data name="PriceAboveLimit" xml:space="preserve">
+    <value>Cena za import {0} je nad limitem; nabíjení čeká.</value>
+  </data>
+  <data name="NoImportPriceWaiting" xml:space="preserve">
+    <value>Cena za import není známa; nabíjení čeká na cenu nejvýše na limitu.</value>
   </data>
 </root>

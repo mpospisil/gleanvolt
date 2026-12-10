@@ -99,7 +99,7 @@ public class SolarGridModeTests
             new TariffWindow(new TimeWindow(Now.AddHours(-1), Now.AddHours(2)), TariffRate.High),
             new TariffWindow(new TimeWindow(Now.AddHours(2), Now.AddHours(6)), TariffRate.Low),
         ],
-        Prices: null));
+        TariffPriceSource.LowHigh));
 
     [Theory]
     [InlineData(3_000)] // would be bridged from the grid
@@ -118,6 +118,7 @@ public class SolarGridModeTests
         Assert.DoesNotContain(_writes, write => write.Target > 0);
         Assert.All(_inverter.Applied, hold => Assert.False(hold));
         Assert.Equal(new LowTariffStatus(Waiting: true, Until: Now.AddHours(2), Ignored: false), _status.Current!.LowTariff);
+        Assert.Equal(PriceGateReason.AboveLimit, _status.Current.PriceLimit!.Reason);
     }
 
     [Fact]
@@ -350,10 +351,8 @@ public class SolarGridModeTests
             NullLogger<PollingService>.Instance,
             solarGrid: solarGrid,
             tariff: tariff,
-            lowTariff: new Gleanvolt.Hosting.Tariff.LowTariffSettings(
-                Options.Create(new FastChargeOptions()),
-                Options.Create(new SolarGridChargeOptions { LowTariffOnly = lowTariffOnly }),
-                NullLogger<Gleanvolt.Hosting.Tariff.LowTariffSettings>.Instance));
+            priceLimits: TariffPriceSource.Limits(solarGrid: lowTariffOnly),
+            prices: tariff is null ? null : new TariffPriceSource(tariff));
 
         await service.StartAsync(CancellationToken.None);
         await reader.Exhausted.WaitAsync(TimeSpan.FromSeconds(10));

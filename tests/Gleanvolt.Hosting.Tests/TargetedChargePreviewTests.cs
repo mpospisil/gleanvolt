@@ -157,18 +157,18 @@ public class TargetedChargePreviewTests
     }
 
     [Fact]
-    public void LowTariffOnly_PlansOnlyOnLowTariffHours()
+    public async Task TargetedForbidsExpensiveAndUnknownStretches()
     {
-        // #382: high until 00:00, low until 01:00, high after. A 20 kWh request due at 01:00 gets one low
-        // hour -- 11 kWh -- and the rest is shortfall, said before the charger starts rather than bought
-        // in high tariff.
+        // #382, now a price limit at the low price: high (4.80) until 00:00, low (2.10) until 01:00, high after.
+        // A 20 kWh request due at 01:00 gets one cheap hour -- 11 kWh -- and the rest is shortfall, said before
+        // the charger starts rather than bought above the limit. With no prices known, nothing can be planned.
         var midnight = Now.AddHours(2);
         var tariff = new FixedTariffSchedule(new TariffTimeline(
         [
             new(new TimeWindow(Now.AddHours(-22), midnight), TariffRate.High),
             new(new TimeWindow(midnight, midnight.AddHours(1)), TariffRate.Low),
             new(new TimeWindow(midnight.AddHours(1), midnight.AddDays(1)), TariffRate.High),
-        ], Prices: null));
+        ], TariffPriceSource.LowHigh));
 
         var chargeControl = new ChargeControlOptions { Phases = 3, MaxChargingCurrentAmps = 16 };
         var forecast = new NoForecastService();
@@ -182,15 +182,22 @@ public class TargetedChargePreviewTests
             forecastOptions,
             options: new TargetedChargeOptions { SafetyMargin = TimeSpan.Zero },
             tariff: tariff);
-        provider.Update(Idle(Now));
+        var prices = await new TariffPriceSource(tariff).GetAsync(Now, Now.AddDays(2), CancellationToken.None);
+        provider.Update(Idle(Now), prices);
 
         var request = new TargetedChargeRequest(20_000, midnight.AddHours(1), Now);
         var anyHour = provider.Preview(request)!;
-        var lowOnly = provider.Preview(request with { Constraints = TargetedChargeConstraints.LowTariff })!;
+        var atLowPrice = provider.Preview(request with { Constraints = TargetedChargeConstraints.Of(false, new ChargePriceLimit(true, 2.10m)) })!;
+        var onWithNoLimit = provider.Preview(request with { Constraints = TargetedChargeConstraints.Of(false, new ChargePriceLimit(true, null)) })!;
 
         Assert.Equal(0, anyHour.ShortfallWh, 0);
-        Assert.Equal(MaxPowerWatts, lowOnly.CeilingEnergyWh, 0);
-        Assert.Equal(20_000 - MaxPowerWatts, lowOnly.ShortfallWh, 0);
+        Assert.Equal(MaxPowerWatts, atLowPrice.CeilingEnergyWh, 0);
+        Assert.Equal(20_000 - MaxPowerWatts, atLowPrice.ShortfallWh, 0);
+        Assert.Equal(atLowPrice.ShortfallWh, onWithNoLimit.ShortfallWh, 0); // on with no limit is the tariff's low price
+
+        provider.Update(Idle(Now), GridPriceTimeline.Empty);
+        var unknown = provider.Preview(request with { Constraints = TargetedChargeConstraints.Of(false, new ChargePriceLimit(true, 2.10m)) })!;
+        Assert.Equal(20_000, unknown.ShortfallWh, 0);
     }
 
     private TargetedChargePlan? Preview(double energyWh, DateTimeOffset departBy) =>

@@ -1,3 +1,4 @@
+using Gleanvolt.Core.Configuration;
 using Gleanvolt.Api.Contracts;
 using Gleanvolt.Core.Enums;
 using Gleanvolt.Core.Interfaces;
@@ -297,43 +298,104 @@ internal static class ControlEndpoints
             .Produces<ControlActionResponse>()
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        api.MapGet("/charging/low-tariff-only", (ILowTariffSettings flags, ITariffSchedule tariff) =>
-                Results.Ok(LowTariffOnly(flags, tariff)))
-            .WithName("getLowTariffOnly")
-            .WithSummary("Whether fastNoBattery and solarGrid wait for low tariff")
+        api.MapGet("/charging/price-limit", (IChargePriceLimitSettings limits, ITariffEditor tariff) =>
+                Results.Ok(PriceLimits(limits, tariff)))
+            .WithName("getChargePriceLimits")
+            .WithSummary("The price limits of fastNoBattery and solarGrid")
             .WithDescription(
-                "The owner's 'low tariff only' option for the two modes that buy from the grid, and whether "
-                + "there is a tariff for it to act on. With tariffKnown false, a flag that is on is ignored.")
+                "Each mode that buys from the grid can charge only while the import final price is at or under a limit. "
+                + "lowTariffPricePerKwh is the tariff's low price: the limit that means 'low tariff only'.")
+            .Produces<ChargePriceLimitsResponse>();
+
+        api.MapPut("/charging/price-limit", (
+            ChargePriceLimitsRequest body,
+            HttpContext http,
+            IChargePriceLimitSettings limits,
+            ITariffEditor tariff) =>
+        {
+            // In order, each refusal naming its field; a field applied before a refused one is kept, as grid export's PUT does.
+            foreach (var (field, mode, limit) in new[]
+            {
+                ("fastNoBattery", ChargeControlMode.FastNoBattery, body.FastNoBattery),
+                ("solarGrid", ChargeControlMode.SolarGrid, body.SolarGrid),
+            })
+            {
+                if (limit is not null && Refusal(field, limits.Set(mode, limit.ToLimit(), http.Source())) is { } refused)
+                {
+                    return refused;
+                }
+            }
+
+            return Results.Ok(PriceLimits(limits, tariff));
+        })
+            .WithName("setChargePriceLimits")
+            .WithSummary("Set the price limit of fastNoBattery or solarGrid")
+            .WithDescription(
+                "With a limit on, fastNoBattery and solarGrid charge only while the import final price is at or under it, "
+                + "sun or not, and wait otherwise; an unknown price waits too. A wait is never read as a full car. "
+                + "Turning it on needs a limit (-100 to 100) and a tariff (400 otherwise). Applies from the next poll, "
+                + "to a running mode too, and is kept across restarts.")
+            .Produces<ChargePriceLimitsResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        api.MapGet("/charging/low-tariff-only", (IChargePriceLimitSettings limits, ITariffSchedule tariff) =>
+                Results.Ok(LowTariffOnly(limits, tariff)))
+            .WithName("getLowTariffOnly")
+            .WithSummary("Deprecated: whether fastNoBattery and solarGrid have a price limit on")
+            .WithDescription("Deprecated: use GET /charging/price-limit. True while the mode's price limit is on.")
+            .AddOpenApiOperationTransformer((operation, context, cancellationToken) =>
+            {
+                operation.Deprecated = true;
+                return Task.CompletedTask;
+            })
             .Produces<LowTariffOnlyResponse>();
 
         api.MapPut("/charging/low-tariff-only", (
             LowTariffOnlyRequest body,
             HttpContext http,
-            ILowTariffSettings flags,
+            IChargePriceLimitSettings limits,
+            ITariffEditor editor,
             ITariffSchedule tariff) =>
         {
-            // Accepted with no tariff too, as the switches accept it: the flag is the owner's, and the
-            // answer's tariffKnown says it has nothing to act on yet.
-            if (body.FastNoBattery is { } fast)
+            foreach (var (field, mode, on) in new[]
             {
-                flags.SetLowTariffOnly(ChargeControlMode.FastNoBattery, fast, http.Source());
+                ("fastNoBattery", ChargeControlMode.FastNoBattery, body.FastNoBattery),
+                ("solarGrid", ChargeControlMode.SolarGrid, body.SolarGrid),
+            })
+            {
+                if (on is not { } wanted)
+                {
+                    continue;
+                }
+
+                var limit = wanted
+                    ? ChargePriceLimitRules.FromLowTariffOnly(editor.Read())
+                    : limits.LimitFor(mode) with { Enabled = false };
+                if (limit is null)
+                {
+                    return ApiResults.BadRequest($"{field}: the tariff has no low price, so low tariff only has no price to compare with. Enter the tariff's prices first.");
+                }
+
+                if (Refusal(field, limits.Set(mode, limit, http.Source())) is { } refused)
+                {
+                    return refused;
+                }
             }
 
-            if (body.SolarGrid is { } solarGrid)
-            {
-                flags.SetLowTariffOnly(ChargeControlMode.SolarGrid, solarGrid, http.Source());
-            }
-
-            return Results.Ok(LowTariffOnly(flags, tariff));
+            return Results.Ok(LowTariffOnly(limits, tariff));
         })
             .WithName("setLowTariffOnly")
-            .WithSummary("Make fastNoBattery or solarGrid wait for low tariff")
+            .WithSummary("Deprecated: turn a price limit at the low tariff's price on or off")
             .WithDescription(
-                "With it on, fastNoBattery waits through high tariff and charges flat out once low tariff "
-                + "starts, and high tariff pauses solarGrid, sun or not. A wait is never read as a full car. "
-                + "Applies from the next poll, to a running mode too, and is kept across restarts. "
-                + "Writes nothing to hardware itself; the mode does, on the next poll.")
-            .Produces<LowTariffOnlyResponse>();
+                "Deprecated: use PUT /charging/price-limit. True turns the mode's price limit on at the tariff's low import "
+                + "price (400 when the tariff has no prices); false turns it off.")
+            .AddOpenApiOperationTransformer((operation, context, cancellationToken) =>
+            {
+                operation.Deprecated = true;
+                return Task.CompletedTask;
+            })
+            .Produces<LowTariffOnlyResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
 
         api.MapGet("/charging/settings", (IForecastRuntimeSettings forecast, ISolarGridSettings solarGrid) =>
                 Results.Ok(ChargingSettings(forecast, solarGrid)))
@@ -448,10 +510,24 @@ internal static class ControlEndpoints
         settings.UntilFull,
         status.Current?.UntilFull is { } session ? new UntilFullStatusResponse(session.Since, session.Day) : null);
 
-    private static LowTariffOnlyResponse LowTariffOnly(ILowTariffSettings flags, ITariffSchedule tariff) => new(
-        flags.IsLowTariffOnly(ChargeControlMode.FastNoBattery),
-        flags.IsLowTariffOnly(ChargeControlMode.SolarGrid),
+    private static LowTariffOnlyResponse LowTariffOnly(IChargePriceLimitSettings limits, ITariffSchedule tariff) => new(
+        limits.LimitFor(ChargeControlMode.FastNoBattery).Enabled,
+        limits.LimitFor(ChargeControlMode.SolarGrid).Enabled,
         TariffKnown: tariff.Timeline is not null);
+
+    private static ChargePriceLimitsResponse PriceLimits(IChargePriceLimitSettings limits, ITariffEditor tariff) => new(
+        ChargePriceLimitBody.From(limits.LimitFor(ChargeControlMode.FastNoBattery)),
+        ChargePriceLimitBody.From(limits.LimitFor(ChargeControlMode.SolarGrid)),
+        ChargePriceLimitRules.FromLowTariffOnly(tariff.Read())?.MaxPerKwh,
+        tariff.Currency);
+
+    private static IResult? Refusal(string field, PriceLimitSetResult result) => result switch
+    {
+        PriceLimitSetResult.Accepted => null,
+        PriceLimitSetResult.RefusedNoLimit => ApiResults.BadRequest($"{field}: a price limit needs maxPricePerKwh to be turned on."),
+        PriceLimitSetResult.RefusedLimitOutOfRange => ApiResults.BadRequest($"{field}: maxPricePerKwh must be within -100 to 100."),
+        _ => ApiResults.BadRequest($"{field}: a price limit needs a tariff: with none selected no import price is known."),
+    };
 
     /// <summary>
     /// The uniform answer to an action: what it did, the target now in force, and the controller's

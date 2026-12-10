@@ -129,7 +129,7 @@ public sealed class ChargeModeFileTests : IDisposable
             TailEnergyWh: 3_000,
             RestSocPercent: 60,
             Constraints: new TargetedChargeConstraints(
-                ForbiddenWindows: [new TimeWindow(Now.AddHours(1), Now.AddHours(2))], LowTariffOnly: true));
+                ForbiddenWindows: [new TimeWindow(Now.AddHours(1), Now.AddHours(2))], PriceLimit: new ChargePriceLimit(true, 3.25m)));
         var saved = new SavedChargeMode(ChargeControlMode.Targeted, Now, TargetedRequest: request, TargetedDeliveredWh: 1_234);
 
         Open().Track(saved);
@@ -140,6 +140,34 @@ public sealed class ChargeModeFileTests : IDisposable
         Assert.Equal(1_234, read.TargetedDeliveredWh);
         Assert.Equal(Now, read.SavedAt);
     }
+
+    [Fact]
+    public void SavedRequestWithLowTariffOnlyRestoresWithTheLowPrice()
+    {
+        // A request an older build saved with "lowTariffOnly": true comes back as a limit that is on with no price
+        // of its own: the plan reads it as the tariff's low price, so it means what it meant.
+        var request = new TargetedChargeRequest(12_000, DepartBy: Now.AddHours(9), ActivatedAt: Now)
+        {
+            Constraints = TargetedChargeConstraints.Of(false, new ChargePriceLimit(true, 3.25m)),
+        };
+        Open().Track(new SavedChargeMode(ChargeControlMode.Targeted, Now, TargetedRequest: request));
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(FilePath))!;
+        var constraints = FindConstraints(json)!;
+        constraints.Remove(constraints.First(property => property.Key.Equals("priceLimit", StringComparison.OrdinalIgnoreCase)).Key);
+        constraints["lowTariffOnly"] = true;
+        File.WriteAllText(FilePath, json.ToJsonString());
+
+        var read = Open().Saved!;
+
+        Assert.Equal(new ChargePriceLimit(true, null), read.TargetedRequest!.Constraints!.PriceLimit);
+    }
+
+    private static System.Text.Json.Nodes.JsonObject? FindConstraints(System.Text.Json.Nodes.JsonNode? node) => node switch
+    {
+        System.Text.Json.Nodes.JsonObject obj => obj.FirstOrDefault(p => p.Key.Equals("constraints", StringComparison.OrdinalIgnoreCase)).Value as System.Text.Json.Nodes.JsonObject
+            ?? obj.Select(p => FindConstraints(p.Value)).FirstOrDefault(found => found is not null),
+        _ => null,
+    };
 
     [Fact]
     public void AFastLimitRoundTrips()

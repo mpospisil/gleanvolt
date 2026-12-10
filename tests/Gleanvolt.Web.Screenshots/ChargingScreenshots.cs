@@ -72,7 +72,7 @@ public sealed class ChargingScreenshots : ScreenshotTest
         Services.AddSingleton<IBatteryHoldSelector>(new FakeBatteryHoldSelector());
         Services.AddSingleton<IForecastRuntimeSettings>(new FakeForecastRuntimeSettings());
         Services.AddSingleton<ISolarGridSettings>(new FakeSolarGridSettings());
-        Services.AddSingleton<ILowTariffSettings>(new FakeLowTariffSettings());
+        Services.AddSingleton<IChargePriceLimitSettings>(new FakeChargePriceLimitSettings());
         Services.AddSingleton<IUntilFullSettings>(new FakeUntilFullSettings());
         Services.AddSingleton<ITariffSchedule>(new FakeTariffSchedule());
         Services.AddSingleton<ITargetedChargeSelector>(new FakeTargetedChargeSelector());

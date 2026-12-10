@@ -37,7 +37,27 @@
         "parameters": [],
         "requestBody": "application/json $LowTariffOnlyRequest",
         "responses": [
-          "200 application/json $LowTariffOnlyResponse"
+          "200 application/json $LowTariffOnlyResponse",
+          "400 application/problem\u002Bjson $ProblemDetails"
+        ]
+      }
+    },
+    "/api/v1/charging/price-limit": {
+      "get": {
+        "operationId": "getChargePriceLimits",
+        "parameters": [],
+        "requestBody": null,
+        "responses": [
+          "200 application/json $ChargePriceLimitsResponse"
+        ]
+      },
+      "put": {
+        "operationId": "setChargePriceLimits",
+        "parameters": [],
+        "requestBody": "application/json $ChargePriceLimitsRequest",
+        "responses": [
+          "200 application/json $ChargePriceLimitsResponse",
+          "400 application/problem\u002Bjson $ProblemDetails"
         ]
       }
     },
@@ -378,6 +398,20 @@
     },
     "ChargeControlMode": "enum[off|solar|forecasted|fastNoBattery|targeted|solarGrid]",
     "ChargeControlState": "enum[disabled|idle|charging|paused|suspended]",
+    "ChargePriceLimitBody": {
+      "enabled": "boolean (required)",
+      "maxPricePerKwh": "number|string(double)?"
+    },
+    "ChargePriceLimitsRequest": {
+      "fastNoBattery": "any",
+      "solarGrid": "any"
+    },
+    "ChargePriceLimitsResponse": {
+      "currency": "string (required)",
+      "fastNoBattery": "$ChargePriceLimitBody (required)",
+      "lowTariffPricePerKwh": "number|string(double)? (required)",
+      "solarGrid": "$ChargePriceLimitBody (required)"
+    },
     "ChargerAvailabilityState": "enum[available|noPlugin|needsOwner|error]",
     "ChargingSessionEndReason": "enum[modeOff|sessionComplete|carUnplugged|serviceStopped|interrupted|targetReached|departurePassed|noSunLeftToday|chargerTakenOver|]",
     "ChargingSessionEventKind": "enum[sessionStarted|modeChanged|chargingStarted|chargingPaused|targetCurrentChanged|batteryHoldArmed|batteryHoldReleased|planUnusable|planUsable|sessionEnded|chargerStoodDown|chargerRearmed]",
@@ -405,7 +439,8 @@
       "maxGridEnergyWh": "number|string(double)?",
       "notAfter": "string(date-time)?",
       "notBefore": "string(date-time)?",
-      "planId": "string?"
+      "planId": "string?",
+      "priceLimit": "any"
     },
     "EnergyDayResponse": {
       "batteryChargeWh": "number|string(double) (required)",
@@ -657,6 +692,15 @@
       "until": "string(date-time)? (required)",
       "waiting": "boolean (required)"
     },
+    "PriceGateReason": "enum[aboveLimit|noPrice|]",
+    "PriceLimitStatusResponse": {
+      "knownUntil": "string(date-time)? (required)",
+      "limitPerKwh": "number|string(double) (required)",
+      "pricePerKwh": "number|string(double)? (required)",
+      "reason": "any (required)",
+      "until": "string(date-time)? (required)",
+      "waiting": "boolean (required)"
+    },
     "ProblemDetails": {
       "detail": "string?",
       "instance": "string?",
@@ -816,6 +860,7 @@
       "loanedTodayWh": "number|string(double) (required)",
       "lowTariff": "any",
       "mode": "$ChargeControlMode (required)",
+      "priceLimit": "any",
       "sessionEnergyWh": "number|string(double) (required)",
       "settings": "any",
       "solarPowerWatts": "number|string(double) (required)",

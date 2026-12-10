@@ -188,9 +188,6 @@
   <data name="MinSurplusTip" xml:space="preserve">
     <value>Below this, the car pauses instead of using the grid. The grid adds at most the charger's minimum power (about 4.1 kW at 6 A on three phases) minus this value; set it at or above that and the grid never helps. The rest of today's forecast must also exceed this value for the mode to keep running. Kept after a restart.</value>
   </data>
-  <data name="SolarGridLowTariffHint" xml:space="preserve">
-    <value>In high tariff the car waits, sun or not, and charges as above once low tariff starts. The mode still ends when the day's useful sun is over, so a low tariff that starts after dark charges nothing here. Kept after a restart.</value>
-  </data>
   <data name="SunUntil" xml:space="preserve">
     <value>Sun until</value>
   </data>
@@ -223,26 +220,8 @@
     <value>Running until full: day {0} of this session.</value>
   </data>
   <!-- Low tariff only -->
-  <data name="LowTariffOnlyTopic" xml:space="preserve">
-    <value>Low tariff only</value>
-  </data>
-  <data name="LowTariffOnly" xml:space="preserve">
-    <value>Low tariff only</value>
-  </data>
   <data name="NoTariffYet_0" xml:space="preserve">
     <value>Settings</value>
-  </data>
-  <data name="NoTariffYet" xml:space="preserve">
-    <value>Set up a tariff in {0} first; until then there is nothing to wait for.</value>
-  </data>
-  <data name="LowTariffIgnoredNote" xml:space="preserve">
-    <value>On, but ignored: no tariff is configured, so it charges at any hour.</value>
-  </data>
-  <data name="WaitingForLowTariffFrom" xml:space="preserve">
-    <value>Waiting for low tariff, from {0:HH:mm}.</value>
-  </data>
-  <data name="WaitingForLowTariff" xml:space="preserve">
-    <value>Waiting for low tariff.</value>
   </data>
   <!-- Forecasted tab -->
   <data name="ForecastedIntro" xml:space="preserve">
@@ -431,9 +410,6 @@
   </data>
   <data name="ReadyByTip" xml:space="preserve">
     <value>With no time set, the charge starts straight away. With a time, the charge is delayed and starts as late as possible while still finishing before you leave — so a car charged above 80% spends minutes there instead of the whole night, which is what actually wears the battery. It still charges at full power; only the start moves. To remove a time, open the calendar and press Clear.</value>
-  </data>
-  <data name="FastLowTariffHint" xml:space="preserve">
-    <value>In high tariff the car waits, and it charges at full power once low tariff starts. The charger starts a car by itself when it is plugged in, so a car plugged in during high tariff draws power briefly until the next poll stops it. Kept after a restart.</value>
   </data>
   <data name="StartFastTopic" xml:space="preserve">
     <value>Charge at maximum</value>
@@ -692,12 +668,6 @@
   <data name="SunOnlyNoJustInTime" xml:space="preserve">
     <value>Just in time is off while this is ticked: holding the last part back with no grid to cover a cloudy hour can only lose sun.</value>
   </data>
-  <data name="TargetedLowTariffHint" xml:space="preserve">
-    <value>In high tariff the car waits, sun or not, and the plan counts only on low-tariff hours before the departure. Whatever does not fit in them is shown as a shortfall — the preview shows how much before you start. The charger starts a car by itself when it is plugged in, so a car plugged in during high tariff draws power briefly until the next poll stops it.</value>
-  </data>
-  <data name="SunOnlyNoLowTariff" xml:space="preserve">
-    <value>Low tariff only is off while Sun only is ticked: sun only buys nothing from the grid at any hour.</value>
-  </data>
   <data name="RestAtTopic" xml:space="preserve">
     <value>Rest at (%)</value>
   </data>
@@ -803,5 +773,50 @@
   </data>
   <data name="ChargerUnavailable" xml:space="preserve">
     <value>No mode can start: Gleanvolt can't control the charger. {0}</value>
+  </data>
+  <data name="PriceLimit" xml:space="preserve">
+    <value>Charge only at or under</value>
+  </data>
+  <data name="PriceLimitTopic" xml:space="preserve">
+    <value>Price limit</value>
+  </data>
+  <data name="FastPriceLimitHint" xml:space="preserve">
+    <value>Above the limit the car waits, and it charges at full power once the price falls to it. The limit is compared with the final import price: the tariff's price, or the grid price plugin's price plus distribution. To charge only in low tariff, use the low tariff's price. An unknown price waits too. The charger starts a car by itself when it is plugged in, so a car plugged in above the limit draws power briefly until the next poll stops it. Kept after a restart.</value>
+  </data>
+  <data name="SolarGridPriceLimitHint" xml:space="preserve">
+    <value>Above the limit the car waits, sun or not, and charges as above once the price falls to it. The mode still ends when the day's useful sun is over. The limit is compared with the final import price; to charge only in low tariff, use the low tariff's price. An unknown price waits too. Kept after a restart.</value>
+  </data>
+  <data name="TargetedPriceLimitHint" xml:space="preserve">
+    <value>Above the limit the car waits, sun or not, and the plan counts only on stretches at or under it before the departure, and on none past the known prices. Whatever does not fit is shown as a shortfall — the preview shows how much before you start. To charge only in low tariff, use the low tariff's price.</value>
+  </data>
+  <data name="NoTariffPrices" xml:space="preserve">
+    <value>Set up a tariff in {0} first; without one no import price is known.</value>
+  </data>
+  <data name="LowTariffOnlyWithoutPrices" xml:space="preserve">
+    <value>Low tariff only was on. It is now a price limit, but the tariff has no prices to compare with: enter them in {0}, or set a limit here.</value>
+  </data>
+  <data name="WaitingAboveLimitUntil" xml:space="preserve">
+    <value>Waiting: the import price {0} is above the limit until {1:HH:mm}.</value>
+  </data>
+  <data name="WaitingAboveLimit" xml:space="preserve">
+    <value>Waiting: the import price {0} is above the limit.</value>
+  </data>
+  <data name="WaitingNoPrice" xml:space="preserve">
+    <value>Waiting: no import price is known.</value>
+  </data>
+  <data name="PriceLimitNotAPrice" xml:space="preserve">
+    <value>Enter the limit as a number, such as 2.10.</value>
+  </data>
+  <data name="PriceLimitNoLimit" xml:space="preserve">
+    <value>Enter a limit first.</value>
+  </data>
+  <data name="PriceLimitOutOfRange" xml:space="preserve">
+    <value>The limit must be between -100 and 100.</value>
+  </data>
+  <data name="PriceLimitNoPriceSource" xml:space="preserve">
+    <value>Set up a tariff first: without one no import price is known.</value>
+  </data>
+  <data name="SunOnlyNoPriceLimit" xml:space="preserve">
+    <value>The price limit is off while Sun only is ticked: sun only buys nothing from the grid at any price.</value>
   </data>
 </root>

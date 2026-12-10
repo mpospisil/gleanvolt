@@ -14,6 +14,10 @@ public sealed class ChargePriceLimitRulesTests
     };
 
     [Fact]
+    public void AnOutOfRangeLimitIsRefusedEvenWhileOff() =>
+        Assert.Equal(PriceLimitSetResult.RefusedLimitOutOfRange, ChargePriceLimitRules.Check(new ChargePriceLimit(false, 150m), hasTariff: true));
+
+    [Fact]
     public void OffIsAlwaysAccepted() =>
         Assert.Equal(PriceLimitSetResult.Accepted, ChargePriceLimitRules.Check(ChargePriceLimit.Off, TariffSettings.None));
 

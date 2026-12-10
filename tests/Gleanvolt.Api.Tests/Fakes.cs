@@ -1,3 +1,4 @@
+using Gleanvolt.Core.Configuration;
 using Gleanvolt.Core.Enums;
 using Gleanvolt.Core.Interfaces;
 using Gleanvolt.Core.Models;
@@ -424,26 +425,32 @@ internal sealed class FakeTariffSchedule(FakeTariffEditor editor, TimeProvider t
     public string Currency => editor.Currency;
 }
 
-internal sealed class FakeLowTariffSettings : ILowTariffSettings
+internal sealed class FakeChargePriceLimitSettings : IChargePriceLimitSettings
 {
-    private readonly HashSet<Gleanvolt.Core.Enums.ChargeControlMode> _on = [];
+    public Dictionary<Gleanvolt.Core.Enums.ChargeControlMode, ChargePriceLimit> Limits { get; } = [];
 
-    public List<string> Sources { get; } = [];
+    public List<(Gleanvolt.Core.Enums.ChargeControlMode Mode, ChargePriceLimit Limit, string Source)> Sets { get; } = [];
 
-    public bool IsLowTariffOnly(Gleanvolt.Core.Enums.ChargeControlMode mode) => _on.Contains(mode);
+    public HashSet<Gleanvolt.Core.Enums.ChargeControlMode> WithoutPrices { get; } = [];
 
-    public void SetLowTariffOnly(Gleanvolt.Core.Enums.ChargeControlMode mode, bool on, string source)
+    /// <summary>Whether a tariff is selected, for the rules a set is checked against.</summary>
+    public bool HasTariff { get; set; } = true;
+
+    public ChargePriceLimit LimitFor(Gleanvolt.Core.Enums.ChargeControlMode mode) => Limits.GetValueOrDefault(mode, ChargePriceLimit.Off);
+
+    public bool LowTariffOnlyWithoutPrices(Gleanvolt.Core.Enums.ChargeControlMode mode) => WithoutPrices.Contains(mode);
+
+    public PriceLimitSetResult Set(Gleanvolt.Core.Enums.ChargeControlMode mode, ChargePriceLimit limit, string source)
     {
-        Sources.Add(source);
+        var result = Gleanvolt.Core.Configuration.ChargePriceLimitRules.Check(limit, HasTariff);
+        if (result == PriceLimitSetResult.Accepted)
+        {
+            Sets.Add((mode, limit, source));
+            Limits[mode] = limit;
+            WithoutPrices.Remove(mode);
+        }
 
-        if (on)
-        {
-            _on.Add(mode);
-        }
-        else
-        {
-            _on.Remove(mode);
-        }
+        return result;
     }
 }
 

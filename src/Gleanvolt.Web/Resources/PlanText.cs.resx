@@ -180,9 +180,6 @@
   <data name="MinSurplusTip" xml:space="preserve">
     <value>Pod touto hodnotou se nabíjení pozastaví, místo aby se odebíralo ze sítě. Síť přidá nanejvýš minimální výkon nabíječky (asi 4,1 kW při 6 A na třech fázích) minus tuto hodnotu; když ji nastavíte na tento výkon nebo výš, síť nepomůže nikdy. Je to také hranice, kterou musí překročit zbytek dnešní předpovědi. Zachová se i po restartu.</value>
   </data>
-  <data name="SolarGridLowTariffHint" xml:space="preserve">
-    <value>Ve vysokém tarifu auto čeká, ať svítí, nebo ne, a jakmile začne nízký tarif, nabíjí jako výše. Režim ale i tak končí s koncem využitelného slunce, takže nízký tarif, který začne po setmění, tu nic nenabije. Zachová se i po restartu.</value>
-  </data>
   <data name="SunUntil" xml:space="preserve">
     <value>Slunce do</value>
   </data>
@@ -213,26 +210,8 @@
   <data name="UntilFullDay" xml:space="preserve">
     <value>Do plna: {0}. den tohoto nabíjení.</value>
   </data>
-  <data name="LowTariffOnlyTopic" xml:space="preserve">
-    <value>Jen nízký tarif</value>
-  </data>
-  <data name="LowTariffOnly" xml:space="preserve">
-    <value>Jen nízký tarif</value>
-  </data>
   <data name="NoTariffYet_0" xml:space="preserve">
     <value>Nastavení</value>
-  </data>
-  <data name="NoTariffYet" xml:space="preserve">
-    <value>Nejdřív nastavte tarif v sekci {0}; do té doby není na co čekat.</value>
-  </data>
-  <data name="LowTariffIgnoredNote" xml:space="preserve">
-    <value>Zapnuto, ale nepoužije se: žádný tarif není nastaven, takže se nabíjí kdykoli.</value>
-  </data>
-  <data name="WaitingForLowTariffFrom" xml:space="preserve">
-    <value>Čeká na nízký tarif od {0:HH:mm}.</value>
-  </data>
-  <data name="WaitingForLowTariff" xml:space="preserve">
-    <value>Čeká na nízký tarif.</value>
   </data>
   <data name="ForecastedIntro" xml:space="preserve">
     <value>Nabíjí z přebytku podle předpovědi tak, aby se domácí baterie do večera přesto nabila.</value>
@@ -419,9 +398,6 @@
   </data>
   <data name="ReadyByTip" xml:space="preserve">
     <value>Bez času nabíjení začne hned. S časem se nabíjení odloží a začne co nejpozději tak, aby skončilo před vaším odjezdem. Auto nabíjené nad 80 % tak na vysokém stavu nabití stráví minuty, ne celou noc — a právě dlouhé stání na vysokém nabití baterii opotřebovává. Nabíjí se stále naplno; posouvá se jen začátek. Nastavený čas odstraníte tlačítkem Vymazat v kalendáři.</value>
-  </data>
-  <data name="FastLowTariffHint" xml:space="preserve">
-    <value>Ve vysokém tarifu auto čeká a nabíjí naplno, jakmile začne nízký tarif. Nabíječka po připojení auta sama spustí nabíjení, takže auto připojené ve vysokém tarifu chvíli odebírá, než ho další čtení zastaví. Zachová se i po restartu.</value>
   </data>
   <data name="StartFastTopic" xml:space="preserve">
     <value>Nabíjet naplno</value>
@@ -675,12 +651,6 @@
   <data name="SunOnlyNoJustInTime" xml:space="preserve">
     <value>Volba Na poslední chvíli je vypnutá, dokud je zaškrtnuto Jen slunce: odkládání poslední části bez sítě, která by pokryla zamračenou hodinu, by mohlo jen přijít o slunce.</value>
   </data>
-  <data name="TargetedLowTariffHint" xml:space="preserve">
-    <value>Ve vysokém tarifu auto čeká, ať svítí, nebo ne, a plán počítá jen s hodinami nízkého tarifu do odjezdu. Co se do nich nevejde, se ukáže jako deficit — náhled to ukáže ještě před spuštěním. Nabíječka po připojení auta sama spustí nabíjení, takže auto připojené ve vysokém tarifu chvíli odebírá, než ho další čtení zastaví.</value>
-  </data>
-  <data name="SunOnlyNoLowTariff" xml:space="preserve">
-    <value>Volba Jen nízký tarif je vypnutá, dokud je zaškrtnuto Jen slunce: Jen slunce nekupuje ze sítě nic v žádnou hodinu.</value>
-  </data>
   <data name="RestAtTopic" xml:space="preserve">
     <value>Klidová úroveň (%)</value>
   </data>
@@ -785,5 +755,50 @@
   </data>
   <data name="ChargerUnavailable" xml:space="preserve">
     <value>Žádný režim nelze spustit: Gleanvolt nemůže nabíječku řídit. {0}</value>
+  </data>
+  <data name="PriceLimit" xml:space="preserve">
+    <value>Nabíjet jen při ceně nejvýše</value>
+  </data>
+  <data name="PriceLimitTopic" xml:space="preserve">
+    <value>Cenový limit</value>
+  </data>
+  <data name="FastPriceLimitHint" xml:space="preserve">
+    <value>Nad limitem auto čeká a nabíjí naplno, jakmile cena klesne na limit. Limit se porovnává s konečnou cenou za import: cenou z tarifu, nebo cenou z pluginu cen elektřiny plus distribucí. Chcete-li nabíjet jen v nízkém tarifu, zadejte cenu nízkého tarifu. Neznámá cena znamená také čekání. Nabíječka po připojení auta sama spustí nabíjení, takže auto připojené nad limitem chvíli odebírá, než ho další čtení zastaví. Zachová se i po restartu.</value>
+  </data>
+  <data name="SolarGridPriceLimitHint" xml:space="preserve">
+    <value>Nad limitem auto čeká, ať svítí, nebo ne, a jakmile cena klesne na limit, nabíjí jako výše. Režim ale i tak končí s koncem využitelného slunce. Limit se porovnává s konečnou cenou za import; chcete-li nabíjet jen v nízkém tarifu, zadejte cenu nízkého tarifu. Neznámá cena znamená také čekání. Zachová se i po restartu.</value>
+  </data>
+  <data name="TargetedPriceLimitHint" xml:space="preserve">
+    <value>Nad limitem auto čeká, ať svítí, nebo ne, a plán do odjezdu počítá jen s úseky, kde je cena nejvýše na limitu, a s žádnými za hranicí známých cen. Co se nevejde, se ukáže jako deficit — náhled to ukáže ještě před spuštěním. Chcete-li nabíjet jen v nízkém tarifu, zadejte cenu nízkého tarifu.</value>
+  </data>
+  <data name="NoTariffPrices" xml:space="preserve">
+    <value>Nejdřív nastavte tarif v sekci {0}; bez něj není cena za import známa.</value>
+  </data>
+  <data name="LowTariffOnlyWithoutPrices" xml:space="preserve">
+    <value>Bylo zapnuto Jen nízký tarif. Nyní je to cenový limit, ale tarif nemá ceny k porovnání: zadejte je v sekci {0}, nebo zde nastavte limit.</value>
+  </data>
+  <data name="WaitingAboveLimitUntil" xml:space="preserve">
+    <value>Čeká: cena za import {0} je nad limitem do {1:HH:mm}.</value>
+  </data>
+  <data name="WaitingAboveLimit" xml:space="preserve">
+    <value>Čeká: cena za import {0} je nad limitem.</value>
+  </data>
+  <data name="WaitingNoPrice" xml:space="preserve">
+    <value>Čeká: cena za import není známa.</value>
+  </data>
+  <data name="PriceLimitNotAPrice" xml:space="preserve">
+    <value>Zadejte limit jako číslo, například 2,10.</value>
+  </data>
+  <data name="PriceLimitNoLimit" xml:space="preserve">
+    <value>Nejdřív zadejte limit.</value>
+  </data>
+  <data name="PriceLimitOutOfRange" xml:space="preserve">
+    <value>Limit musí být mezi -100 a 100.</value>
+  </data>
+  <data name="PriceLimitNoPriceSource" xml:space="preserve">
+    <value>Nejdřív nastavte tarif: bez něj není cena za import známa.</value>
+  </data>
+  <data name="SunOnlyNoPriceLimit" xml:space="preserve">
+    <value>Cenový limit je vypnutý, dokud je zaškrtnuto Jen slunce: Jen slunce nekupuje ze sítě nic za žádnou cenu.</value>
   </data>
 </root>

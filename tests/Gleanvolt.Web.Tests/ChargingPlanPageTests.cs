@@ -42,7 +42,7 @@ public class ChargingPlanPageTests : PageTest
         Services.AddSingleton<IBatteryHoldSelector>(_batteryHold);
         Services.AddSingleton<IForecastRuntimeSettings>(_forecast);
         Services.AddSingleton<ISolarGridSettings>(new FakeSolarGridSettings());
-        Services.AddSingleton<ILowTariffSettings>(new FakeLowTariffSettings());
+        Services.AddSingleton<IChargePriceLimitSettings>(new FakeChargePriceLimitSettings());
         Services.AddSingleton<IUntilFullSettings>(new FakeUntilFullSettings());
         Services.AddSingleton<ITariffSchedule>(new FakeTariffSchedule());
         Services.AddSingleton<ITargetedChargeSelector>(_target);
@@ -287,10 +287,10 @@ public class ChargingPlanPageTests : PageTest
         var page = RenderTab("targeted");
 
         // The switch is in the header section, which the tab strip follows -- not inside any one tab. The
-        // tab's own Sun only (#251) and Low tariff only (#382) boxes are the checkboxes that belong there:
+        // tab's own Sun only (#251) and price limit boxes are the checkboxes that belong there:
         // both qualify the request, not every mode.
         Assert.NotEmpty(page.FindAll("section.controls input[type=checkbox]"));
-        Assert.Empty(page.FindAll("section.tab-panel input[type=checkbox]:not(#sun-only):not(#low-tariff-targeted)"));
+        Assert.Empty(page.FindAll("section.tab-panel input[type=checkbox]:not(#sun-only):not(#price-limit-targeted)"));
     }
 
     [Fact]
@@ -389,6 +389,6 @@ public class ChargingPlanPageTests : PageTest
 
         var page = PseudoLocale.Render(() => RenderTab(tab));
 
-        PseudoLocale.AssertTranslated(page.Markup);
+        PseudoLocale.AssertTranslated(page.Markup, "CZK");
     }
 }

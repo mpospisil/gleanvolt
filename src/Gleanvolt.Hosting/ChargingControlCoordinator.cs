@@ -137,7 +137,7 @@ public sealed class ChargingControlCoordinator
         TargetedChargePlan? targetedPlan = null,
         FastChargeProgress? fastCharge = null,
         SolarGridOutlook? outlook = null,
-        TariffGate? lowTariffOnly = null,
+        PriceGate? priceGate = null,
         bool untilFull = false)
     {
         if (!_controllers.TryGetValue(mode, out var controller))
@@ -202,7 +202,7 @@ public sealed class ChargingControlCoordinator
                 outlook,
                 ChargedThisMode: _chargedThisMode,
                 LoanOutstandingWh: _loanedToday.OutstandingWattHours,
-                LowTariffOnly: lowTariffOnly,
+                PriceGate: priceGate,
                 EvWasDrawing: _evWasDrawing,
                 UntilFull: untilFull));
 
