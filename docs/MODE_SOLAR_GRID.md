@@ -73,20 +73,22 @@ held and the house on the grid for nothing.
 - **A restart keeps the minimum** as it was last set, and resumes a running `SolarGrid`; see
   [After a restart](CHARGE_CONTROL.md#after-a-restart).
 
-## SolarGrid on low tariff only
+## SolarGrid with a price limit
 
-With a [grid tariff](CONFIGURATION.md#grid-tariff-the-tariff-section) set up, **Low tariff only** — on the *Solar +
-grid* tab, the **SolarGrid low tariff only** switch, or `PUT /charging/low-tariff-only` — makes **high
-tariff pause the car, sun or not.** The mode then charges only in low tariff, as `Fast` does with the
-same option. The cost is a sunny high-tariff afternoon: the surplus goes to the home battery or the grid
-rather than the car. Waits follow the rule above: stood down for 15 minutes or more, paused for less.
+With a [grid tariff](CONFIGURATION.md#grid-tariff-the-tariff-section) set up, the **price limit** — **Charge only at
+or under** on the *Solar + grid* tab, the **SolarGrid price limit** switch and number, or
+`PUT /charging/price-limit` — makes **a final import price above the limit pause the car, sun or not**,
+as `Fast` does with its own. An unknown price pauses it too. At the low tariff's price it is what was
+**Low tariff only**. The cost is a sunny afternoon above the limit: the surplus goes to the home battery
+or the grid rather than the car. Waits follow the rule above: stood down for 15 minutes or more, paused
+for less.
 
-The day's end still applies. The option narrows when the mode charges and never keeps it alive past its
-sun, so a low tariff that starts after dark charges nothing in this mode; use `Fast` with the same
-option for that. With no tariff set up the option is ignored, and the Overview and the tab say so.
+The day's end still applies. The limit narrows when the mode charges and never keeps it alive past its
+sun, so a low price that starts after dark charges nothing in this mode; use `Fast` with a limit for
+that.
 
 | Key | Default | Meaning |
 |---|---|---|
 | `ChargeControl:SolarGrid:MinSurplusWatts` | `2000` | The boot value of the minimum solar surplus, in watts. |
 | `ChargeControl:SolarGrid:ForecastConfidence` | `P50` | The forecast band that decides whether sun is still to come. |
-| `ChargeControl:SolarGrid:LowTariffOnly` | `false` | The boot value of **Low tariff only**. |
+| `ChargeControl:SolarGrid:LowTariffOnly` | `false` | On a first boot, turns the price limit on at the low tariff's price. |

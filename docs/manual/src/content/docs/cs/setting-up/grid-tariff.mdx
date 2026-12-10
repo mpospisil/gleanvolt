@@ -8,8 +8,9 @@ import { Steps } from '@astrojs/starlight/components';
 Mnoho domácností platí za elektřinu dvě ceny: **nízký tarif** v určitých hodinách, často v noci, a
 **vysoký tarif** po zbytek dne. V Česku ho přepíná distributor signálem **HDO**.
 
-Když zadáte hodiny nízkého tarifu, dva režimy nabíjení na ně umí počkat, než sáhnou do sítě:
-**Fast (no battery)** a **Solar + grid**, pokud zaškrtnete jejich volbu **Jen nízký tarif**. Samotné
+Když zadáte hodiny a ceny nízkého tarifu, režimy nabíjení, které kupují ze sítě, umí počkat na nízkou
+cenu: **Fast (no battery)**, **Solar + grid** a **Targeted**, pokud zaškrtnete **Nabíjet jen při ceně
+nejvýše** a necháte v něm cenu nízkého tarifu. Samotné
 zadání hodin na nabíjení nic nemění; **Přehled** jen ukazuje, který tarif právě platí.
 
 ## Kde najít hodiny nízkého tarifu
