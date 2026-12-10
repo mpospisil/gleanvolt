@@ -5,9 +5,9 @@ using Gleanvolt.Core.Strategies;
 namespace Gleanvolt.Hosting.GridPrices;
 
 /// <summary>
-/// Puts together what <see cref="GridPriceResolver"/> needs for a range. The plugin's slots are read only while a
-/// direction is priced by it and a grid price plugin is paired: one that went away leaves stored prices behind, but
-/// nothing to go by any more. The tariff is taken per local day: from the schedule's timeline for any day it reaches
+/// Puts together what <see cref="GridPriceResolver"/> needs for a range. The plugin's slots are read while a direction
+/// is priced by it, whether or not a plugin is paired now: stored prices are history, and the Energy page's earnings
+/// must survive a plugin being forgotten. Grid export control decides apart that a forgotten plugin is no price. The tariff is taken per local day: from the schedule's timeline for any day it reaches
 /// into (today and tomorrow, or part of them), otherwise expanded for that day, so a past day on the Energy page is priced at
 /// today's fixed prices on that day's low and high times.
 /// </summary>
@@ -15,7 +15,6 @@ public sealed class GridPriceTimelineSource(
     IGridPriceStore store,
     ITariffSchedule schedule,
     ITariffEditor editor,
-    IExternalProviders providers,
     TimeProvider time,
     ILogger<GridPriceTimelineSource> logger) : IGridPriceTimelineSource
 {
@@ -35,7 +34,7 @@ public sealed class GridPriceTimelineSource(
         TariffSettings settings, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
         var usesPlugin = settings.ImportPricing == GridPricing.Spot || settings.ExportPricing == GridPricing.Spot;
-        if (!usesPlugin || !GridPriceFeed.IsConfigured(providers))
+        if (!usesPlugin)
         {
             return [];
         }

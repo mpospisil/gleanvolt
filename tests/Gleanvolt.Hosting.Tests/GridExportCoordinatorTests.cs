@@ -34,7 +34,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
     private readonly GridPriceTimelineSourceTests.Schedule _schedule = new();
 
     private GridPriceTimelineSource Source() =>
-        new(_prices, _schedule, _tariff, _providers, TimeProvider.System, NullLogger<GridPriceTimelineSource>.Instance);
+        new(_prices, _schedule, _tariff, TimeProvider.System, NullLogger<GridPriceTimelineSource>.Instance);
 
     public void Dispose()
     {

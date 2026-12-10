@@ -334,4 +334,86 @@ public class TariffEditorFormTests : BunitContext
 
         PseudoLocale.AssertTranslated(form.Markup, "CZK");
     }
+
+    [Fact]
+    public void ImportSpotRelabelsPricesAsDistribution()
+    {
+        var form = RenderTable();
+        Assert.StartsWith("Low tariff price", form.Find("label[for=tariff-low-price]").TextContent);
+
+        form.Find("#tariff-import-pricing-spot").Change(true);
+
+        Assert.StartsWith("Distribution, low tariff", form.Find("label[for=tariff-low-price]").TextContent);
+        Assert.StartsWith("Distribution, high tariff", form.Find("label[for=tariff-high-price]").TextContent);
+    }
+
+    [Fact]
+    public void ExportFixedShowsExportPricesAndSavesThem()
+    {
+        var form = RenderTable();
+        Assert.True(form.Find("#tariff-export-pricing-spot").HasAttribute("checked"));
+        Assert.Empty(form.FindAll("#tariff-export-low-price"));
+
+        form.Find("#tariff-export-pricing-fixed").Change(true);
+        Assert.Contains("not entered", form.Find("#tariff-export-pricing-problem").TextContent);
+        form.Find("#tariff-export-low-price").Input("1,10");
+        form.Find("#tariff-export-high-price").Input("1.40");
+        form.Find("#tariff-save").Click();
+
+        var saved = Assert.Single(_editor.Saves);
+        Assert.Equal(GridPricing.Fixed, saved.ExportPricing);
+        Assert.Equal(1.10m, saved.ExportLowPricePerKwh);
+        Assert.Equal(1.40m, saved.ExportHighPricePerKwh);
+    }
+
+    [Fact]
+    public void ANegativeExportPriceStopsTheSave()
+    {
+        var form = RenderTable();
+
+        form.Find("#tariff-export-pricing-fixed").Change(true);
+        form.Find("#tariff-export-low-price").Input("-1");
+
+        Assert.True(SaveDisabled(form));
+    }
+
+    [Fact]
+    public void StoredPricingIsShown()
+    {
+        _editor.Stored = TestTariffs.Table(NightTable) with
+        {
+            ImportPricing = GridPricing.Spot,
+            ExportPricing = GridPricing.Fixed,
+            ExportLowPricePerKwh = 0.9m,
+        };
+
+        var form = Render<TariffEditorForm>();
+
+        Assert.True(form.Find("#tariff-import-pricing-spot").HasAttribute("checked"));
+        Assert.True(form.Find("#tariff-export-pricing-fixed").HasAttribute("checked"));
+        Assert.Equal("0.90", form.Find("#tariff-export-low-price").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void SpotWithoutPluginWarns()
+    {
+        Services.AddSingleton<IExternalProviders>(new FakeExternalProviders());
+
+        var form = RenderTable();
+
+        Assert.Contains("No grid price plugin", form.Find("#tariff-no-grid-price-plugin").TextContent);
+    }
+
+    [Fact]
+    public void SpotWithAPairedPluginDoesNotWarn()
+    {
+        var providers = new FakeExternalProviders();
+        providers.Statuses.Add(new ExternalProviderStatus(
+            GridPriceFeed.Kind, "Grid prices", "/providers/grid-price", true, ExternalProviderState.Waiting, RememberedProviderId: "spotovky"));
+        Services.AddSingleton<IExternalProviders>(providers);
+
+        var form = RenderTable();
+
+        Assert.Empty(form.FindAll("#tariff-no-grid-price-plugin"));
+    }
 }

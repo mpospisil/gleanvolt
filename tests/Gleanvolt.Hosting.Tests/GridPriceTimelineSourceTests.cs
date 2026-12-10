@@ -3,12 +3,10 @@ using Microsoft.Extensions.Time.Testing;
 using Gleanvolt.Core.Interfaces;
 using Gleanvolt.Core.Models;
 using Gleanvolt.Hosting.GridPrices;
-using GridPriceContract = Gleanvolt.Providers.Contracts.GridPrice.GridPriceContract;
-using Gleanvolt.Providers.Server;
 
 namespace Gleanvolt.Hosting.Tests;
 
-/// <summary>Where the resolved prices come from: the store while a grid price plugin is paired, the tariff per local day.</summary>
+/// <summary>Where the resolved prices come from: the store while a direction is priced by the plugin, the tariff per local day.</summary>
 public sealed class GridPriceTimelineSourceTests
 {
     private static readonly TimeZoneInfo Prague = TimeZoneInfo.FindSystemTimeZoneById("Europe/Prague");
@@ -18,12 +16,11 @@ public sealed class GridPriceTimelineSourceTests
     private readonly Store _store = new();
     private readonly Schedule _schedule = new();
     private readonly Editor _editor = new();
-    private readonly Feeds _feeds = new();
 
     public GridPriceTimelineSourceTests() => _time.SetLocalTimeZone(Prague);
 
     private GridPriceTimelineSource Source() =>
-        new(_store, _schedule, _editor, _feeds, _time, NullLogger<GridPriceTimelineSource>.Instance);
+        new(_store, _schedule, _editor, _time, NullLogger<GridPriceTimelineSource>.Instance);
 
     private static DateTimeOffset Local(int day, int hour) => new(2026, 12, day, hour, 0, 0, TimeSpan.FromHours(1));
 
@@ -48,7 +45,6 @@ public sealed class GridPriceTimelineSourceTests
     [Fact]
     public async Task FixedExportIsKnownWithoutPlugin()
     {
-        _feeds.Configured = false;
         _editor.Settings = Fixed;
         _schedule.Timeline = Day(10);
 
@@ -58,14 +54,24 @@ public sealed class GridPriceTimelineSourceTests
     }
 
     [Fact]
-    public async Task SpotExportWithoutFeedIsNoPrice()
+    public async Task StoredPricesStillCountForHistoryWithoutAPlugin()
     {
-        _feeds.Configured = false;
+        // The Energy page's earnings must survive the plugin being forgotten; grid export decides that apart.
         _store.Slots = [ExportSlot(Local(10, 12), 2m)];
 
         var timeline = await Source().GetAsync(Local(10, 12), Local(10, 13), default);
 
-        Assert.Empty(timeline.Slots);
+        Assert.Equal(2m, Assert.Single(timeline.Slots).ExportFinal);
+    }
+
+    [Fact]
+    public async Task FixedPricingAloneReadsNoSlots()
+    {
+        _editor.Settings = Fixed with { ImportPricing = GridPricing.Fixed };
+        _schedule.Timeline = Day(10);
+
+        await Source().GetAsync(Local(10, 12), Local(10, 13), default);
+
         Assert.Equal(0, _store.Reads);
     }
 
@@ -174,27 +180,5 @@ public sealed class GridPriceTimelineSourceTests
         public TariffSaveResult Save(TariffSettings settings) => throw new NotSupportedException();
 
         public IReadOnlyList<TariffProblem> Check(TariffSettings settings) => throw new NotSupportedException();
-    }
-
-    internal sealed class Feeds : IExternalProviders
-    {
-        public bool Configured { get; set; } = true;
-
-        public IReadOnlyList<ExternalProviderStatus> All =>
-        [
-            new ExternalProviderStatus(GridPriceContract.Kind, "Grid prices", "/providers/grid-price", true, ExternalProviderState.Waiting, RememberedProviderId: Configured ? "feed" : null),
-        ];
-
-        public IReadOnlyList<PairingRequestView> Pairing => [];
-
-        public event Action? Changed { add { } remove { } }
-
-        public Task<string> CreateTokenAsync() => throw new NotSupportedException();
-
-        public string? ReadToken() => null;
-
-        public Task<bool> AcceptPairingAsync(string id) => throw new NotSupportedException();
-
-        public void RejectPairing(string id) => throw new NotSupportedException();
     }
 }

@@ -572,6 +572,33 @@
   <data name="HighPrice" xml:space="preserve">
     <value>High tariff price, {0}</value>
   </data>
+  <data name="ImportPricing" xml:space="preserve">
+    <value>Import price</value>
+  </data>
+  <data name="ExportPricing" xml:space="preserve">
+    <value>Export price</value>
+  </data>
+  <data name="PricingFixed" xml:space="preserve">
+    <value>Fixed, from the tariff</value>
+  </data>
+  <data name="PricingSpot" xml:space="preserve">
+    <value>From the grid price plugin (spot)</value>
+  </data>
+  <data name="DistributionLow" xml:space="preserve">
+    <value>Distribution, low tariff, {0}</value>
+  </data>
+  <data name="DistributionHigh" xml:space="preserve">
+    <value>Distribution, high tariff, {0}</value>
+  </data>
+  <data name="ExportLowPrice" xml:space="preserve">
+    <value>Export price in low tariff, {0}</value>
+  </data>
+  <data name="ExportHighPrice" xml:space="preserve">
+    <value>Export price in high tariff, {0}</value>
+  </data>
+  <data name="NoGridPricePlugin" xml:space="preserve">
+    <value>No grid price plugin is paired, so its prices are unknown until one is. Pair one under Settings → Plugins.</value>
+  </data>
   <data name="Save" xml:space="preserve">
     <value>Save</value>
   </data>

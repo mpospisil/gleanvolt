@@ -90,8 +90,11 @@ public sealed class GridExportCoordinator
         else
         {
             // Export control on is price control: the export price as the owner's pricing makes it (a grid price
-            // plugin's, or the tariff's fixed one). Unknown is no price, export off.
-            var slots = (await _prices.GetAsync(now, now + TimeSpan.FromMinutes(1), cancellationToken)).ExportFinal();
+            // plugin's, or the tariff's fixed one). Unknown is no price, export off; so is a plugin that went away,
+            // which leaves stored prices behind but nothing to go by any more.
+            var slots = GridPriceFeed.ExportPriceConfigured(_tariff.Read(), _providers)
+                ? (await _prices.GetAsync(now, now + TimeSpan.FromMinutes(1), cancellationToken)).ExportFinal()
+                : [];
             var decision = GridExportPriceRule.Decide(slots, now, minimum, _tariff.Currency);
             price = slots.FirstOrDefault(s => s.Start <= now && now < s.End)?.PricePerKwh;
             target = decision.ExportOn ? OnTarget(pending) : ExportTarget.Off;
