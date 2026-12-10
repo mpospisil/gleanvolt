@@ -4,6 +4,36 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-10 — Export price charts: the review's minors after #534
+
+**Why.** The minors deferred from #534's final review. Checking the first one in headless Chrome found a worse bug
+beside it: on the Energy page's *Export and price* chart any gap in the day turned every bar into a hairline.
+
+**What changed.**
+- *Bars at a gap* (`charts.js`). uPlot sizes bars by the narrowest spacing between points that have a value, and
+  counts `null` as a value, so the closing points a second apart at a gap set the width of every bar. The bar
+  series now passes `undefined` on those points, which uPlot leaves out. Seen before and after in a scratch page;
+  JS has no test suite here.
+- *A priced quarter before an unpriced one* (`ExportDayChartSeries`). Gets a closing point a second before the next
+  quarter starts, holding its price, so the price line reaches the slot's end instead of stopping at its start.
+- *An empty day* (`Energy.razor`). Moving to a day with nothing recorded now disposes both uPlot instances; they
+  used to stay alive, resize listeners and all, after their elements were gone.
+- *Overlapping price loads* (`ExportPriceSection`). Each load takes a number; one that a newer load has overtaken
+  is dropped when it answers, so a slow answer cannot put back the prices a newer one replaced. The test holds one
+  store query open with a gate in `FakeExportPriceStore`.
+- *Nav link* (`GridExportNavLink`). The status and provider events now update the state and compare on the
+  dispatcher, against the answer last rendered, instead of each comparing on its own thread. No test reproduces the
+  race deterministically; the existing link tests cover the behaviour.
+- *49-hour window.* A test for the autumn clocks-change day; the code was already right.
+
+**Files.** `src/Gleanvolt.Web/wwwroot/js/charts.js`, `Components/ExportDayChartSeries.cs`,
+`Components/ExportPriceSection.razor`, `Components/Layout/GridExportNavLink.razor`, `Components/Pages/Energy.razor`;
+tests in `EnergyPageTests`, `ExportDayChartSeriesTests`, `ExportPriceChartSeriesTests`, `ExportPriceSectionTests`,
+`Fakes.cs`; `docs/manual/src/assets/screenshots/fingerprints.json` (charts.js is in every fingerprint; no picture
+changed).
+
+---
+
 ## 2026-12-09 — Export price charts: prices on Grid export, export and price on Energy
 
 **Why.** #520 drew the export price on the Energy day chart as a third axis, and the export price plugin's section

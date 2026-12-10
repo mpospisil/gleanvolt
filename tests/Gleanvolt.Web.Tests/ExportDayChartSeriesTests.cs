@@ -59,6 +59,22 @@ public class ExportDayChartSeriesTests
     }
 
     [Fact]
+    public void A_priced_quarter_before_an_unpriced_one_keeps_its_price_to_its_end()
+    {
+        // uPlot ends a stepped line at the last point before a null; without a closing point the 10:45 quarter's
+        // price would be cut off at 10:45, as if the slot had ended a quarter early.
+        var series = ExportDayChartSeries.From(Quarters(At(10), 5), DayStart, DayEnd, Prague,
+            [new ExportPrice(At(10), At(11), 1.20m, "CZK")])!;
+
+        var close = Array.IndexOf(series.Timestamps, At(11).ToUnixTimeSeconds() - 1);
+        Assert.True(close > IndexOf(series, At(10, 45)), "a closing point just before 11:00");
+        Assert.Equal(1.20, series.PricePerKwh[close]!.Value, 6);
+        Assert.Null(series.ExportedKwh[close]);
+        Assert.Null(series.PricePerKwh[IndexOf(series, At(11))]);
+        Assert.Equal(0.2, series.ExportedKwh[IndexOf(series, At(11))]!.Value, 6);
+    }
+
+    [Fact]
     public void Earnings_are_the_export_times_the_price()
     {
         var series = ExportDayChartSeries.From(Quarters(At(10), 1, exportKwh: 0.8), DayStart, DayEnd, Prague,

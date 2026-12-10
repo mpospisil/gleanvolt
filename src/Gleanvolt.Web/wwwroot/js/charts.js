@@ -830,7 +830,11 @@ window.solaxCharts = (function () {
 
         siteZone(opts, day.timeZoneId);
 
-        const chart = new uPlot(localize(opts, text), [day.timestamps, day.exportedKwh, day.pricePerKwh, day.earnings], el);
+        // uPlot sizes bars by the narrowest spacing between points that have a value, and counts null as a value:
+        // the closing points a second apart would make every bar a hairline. Undefined is not counted.
+        const bars = day.exportedKwh.map((v) => (v == null ? undefined : v));
+
+        const chart = new uPlot(localize(opts, text), [day.timestamps, bars, day.pricePerKwh, day.earnings], el);
 
         const resize = () => chart.setSize({ width: el.clientWidth || 600, height: 240 });
         window.addEventListener("resize", resize);

@@ -130,6 +130,31 @@ public class ExportPriceSectionTests : PageTest
     }
 
     [Fact]
+    public void A_slow_load_that_answers_last_does_not_undo_a_newer_one()
+    {
+        Paired();
+        AddDay(Today);
+        var section = Render<ExportPriceSection>();
+        section.WaitForAssertion(() => Assert.Single(Draws()));
+
+        // The first reload is held and will answer with today alone; the second, asked after tomorrow arrived,
+        // answers at once.
+        var slow = new TaskCompletionSource();
+        _prices.Gates.Enqueue(slow);
+        _providers.RaiseChanged();
+        AddDay(Today.AddDays(1));
+        _providers.RaiseChanged();
+        section.WaitForAssertion(() => Assert.True(LastDrawn().HasTomorrow));
+
+        // The held answer lands now; the empty call after it runs once the component has dealt with it.
+        slow.SetResult();
+        section.InvokeAsync(() => { }).Wait();
+
+        Assert.True(LastDrawn().HasTomorrow);
+        Assert.Empty(section.FindAll("#export-price-tomorrow-pending"));
+    }
+
+    [Fact]
     public void Rolls_to_the_next_day_at_midnight()
     {
         Paired();

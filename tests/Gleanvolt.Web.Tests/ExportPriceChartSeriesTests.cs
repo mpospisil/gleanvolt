@@ -42,6 +42,16 @@ public class ExportPriceChartSeriesTests
     }
 
     [Fact]
+    public void Window_on_a_long_day_is_49_hours()
+    {
+        // 2026-10-25: Prague falls back an hour, so today and tomorrow run 25 + 24 hours.
+        var (from, to) = ExportPriceChartSeries.Window(new DateTimeOffset(2026, 10, 25, 10, 0, 0, TimeSpan.FromHours(1)), Prague);
+
+        Assert.Equal(new DateTimeOffset(2026, 10, 25, 0, 0, 0, TimeSpan.FromHours(2)), from);
+        Assert.Equal(TimeSpan.FromHours(49), to - from);
+    }
+
+    [Fact]
     public void Is_null_without_slots()
     {
         Assert.Null(ExportPriceChartSeries.From([], Now, Prague, minimum: null));
