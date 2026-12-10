@@ -28,6 +28,12 @@ public sealed record ResolvedGridPrice(
 /// <param name="Slots">The stretches.</param>
 public sealed record GridPriceTimeline(IReadOnlyList<ResolvedGridPrice> Slots)
 {
+    /// <summary>
+    /// Whether a price here came from the tariff: a fixed import or export price, or distribution added to a plugin's
+    /// import price. Tariff prices are today's, so a past day priced with them shows any change made since.
+    /// </summary>
+    public bool UsesTariffPrices { get; init; }
+
     /// <summary>No prices at all.</summary>
     public static GridPriceTimeline Empty { get; } = new([]);
 
@@ -44,5 +50,13 @@ public sealed record GridPriceTimeline(IReadOnlyList<ResolvedGridPrice> Slots)
         .. Slots
             .Where(slot => slot.ExportFinal is not null)
             .Select(slot => new ExportPrice(slot.Start, slot.End, slot.ExportFinal!.Value, slot.Currency)),
+    ];
+
+    /// <summary>The stretches with a known import price, as their import final price, in the same shape as <see cref="ExportFinal"/>.</summary>
+    public IReadOnlyList<ExportPrice> ImportFinal() =>
+    [
+        .. Slots
+            .Where(slot => slot.ImportFinal is not null)
+            .Select(slot => new ExportPrice(slot.Start, slot.End, slot.ImportFinal!.Value, slot.Currency)),
     ];
 }

@@ -103,7 +103,12 @@ public static class GridPriceResolver
             resolved.Add(new ResolvedGridPrice(start, points[i + 1], site, importFinal, importSpot, exportFinal, exportSpot));
         }
 
-        return new GridPriceTimeline(resolved);
+        return new GridPriceTimeline(resolved)
+        {
+            // Every import final has a tariff price in it (the whole of it, or the distribution added).
+            UsesTariffPrices = resolved.Any(slot =>
+                slot.ImportFinal is not null || (settings.ExportPricing == GridPricing.Fixed && slot.ExportFinal is not null)),
+        };
     }
 
     private static void AddInside(SortedSet<DateTimeOffset> edges, DateTimeOffset edge, DateTimeOffset from, DateTimeOffset to)

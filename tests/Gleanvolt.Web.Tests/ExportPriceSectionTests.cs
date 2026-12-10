@@ -20,12 +20,16 @@ public class ExportPriceSectionTests : PageTest
     private readonly FakeExternalProviders _providers = new();
     private readonly FakeGridPriceStore _prices = new();
     private readonly FakeTimeProvider _time = new(Today.AddHours(10));
+    private readonly FakeTariffEditor _tariff = new();
+    private readonly FakeGridPriceTimelineSource _source;
 
     public ExportPriceSectionTests()
     {
         _time.SetLocalTimeZone(Prague);
         Services.AddSingleton<IExternalProviders>(_providers);
-        Services.AddSingleton<IGridPriceStore>(_prices);
+        _source = new FakeGridPriceTimelineSource(_prices);
+        Services.AddSingleton<IGridPriceTimelineSource>(_source);
+        Services.AddSingleton<ITariffEditor>(_tariff);
         Services.AddSingleton<TimeProvider>(_time);
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
@@ -220,5 +224,25 @@ public class ExportPriceSectionTests : PageTest
         var section = PseudoLocale.Render(() => Render<ExportPriceSection>());
 
         section.WaitForAssertion(() => PseudoLocale.AssertTranslated(section.Markup, "Spotovky"));
+    }
+
+    [Fact]
+    public void Fixed_export_prices_draw_without_a_plugin()
+    {
+        var fixedExport = TestTariffs.Table(TariffTable.Empty) with
+        {
+            ExportPricing = GridPricing.Fixed,
+            ExportLowPricePerKwh = 0.9m,
+            ExportHighPricePerKwh = 1.1m,
+        };
+        _tariff.Stored = fixedExport;
+        _source.Settings = fixedExport;
+        _source.Tariff = FakeTariffSchedule.Night(new DateOnly(2026, 12, 9), Prague);
+
+        var section = Render<ExportPriceSection>();
+
+        section.WaitForAssertion(() => Assert.NotEmpty(Draws()));
+        Assert.Contains(1.1, LastDrawn().PricePerKwh);
+        Assert.Contains(0.9, LastDrawn().PricePerKwh);
     }
 }

@@ -1430,6 +1430,34 @@ internal sealed class FakeWeatherSourceSelection : IWeatherSourceSelection
 }
 
 /// <summary>
+/// The resolved prices as the real source makes them, over <see cref="FakeGridPriceStore"/>: the real resolver, the
+/// tariff and pricing set here. A store that throws is no slots, as the real source logs and carries on.
+/// </summary>
+internal sealed class FakeGridPriceTimelineSource(FakeGridPriceStore store) : IGridPriceTimelineSource
+{
+    public TariffSettings Settings { get; set; } = TariffSettings.None;
+
+    public TariffTimeline? Tariff { get; set; }
+
+    public string Currency { get; set; } = "CZK";
+
+    public async Task<GridPriceTimeline> GetAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<GridPrice> slots;
+        try
+        {
+            slots = await store.GetSlotsAsync(from, to, cancellationToken);
+        }
+        catch (InvalidOperationException)
+        {
+            slots = [];
+        }
+
+        return Gleanvolt.Core.Strategies.GridPriceResolver.Resolve(slots, Tariff, Settings, Currency, from, to);
+    }
+}
+
+/// <summary>
 /// An in-memory <see cref="IGridPriceStore"/> for pages that show the export price, with the same
 /// overlap rule as the SQLite store. <see cref="Slots"/> are export-only slots; <see cref="GridSlots"/> are stored as they are.
 /// </summary>

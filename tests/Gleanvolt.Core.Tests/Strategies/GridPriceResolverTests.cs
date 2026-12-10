@@ -189,4 +189,13 @@ public class GridPriceResolverTests
 
     [Fact]
     public void EmptyIsEmpty() => Assert.Empty(GridPriceTimeline.Empty.Slots);
+
+    [Fact]
+    public void SaysWhenTheTariffPricedSomething()
+    {
+        Assert.True(Resolve([], Tariff(), Settings(GridPricing.Fixed, GridPricing.Spot)).UsesTariffPrices);
+        Assert.True(Resolve([Slot(0, 24, 3m, null)], Tariff(), Settings(GridPricing.Spot, GridPricing.Spot)).UsesTariffPrices);
+        Assert.False(Resolve([Slot(0, 24, null, 3m)], null, Settings(GridPricing.Fixed, GridPricing.Spot)).UsesTariffPrices);
+        Assert.False(GridPriceTimeline.Empty.UsesTariffPrices);
+    }
 }

@@ -122,4 +122,15 @@ public class ExportDayChartSeriesTests
         Assert.Equal(4.07, series.PricePerKwh[IndexOf(series, first)]!.Value, 6);
         Assert.Equal(3.95, series.PricePerKwh[IndexOf(series, second)]!.Value, 6);
     }
+
+    [Fact]
+    public void ImportPricesAloneStillDrawTheChart()
+    {
+        var series = ExportDayChartSeries.From(Quarters(At(10), 2), DayStart, DayEnd, Prague, [],
+            [new ExportPrice(At(10), At(11), 4.8m, "CZK")]);
+
+        Assert.NotNull(series);
+        Assert.Equal(4.8, series!.ImportPricePerKwh[IndexOf(series, At(10))]!.Value, 6);
+        Assert.Null(series.PricePerKwh[IndexOf(series, At(10))]);
+    }
 }

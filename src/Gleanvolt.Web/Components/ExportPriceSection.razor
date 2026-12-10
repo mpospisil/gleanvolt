@@ -1,12 +1,13 @@
 @implements IAsyncDisposable
 @inject IExternalProviders Providers
-@inject IGridPriceStore Prices
+@inject IGridPriceTimelineSource Prices
+@inject ITariffEditor Tariff
 @inject TimeProvider Time
 @inject IJSRuntime JS
 
 @*
     The export price on the Grid export page (moved from Settings, 2026-12-09): today's and tomorrow's prices
-    drawn, and the plugin's own page -- where its terms are set, once -- collapsed beneath. The prices are what the
+    drawn, as the owner's pricing makes them (the grid price plugin's, or the tariff's fixed export prices), and the plugin's own page -- where its terms are set, once -- collapsed beneath. The prices are what the
     owner checks; the plugin's terms are not.
 
     Kept current while the page is open: reloaded when the provider registry says something changed (a publish
@@ -69,6 +70,7 @@
     protected override async Task OnInitializedAsync()
     {
         Providers.Changed += OnChanged;
+        Tariff.Saved += OnChanged;
         _timer = Time.CreateTimer(_ => OnChanged(), null, Reread, Reread);
         await LoadAsync();
     }
@@ -98,7 +100,8 @@
         // Loads can overlap: a publish and a timer tick each start one, and the store's answer is awaited. Only
         // the latest started may land, or a slow older one would put back what a newer one replaced.
         var load = ++_loads;
-        var paired = Providers.Find(Kind)?.RememberedProviderId is not null;
+        // A price source: a paired plugin when export is priced by it, or fixed export prices in the tariff.
+        var paired = GridPriceFeed.ExportPriceConfigured(Tariff.Read(), Providers);
         ExportPriceChartSeries? next = null;
 
         if (paired)
@@ -107,7 +110,7 @@
             var (from, to) = ExportPriceChartSeries.Window(now, Time.LocalTimeZone);
             try
             {
-                var slots = await Prices.GetExportSlotsAsync(from, to, CancellationToken.None);
+                var slots = (await Prices.GetAsync(from, to, CancellationToken.None)).ExportFinal();
                 next = ExportPriceChartSeries.From(slots, now, Time.LocalTimeZone, MinimumPerKwh);
             }
             catch (Exception)
@@ -174,6 +177,7 @@
     {
         _disposed = true;
         Providers.Changed -= OnChanged;
+        Tariff.Saved -= OnChanged;
         _timer?.Dispose();
 
         if (!_chartCreated)

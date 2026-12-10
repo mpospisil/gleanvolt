@@ -389,8 +389,14 @@
   <data name="SeriesExportPrice" xml:space="preserve">
     <value>Export price</value>
   </data>
+  <data name="FixedPricesNote" xml:space="preserve">
+    <value>This day is priced at today's fixed prices from the tariff: a price changed since then shows here at its new value.</value>
+  </data>
+  <data name="SeriesImportPrice" xml:space="preserve">
+    <value>Import price</value>
+  </data>
   <data name="ExportChartHeading" xml:space="preserve">
-    <value>Export and price</value>
+    <value>Export and prices</value>
   </data>
   <data name="SeriesExported" xml:space="preserve">
     <value>Exported</value>

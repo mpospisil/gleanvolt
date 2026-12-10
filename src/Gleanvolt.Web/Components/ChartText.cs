@@ -37,6 +37,7 @@ internal sealed record ChartText(
                 ["ev"] = HistoryText.SeriesEv,
                 ["house"] = HistoryText.SeriesHouse,
                 ["exportPrice"] = HistoryText.SeriesExportPrice,
+            ["importPrice"] = HistoryText.SeriesImportPrice,
                 ["exported"] = HistoryText.SeriesExported,
                 ["earnings"] = HistoryText.SeriesEarnings,
                 ["minimum"] = GridExportText.SeriesMinimum,

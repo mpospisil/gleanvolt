@@ -769,6 +769,7 @@ window.solaxCharts = (function () {
         const ink = cssVar("--ink", "#201f1d");
         const line = cssVar("--line", "#dcd9d6");
         const gridColour = cssVar("--grid-flow", "#7d7872");
+        const muted = cssVar("--muted", "#5f5b56");
         const currency = day.priceUnit.replace(/\/kWh$/, "");
         const kwh = (u, v) => (v == null ? "-" : v.toLocaleString(locale(text), { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + " kWh");
 
@@ -794,6 +795,16 @@ window.solaxCharts = (function () {
                 value: (u, v) => money(text, v, day.priceUnit),
             },
             {
+                label: label(text, "importPrice", "Import price"),
+                scale: "price",
+                stroke: muted,
+                width: 1.5,
+                dash: [4, 3],
+                paths: uPlot.paths.stepped({ align: 1 }),
+                points: { show: false },
+                value: (u, v) => money(text, v, day.priceUnit),
+            },
+            {
                 // Not drawn: the legend reads it at the cursor, beside the bar and the price it is the product of.
                 label: label(text, "earnings", "Earnings"),
                 scale: "price",
@@ -810,7 +821,7 @@ window.solaxCharts = (function () {
             scales: {
                 x: { time: true, range: [day.dayStart, day.dayEnd] },
                 kwh: { range: (u, min, max) => [0, Math.max(max || 0, 0.01) * 1.1] },
-                price: { range: priceRange(day.pricePerKwh) },
+                price: { range: priceRange(day.pricePerKwh.concat(day.importPricePerKwh)) },
             },
             cursor: { drag: { x: true, y: false } },
             series,
@@ -834,7 +845,7 @@ window.solaxCharts = (function () {
         // the closing points a second apart would make every bar a hairline. Undefined is not counted.
         const bars = day.exportedKwh.map((v) => (v == null ? undefined : v));
 
-        const chart = new uPlot(localize(opts, text), [day.timestamps, bars, day.pricePerKwh, day.earnings], el);
+        const chart = new uPlot(localize(opts, text), [day.timestamps, bars, day.pricePerKwh, day.importPricePerKwh, day.earnings], el);
 
         const resize = () => chart.setSize({ width: el.clientWidth || 600, height: 240 });
         window.addEventListener("resize", resize);

@@ -23,12 +23,14 @@ public class EnergyPageTests : PageTest
     private readonly FixedTimeProvider _time = new(new DateTimeOffset(2026, 8, 12, 18, 0, 0, TimeSpan.Zero), Prague);
     private readonly FakeEnergyIntervalStore _store = new();
     private readonly FakeGridPriceStore _prices = new();
+    private readonly FakeGridPriceTimelineSource _source;
 
     public EnergyPageTests()
     {
         Services.AddSingleton<TimeProvider>(_time);
         Services.AddSingleton<IEnergyIntervalStore>(_store);
-        Services.AddSingleton<IGridPriceStore>(_prices);
+        _source = new FakeGridPriceTimelineSource(_prices);
+        Services.AddSingleton<IGridPriceTimelineSource>(_source);
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
@@ -383,5 +385,50 @@ public class EnergyPageTests : PageTest
 
         page.WaitForAssertion(() => Assert.Contains("Earned from export", page.Markup));
         Assert.DoesNotContain("without a price", page.Markup);
+    }
+
+    [Fact]
+    public void Draws_the_import_price_from_the_tariff()
+    {
+        _store.Intervals.Add(TestIntervals.Sample(PragueMorning(), gridExportKwh: 0.80));
+        _source.Tariff = FakeTariffSchedule.Night(new DateOnly(2026, 8, 12), Prague);
+        _source.Settings = TariffSettings.None with { Provider = TariffProviderIds.Table };
+
+        var page = Render<Energy>();
+
+        page.WaitForAssertion(() =>
+        {
+            var invocation = Assert.Single(JSInterop.Invocations["solaxCharts.renderExportDayChart"]);
+            var series = Assert.IsType<ExportDayChartSeries>(invocation.Arguments[1]);
+            Assert.Equal(4.80, series.ImportPricePerKwh[0]!.Value, 6);
+            Assert.Null(series.PricePerKwh[0]);
+        });
+        Assert.Empty(page.FindAll("#energy-fixed-prices-note"));
+    }
+
+    [Fact]
+    public void A_past_day_priced_at_fixed_prices_says_they_are_todays()
+    {
+        _store.Intervals.Add(TestIntervals.Sample(PragueMorning(day: 11), gridExportKwh: 0.80));
+        _source.Tariff = FakeTariffSchedule.Night(new DateOnly(2026, 8, 11), Prague);
+        _source.Settings = TariffSettings.None with { Provider = TariffProviderIds.Table };
+
+        var page = Render<Energy>();
+        page.Find("button[aria-label='Previous day']").Click();
+
+        page.WaitForAssertion(() => Assert.Contains("today's fixed prices", page.Find("#energy-fixed-prices-note").TextContent));
+    }
+
+    [Fact]
+    public void A_past_day_priced_by_the_plugin_alone_has_no_note()
+    {
+        _store.Intervals.Add(TestIntervals.Sample(PragueMorning(day: 11), gridExportKwh: 0.80));
+        _prices.Slots.Add(new ExportPrice(PragueMorning(day: 11), PragueMorning(day: 11).AddHours(1), 2.5m, "CZK"));
+
+        var page = Render<Energy>();
+        page.Find("button[aria-label='Previous day']").Click();
+
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("#energy-export-chart")));
+        Assert.Empty(page.FindAll("#energy-fixed-prices-note"));
     }
 }

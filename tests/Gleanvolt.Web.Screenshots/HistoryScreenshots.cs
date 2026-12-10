@@ -39,7 +39,7 @@ public sealed class HistoryScreenshots : ScreenshotTest
         Services.AddSingleton<TimeProvider>(new FixedTimeProvider(Now, Prague));
         Services.AddSingleton<IChargingSessionStore>(_sessions);
         Services.AddSingleton<IEnergyIntervalStore>(_energy);
-        Services.AddSingleton<IGridPriceStore>(_exportPrices);
+        Services.AddSingleton<IGridPriceTimelineSource>(new FakeGridPriceTimelineSource(_exportPrices));
         Services.AddSingleton<ISolarForecastService>(_forecasts);
         SignedIn();
     }

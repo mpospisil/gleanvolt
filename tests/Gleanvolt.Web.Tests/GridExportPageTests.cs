@@ -47,7 +47,8 @@ public class GridExportPageTests : PageTest
         _settings.Enabled = true;
         _settings.DryRun = false;
         Services.AddSingleton<IExternalProviders>(_providers);
-        Services.AddSingleton<IGridPriceStore>(_prices);
+        Services.AddSingleton<IGridPriceTimelineSource>(new FakeGridPriceTimelineSource(_prices));
+        Services.AddSingleton<ITariffEditor>(new FakeTariffEditor());
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 

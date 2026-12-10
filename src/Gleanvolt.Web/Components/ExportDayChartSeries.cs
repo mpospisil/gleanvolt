@@ -11,6 +11,7 @@ namespace Gleanvolt.Web.Components;
 /// or has no price.</param>
 /// <param name="ExportedKwh">The interval's grid export, the table's own figure; null on a closing point.</param>
 /// <param name="PricePerKwh">The interval's export price; null where the slots do not cover it.</param>
+/// <param name="ImportPricePerKwh">The interval's import price (final, distribution included); null where it is not known.</param>
 /// <param name="Earnings">Export times price; null without a price, and everywhere when the day's prices are in more than one currency.</param>
 /// <param name="PriceUnit">The price axis' label, e.g. "CZK/kWh".</param>
 /// <param name="DayStart">Start of the day drawn, unix seconds.</param>
@@ -20,6 +21,7 @@ internal sealed record ExportDayChartSeries(
     long[] Timestamps,
     double?[] ExportedKwh,
     double?[] PricePerKwh,
+    double?[] ImportPricePerKwh,
     double?[] Earnings,
     string PriceUnit,
     long DayStart,
@@ -28,33 +30,37 @@ internal sealed record ExportDayChartSeries(
 {
     private static readonly TimeSpan Adjacent = TimeSpan.FromSeconds(1);
 
-    /// <summary>The day's series, or null when the day has no price slots: no chart then.</summary>
+    /// <summary>The day's series, or null when the day has neither an export nor an import price: no chart then.</summary>
     public static ExportDayChartSeries? From(
         IReadOnlyList<EnergyInterval> intervals,
         DateTimeOffset dayStart,
         DateTimeOffset dayEnd,
         TimeZoneInfo zone,
-        IReadOnlyList<ExportPrice> slots)
+        IReadOnlyList<ExportPrice> slots,
+        IReadOnlyList<ExportPrice>? imports = null)
     {
-        if (slots.Count == 0)
+        imports ??= [];
+        if (slots.Count == 0 && imports.Count == 0)
         {
             return null;
         }
 
-        var currencies = slots.Select(slot => slot.Currency).Distinct(StringComparer.Ordinal).ToList();
+        var currencies = slots.Concat(imports).Select(slot => slot.Currency).Distinct(StringComparer.Ordinal).ToList();
         var oneCurrency = currencies.Count == 1;
         var ordered = intervals.OrderBy(i => i.PeriodStart).ToList();
 
         var timestamps = new List<long>();
         var exported = new List<double?>();
         var prices = new List<double?>();
+        var importPrices = new List<double?>();
         var earnings = new List<double?>();
 
-        void Append(long seconds, double? kwh, decimal? price, decimal? earned)
+        void Append(long seconds, double? kwh, decimal? price, decimal? import, decimal? earned)
         {
             timestamps.Add(seconds);
             exported.Add(kwh);
             prices.Add((double?)price);
+            importPrices.Add((double?)import);
             earnings.Add((double?)earned);
         }
 
@@ -63,7 +69,8 @@ internal sealed record ExportDayChartSeries(
             var interval = ordered[i];
             // Matched by instant, so the repeated 02:00 hour of the autumn clocks change gets its own two prices.
             var price = EnergyExportPrices.PriceFor(interval.PeriodStart, interval.PeriodEnd, slots);
-            Append(interval.PeriodStart.ToUnixTimeSeconds(), interval.GridExportKwh, price,
+            var import = EnergyExportPrices.PriceFor(interval.PeriodStart, interval.PeriodEnd, imports);
+            Append(interval.PeriodStart.ToUnixTimeSeconds(), interval.GridExportKwh, price, import,
                 oneCurrency ? EnergyExportPrices.EarningsFor(interval, price) : null);
 
             var last = i == ordered.Count - 1;
@@ -72,19 +79,21 @@ internal sealed record ExportDayChartSeries(
                 // uPlot ends a stepped line at the last point before a null, so a priced quarter followed by an
                 // unpriced one closes a second before the next starts, or its price would stop at its start.
                 var next = ordered[i + 1];
-                if (price is not null && EnergyExportPrices.PriceFor(next.PeriodStart, next.PeriodEnd, slots) is null)
+                var priceEnds = price is not null && EnergyExportPrices.PriceFor(next.PeriodStart, next.PeriodEnd, slots) is null;
+                var importEnds = import is not null && EnergyExportPrices.PriceFor(next.PeriodStart, next.PeriodEnd, imports) is null;
+                if (priceEnds || importEnds)
                 {
-                    Append(next.PeriodStart.ToUnixTimeSeconds() - 1, null, price, null);
+                    Append(next.PeriodStart.ToUnixTimeSeconds() - 1, null, price, import, null);
                 }
 
                 continue;
             }
 
             // The step holds the price to the interval's end; then a gap, never a line across a stretch unseen.
-            Append(interval.PeriodEnd.ToUnixTimeSeconds(), null, price, null);
+            Append(interval.PeriodEnd.ToUnixTimeSeconds(), null, price, import, null);
             if (!last)
             {
-                Append(interval.PeriodEnd.ToUnixTimeSeconds() + 1, null, null, null);
+                Append(interval.PeriodEnd.ToUnixTimeSeconds() + 1, null, null, null, null);
             }
         }
 
@@ -92,6 +101,7 @@ internal sealed record ExportDayChartSeries(
             [.. timestamps],
             [.. exported],
             [.. prices],
+            [.. importPrices],
             [.. earnings],
             string.Join("/", currencies) + "/kWh",
             dayStart.ToUnixTimeSeconds(),
