@@ -67,10 +67,14 @@ public sealed record GridPriceTimeline(IReadOnlyList<ResolvedGridPrice> Slots)
     ];
 
     /// <summary>The stretches with a known import price, as their import final price, in the same shape as <see cref="ExportFinal"/>.</summary>
-    public IReadOnlyList<ExportPrice> ImportFinal() =>
+    public IReadOnlyList<ExportPrice> ImportFinal() => ImportPrices(PriceBasis.Final);
+
+    /// <summary>The stretches with a known import price on <paramref name="basis"/>, as that price.</summary>
+    public IReadOnlyList<ExportPrice> ImportPrices(PriceBasis basis) =>
     [
         .. Slots
-            .Where(slot => slot.ImportFinal is not null)
-            .Select(slot => new ExportPrice(slot.Start, slot.End, slot.ImportFinal!.Value, slot.Currency)),
+            .Select(slot => (slot, price: basis == PriceBasis.Spot ? slot.ImportSpot : slot.ImportFinal))
+            .Where(pair => pair.price is not null)
+            .Select(pair => new ExportPrice(pair.slot.Start, pair.slot.End, pair.price!.Value, pair.slot.Currency)),
     ];
 }

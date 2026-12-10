@@ -530,6 +530,22 @@ internal sealed class FakeChargingSettings : IForecastRuntimeSettings, ISolarGri
 /// </summary>
 internal sealed class FakeGridExportSettings : IGridExportSettings
 {
+    public PriceBasis PriceBasis { get; set; }
+
+    /// <summary>Whether the tariff prices export itself, which refuses the spot basis.</summary>
+    public bool FixedExport { get; set; }
+
+    public GridExportCommandResult SetPriceBasis(PriceBasis basis, string source)
+    {
+        if (basis == PriceBasis.Spot && FixedExport)
+        {
+            return GridExportCommandResult.RefusedSpotBasisWithFixedExport;
+        }
+
+        PriceBasis = basis;
+        return GridExportCommandResult.Accepted;
+    }
+
     public List<string> Calls { get; } = [];
 
     public GridExportCommandResult Result { get; set; } = GridExportCommandResult.Accepted;

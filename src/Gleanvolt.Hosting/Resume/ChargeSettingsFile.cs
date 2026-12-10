@@ -43,6 +43,10 @@ public sealed record SavedChargeSettings
     /// <summary>The lowest export price, per kWh, at which export is on while export control is on.</summary>
     public decimal? GridExportMinimumPricePerKwh { get; init; }
 
+    /// <summary>Which export price the minimum is compared with; null is final.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<PriceBasis>))]
+    public PriceBasis? GridExportPriceBasis { get; init; }
+
     /// <summary>Whether grid export control is on, as somebody last switched it.</summary>
     public bool? GridExportEnabled { get; init; }
 

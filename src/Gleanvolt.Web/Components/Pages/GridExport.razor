@@ -43,7 +43,7 @@
 <GridExportWarning Links="false" />
 
 @* The prices first, whatever the inverter can do: they are shown, and the plugin set up, here (2026-12-09). *@
-<ExportPriceSection MinimumPerKwh="@(_enabled ? Settings.MinimumPricePerKwh : null)" />
+<ExportPriceSection MinimumPerKwh="@(_enabled ? Settings.MinimumPricePerKwh : null)" Basis="@Basis" />
 
 @if (_status is null)
 {
@@ -125,6 +125,23 @@ else
                 <span>@Units.PriceUnit(_status.Currency)</span>
                 <button type="button" class="secondary" id="grid-export-save-minimum" @onclick="SaveMinimum">@GridExportText.SaveMinimum</button>
             </div>
+        </div>
+
+        <div class="control">
+            <div class="control-head">
+                <label for="grid-export-basis">@GridExportText.PriceBasis</label>
+                <InfoTip Topic="@GridExportText.PriceBasisTopic">
+                    <p>@GridExportText.PriceBasisHint</p>
+                </InfoTip>
+            </div>
+            <select id="grid-export-basis" value="@Basis" @onchange="OnBasisChanged">
+                <option value="@PriceBasis.Final">@GridExportText.PriceBasisFinal</option>
+                <option value="@PriceBasis.Spot" disabled="@Settings.FixedExport">@GridExportText.PriceBasisSpot</option>
+            </select>
+            @if (Settings.FixedExport)
+            {
+                <span class="hint">@GridExportText.PriceBasisFixed</span>
+            }
         </div>
 
     </section>
@@ -296,6 +313,17 @@ else
         _dryRun = Settings.DryRun;
     }
 
+    // Under fixed export prices the basis in force is final, whatever was saved.
+    private PriceBasis Basis => Settings.FixedExport ? PriceBasis.Final : Settings.PriceBasis;
+
+    private void OnBasisChanged(ChangeEventArgs e)
+    {
+        if (Enum.TryParse<PriceBasis>(e.Value?.ToString(), out var basis))
+        {
+            Say(Settings.SetPriceBasis(basis, Source));
+        }
+    }
+
     private void SaveMinimum()
     {
         if (Math.Abs(_minimum) > MinimumLimit)
@@ -369,6 +397,7 @@ else
             GridExportCommandResult.RefusedNoPriceFeed => GridExportText.RefusedNoPriceFeed,
             GridExportCommandResult.RefusedWhileEnabled => GridExportText.RefusedWhileEnabled,
             GridExportCommandResult.RefusedOutOfRange => Localized.Format(GridExportText.MaximumRange, MaximumLow, MaximumHigh),
+            GridExportCommandResult.RefusedSpotBasisWithFixedExport => GridExportText.RefusedSpotBasisWithFixedExport,
             _ => result.ToString(),
         };
     }

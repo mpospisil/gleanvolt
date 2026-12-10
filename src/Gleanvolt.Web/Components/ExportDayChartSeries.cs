@@ -26,7 +26,9 @@ internal sealed record ExportDayChartSeries(
     string PriceUnit,
     long DayStart,
     long DayEnd,
-    string TimeZoneId)
+    string TimeZoneId,
+    double?[]? ExportSpotPerKwh = null,
+    double?[]? ImportSpotPerKwh = null)
 {
     private static readonly TimeSpan Adjacent = TimeSpan.FromSeconds(1);
 
@@ -37,9 +39,13 @@ internal sealed record ExportDayChartSeries(
         DateTimeOffset dayEnd,
         TimeZoneInfo zone,
         IReadOnlyList<ExportPrice> slots,
-        IReadOnlyList<ExportPrice>? imports = null)
+        IReadOnlyList<ExportPrice>? imports = null,
+        IReadOnlyList<ExportPrice>? exportSpots = null,
+        IReadOnlyList<ExportPrice>? importSpots = null)
     {
         imports ??= [];
+        exportSpots ??= [];
+        importSpots ??= [];
         if (slots.Count == 0 && imports.Count == 0)
         {
             return null;
@@ -54,9 +60,17 @@ internal sealed record ExportDayChartSeries(
         var prices = new List<double?>();
         var importPrices = new List<double?>();
         var earnings = new List<double?>();
+        var exportSpot = new List<double?>();
+        var importSpot = new List<double?>();
 
+        // The spot lines follow the final ones' points: each point's spot price is the one covering its instant, and
+        // a point that closes a gap (no price of its own) has none.
         void Append(long seconds, double? kwh, decimal? price, decimal? import, decimal? earned)
         {
+            var at = DateTimeOffset.FromUnixTimeSeconds(seconds);
+            var priced = price is not null || import is not null;
+            exportSpot.Add(priced ? (double?)SpotAt(exportSpots, at) : null);
+            importSpot.Add(priced ? (double?)SpotAt(importSpots, at) : null);
             timestamps.Add(seconds);
             exported.Add(kwh);
             prices.Add((double?)price);
@@ -106,6 +120,16 @@ internal sealed record ExportDayChartSeries(
             string.Join("/", currencies) + "/kWh",
             dayStart.ToUnixTimeSeconds(),
             dayEnd.ToUnixTimeSeconds(),
-            ChartTimeZone.IanaId(zone));
+            ChartTimeZone.IanaId(zone),
+            exportSpot.Any(v => v is not null) ? [.. exportSpot] : null,
+            importSpot.Any(v => v is not null) ? [.. importSpot] : null);
+    }
+
+    // A point that closes a step (at a slot's end, or a second before the next) takes the price of the instant just
+    // before it, as the final line's step does.
+    private static decimal? SpotAt(IReadOnlyList<ExportPrice> spots, DateTimeOffset at)
+    {
+        var inside = spots.FirstOrDefault(s => s.Start <= at && at < s.End);
+        return inside?.PricePerKwh ?? spots.FirstOrDefault(s => s.Start < at && at <= s.End)?.PricePerKwh;
     }
 }

@@ -17,6 +17,7 @@ namespace Gleanvolt.Api.Contracts;
 /// <param name="Timestamp">When this status was made.</param>
 /// <param name="MaximumExportPowerKw">The maximum export power, in kW: the inverter's export limit as saved here or on the Grid export tab, or as read from the inverter (a limit changed in the SolaX app is taken over). While export control is enabled Gleanvolt switches export between 0 and this value. Null until it is saved or read from the inverter.</param>
 /// <param name="InverterLimitKw">The inverter's real export limit as read at the last poll, in kW, also in dry run (where nothing is written); read also while export control is off. Null when it could not be read.</param>
+/// <param name="PriceBasis">Which export price <c>pricePerKwh</c> is and the minimum is compared with: <c>final</c> (what a kWh sold earns) or <c>spot</c>. Fixed export prices are always final.</param>
 public sealed record GridExportResponse(
     bool Enabled,
     bool Supported,
@@ -31,12 +32,13 @@ public sealed record GridExportResponse(
     string? LastWriteError,
     DateTimeOffset Timestamp,
     decimal? MaximumExportPowerKw,
-    decimal? InverterLimitKw)
+    decimal? InverterLimitKw,
+    PriceBasis PriceBasis = PriceBasis.Final)
 {
     internal static GridExportResponse From(GridExportStatus s) => new(
         s.Enabled, s.Supported, s.DryRun, s.PriceFeedConfigured, s.ExportOn, s.Reason,
         s.PricePerKwh, s.MinimumPricePerKwh, s.Currency, s.Since, s.LastWriteError, s.Timestamp,
-        s.MaximumExportWatts / 1000m, s.InverterLimitWatts / 1000m);
+        s.MaximumExportWatts / 1000m, s.InverterLimitWatts / 1000m, s.PriceBasis);
 }
 
 /// <summary>
@@ -48,8 +50,10 @@ public sealed record GridExportResponse(
 /// <param name="Enabled">True to let Gleanvolt switch export by the export price (needs an export price: a grid price plugin, or fixed export prices on the tariff); false stops it, and if export is off then, the maximum export power is written back at the next poll (unless dry run is on).</param>
 /// <param name="DryRun">True to decide and report without writing anything to the inverter (a saved maximum export power included), false to write.</param>
 /// <param name="MaximumExportPowerKw">The maximum export power, in kW: the inverter's export limit. Only while export control is disabled (409 while it is enabled): it is written to the inverter at the next poll, like setting it in the SolaX app; only dry run stops the write (then it is written once dry run is off). From 0.1 up to the inverter's capacity (<c>Pv:InverterCapacityKw</c>) when it is set, else 655.35.</param>
+/// <param name="PriceBasis">Which export price the minimum is compared with: <c>final</c> (the default) or <c>spot</c>. Spot is 400 while the tariff prices export itself (fixed export prices have no spot price).</param>
 public sealed record GridExportSettingsRequest(
     decimal? MinimumPricePerKwh = null,
     bool? Enabled = null,
     bool? DryRun = null,
-    decimal? MaximumExportPowerKw = null);
+    decimal? MaximumExportPowerKw = null,
+    PriceBasis? PriceBasis = null);

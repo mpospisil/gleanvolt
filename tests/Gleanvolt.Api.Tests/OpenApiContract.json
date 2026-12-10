@@ -619,6 +619,7 @@
       "lastWriteError": "string? (required)",
       "maximumExportPowerKw": "number|string(double)? (required)",
       "minimumPricePerKwh": "number|string(double) (required)",
+      "priceBasis": "$PriceBasis",
       "priceFeedConfigured": "boolean (required)",
       "pricePerKwh": "number|string(double)? (required)",
       "reason": "$GridExportReason (required)",
@@ -630,7 +631,8 @@
       "dryRun": "boolean?",
       "enabled": "boolean?",
       "maximumExportPowerKw": "number|string(double)?",
-      "minimumPricePerKwh": "number|string(double)?"
+      "minimumPricePerKwh": "number|string(double)?",
+      "priceBasis": "any"
     },
     "GridPriceSeriesResponse": {
       "count": "integer|string(int32) (required)",
@@ -692,6 +694,7 @@
       "until": "string(date-time)? (required)",
       "waiting": "boolean (required)"
     },
+    "PriceBasis": "enum[final|spot]",
     "PriceGateReason": "enum[aboveLimit|noPrice|]",
     "PriceLimitStatusResponse": {
       "knownUntil": "string(date-time)? (required)",

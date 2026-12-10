@@ -39,6 +39,10 @@ public sealed record GridExportDecision(bool ExportOn, GridExportReason Reason);
 /// <param name="Reason">Why.</param>
 /// <param name="PricePerKwh">The export price now, or null when none covers now.</param>
 /// <param name="MinimumPricePerKwh">The lowest price at which export is on while export control is switched on.</param>
+/// <param name="PriceBasis">
+/// Which export price <paramref name="PricePerKwh"/> is and the minimum is compared with: the final price (what a kWh
+/// sold earns) or the spot price. Fixed export prices are always final.
+/// </param>
 /// <param name="Currency">ISO 4217 code of the site currency.</param>
 /// <param name="Since">When <paramref name="ExportOn"/> last changed, or null when not known.</param>
 /// <param name="LastWriteError">The last failure to write to the inverter, or null.</param>
@@ -74,7 +78,8 @@ public sealed record GridExportStatus(
     int? MaximumExportWatts = null,
     int? InverterLimitWatts = null,
     int? DryRunLimitWatts = null,
-    bool HoldsExportOff = false);
+    bool HoldsExportOff = false,
+    PriceBasis PriceBasis = PriceBasis.Final);
 
 /// <summary>The outcome of a request to change grid export control.</summary>
 public enum GridExportCommandResult
@@ -93,4 +98,7 @@ public enum GridExportCommandResult
 
     /// <summary>The value is outside its allowed range.</summary>
     RefusedOutOfRange,
+
+    /// <summary>Refused: the spot basis needs a spot export price, and fixed export prices have none.</summary>
+    RefusedSpotBasisWithFixedExport,
 }

@@ -238,7 +238,8 @@ else
             _mixedCurrencies = currencies.Count > 1;
 
             _chart = EnergyChartSeries.From(_intervals, from, to, Time.LocalTimeZone);
-            _exportChart = ExportDayChartSeries.From(_intervals, from, to, Time.LocalTimeZone, _slots, prices.ImportFinal());
+            _exportChart = ExportDayChartSeries.From(_intervals, from, to, Time.LocalTimeZone, _slots, prices.ImportFinal(),
+                prices.ExportPrices(PriceBasis.Spot), prices.ImportPrices(PriceBasis.Spot));
         }
         catch (Exception)
         {

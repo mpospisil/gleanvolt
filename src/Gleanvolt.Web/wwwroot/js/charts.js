@@ -815,13 +815,35 @@ window.solaxCharts = (function () {
             },
         ];
 
+        // The spot prices, when the prices carry them: dotted, each in its final line's colour, after the earnings so
+        // the data order below stays the same.
+        const spotLines = [];
+        const spot = (key, fallback, values, stroke) => {
+            if (!values) {
+                return;
+            }
+            series.push({
+                label: label(text, key, fallback),
+                scale: "price",
+                stroke,
+                width: 1,
+                dash: [1, 3],
+                paths: uPlot.paths.stepped({ align: 1 }),
+                points: { show: false },
+                value: (u, v) => money(text, v, day.priceUnit),
+            });
+            spotLines.push(values);
+        };
+        spot("exportSpot", "Export spot price", day.exportSpotPerKwh, ink);
+        spot("importSpot", "Import spot price", day.importSpotPerKwh, muted);
+
         const opts = {
             width: el.clientWidth || 600,
             height: 240,
             scales: {
                 x: { time: true, range: [day.dayStart, day.dayEnd] },
                 kwh: { range: (u, min, max) => [0, Math.max(max || 0, 0.01) * 1.1] },
-                price: { range: priceRange(day.pricePerKwh.concat(day.importPricePerKwh)) },
+                price: { range: priceRange(day.pricePerKwh.concat(day.importPricePerKwh, ...spotLines)) },
             },
             cursor: { drag: { x: true, y: false } },
             series,
@@ -845,7 +867,7 @@ window.solaxCharts = (function () {
         // the closing points a second apart would make every bar a hairline. Undefined is not counted.
         const bars = day.exportedKwh.map((v) => (v == null ? undefined : v));
 
-        const chart = new uPlot(localize(opts, text), [day.timestamps, bars, day.pricePerKwh, day.importPricePerKwh, day.earnings], el);
+        const chart = new uPlot(localize(opts, text), [day.timestamps, bars, day.pricePerKwh, day.importPricePerKwh, day.earnings, ...spotLines], el);
 
         const resize = () => chart.setSize({ width: el.clientWidth || 600, height: 240 });
         window.addEventListener("resize", resize);

@@ -46,10 +46,10 @@ internal static class GridExportEndpoints
             GridExportStatusHolder holder) =>
         {
             if (body.Enabled is null && body.DryRun is null && body.MinimumPricePerKwh is null
-                && body.MaximumExportPowerKw is null)
+                && body.MaximumExportPowerKw is null && body.PriceBasis is null)
             {
                 return ApiResults.BadRequest(
-                    "Give at least one of enabled, dryRun, minimumPricePerKwh and maximumExportPowerKw.");
+                    "Give at least one of enabled, dryRun, minimumPricePerKwh, priceBasis and maximumExportPowerKw.");
             }
 
             if (body.MinimumPricePerKwh is { } minimum && Math.Abs(minimum) > MinimumLimit)
@@ -82,6 +82,12 @@ internal static class GridExportEndpoints
                 && Refusal(settings.SetMinimum(value, source)) is { } refused)
             {
                 return refused;
+            }
+
+            if (body.PriceBasis is { } basis
+                && Refusal(settings.SetPriceBasis(basis, source)) is { } refusedBasis)
+            {
+                return refusedBasis;
             }
 
             if (body.MaximumExportPowerKw is { } maximumKw)
@@ -123,7 +129,9 @@ internal static class GridExportEndpoints
                 + "once dry run is off. A limit changed in the SolaX app is taken over as the new maximum. It is "
                 + "0.1 kW up to the inverter's capacity (Pv:InverterCapacityKw) when set, else 655.35 kW: outside "
                 + "that it is 400. "
-                + "The fields are applied in this order: enabled = false, dryRun, the minimum, the maximum, "
+                + "priceBasis says which export price the minimum is compared with: final (the default) or spot; "
+                + "spot is 400 while the tariff prices export itself (fixed). "
+                + "The fields are applied in this order: enabled = false, dryRun, the minimum, priceBasis, the maximum, "
                 + "enabled = true; so one request can disable and set the maximum, or set the maximum and enable. "
                 + "A refused field stops the request, and the fields applied before it are kept. The "
                 + "configuration's GridExport:Enabled and GridExport:DryRun only seed the two switches; once set "
@@ -153,6 +161,8 @@ internal static class GridExportEndpoints
         GridExportCommandResult.RefusedWhileEnabled => ApiResults.Conflict(
             "maximumExportPowerKw cannot be changed while export control is enabled: send enabled = false first "
             + "(it may go in the same request)."),
+        GridExportCommandResult.RefusedSpotBasisWithFixedExport => ApiResults.BadRequest(
+            "priceBasis spot needs a spot export price: the tariff's fixed export prices have none. Use final."),
         _ => ApiResults.BadRequest("The change was refused."),
     };
 }

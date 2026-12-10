@@ -58,6 +58,31 @@ public class GridExportPageTests : PageTest
             ProviderId: "spotovky", ProviderName: "Spotovky", RememberedProviderId: "spotovky"));
 
     [Fact]
+    public void The_price_basis_select_sets_the_basis()
+    {
+        _holder.Set(GridExportStatuses.Make());
+        var page = Render<GridExport>();
+
+        Assert.Equal("Final", page.Find("#grid-export-basis").GetAttribute("value"));
+
+        page.Find("#grid-export-basis").Change("Spot");
+
+        Assert.Equal(PriceBasis.Spot, _settings.PriceBasis);
+    }
+
+    [Fact]
+    public void Spot_is_greyed_out_under_fixed_export_prices()
+    {
+        _settings.FixedExport = true;
+        _holder.Set(GridExportStatuses.Make());
+
+        var page = Render<GridExport>();
+
+        Assert.True(page.Find("#grid-export-basis option[value=Spot]").HasAttribute("disabled"));
+        Assert.Contains("fixed", page.Find("#grid-export-price").TextContent);
+    }
+
+    [Fact]
     public void Prices_come_first_then_export_control()
     {
         PairPricePlugin();
@@ -552,14 +577,15 @@ public class GridExportPageTests : PageTest
         _holder.Set(GridExportStatuses.Make());
         var page = Render<GridExport>();
 
-        // Enable, dry run, the minimum and the maximum each carry an (i); the long help is in them, not in a muted
-        // line under the control.
+        // Enable, dry run, the minimum, the price basis and the maximum each carry an (i); the long help is in them,
+        // not in a muted line under the control.
         var tips = page.FindComponents<InfoTip>().Select(tip => tip.Find("details.info").TextContent).ToList();
-        Assert.Equal(4, tips.Count);
+        Assert.Equal(5, tips.Count);
         Assert.Contains(EnableTip, tips[0]);
         Assert.Contains(DryRunTip, tips[1]);
         Assert.Contains("Below it Gleanvolt switches export off", tips[2]);
-        Assert.Contains(MaximumTip, tips[3]);
+        Assert.Contains("market price before your supplier's fees", tips[3]);
+        Assert.Contains(MaximumTip, tips[4]);
 
         var outsideTips = string.Join(" ", page.FindAll("p.muted, span.muted")
             .Where(element => element.Closest("details.info") is null)

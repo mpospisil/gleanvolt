@@ -71,6 +71,20 @@ public class ExportPriceSectionTests : PageTest
     }
 
     [Fact]
+    public void On_the_spot_basis_the_chart_draws_the_spot_price_the_minimum_is_compared_with()
+    {
+        Paired();
+        _prices.GridSlots.Add(new GridPrice(Today.AddHours(10), Today.AddHours(11), "CZK", null, new GridSlotPrice(1.20m, 0.80m)));
+
+        var section = Render<ExportPriceSection>(p => p.Add(s => s.Basis, PriceBasis.Final));
+        section.WaitForAssertion(() => Assert.Equal(0.80, LastDrawn().PricePerKwh[0]!.Value, 6));
+
+        section.Render(parameters => parameters.Add(s => s.Basis, PriceBasis.Spot));
+
+        section.WaitForAssertion(() => Assert.Equal(1.20, LastDrawn().PricePerKwh[0]!.Value, 6));
+    }
+
+    [Fact]
     public void With_tomorrows_prices_the_pending_note_goes()
     {
         Paired();
