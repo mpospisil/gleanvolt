@@ -4,6 +4,37 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-10 — The tariff names a pricing kind per direction; one resolver gives every price
+
+**Found.**
+- After step 1 the slot prices came from a plugin and the rate prices from the tariff, and each consumer combined
+  them on its own: the Energy page, the export chart and grid export control each read the store directly.
+- A site with a fixed export price (a supplier buying at a flat rate per NT/VT) had no way to say so, and grid export
+  control refused to run without a plugin.
+
+**Decided.**
+- **`importPricing` and `exportPricing`, each `Fixed` or `Spot`, in `tariff.json`.** Import Fixed (the default) is
+  the rate's price; import Spot is the plugin's import final plus the rate's price, which is then the distribution.
+  Export Spot (the default, so existing sites see no change) is the plugin's export final; export Fixed is a price per
+  rate, entered on the tariff or sent per window by an external tariff (`Tariff` 1.4, `exportPricePerKwh`).
+- **`GridPriceResolver` is the one place prices are combined.** It cuts the day at every slot and window edge and
+  returns `ResolvedGridPrice` per stretch. `IGridPriceTimelineSource` feeds it the stored slots and the tariff windows
+  of each local day; the Energy page, the export chart, grid export control and the API
+  (`GET /grid-prices/timeline`, the energy day, the deprecated `/export-prices`) all read through it. An import
+  price is unknown when either half of a Spot import is missing; nothing guesses.
+- **Grid export control needs an export price source, not a plugin.** `PriceFeedConfigured` keeps its name and now
+  means: a configured plugin for Spot, or a tariff with an export price for Fixed.
+- **Stored slots are read whether or not a plugin is paired**, so forgetting a plugin doesn't wipe the Energy history.
+
+**Consequences accepted.**
+- Past days are priced with today's tariff; rate prices aren't kept per day. The Energy page says so on a past day
+  that uses tariff prices.
+- Slots in another currency than the site's are dropped, so days from before a currency change lose their export
+  prices and earnings (they used to show with a mixed-currency warning).
+- `/export-prices` no longer answers 503 when the store fails; it answers what the resolver has.
+
+---
+
 ## 2026-12-10 — One grid-price kind for import and export prices; Gleanvolt adds distribution
 
 **Found.**

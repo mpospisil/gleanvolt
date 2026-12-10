@@ -4,6 +4,51 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-10 — Grid prices, step 3: the tariff's pricing kinds and the price resolver
+
+**Why.** Step 3 of the [grid price plan](superpowers/plans/2026-12-10-grid-price.md): the owner says how each direction
+is priced, and every consumer gets the same final import and export price per slot.
+
+**What changed.**
+- **Core.** `GridPricing { Fixed, Spot }`; `TariffSettings.ImportPricing` (Fixed), `ExportPricing` (Spot) and the
+  export low/high prices; `TariffRules.CheckPricing` (a negative export price is an error; Spot import or Fixed
+  export without a tariff, and Fixed export without prices, are warnings). `TariffWindow` carries an optional
+  export price. `GridPriceResolver.Resolve` cuts at every slot and window edge (compared by UTC ticks), drops
+  slots in another currency and stretches with no price at all, and flags `UsesTariffPrices`.
+  `ITariffSchedule.TimelineFor(day)`, `IGridPriceTimelineSource`, and `GridPriceFeed.ExportPriceConfigured`.
+- **Contracts.** `Tariff` 1.4: `TariffWindow.ExportPricePerKwh`. `ExternalTariffRules` checks it for absurd values,
+  refuses neighbours on one rate with different export prices, and joins only equal ones. The hub and
+  `external-tariff.json` carry it.
+- **Hosting.** `TariffSettingsFile` reads and writes the four fields (an unknown kind falls back to the default).
+  `GridPriceTimelineSource` reads the store when a direction is Spot, takes each local day's windows (the current
+  timeline where it reaches, else `TimelineFor`), and logs store failures instead of throwing. Grid export control
+  reads export finals from it and runs on Fixed export prices without a plugin.
+- **Web.** Settings → Forecast & prices: a Fixed/Spot choice per direction; import prices are labelled distribution
+  under Spot; export prices appear under Fixed. A warning shows only for Spot import without a plugin; the default
+  Spot export without a plugin gets a quiet hint. Energy: the chart is "Export and prices" and draws the import
+  price dashed; a past day priced from the tariff carries a note. The Grid export section and its "no price" text
+  cover fixed prices.
+- **API.** `GET /api/v1/grid-prices/timeline` (resolved prices per stretch). The tariff settings request and response
+  carry the pricing fields; a PUT without `importPricing` keeps it, and one without `exportPricing` keeps all export
+  settings. `/tariff` and its windows report the export price. The energy day and `/export-prices` use the
+  resolver. OpenAPI regenerated.
+- **Docs.** CONFIGURATION.md, PROVIDERS.md, HTTP_API.md, DECISIONS.md; manual en + cs (grid tariff, export price, grid
+  export, energy) and screenshots `energy`, `settings-tariff`, `settings-tariff-external`.
+
+**Quirks.**
+- The resolver ignores slots in a currency other than the site's; a currency change loses earlier export prices.
+- The tariff sample plugin can't send export prices until an SDK preview carries `Tariff` 1.4.
+
+**Verification.** `dotnet test Gleanvolt.slnx -c Release`: all suites pass. `npm run screenshots:check`: passes.
+
+**Files.** `src/Gleanvolt.Core/{Models/TariffTable.cs,Models/TariffTimeline.cs,Models/GridPriceTimeline.cs,Models/GridPriceFeed.cs,Models/GridExport.cs,Strategies/GridPriceResolver.cs,Configuration/TariffRules.cs,Configuration/ExternalTariffRules.cs,Interfaces/ITariffSchedule.cs,Interfaces/IGridPriceTimelineSource.cs}`,
+`src/Gleanvolt.Providers.Contracts/Tariff.cs`,
+`src/Gleanvolt.Hosting/{GridPrices/GridPriceTimelineSource.cs,GridExport/GridExportCoordinator.cs,Tariff/*,GleanvoltHostingExtensions.cs}`,
+`src/Gleanvolt.Web/{Components/TariffEditorForm.razor,Components/ExportPriceSection.razor,Components/ExportDayChartSeries.cs,Components/ChartText.cs,Components/Pages/Energy.razor,wwwroot/js/charts.js,Resources/*}`,
+`src/Gleanvolt.Api/{Contracts/*,Endpoints/*}`, and the tests beside each.
+
+---
+
 ## 2026-12-10 — Grid prices, step 1: the `grid-price` kind replaces `export-price`
 
 **Why.** Gleanvolt needs the final import and the final export price for every slot, whatever the owner's contract

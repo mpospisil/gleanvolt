@@ -294,7 +294,14 @@ beside the meter, and in your contract): EG.D, ČEZ Distribuce and PREdistribuce
 *časy spínání* page. If your times change with the season, edit the table when they do.
 
 **Prices** per kWh for each rate, in the configured currency. Optional: without them the rate is still
-shown, without a price.
+shown, without a price. Each direction has a pricing kind:
+
+- **Import — Fixed** (the default): the rate's price is what import costs. **Spot**: a grid price plugin
+  supplies the energy price, and the rate's price is the distribution added to it.
+- **Export — Spot** (the default): the export price comes from a paired grid price plugin. **Fixed**: an
+  export price per rate, entered here; grid export control then works without a plugin.
+
+Past days are shown at the prices set today; the prices are not kept per day.
 
 **The file.** It is all kept in `data/tariff.json`, beside `pv-system.json`. You don't need to edit
 it; if you do:
@@ -304,6 +311,10 @@ it; if you do:
   "provider": "Table",              // "None", "Table" or "External"
   "lowPricePerKwh": 2.10,           // optional
   "highPricePerKwh": 4.80,
+  "importPricing": "Fixed",         // "Fixed" or "Spot" (the rate's price is then distribution)
+  "exportPricing": "Spot",          // "Spot" (a plugin) or "Fixed" (the two prices below)
+  "exportLowPricePerKwh": 0.90,     // optional, used when exportPricing is "Fixed"
+  "exportHighPricePerKwh": 1.20,
   "table": {                        // kept while another provider is selected
     "weekday": [ { "start": "00:00", "end": "06:00" }, { "start": "13:00", "end": "15:00" } ],
     "weekend": [ { "start": "00:00", "end": "08:00" }, { "start": "20:00", "end": "24:00" } ]
@@ -331,4 +342,5 @@ converts nothing, and changing it leaves the prices you entered as they were.
 **Where it shows.** The Overview has a line under its headline — *"High tariff, 4.80 CZK/kWh, until
 22:00"* — and shades low tariff along the bottom of today's plan chart. Home Assistant gets **Low
 tariff**, **Tariff change** and **Grid price** ([the entity table](HOME_ASSISTANT.md#what-each-entity-means)).
-The HTTP API has `GET /tariff`, `GET /tariff/providers` and `GET`/`PUT /tariff/settings`.
+The HTTP API has `GET /tariff`, `GET /tariff/providers`, `GET`/`PUT /tariff/settings` and
+`GET /grid-prices/timeline` (the resolved import and export price per slot).
