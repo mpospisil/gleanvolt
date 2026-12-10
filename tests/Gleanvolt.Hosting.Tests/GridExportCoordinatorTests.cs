@@ -1,3 +1,4 @@
+using Gleanvolt.Hosting.GridPrices;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Gleanvolt.Core.Interfaces;
@@ -29,6 +30,11 @@ public sealed class GridExportCoordinatorTests : IDisposable
     private readonly FakePrices _prices = new();
     private readonly GridExportStatusHolder _holder = new();
     private readonly Providers _providers = new();
+    private readonly Tariff _tariff = new();
+    private readonly GridPriceTimelineSourceTests.Schedule _schedule = new();
+
+    private GridPriceTimelineSource Source() =>
+        new(_prices, _schedule, _tariff, TimeProvider.System, NullLogger<GridPriceTimelineSource>.Instance);
 
     public void Dispose()
     {
@@ -87,6 +93,28 @@ public sealed class GridExportCoordinatorTests : IDisposable
 
         Assert.Equal([ExportTarget.Off], _control.Targets);
         Assert.Equal(GridExportReason.NoPrice, status.Reason);
+    }
+
+    [Fact]
+    public async Task Fixed_export_price_turns_export_on_without_a_plugin()
+    {
+        _providers.Configured = false;
+        _tariff.Settings = TariffSettings.None with
+        {
+            Provider = TariffProviderIds.Table,
+            ExportPricing = GridPricing.Fixed,
+            ExportHighPricePerKwh = 0.08m,
+        };
+        _schedule.Timeline = new TariffTimeline(
+            [new TariffWindow(new TimeWindow(Now.AddHours(-12), Now.AddHours(12)), TariffRate.High)], null);
+        var (coordinator, _) = Build(minimum: 0.05m);
+
+        var status = await coordinator.ApplyAsync(Now, default);
+
+        Assert.Equal([ExportTarget.On], _control.Targets);
+        Assert.Equal(GridExportReason.PriceAtOrAboveMinimum, status.Reason);
+        Assert.Equal(0.08m, status.PricePerKwh);
+        Assert.True(status.PriceFeedConfigured);
     }
 
     [Fact]
@@ -609,7 +637,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
         inverter.Gate = gate?.Invoke(settings) ?? (() => true);
         inverter.Restart(() => _marker == true, on => _marker = on);
         var coordinator = new GridExportCoordinator(
-            new FakeDriver(inverter), settings, _prices, new Tariff(), providers, new GridExportStatusHolder(),
+            new FakeDriver(inverter), settings, Source(), _tariff, providers, new GridExportStatusHolder(),
             NullLogger<GridExportCoordinator>.Instance);
         return (coordinator, settings);
     }
@@ -637,7 +665,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
         settings.SetMinimum(minimum, "test");
 
         var coordinator = new GridExportCoordinator(
-            new FakeDriver(_control), settings, _prices, new Tariff(), _providers, _holder,
+            new FakeDriver(_control), settings, Source(), _tariff, _providers, _holder,
             NullLogger<GridExportCoordinator>.Instance);
         return (coordinator, settings);
     }
@@ -835,7 +863,8 @@ public sealed class GridExportCoordinatorTests : IDisposable
         public IReadOnlyList<ITariffProvider> Providers => [];
         public string Currency => "EUR";
         public event Action? Saved { add { } remove { } }
-        public TariffSettings Read() => throw new NotSupportedException();
+        public TariffSettings Settings { get; set; } = TariffSettings.None;
+        public TariffSettings Read() => Settings;
         public TariffSaveResult Save(TariffSettings settings) => throw new NotSupportedException();
         public IReadOnlyList<TariffProblem> Check(TariffSettings settings) => throw new NotSupportedException();
     }

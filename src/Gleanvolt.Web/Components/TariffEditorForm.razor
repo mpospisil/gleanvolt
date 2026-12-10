@@ -4,6 +4,7 @@
 @inject IEnumerable<TariffPanelRegistration> Panels
 @inject IOptions<WebOptions> Web
 @inject Gleanvolt.Web.Auth.WebPasswordState WebPassword
+@inject IServiceProvider Services
 
 @*
     The tariff (issue #265): when grid energy is cheap. Unlike the installation form above it, a save
@@ -73,9 +74,11 @@
 
         <h3>@SettingsText.Prices</h3>
 
+        @PricingChoice("import", SettingsText.ImportPricing, _settings.ImportPricing, pricing => _settings = _settings with { ImportPricing = pricing }, TariffFields.ImportPricing)
+
         <div class="pv-fields">
             <div class="pv-field">
-                <label for="tariff-low-price">@Localized.Format(SettingsText.LowPrice, Units.PriceUnit(Editor.Currency))</label>
+                <label for="tariff-low-price">@Localized.Format(ImportSpot ? SettingsText.DistributionLow : SettingsText.LowPrice, Units.PriceUnit(Editor.Currency))</label>
                 <input id="tariff-low-price" type="text" inputmode="decimal" autocomplete="off" disabled="@ReadOnly"
                        value="@_lowPrice" @oninput="e => Edit(() => _lowPrice = Text(e))" />
                 @if (FieldProblem(TariffFields.LowPrice) is { } low)
@@ -84,7 +87,7 @@
                 }
             </div>
             <div class="pv-field">
-                <label for="tariff-high-price">@Localized.Format(SettingsText.HighPrice, Units.PriceUnit(Editor.Currency))</label>
+                <label for="tariff-high-price">@Localized.Format(ImportSpot ? SettingsText.DistributionHigh : SettingsText.HighPrice, Units.PriceUnit(Editor.Currency))</label>
                 <input id="tariff-high-price" type="text" inputmode="decimal" autocomplete="off" disabled="@ReadOnly"
                        value="@_highPrice" @oninput="e => Edit(() => _highPrice = Text(e))" />
                 @if (FieldProblem(TariffFields.HighPrice) is { } high)
@@ -93,6 +96,27 @@
                 }
             </div>
         </div>
+
+        @PricingChoice("export", SettingsText.ExportPricing, _settings.ExportPricing, pricing => _settings = _settings with { ExportPricing = pricing }, TariffFields.ExportPricing)
+
+        @if (_settings.ExportPricing == GridPricing.Fixed)
+        {
+            <div class="pv-fields">
+                @PriceField("tariff-export-low-price", SettingsText.ExportLowPrice, _exportLowPrice, text => _exportLowPrice = text, TariffFields.ExportLowPrice)
+                @PriceField("tariff-export-high-price", SettingsText.ExportHighPrice, _exportHighPrice, text => _exportHighPrice = text, TariffFields.ExportHighPrice)
+            </div>
+        }
+
+        @* Import from the plugin is a choice the owner made, so a missing plugin warns; export from it is the default,
+           so a site with a tariff and no plugin is told quietly. *@
+        @if (!PluginPaired && ImportSpot)
+        {
+            <p class="hint warning" id="tariff-no-grid-price-plugin">@SettingsText.NoGridPricePlugin</p>
+        }
+        else if (!PluginPaired && _settings.ExportPricing == GridPricing.Spot)
+        {
+            <p class="hint" id="tariff-export-no-plugin">@SettingsText.ExportNoPlugin</p>
+        }
     }
 
     @if (!ReadOnly)
@@ -123,6 +147,8 @@
     private TariffSettings _settings = TariffSettings.None;
     private string _lowPrice = string.Empty;
     private string _highPrice = string.Empty;
+    private string _exportLowPrice = string.Empty;
+    private string _exportHighPrice = string.Empty;
     private IReadOnlyList<TariffProblem> _problems = [];
     private List<string> _saveErrors = [];
     private string? _message;
@@ -138,6 +164,49 @@
 
     private bool IsNone => _settings.Selects(TariffProviderIds.None);
 
+    private bool ImportSpot => _settings.ImportPricing == GridPricing.Spot;
+
+    // Optional, so a host without plugins (and a test without them) still renders the form.
+    private bool PluginPaired => Services.GetService(typeof(IExternalProviders)) is not IExternalProviders providers
+        || GridPriceFeed.IsConfigured(providers);
+
+    // A Fixed/Spot choice for one direction, with its pricing problem beneath it.
+    private RenderFragment PricingChoice(string direction, string label, GridPricing current, Action<GridPricing> set, string field) => __builder =>
+    {
+        <div class="control">
+            <span class="control-label" id="tariff-@direction-pricing-label">@label</span>
+            <div class="seg" role="radiogroup" id="tariff-@direction-pricing" aria-labelledby="tariff-@direction-pricing-label">
+                <label class="seg-opt">
+                    <input type="radio" name="tariff-@direction-pricing" id="tariff-@direction-pricing-fixed" disabled="@ReadOnly"
+                           checked="@(current == GridPricing.Fixed)" @onchange="() => Edit(() => set(GridPricing.Fixed))" />
+                    @SettingsText.PricingFixed
+                </label>
+                <label class="seg-opt">
+                    <input type="radio" name="tariff-@direction-pricing" id="tariff-@direction-pricing-spot" disabled="@ReadOnly"
+                           checked="@(current == GridPricing.Spot)" @onchange="() => Edit(() => set(GridPricing.Spot))" />
+                    @SettingsText.PricingSpot
+                </label>
+            </div>
+            @if (FieldProblem(field) is { } problem)
+            {
+                <span class="hint @(problem.IsWarning ? "warning" : "error")" id="tariff-@direction-pricing-problem">@Localized.Say(problem.Phrase, problem.Message)</span>
+            }
+        </div>
+    };
+
+    private RenderFragment PriceField(string id, string label, string value, Action<string> set, string field) => __builder =>
+    {
+        <div class="pv-field">
+            <label for="@id">@Localized.Format(label, Units.PriceUnit(Editor.Currency))</label>
+            <input id="@id" type="text" inputmode="decimal" autocomplete="off" disabled="@ReadOnly"
+                   value="@value" @oninput="e => Edit(() => set(Text(e)))" />
+            @if (FieldProblem(field) is { } problem)
+            {
+                <span class="hint @(problem.IsWarning ? "warning" : "error")">@Localized.Say(problem.Phrase, problem.Message)</span>
+            }
+        </div>
+    };
+
     protected override void OnInitialized() => Reload();
 
     private void Reload()
@@ -145,6 +214,8 @@
         _settings = Editor.Read();
         _lowPrice = Price(_settings.LowPricePerKwh);
         _highPrice = Price(_settings.HighPricePerKwh);
+        _exportLowPrice = Price(_settings.ExportLowPricePerKwh);
+        _exportHighPrice = Price(_settings.ExportHighPricePerKwh);
         _saveErrors = [];
         _dirty = false;
         _generation++;
@@ -202,6 +273,8 @@
     {
         LowPricePerKwh = ParsePrice(_lowPrice),
         HighPricePerKwh = ParsePrice(_highPrice),
+        ExportLowPricePerKwh = ParsePrice(_exportLowPrice),
+        ExportHighPricePerKwh = ParsePrice(_exportHighPrice),
     };
 
     private IEnumerable<TariffProblem> PriceProblems()
@@ -219,6 +292,22 @@
         if (_highPrice.Trim().Length > 0 && ParsePrice(_highPrice) is null)
         {
             yield return new TariffProblem(TariffFields.HighPrice, null, SettingsText.NotAPrice);
+        }
+
+        // The export prices are shown, and checked, only on fixed export pricing.
+        if (_settings.ExportPricing != GridPricing.Fixed)
+        {
+            yield break;
+        }
+
+        if (_exportLowPrice.Trim().Length > 0 && ParsePrice(_exportLowPrice) is null)
+        {
+            yield return new TariffProblem(TariffFields.ExportLowPrice, null, SettingsText.NotAPrice);
+        }
+
+        if (_exportHighPrice.Trim().Length > 0 && ParsePrice(_exportHighPrice) is null)
+        {
+            yield return new TariffProblem(TariffFields.ExportHighPrice, null, SettingsText.NotAPrice);
         }
     }
 

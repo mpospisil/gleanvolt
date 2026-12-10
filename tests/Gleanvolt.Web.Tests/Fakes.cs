@@ -1168,6 +1168,7 @@ internal sealed class FakeTariffEditor : ITariffEditor
         return
         [
             .. Gleanvolt.Core.Configuration.TariffRules.CheckPrices(settings.LowPricePerKwh, settings.HighPricePerKwh),
+            .. Gleanvolt.Core.Configuration.TariffRules.CheckPricing(settings),
             .. selected.Check(settings.SectionFor(selected.Id)),
         ];
     }
@@ -1426,6 +1427,34 @@ internal sealed class FakeWeatherSourceSelection : IWeatherSourceSelection
     public void RaiseChanged() => Changed?.Invoke();
 
     public event Action? Changed;
+}
+
+/// <summary>
+/// The resolved prices as the real source makes them, over <see cref="FakeGridPriceStore"/>: the real resolver, the
+/// tariff and pricing set here. A store that throws is no slots, as the real source logs and carries on.
+/// </summary>
+internal sealed class FakeGridPriceTimelineSource(FakeGridPriceStore store) : IGridPriceTimelineSource
+{
+    public TariffSettings Settings { get; set; } = TariffSettings.None;
+
+    public TariffTimeline? Tariff { get; set; }
+
+    public string Currency { get; set; } = "CZK";
+
+    public async Task<GridPriceTimeline> GetAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<GridPrice> slots;
+        try
+        {
+            slots = await store.GetSlotsAsync(from, to, cancellationToken);
+        }
+        catch (InvalidOperationException)
+        {
+            slots = [];
+        }
+
+        return Gleanvolt.Core.Strategies.GridPriceResolver.Resolve(slots, Tariff, Settings, Currency, from, to);
+    }
 }
 
 /// <summary>

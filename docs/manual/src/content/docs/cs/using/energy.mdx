@@ -28,15 +28,19 @@ Den se kreslí v časovém pásmu vaší instalace. Kliknutím na název v legen
 místo aby se kreslil, jako by zapadlo slunce. Pás podél spodního okraje označuje čtvrthodiny, které byly
 zaznamenané jen zčásti.
 
-## Export a cena
+## Export a ceny
 
-Ve dni s cenami exportu ukazuje druhý graf, kolik jste prodali a za kolik. Je tam, jen když
-[plugin s cenou exportu](../../setting-up/export-price/) poslal ceny pro ten den.
+Ve dni s cenami ukazuje druhý graf, kolik jste prodali, za kolik, a kolik stála kWh ze sítě. Je tam, jen
+když má den [cenu exportu](../../setting-up/export-price/) nebo cenu za import z
+[tarifu](../../setting-up/grid-tariff/#ceny).
 
 - **Export**: sloupce, v kWh za čtvrthodinu. Stejná čísla jako sloupec **Export** v tabulce.
 - **Cena exportu**: kolik jste dostali za kWh, jako stupňovitá čára na pravé ose. Kde cena chybí, má čára
   mezeru. Když cena klesne pod nulu, osa ukáže nulu jako čáru, takže vidíte čtvrthodiny, kdy vás export
   stál peníze.
+- **Cena za import**: kolik stála kWh ze sítě včetně distribuce, jako přerušovaná čára na stejné ose.
+
+Ve dni před dneškem jsou ceny z tarifu dnešní: pod grafem to stojí v poznámce.
 
 Ukažte na graf a přečtete export, cenu a **Výdělek** dané čtvrthodiny.
 

@@ -66,6 +66,54 @@ public static class TariffRules
         return problems;
     }
 
+    /// <summary>
+    /// Every problem with how <paramref name="settings"/> price import and export: a negative export price is an
+    /// error; import priced by the plugin with no tariff (nothing to add distribution from), and fixed export with no
+    /// export price, are warnings, since both only leave a price unknown.
+    /// </summary>
+    public static IReadOnlyList<TariffProblem> CheckPricing(TariffSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var problems = new List<TariffProblem>();
+
+        // The export prices count only on fixed export pricing; under Spot they are kept, hidden and unused.
+        var exportFixed = settings.ExportPricing == GridPricing.Fixed;
+        if (exportFixed && settings.ExportLowPricePerKwh < 0)
+        {
+            problems.Add(new TariffProblem(TariffFields.ExportLowPrice, null, "A price can't be negative.", Phrase: Phrase.Of("Tariff.NegativePrice")));
+        }
+
+        if (exportFixed && settings.ExportHighPricePerKwh < 0)
+        {
+            problems.Add(new TariffProblem(TariffFields.ExportHighPrice, null, "A price can't be negative.", Phrase: Phrase.Of("Tariff.NegativePrice")));
+        }
+
+        if (settings.ImportPricing == GridPricing.Spot && settings.Selects(TariffProviderIds.None))
+        {
+            problems.Add(new TariffProblem(
+                TariffFields.ImportPricing, null,
+                "Import priced by the grid price plugin needs a tariff: Gleanvolt adds its prices as distribution. Without one the import price is unknown.",
+                IsWarning: true, Phrase: Phrase.Of("Tariff.ImportSpotNeedsTariff")));
+        }
+
+        if (settings.ExportPricing == GridPricing.Fixed && settings.Selects(TariffProviderIds.None))
+        {
+            problems.Add(new TariffProblem(
+                TariffFields.ExportPricing, null,
+                "Fixed export prices need a tariff: they follow its low and high times. Without one the export price is unknown.",
+                IsWarning: true, Phrase: Phrase.Of("Tariff.ExportFixedNeedsTariff")));
+        }
+        else if (settings.ExportPricing == GridPricing.Fixed && settings.ExportLowPricePerKwh is null && settings.ExportHighPricePerKwh is null)
+        {
+            problems.Add(new TariffProblem(
+                TariffFields.ExportPricing, null,
+                "Fixed export prices are not entered, so the export price is unknown and grid export stays off.",
+                IsWarning: true, Phrase: Phrase.Of("Tariff.ExportFixedWithoutPrices")));
+        }
+
+        return problems;
+    }
+
     /// <summary>Every problem with <paramref name="table"/>, errors and warnings together; empty when there are none.</summary>
     public static IReadOnlyList<TariffProblem> CheckTable(TariffTable table)
     {

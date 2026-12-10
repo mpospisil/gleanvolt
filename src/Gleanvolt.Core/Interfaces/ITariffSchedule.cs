@@ -32,4 +32,11 @@ public interface ITariffSchedule
     /// a strategy may set when the owner has entered no shared prices.
     /// </summary>
     string Currency { get; }
+
+    /// <summary>
+    /// The selected strategy expanded as if <paramref name="day"/> were today, for a day outside
+    /// <see cref="Timeline"/> (a past day on the Energy page): Table expands any day; an external provider answers
+    /// what it still holds. Null without a tariff, or when the strategy has nothing for that day. Not cached.
+    /// </summary>
+    TariffTimeline? TimelineFor(DateOnly day) => null;
 }

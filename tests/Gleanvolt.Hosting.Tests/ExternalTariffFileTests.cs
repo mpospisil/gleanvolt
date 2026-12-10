@@ -52,6 +52,30 @@ public sealed class ExternalTariffFileTests : IDisposable
     }
 
     [Fact]
+    public void AWindowsExportPriceSurvivesARestart()
+    {
+        IReadOnlyList<TariffWindow> priced = [new(new TimeWindow(Now, Now.AddHours(12)), TariffRate.Low, 2m, 1.2m)];
+        Start(Now).Publish(priced, new TariffOrigin("Spot prices", Now));
+
+        Assert.Equal(priced, Start(Now.AddMinutes(1)).Windows);
+    }
+
+    [Fact]
+    public void AFileFromBeforeExportPricesReadsWithoutThem()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        File.WriteAllText(FilePath, $$"""
+            { "currency": "CZK", "origin": { "name": "Spot prices", "receivedAt": "{{Now:O}}" },
+              "windows": [ { "start": "{{Now:O}}", "end": "{{Now.AddHours(12):O}}", "rate": "Low", "pricePerKwh": 2 } ] }
+            """);
+
+        var window = Assert.Single(Start(Now.AddMinutes(1)).Windows!);
+
+        Assert.Equal(2m, window.PricePerKwh);
+        Assert.Null(window.ExportPricePerKwh);
+    }
+
+    [Fact]
     public void ARestoredTariffIsSavedAgainByTheNextPublish()
     {
         Start(Now).Publish(Windows, new TariffOrigin("Spot prices", Now));

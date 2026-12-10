@@ -44,6 +44,15 @@
   <data name="Tariff_LowAboveHigh" xml:space="preserve">
     <value>The low tariff costs more than the high tariff.</value>
   </data>
+  <data name="Tariff_ImportSpotNeedsTariff" xml:space="preserve">
+    <value>Import priced by the grid price plugin needs a tariff: Gleanvolt adds its prices as distribution. Without one the import price is unknown.</value>
+  </data>
+  <data name="Tariff_ExportFixedWithoutPrices" xml:space="preserve">
+    <value>Fixed export prices are not entered, so the export price is unknown and grid export stays off.</value>
+  </data>
+  <data name="Tariff_ExportFixedNeedsTariff" xml:space="preserve">
+    <value>Fixed export prices need a tariff: they follow its low and high times. Without one the export price is unknown.</value>
+  </data>
   <data name="Tariff_NoPeriods" xml:space="preserve">
     <value>No low-tariff periods: every hour would be high tariff.</value>
   </data>

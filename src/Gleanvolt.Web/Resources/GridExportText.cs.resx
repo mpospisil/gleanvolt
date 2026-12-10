@@ -31,7 +31,7 @@
     <value>Zapnout řízení exportu</value>
   </data>
   <data name="EnableHelp" xml:space="preserve">
-    <value>Gleanvolt přepíná export podle ceny exportu: pod minimem, nebo když pro tuto chvíli cena není, nastaví limit exportu na střídači na 0; na minimu nebo nad ním na maximální výkon exportu. Zrušením zaškrtnutí to přestane; má-li Gleanvolt export v tu chvíli vypnutý, v dalším cyklu nastaví limit zpět na maximální výkon exportu. Když Gleanvolt zastavíte nebo odinstalujete ve chvíli, kdy je export vypnutý, zůstane střídač na 0: nejdřív zrušte toto zaškrtnutí a počkejte na další cyklus. Potřebuje zdroj ceny exportu.</value>
+    <value>Gleanvolt přepíná export podle ceny exportu: pod minimem, nebo když pro tuto chvíli cena není, nastaví limit exportu na střídači na 0; na minimu nebo nad ním na maximální výkon exportu. Zrušením zaškrtnutí to přestane; má-li Gleanvolt export v tu chvíli vypnutý, v dalším cyklu nastaví limit zpět na maximální výkon exportu. Když Gleanvolt zastavíte nebo odinstalujete ve chvíli, kdy je export vypnutý, zůstane střídač na 0: nejdřív zrušte toto zaškrtnutí a počkejte na další cyklus. Potřebuje cenu exportu: plugin s cenami elektřiny, nebo pevné ceny za export u tarifu.</value>
   </data>
   <data name="DryRunSwitch" xml:space="preserve">
     <value>Zkušební režim</value>
@@ -79,7 +79,7 @@
     <value>Minimální cena</value>
   </data>
   <data name="NoFeed" xml:space="preserve">
-    <value>Není připojen plugin s cenou exportu, takže řízení exportu nejde zapnout. Připojíte ho výše, v části Ceny exportu.</value>
+    <value>Export nemá cenu, takže řízení exportu nejde zapnout. Připojte plugin s cenami elektřiny výše, v části Ceny exportu, nebo zadejte pevné ceny za export u tarifu v Nastavení → Předpověď a ceny.</value>
   </data>
   <data name="Minimum" xml:space="preserve">
     <value>Minimální cena exportu</value>
@@ -100,7 +100,7 @@
     <value>Uloženo. Projeví se v dalším cyklu.</value>
   </data>
   <data name="RefusedNoPriceFeed" xml:space="preserve">
-    <value>Řízení exportu potřebuje zdroj ceny exportu a žádný není nastaven.</value>
+    <value>Export nemá cenu: připojte plugin s cenami elektřiny, nebo zadejte pevné ceny za export u tarifu v Nastavení → Předpověď a ceny.</value>
   </data>
   <data name="EnableTopic" xml:space="preserve">
     <value>řízení exportu</value>

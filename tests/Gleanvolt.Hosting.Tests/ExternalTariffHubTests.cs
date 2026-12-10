@@ -190,6 +190,22 @@ public sealed class ExternalTariffHubTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheHubKeepsAWindowsExportPrice()
+    {
+        await using var connection = await ConnectAsync();
+        await connection.InvokeAsync<TariffWelcome>("Hello", Hello());
+        var now = _time.GetUtcNow();
+
+        var result = await connection.InvokeAsync<PublishResult>("Publish", new TariffData(now, null, "CZK",
+        [
+            new ContractWindow(now.AddHours(-1), now.AddHours(5), Providers.Contracts.Tariff.TariffRate.Low, 2m, 1.25m),
+        ]));
+
+        Assert.True(result.Accepted, string.Join(" ", result.Problems));
+        Assert.Equal(1.25m, Schedule.Timeline!.WindowAt(now)!.ExportPricePerKwh);
+    }
+
+    [Fact]
     public async Task AfterADisconnectTheWindowsCountUntilTheLastOneEnds()
     {
         using var sample = Sample();

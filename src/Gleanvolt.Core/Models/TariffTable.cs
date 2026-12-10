@@ -19,6 +19,21 @@ public static class TariffProviderIds
     public const string External = "External";
 }
 
+/// <summary>
+/// How one direction of grid energy is priced (the grid-price design, 2026-12-10).
+/// </summary>
+public enum GridPricing
+{
+    /// <summary>The tariff's own prices are the whole price: import's low/high price, export's low/high export price.</summary>
+    Fixed,
+
+    /// <summary>
+    /// The grid price plugin's price. For import, the tariff's low/high price is then distribution and is added
+    /// to it; for export the plugin's price is the whole price.
+    /// </summary>
+    Spot,
+}
+
 /// <summary>Which of the table's two lists a period is in.</summary>
 public enum TariffDays
 {
@@ -81,6 +96,24 @@ public sealed record TariffSettings(
     decimal? HighPricePerKwh,
     IReadOnlyDictionary<string, JsonElement> Sections)
 {
+    /// <summary>How import is priced; <see cref="GridPricing.Fixed"/> unless the file says otherwise.</summary>
+    public GridPricing ImportPricing { get; init; } = GridPricing.Fixed;
+
+    /// <summary>
+    /// How export is priced. <see cref="GridPricing.Spot"/> unless the file says otherwise: a site that exported on a
+    /// grid price plugin before this setting existed has no export prices in its tariff, and must keep exporting.
+    /// </summary>
+    public GridPricing ExportPricing { get; init; } = GridPricing.Spot;
+
+    /// <summary>What a kWh exported in low tariff earns, for <see cref="GridPricing.Fixed"/> export; null when not entered.</summary>
+    public decimal? ExportLowPricePerKwh { get; init; }
+
+    /// <summary>What a kWh exported in high tariff earns, for <see cref="GridPricing.Fixed"/> export; null when not entered.</summary>
+    public decimal? ExportHighPricePerKwh { get; init; }
+
+    /// <summary>The export price entered for <paramref name="rate"/>, or null.</summary>
+    public decimal? ExportPriceFor(TariffRate rate) => rate == TariffRate.Low ? ExportLowPricePerKwh : ExportHighPricePerKwh;
+
     /// <summary>No tariff and nothing stored: what a missing or unreadable file means.</summary>
     public static TariffSettings None { get; } =
         new(TariffProviderIds.None, null, null, new Dictionary<string, JsonElement>());
@@ -131,6 +164,18 @@ public static class TariffFields
 
     /// <summary>The low-tariff price.</summary>
     public const string LowPrice = "lowPricePerKwh";
+
+    /// <summary>The low-tariff export price.</summary>
+    public const string ExportLowPrice = "exportLowPricePerKwh";
+
+    /// <summary>The high-tariff export price.</summary>
+    public const string ExportHighPrice = "exportHighPricePerKwh";
+
+    /// <summary>How import is priced.</summary>
+    public const string ImportPricing = "importPricing";
+
+    /// <summary>How export is priced.</summary>
+    public const string ExportPricing = "exportPricing";
 
     /// <summary>The high-tariff price.</summary>
     public const string HighPrice = "highPricePerKwh";

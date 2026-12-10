@@ -381,8 +381,14 @@
   <data name="SeriesExportPrice" xml:space="preserve">
     <value>Cena exportu</value>
   </data>
+  <data name="FixedPricesNote" xml:space="preserve">
+    <value>Tento den je oceněný dnešními pevnými cenami z tarifu: cena změněná od té doby se tu ukazuje v nové výši.</value>
+  </data>
+  <data name="SeriesImportPrice" xml:space="preserve">
+    <value>Cena za import</value>
+  </data>
   <data name="ExportChartHeading" xml:space="preserve">
-    <value>Export a cena</value>
+    <value>Export a ceny</value>
   </data>
   <data name="SeriesExported" xml:space="preserve">
     <value>Export</value>

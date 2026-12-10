@@ -54,6 +54,32 @@ public sealed class GridExportSettingsTests : IDisposable
     }
 
     [Fact]
+    public void Enable_is_accepted_on_fixed_export_prices_without_a_plugin()
+    {
+        _providers.Remembered = null;
+        _tariff.Settings = TariffSettings.None with
+        {
+            Provider = TariffProviderIds.Table,
+            ExportPricing = GridPricing.Fixed,
+            ExportLowPricePerKwh = 1.10m,
+            ExportHighPricePerKwh = 1.40m,
+        };
+        var settings = Build(enabled: false);
+
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetEnabled(true, "test"));
+        Assert.True(settings.Enabled);
+    }
+
+    [Fact]
+    public void Enable_on_fixed_export_needs_an_export_price()
+    {
+        _providers.Remembered = null;
+        _tariff.Settings = TariffSettings.None with { Provider = TariffProviderIds.Table, ExportPricing = GridPricing.Fixed };
+
+        Assert.Equal(GridExportCommandResult.RefusedNoPriceFeed, Build(enabled: false).SetEnabled(true, "test"));
+    }
+
+    [Fact]
     public void Disable_is_accepted_without_a_feed()
     {
         var settings = Build(enabled: true);
@@ -278,7 +304,10 @@ public sealed class GridExportSettingsTests : IDisposable
         _providers,
         logger ?? NullLogger<GridExportSettings>.Instance,
         new ChargeSettingsFile(path ?? SettingsPath, NullLogger<ChargeSettingsFile>.Instance),
-        pv);
+        pv,
+        _tariff);
+
+    private readonly GridPriceTimelineSourceTests.Editor _tariff = new();
 
     private sealed class PvMonitor(PvSystemOptions value) : IOptionsMonitor<PvSystemOptions>
     {

@@ -21,7 +21,7 @@ internal static class EnergyEndpoints
             DateTimeOffset? from,
             DateTimeOffset? to,
             IEnergyIntervalStore store,
-            IGridPriceStore prices,
+            IGridPriceTimelineSource prices,
             ILoggerFactory loggers,
             IOptions<ApiOptions> options,
             TimeProvider time,
@@ -63,7 +63,7 @@ internal static class EnergyEndpoints
         api.MapGet("/energy/days/{date}", async (
             DateOnly date,
             IEnergyIntervalStore store,
-            IGridPriceStore prices,
+            IGridPriceTimelineSource prices,
             ILoggerFactory loggers,
             TimeProvider time,
             CancellationToken cancellationToken) =>
@@ -102,18 +102,19 @@ internal static class EnergyEndpoints
     }
 
     /// <summary>
-    /// The export price slots over the range, or none when the price store cannot be read: the energy
-    /// figures are still right without prices, so the request answers and only the export fields are null.
+    /// The export prices over the range as the owner's pricing makes them (the grid price plugin's, or the tariff's
+    /// fixed ones), or none when they cannot be had: the energy figures are still right without prices, so the
+    /// request answers and only the export fields are null.
     /// </summary>
     private static async Task<IReadOnlyList<ExportPrice>> SlotsOrNoneAsync(
-        IGridPriceStore prices, DateTimeOffset from, DateTimeOffset to, ILoggerFactory loggers, CancellationToken cancellationToken)
+        IGridPriceTimelineSource prices, DateTimeOffset from, DateTimeOffset to, ILoggerFactory loggers, CancellationToken cancellationToken)
     {
         try
         {
-            return await prices.GetExportSlotsAsync(from, to, cancellationToken);
+            return (await prices.GetAsync(from, to, cancellationToken)).ExportFinal();
         }
-        // Only the caller's own cancellation passes: a store that gives up by itself (a timeout inside it) is
-        // a failing store like any other, and must not turn the energy answer into a 503.
+        // Only the caller's own cancellation passes: a source that gives up by itself (a timeout inside it) is
+        // a failing one like any other, and must not turn the energy answer into a 503.
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
             loggers.CreateLogger("Gleanvolt.Api.Energy").LogWarning(

@@ -57,7 +57,8 @@ public sealed class GridExportScreenshots : ScreenshotTest
             RememberedProviderId: "spotovky"));
         Services.AddSingleton<IExternalProviders>(_providers);
         AddPrices();
-        Services.AddSingleton<IGridPriceStore>(_prices);
+        Services.AddSingleton<IGridPriceTimelineSource>(new FakeGridPriceTimelineSource(_prices));
+        Services.AddSingleton<ITariffEditor>(new FakeTariffEditor());
         SignedIn();
     }
 

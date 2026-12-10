@@ -34,7 +34,7 @@ public sealed record GridExportDecision(bool ExportOn, GridExportReason Reason);
 /// <param name="Enabled">Whether grid export control is switched on in the settings.</param>
 /// <param name="Supported">Whether the inverter supports it.</param>
 /// <param name="DryRun">True when decisions are made and reported but nothing is written.</param>
-/// <param name="PriceFeedConfigured">Whether an export price feed is set up, which export control needs.</param>
+/// <param name="PriceFeedConfigured">Whether export has a price source, which export control needs: a paired grid price plugin, or fixed export prices in the tariff.</param>
 /// <param name="ExportOn">Whether export is on, or null when unknown or export control is switched off.</param>
 /// <param name="Reason">Why.</param>
 /// <param name="PricePerKwh">The export price now, or null when none covers now.</param>
@@ -82,7 +82,7 @@ public enum GridExportCommandResult
     /// <summary>Done.</summary>
     Accepted,
 
-    /// <summary>Export control was asked to switch on, but there is no export price feed.</summary>
+    /// <summary>Export control was asked to switch on, but export has no price (no paired grid price plugin, and no fixed export prices).</summary>
     RefusedNoPriceFeed,
 
     /// <summary>

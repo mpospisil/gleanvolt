@@ -151,8 +151,7 @@
         "requestBody": null,
         "responses": [
           "200 application/json $ExportPriceSeriesResponse",
-          "400 application/problem\u002Bjson $ProblemDetails",
-          "503 application/problem\u002Bjson $ProblemDetails"
+          "400 application/problem\u002Bjson $ProblemDetails"
         ]
       }
     },
@@ -204,6 +203,20 @@
           "200 application/json $GridPriceSeriesResponse",
           "400 application/problem\u002Bjson $ProblemDetails",
           "503 application/problem\u002Bjson $ProblemDetails"
+        ]
+      }
+    },
+    "/api/v1/grid-prices/timeline": {
+      "get": {
+        "operationId": "getGridPriceTimeline",
+        "parameters": [
+          "query:from string(date-time)",
+          "query:to string(date-time)"
+        ],
+        "requestBody": null,
+        "responses": [
+          "200 application/json $GridPriceTimelineResponse",
+          "400 application/problem\u002Bjson $ProblemDetails"
         ]
       }
     },
@@ -597,6 +610,13 @@
       "import": "any (required)",
       "start": "string(date-time) (required)"
     },
+    "GridPriceTimelineResponse": {
+      "currency": "string (required)",
+      "from": "string(date-time) (required)",
+      "slots": "array\u003C$ResolvedGridPriceResponse\u003E (required)",
+      "to": "string(date-time) (required)"
+    },
+    "GridPricing": "enum[fixed|spot]",
     "GridSlotPriceResponse": {
       "finalPerKwh": "number|string(double) (required)",
       "spotPerKwh": "number|string(double)? (required)"
@@ -643,6 +663,14 @@
       "status": "integer|string(int32)?",
       "title": "string?",
       "type": "string?"
+    },
+    "ResolvedGridPriceResponse": {
+      "end": "string(date-time) (required)",
+      "exportFinalPerKwh": "number|string(double)? (required)",
+      "exportSpotPerKwh": "number|string(double)? (required)",
+      "importFinalPerKwh": "number|string(double)? (required)",
+      "importSpotPerKwh": "number|string(double)? (required)",
+      "start": "string(date-time) (required)"
     },
     "SessionDetailResponse": {
       "events": "array\u003C$SessionEventResponse\u003E (required)",
@@ -862,6 +890,7 @@
       "vehicleSocPercentAtRequest": "number|string(double)? (required)"
     },
     "TariffNowResponse": {
+      "exportPricePerKwh": "number|string(double)?",
       "pricePerKwh": "number|string(double)? (required)",
       "rate": "$TariffRate (required)",
       "until": "string(date-time)? (required)"
@@ -891,13 +920,21 @@
       "windows": "array\u003C$TariffWindowResponse\u003E (required)"
     },
     "TariffSettingsRequest": {
+      "exportHighPricePerKwh": "number|string(double)?",
+      "exportLowPricePerKwh": "number|string(double)?",
+      "exportPricing": "any",
       "highPricePerKwh": "number|string(double)? (required)",
+      "importPricing": "any",
       "lowPricePerKwh": "number|string(double)? (required)",
       "provider": "string (required)",
       "settings": "object? (required)"
     },
     "TariffSettingsResponse": {
+      "exportHighPricePerKwh": "number|string(double)? (required)",
+      "exportLowPricePerKwh": "number|string(double)? (required)",
+      "exportPricing": "$GridPricing (required)",
       "highPricePerKwh": "number|string(double)? (required)",
+      "importPricing": "$GridPricing (required)",
       "lowPricePerKwh": "number|string(double)? (required)",
       "provider": "string (required)",
       "settings": "object (required)",
@@ -905,6 +942,7 @@
     },
     "TariffWindowResponse": {
       "end": "string(date-time) (required)",
+      "exportPricePerKwh": "number|string(double)?",
       "pricePerKwh": "number|string(double)? (required)",
       "rate": "$TariffRate (required)",
       "start": "string(date-time) (required)"

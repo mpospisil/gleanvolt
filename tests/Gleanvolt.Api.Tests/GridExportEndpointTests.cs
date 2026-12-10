@@ -135,7 +135,7 @@ public sealed class GridExportEndpointTests : IAsyncDisposable
         var response = await client.PutAsJsonAsync("/api/v1/grid-export/settings", new { enabled = true });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("export price feed", (await response.ReadAsync()).Text("detail"));
+        Assert.Contains("Export has no price", (await response.ReadAsync()).Text("detail"));
         Assert.False(_host.GridExportSettings.Enabled);
     }
 

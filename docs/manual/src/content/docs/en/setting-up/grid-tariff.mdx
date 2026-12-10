@@ -29,7 +29,8 @@ electricity meter, and in your contract. ČEZ Distribuce, EG.D and PREdistribuce
 3. Under **Weekdays**, enter the low-tariff periods for Monday to Friday. Press **Add period** for each
    one. Then do the same under **Weekend**. Public holidays follow the weekday list.
 
-4. Optionally, enter the **prices** per kWh. Without them, the tariff is shown without a price.
+4. Optionally, enter the **prices** per kWh. Without them, the tariff is shown without a price. See
+   [Prices](#prices) below.
 
 5. Check the **Today and tomorrow** bars: the shaded parts are low tariff. Then press **Save**.
 
@@ -38,6 +39,23 @@ electricity meter, and in your contract. ČEZ Distribuce, EG.D and PREdistribuce
 ![The tariff section: weekday low tariff from 00:00 to 06:00 and 22:00 to 24:00, weekend from 00:00 to 08:00, 13:00 to 15:00 and 22:00 to 24:00, with bars for today and tomorrow and the two prices.](../../../../assets/screenshots/settings-tariff.png)
 
 It applies straight away; there is no need to restart.
+
+## Prices
+
+Under **Prices**, two choices say where Gleanvolt gets the price of each kWh you buy and sell.
+
+- **Import price.** **Fixed, from the tariff** (the default): the low and high tariff prices are what you
+  pay. **From the grid price plugin (spot)**: you pay the spot price, and a
+  [grid price plugin](../export-price/) such as Spotovky sends it with your supplier's fee. The two
+  prices then become **Distribution, low tariff** and **Distribution, high tariff**: enter everything you
+  pay per kWh on top of the plugin's price, such as distribution and other per-kWh charges.
+- **Export price.** **From the grid price plugin (spot)** (the default): the plugin's export price.
+  **Fixed, from the tariff**: enter what a kWh exported in low and in high tariff earns, for a fixed
+  buy-back price. It follows the same low and high times as import.
+
+A choice that uses the plugin while none is paired says so: the price is unknown until one is. A fixed
+export price, or import priced by the plugin, needs a tariff, because the low and high times come from it.
+If your price is the same at every hour, use a **Table** with no periods and the same price for both rates.
 
 ## Rules for the periods
 

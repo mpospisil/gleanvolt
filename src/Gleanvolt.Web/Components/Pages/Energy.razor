@@ -3,7 +3,7 @@
 @rendermode InteractiveServer
 @implements IAsyncDisposable
 @inject IEnergyIntervalStore Store
-@inject IGridPriceStore PriceStore
+@inject IGridPriceTimelineSource PriceSource
 @inject IJSRuntime JS
 @inject TimeProvider Time
 
@@ -63,6 +63,10 @@ else
         <section class="chart-section">
             <h2>@HistoryText.ExportChartHeading</h2>
             <div id="energy-export-chart" class="chart day"></div>
+            @if (_day != _today && _usesTariffPrices)
+            {
+                <p class="muted chart-note" id="energy-fixed-prices-note">@HistoryText.FixedPricesNote</p>
+            }
         </section>
     }
 
@@ -180,6 +184,7 @@ else
     private int _partialCount;
     private bool _error;
     private IReadOnlyList<ExportPrice> _slots = [];
+    private bool _usesTariffPrices;
     private bool _hasPrices;
     private string _currencies = "";
     private bool _mixedCurrencies;
@@ -224,14 +229,16 @@ else
 
             // From and to, not the first and last row: a day the service missed the morning of is
             // still a day, and the chart should say so by leaving the morning empty.
-            _slots = await LoadSlotsAsync(from, to);
+            var prices = await LoadPricesAsync(from, to);
+            _slots = prices.ExportFinal();
+            _usesTariffPrices = prices.UsesTariffPrices;
             _hasPrices = _slots.Count > 0;
             var currencies = _slots.Select(slot => slot.Currency).Distinct().ToList();
             _currencies = string.Join("/", currencies);
             _mixedCurrencies = currencies.Count > 1;
 
             _chart = EnergyChartSeries.From(_intervals, from, to, Time.LocalTimeZone);
-            _exportChart = ExportDayChartSeries.From(_intervals, from, to, Time.LocalTimeZone, _slots);
+            _exportChart = ExportDayChartSeries.From(_intervals, from, to, Time.LocalTimeZone, _slots, prices.ImportFinal());
         }
         catch (Exception)
         {
@@ -243,24 +250,25 @@ else
             _exportChart = null;
             _partialCount = 0;
             _slots = [];
+            _usesTariffPrices = false;
             _hasPrices = false;
             _error = true;
         }
     }
 
     /// <summary>
-    /// The day's export price slots. A failure here is the prices' alone: the energy table is still
-    /// right, so it stays up and merely loses the price columns.
+    /// The day's resolved import and export prices. A failure here is the prices' alone: the energy table is
+    /// still right, so it stays up and merely loses the price columns.
     /// </summary>
-    private async Task<IReadOnlyList<ExportPrice>> LoadSlotsAsync(DateTimeOffset from, DateTimeOffset to)
+    private async Task<GridPriceTimeline> LoadPricesAsync(DateTimeOffset from, DateTimeOffset to)
     {
         try
         {
-            return await PriceStore.GetExportSlotsAsync(from, to, CancellationToken.None);
+            return await PriceSource.GetAsync(from, to, CancellationToken.None);
         }
         catch (Exception)
         {
-            return [];
+            return GridPriceTimeline.Empty;
         }
     }
 

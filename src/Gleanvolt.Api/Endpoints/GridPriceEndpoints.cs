@@ -51,6 +51,38 @@ internal static class GridPriceEndpoints
             .Produces<GridPriceSeriesResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        api.MapGet("/grid-prices/timeline", async (
+            DateTimeOffset? from,
+            DateTimeOffset? to,
+            IGridPriceTimelineSource prices,
+            ITariffEditor tariff,
+            IOptions<ApiOptions> options,
+            TimeProvider time,
+            CancellationToken cancellationToken) =>
+        {
+            if (!PriceRange.TryResolve(from, to, options.Value, time, out var start, out var end, out var error))
+            {
+                return error!;
+            }
+
+            var timeline = await prices.GetAsync(start, end, cancellationToken);
+
+            return Results.Ok(new GridPriceTimelineResponse(
+                start, end, tariff.Currency, [.. timeline.Slots.Select(ResolvedGridPriceResponse.From)]));
+        })
+            .WithName("getGridPriceTimeline")
+            .WithSummary("The resolved import and export prices")
+            .WithDescription(
+                "What a kWh bought from the grid costs and what a kWh sold to it earns, as the owner's pricing on the "
+                + "tariff makes them: import fixed is the tariff's price; import spot is the grid-price provider's "
+                + "price plus the tariff's price as distribution; export fixed is the tariff's export price; export "
+                + "spot is the provider's. Each final and spot price is null when not known; a stretch where nothing "
+                + "is known is left out. Stretches split wherever a provider slot or a tariff window does. Defaults "
+                + "to today and tomorrow in the site's own zone; 'from' alone runs two days on from it. A day outside "
+                + "today and tomorrow is priced at today's fixed prices.")
+            .Produces<GridPriceTimelineResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
     }
 }
 

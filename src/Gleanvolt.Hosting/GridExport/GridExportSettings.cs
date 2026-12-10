@@ -19,6 +19,7 @@ public sealed class GridExportSettings : IGridExportSettings
     private readonly ILogger<GridExportSettings> _logger;
     private readonly ChargeSettingsFile? _file;
     private readonly IOptionsMonitor<PvSystemOptions>? _pv;
+    private readonly ITariffEditor? _tariff;
     private readonly Lock _gate = new();
     private decimal _minimum;
     private bool _enabled;
@@ -33,24 +34,30 @@ public sealed class GridExportSettings : IGridExportSettings
     public const int MinimumMaximumWatts = 100;
 
     /// <param name="options">The first default of the two switches.</param>
-    /// <param name="providers">Tells whether an export-price provider is paired.</param>
+    /// <param name="providers">Tells whether a grid price plugin is paired.</param>
     /// <param name="logger">Where changes are recorded.</param>
     /// <param name="file">Where a change is kept across restarts; null keeps it in memory only.</param>
     /// <param name="pv">
     /// The PV system, read when the maximum is set for the inverter's capacity, its upper bound; null bounds it
     /// by the register only.
     /// </param>
+    /// <param name="tariff">
+    /// The tariff, read for fixed export prices: with them export has a price without a plugin. Null asks only
+    /// for a plugin.
+    /// </param>
     public GridExportSettings(
         IOptions<GridExportOptions> options,
         IExternalProviders providers,
         ILogger<GridExportSettings> logger,
         ChargeSettingsFile? file = null,
-        IOptionsMonitor<PvSystemOptions>? pv = null)
+        IOptionsMonitor<PvSystemOptions>? pv = null,
+        ITariffEditor? tariff = null)
     {
         _providers = providers;
         _logger = logger;
         _file = file;
         _pv = pv;
+        _tariff = tariff;
 
         var saved = file?.Saved;
         _enabled = saved?.GridExportEnabled ?? options.Value.Enabled;
@@ -183,13 +190,18 @@ public sealed class GridExportSettings : IGridExportSettings
         return GridExportCommandResult.Accepted;
     }
 
+    private bool HasExportPrice() => _tariff is null
+        ? GridPriceFeed.IsConfigured(_providers)
+        : GridPriceFeed.ExportPriceConfigured(_tariff.Read(), _providers);
+
     public GridExportCommandResult SetEnabled(bool on, string source)
     {
         lock (_gate)
         {
-            // Export control on is price control, so switching it on needs a feed. Switching off is always allowed,
-            // the way out once a feed went away; and "on" while already on changes nothing, so it is no error.
-            if (on && !_enabled && !GridPriceFeed.IsConfigured(_providers))
+            // Export control on is price control, so switching it on needs an export price: a paired plugin, or
+            // fixed export prices on the tariff. Switching off is always allowed, the way out once the price went
+            // away; and "on" while already on changes nothing, so it is no error.
+            if (on && !_enabled && !HasExportPrice())
             {
                 return GridExportCommandResult.RefusedNoPriceFeed;
             }

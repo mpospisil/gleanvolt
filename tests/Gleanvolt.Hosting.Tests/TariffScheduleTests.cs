@@ -46,6 +46,23 @@ public sealed class TariffScheduleTests : IDisposable
     private static DateTimeOffset Prg(int day, int hour) => new(2026, 10, day, hour, 0, 0, TimeSpan.FromHours(2));
 
     [Fact]
+    public void ADayOutsideTheTimelineIsExpandedOnDemand()
+    {
+        var file = Open();
+        file.Save(TariffSettingsFileTests.Night());
+        var schedule = Schedule(file);
+
+        var past = schedule.TimelineFor(new DateOnly(2026, 10, 14))!;
+
+        Assert.Equal(TariffRate.Low, past.RateAt(Prg(14, 23)));
+        Assert.Equal(TariffRate.High, past.RateAt(Prg(14, 12)));
+        Assert.Equal(TariffRate.High, schedule.Timeline!.RateAt(Prg(22, 12)));
+    }
+
+    [Fact]
+    public void WithNoTariffNoDayIsExpanded() => Assert.Null(Schedule(Open()).TimelineFor(new DateOnly(2026, 10, 14)));
+
+    [Fact]
     public void ASaveSwitchesTheStrategyWithoutARestart()
     {
         var file = Open();

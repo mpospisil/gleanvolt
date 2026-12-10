@@ -14,4 +14,17 @@ public static class GridPriceFeed
     // A provider that is remembered is a paired one; Find returns an entry for every kind this build has.
     public static bool IsConfigured(IExternalProviders providers) =>
         providers.Find(Kind)?.RememberedProviderId is not null;
+
+    /// <summary>
+    /// Whether export has somewhere to get a price from, which grid export control needs: a paired grid price plugin
+    /// when export is priced by it, or a tariff with an export price entered when export is fixed.
+    /// </summary>
+    public static bool ExportPriceConfigured(TariffSettings settings, IExternalProviders providers)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return settings.ExportPricing == GridPricing.Spot
+            ? IsConfigured(providers)
+            : !settings.Selects(TariffProviderIds.None)
+                && (settings.ExportLowPricePerKwh is not null || settings.ExportHighPricePerKwh is not null);
+    }
 }

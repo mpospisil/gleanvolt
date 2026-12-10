@@ -119,4 +119,38 @@ public sealed class GridPriceEndpointTests : IAsyncDisposable
         Assert.True(operation.GetProperty("deprecated").GetBoolean());
         Assert.StartsWith("Deprecated: use /grid-prices", operation.Text("description"));
     }
+
+    [Fact]
+    public async Task The_timeline_answers_resolved_prices()
+    {
+        var client = await _host.StartAsync();
+        _host.Tariff.Stored = TariffSettings.None with
+        {
+            Provider = TariffProviderIds.Table,
+            LowPricePerKwh = 2.10m,
+            HighPricePerKwh = 4.80m,
+            ImportPricing = GridPricing.Spot,
+        };
+        var start = Fixtures.Now;
+        _host.Prices.GridSlots.Add(new GridPrice(start, start.AddMinutes(15), "CZK", new GridSlotPrice(2m, 2.4m), new GridSlotPrice(2m, 1.7m)));
+
+        var response = await client.GetAsync($"/api/v1/grid-prices/timeline?from={Uri.EscapeDataString(start.ToString("O"))}&to={Uri.EscapeDataString(start.AddMinutes(15).ToString("O"))}");
+        var body = await response.ReadAsync();
+        var slot = body.GetProperty("slots")[0];
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("CZK", body.Text("currency"));
+        Assert.Equal(7.2, slot.Number("importFinalPerKwh"), 6);
+        Assert.Equal(2, slot.Number("importSpotPerKwh"));
+        Assert.Equal(1.7, slot.Number("exportFinalPerKwh"), 6);
+        Assert.Equal(2, slot.Number("exportSpotPerKwh"));
+    }
+
+    [Fact]
+    public async Task The_timeline_needs_a_key()
+    {
+        await _host.StartAsync();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _host.Anonymous().GetAsync("/api/v1/grid-prices/timeline")).StatusCode);
+    }
 }

@@ -5,9 +5,10 @@ description: Přineste do Gleanvoltu, kolik dostáváte za energii prodanou do s
 
 import { Steps } from '@astrojs/starlight/components';
 
-Pokud přebytky ze slunce prodáváte do sítě za cenu, která se během dne mění, Gleanvolt umí ukázat tu cenu
-i to, kolik vynesl export v každé čtvrthodině. Cenu přináší plugin: čte ji z nějakého zdroje cen, třeba
-z pluginu pro spotovky.cz, a uplatní vaše podmínky. Gleanvolt ceny uchovává, takže se na stránce
+Pokud přebytky ze slunce prodáváte do sítě, Gleanvolt umí ukázat cenu exportu i to, kolik vynesl export
+v každé čtvrthodině. Cenu, která se během dne mění, přináší plugin s cenami elektřiny: čte ji z nějakého
+zdroje cen, třeba ze spotovky.cz, a uplatní vaše podmínky. Pevná výkupní cena plugin nepotřebuje: zadáte ji
+u tarifu (viz [Bez pluginu](#bez-pluginu-pevná-cena-za-export)). Gleanvolt ceny uchovává, takže se na stránce
 [Energie](../../using/energy/) můžete podívat na kterýkoli den zpět.
 
 Je to nepovinné a na samotném nabíjení to nic nemění. Bez pluginu nemá stránka Energie sloupce s cenou ani graf exportu.
@@ -30,9 +31,27 @@ Je to nepovinné a na samotném nabíjení to nic nemění. Bez pluginu nemá st
 obvykle přicházejí brzy odpoledne; do té doby je ta polovina grafu prázdná. Dokud je zapnuté
 [řízení exportu](../../using/grid-export/), je vaše minimální cena exportu nakreslená přerušovanou čarou.
 
-V této sekci se nic nevybírá: cena vždy pochází z pluginu. Gleanvolt používá jen první plugin s cenou
-exportu, který jste vpustili, aby si dva nepřepisovaly ceny. Chcete-li použít jiný, první **Zapomeňte** v
+Gleanvolt používá jen první plugin s cenami elektřiny, který jste vpustili, aby si dva nepřepisovaly ceny. Chcete-li použít jiný, první **Zapomeňte** v
 **Nastavení → Pluginy**.
+
+Plugin s cenami elektřiny může posílat i ceny za import. Spotovky to dělá: spotovou cenu plus poplatek
+dodavatele. Chcete-li je použít, zvolte u ceny za import na [tarifu](../grid-tariff/#ceny) **Z pluginu
+s cenami elektřiny (spot)**; Gleanvolt pak přičte ceny tarifu jako distribuci.
+
+## Bez pluginu: pevná cena za export
+
+<Steps>
+
+1. Otevřete **Nastavení → Předpověď a ceny** a najděte **Tarif**. Tarif musí být zvolený, například
+   **Tabulka**.
+
+2. U **Cena za export** zvolte **Pevná, z tarifu** a zadejte cenu za export v nízkém a ve vysokém tarifu.
+   Klikněte na **Uložit**.
+
+</Steps>
+
+**Export do sítě** pak ukazuje tyto ceny a [řízení exportu](../../using/grid-export/) je může použít.
+Dny před dneškem jsou na stránce Energie oceněné dnešními pevnými cenami, což stránka pod grafem uvádí.
 
 ## Co Gleanvolt s cenami dělá
 

@@ -44,6 +44,8 @@ public sealed class TariffSchedule : ITariffSchedule
 
     public string Currency => _settings.Currency;
 
+    public TariffTimeline? TimelineFor(DateOnly day) => Expand(_time.GetUtcNow(), day).Timeline;
+
     /// <summary>Drops the cached expansion, for the refresh worker after a strategy fetched something new.</summary>
     public void Invalidate()
     {

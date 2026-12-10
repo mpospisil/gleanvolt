@@ -583,3 +583,25 @@ internal sealed class FakeGridExportSettings : IGridExportSettings
         return Result;
     }
 }
+
+/// <summary>
+/// The resolved prices as the real source makes them: the store's slots (none when it fails), the schedule's timeline
+/// and the tariff editor's pricing, through the real resolver.
+/// </summary>
+internal sealed class FakeGridPriceTimelineSource(IGridPriceStore store, ITariffSchedule schedule, ITariffEditor editor) : IGridPriceTimelineSource
+{
+    public async Task<GridPriceTimeline> GetAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<GridPrice> slots;
+        try
+        {
+            slots = await store.GetSlotsAsync(from, to, cancellationToken);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            slots = [];
+        }
+
+        return Gleanvolt.Core.Strategies.GridPriceResolver.Resolve(slots, schedule.Timeline, editor.Read(), editor.Currency, from, to);
+    }
+}

@@ -10,7 +10,7 @@ public static class TariffContract
     public const int Major = 1;
 
     /// <summary>Grows with every addition an older provider can ignore.</summary>
-    public const int Minor = 3;
+    public const int Minor = 4;
 
     /// <summary>The hub's path on Gleanvolt's web port.</summary>
     public const string HubPath = "/providers/tariff";
@@ -67,7 +67,12 @@ public enum TariffRate
 /// This window's own price in <see cref="TariffWelcome.Currency"/>, or null for the owner's shared price
 /// of <paramref name="Rate"/>. May be negative.
 /// </param>
-public sealed record TariffWindow(DateTimeOffset Start, DateTimeOffset End, TariffRate Rate, decimal? PricePerKwh = null);
+/// <param name="ExportPricePerKwh">
+/// What a kWh exported in this window earns, in <see cref="TariffWelcome.Currency"/>, or null for the owner's
+/// export price of <paramref name="Rate"/>. Used when the owner prices export from the tariff. Since Minor 4; an
+/// older Gleanvolt ignores it. May be negative.
+/// </param>
+public sealed record TariffWindow(DateTimeOffset Start, DateTimeOffset End, TariffRate Rate, decimal? PricePerKwh = null, decimal? ExportPricePerKwh = null);
 
 /// <summary>A tariff as concrete instants.</summary>
 /// <param name="IssuedAt">When the provider made it.</param>

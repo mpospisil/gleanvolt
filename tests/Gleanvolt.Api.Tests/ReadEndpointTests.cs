@@ -245,6 +245,23 @@ public sealed class ReadEndpointTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Energy_intervals_earn_at_a_fixed_export_price()
+    {
+        var client = await _host.StartAsync();
+        _host.Tariff.Stored = TariffSettings.None with
+        {
+            Provider = TariffProviderIds.Table,
+            ExportPricing = GridPricing.Fixed,
+            ExportHighPricePerKwh = 1.2m,
+        };
+        _host.Energy.Intervals.Add(Fixtures.Interval(Fixtures.Now.AddHours(-1), solarKwh: 1));
+
+        var row = (await (await client.GetAsync("/api/v1/energy/intervals")).ReadAsync()).GetProperty("intervals")[0];
+
+        Assert.Equal(1.2, row.Number("exportPricePerKwh"));
+    }
+
+    [Fact]
     public async Task Energy_intervals_without_a_price_say_null_not_zero()
     {
         var client = await _host.StartAsync();
@@ -371,8 +388,10 @@ public sealed class ReadEndpointTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task Energy_day_in_two_currencies_has_no_total()
+    public async Task Energy_day_prices_only_in_the_sites_currency()
     {
+        // A slot in another currency (from before a currency change) is no price for the site: that window is
+        // unpriced, and the day sums the rest.
         var client = await _host.StartAsync();
         TwoExportingIntervals();
         _host.Prices.Slots.Add(Slot(10, 11, 2.5m));
@@ -380,8 +399,8 @@ public sealed class ReadEndpointTests : IAsyncDisposable
 
         var body = await (await client.GetAsync("/api/v1/energy/days/2026-01-15")).ReadAsync();
 
-        Assert.Equal(JsonValueKind.Null, body.GetProperty("exportEarnings").ValueKind);
-        Assert.Equal(JsonValueKind.Null, body.GetProperty("exportCurrency").ValueKind);
+        Assert.Equal("CZK", body.Text("exportCurrency"));
+        Assert.Equal(1, body.Number("unpricedExportIntervals"));
     }
 
     [Fact]

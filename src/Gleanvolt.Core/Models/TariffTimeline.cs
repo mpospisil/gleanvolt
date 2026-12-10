@@ -46,7 +46,8 @@ public sealed record TariffGate(TariffRate Rate, DateTimeOffset? NextChange)
 /// two-rate model: the strategy decides which slots are <see cref="TariffRate.Low"/>, and the real
 /// price travels with each one.
 /// </param>
-public sealed record TariffWindow(TimeWindow Window, TariffRate Rate, decimal? PricePerKwh = null);
+/// <param name="ExportPricePerKwh">This window's own export price, or null for the tariff's export price of <paramref name="Rate"/>.</param>
+public sealed record TariffWindow(TimeWindow Window, TariffRate Rate, decimal? PricePerKwh = null, decimal? ExportPricePerKwh = null);
 
 /// <summary>
 /// Everything a strategy may need to expand its settings, as one record, so a new input later is a new
