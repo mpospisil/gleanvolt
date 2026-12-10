@@ -527,7 +527,7 @@ pinning.
 ## Shipped plugins
 
 Some features come as plugins (#426): their own container, connected to the controller as an
-[external provider](../docs/PROVIDERS.md#shipped-plugins), shown on **Settings → Plugins**. The OpenWeather plugin is released from
+[external provider](../docs/PROVIDERS.md#shipped-plugins), shown on **Settings → Plugins**. The OpenWeather and Spotovky plugins are released from
 [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds); the charger plugins (#444) come from [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers)
 and the car plugins (#476, #477) from [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars), each released on its
 own (`OPENWEATHER_PLUGIN_TAG`, `SOLAX_PLUGIN_TAG`, `VOLKSWAGEN_PLUGIN_TAG` and so on; unset is the newest), not with
@@ -536,6 +536,7 @@ own (`OPENWEATHER_PLUGIN_TAG`, `SOLAX_PLUGIN_TAG`, `VOLKSWAGEN_PLUGIN_TAG` and s
 | Plugin | What it does | Port |
 |---|---|---|
 | `openweather` | the weather each charging session ran in, from OpenWeatherMap | 8096 |
+| `spotovky` | grid prices from the Czech spot market (spotovky.cz): import and export, for grid export control and the price limit | 8106 |
 | `solax` | the charger: SolaX X1/X3-HAC and X1/X3-EVC | 8098 |
 | `huawei` | the charger: Huawei SCharger-7KS-S0 and -22KT-S0 | 8099 |
 | `goe` | the charger: the go-e Charger | 8100 |

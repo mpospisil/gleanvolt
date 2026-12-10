@@ -1,30 +1,50 @@
 ---
-title: Export price
-description: Bring in what you are paid for the energy you send to the grid, and see what it earned.
+title: Grid prices
+description: Bring in what grid energy costs and what you are paid for export, and see what it earned.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 
-If you sell surplus solar to the grid, Gleanvolt can show the export price and what each quarter hour's
-export earned. A price that changes through the day comes from a grid price plugin: it reads it from a
-price source, such as one for spotovky.cz, and applies your own terms. A fixed buy-back price needs no
-plugin: enter it on the tariff (see [Without a plugin](#without-a-plugin-a-fixed-export-price)). Gleanvolt keeps the prices, so you can
-look back at any day on the [Energy](../../using/energy/) page.
+Gleanvolt can know two grid prices: what a kWh you import costs, and what a kWh you export pays. A price that
+changes through the day comes from a grid price plugin, such as Spotovky for the Czech spot market: it reads
+the price from its source and applies your supplier's terms. A fixed price needs no plugin: enter it on the
+[tariff](../grid-tariff/) (see [Without a plugin](#without-a-plugin-a-fixed-export-price)). Gleanvolt keeps
+the prices, so you can look back at any day on the [Energy](../../using/energy/) page.
 
-It is optional, and changes nothing about how the car charges. Without a plugin, the Energy page simply
-has no price columns and no export chart.
+The prices are optional. What they change:
 
-## Connect an export price plugin
+- **The export price** drives [grid export control](../../using/grid-export/) and the export earnings on the
+  Energy page.
+- **The import price**, when the tariff takes it from the plugin (see below), is what **Charge only at or
+  under** compares with in [Fast](../../using/modes/fast/), Solar + grid and Targeted, so it can decide when
+  the car charges.
+
+Without any price, the Energy page has no price columns and no price chart.
+
+## Connect a grid price plugin
 
 <Steps>
 
-1. Start the plugin. Each plugin's own guide says how.
+1. Start the plugin. Spotovky is started like the other plugins:
+   - **Raspberry Pi or Docker:** add `spotovky` to `GLEANVOLT_PLUGINS` (or to `COMPOSE_PROFILES`), as in
+     [Docker](../../installation/docker/).
+   - **NAS:** add the `spotovky` profile, as in [NAS](../../installation/nas/).
+   - **Linux without Docker:**
+     ```sh
+     curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s -- --repo mpospisil/gleanvolt-feeds --port 8106 spotovky
+     ```
+   - **Windows:** download `gleanvolt-plugin-spotovky-<version>-win-x64.zip` from the newest
+     **spotovky** release on [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), unpack
+     it and start it, as for the weather plugin in [Windows](../../installation/windows/).
 
-2. Accept it under **Settings → Plugins**, when it asks to connect. See [Plugins](../plugins/).
+   Another grid price plugin's own guide says how to start it.
+
+2. Accept it under **Settings → Plugins**, when it asks to connect. It is listed under **Grid prices**. See
+   [Plugins](../plugins/).
 
 3. Open **Grid export** in the menu. It appears once the plugin is accepted, whatever your inverter can
-   do. Under **Export prices**, open **Plugin settings** to see the plugin's own page. Enter your export
-   terms on it, such as the fixed fee you pay per kWh, and save.
+   do. Under **Export prices**, open **Plugin settings** to see the plugin's own page. Enter your
+   supplier's terms on it, such as the fee per kWh on import and on export, and save.
 
 </Steps>
 

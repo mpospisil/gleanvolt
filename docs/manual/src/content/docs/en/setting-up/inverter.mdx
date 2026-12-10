@@ -11,7 +11,7 @@ export when Gleanvolt asks. The plugin has its own page, where you enter the inv
 
 The setup wizard's **Inverter** step connects the plugin, but Gleanvolt doesn't need one to finish setup.
 Until the plugin connects, Gleanvolt shows no solar power and no home battery, and charging plans don't act.
-A banner at the top of every page says so.
+The Overview's headline and the **Inverter** section on **Settings** say so.
 
 ## Which plugin
 
@@ -37,7 +37,7 @@ The plugin needs no token and no address of Gleanvolt's: it finds Gleanvolt on t
 network, and asks to be let in. It doesn't matter which of the two starts first.
 
 :::note[Raspberry Pi with the deploy scripts]
-Add the plugin to `GLEANVOLT_PLUGINS` in `/opt/gleanvolt/.env` (`GLEANVOLT_PLUGINS=solax-inverter solax`) and
+Add the plugin to `GLEANVOLT_PLUGINS` in `/opt/gleanvolt/.env` (`GLEANVOLT_PLUGINS=solax-inverter,solax`) and
 deploy. `INVERTER_HOST` there is the inverter's IP address until you save one on the plugin's page.
 :::
 
@@ -61,6 +61,11 @@ deploy. `INVERTER_HOST` there is the inverter's IP address until you save one on
 
 Whether the grid meter misses a phase stays a setting of Gleanvolt's, under **Advanced** in the
 **Installation** section on **Settings**: see [unmetered grid phase](../../how-it-works/unmetered-phase/).
+
+## Changing the inverter plugin
+
+Gleanvolt lets in only the first inverter plugin it accepted. To use another, stop the old one, press
+**Forget** beside the **Inverter** row on **Settings → Plugins**, then start and accept the new one.
 
 ## When Gleanvolt loses the inverter
 

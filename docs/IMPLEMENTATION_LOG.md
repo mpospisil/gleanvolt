@@ -4,6 +4,62 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-10 — The manual caught up with 1.5; Spotovky gets an install path (#541, #542, #543, #545, #546, #547, #548, #551)
+
+**Why.** Two agents compared the manual with the code deployed on the Pi (`sha-b4f0a8f`) and filed what disagreed.
+These are the documentation findings, plus the deploy gap for the only released grid price plugin.
+
+**What changed.**
+- **#542, deploy:**
+  - `spotovky` is in `KNOWN_PLUGINS`, and both compose files have a `gleanvolt-plugin-spotovky` service under the
+    `spotovky` profile. Port 8106, `SPOTOVKY_PLUGIN_TAG`, `plugins/spotovky`; the NAS init container chowns it.
+  - `.env.example`, deploy/README.md and docs/NAS.md describe it.
+  - Linux uses the existing installer's `--repo mpospisil/gleanvolt-feeds --port 8106`, so gleanvolt-plugin-release
+    needs no new release.
+- **#542, manual:**
+  - The install steps for every platform, on the grid prices page and the install pages.
+  - privacy.mdx names spotovky.cz and drops "Nothing else is ever contacted".
+  - index.mdx lists spot prices among what uses the internet.
+- **#541 and #551:**
+  - A new *After a restart* section on charging-plan.mdx: the charger is paused first, and which modes resume
+    however long Gleanvolt was off (Targeted, Fast with a departure, Forecasted Until full) and which only within
+    12 hours. A mode's battery hold comes back; a manual hold doesn't. The charge is split into two sessions.
+  - settings.mdx, setup-wizard.mdx, first-charge.mdx, troubleshooting.mdx, battery-hold.mdx and sessions.mdx follow.
+    They no longer say "comes back with charging off".
+- **#543:**
+  - The export-price page is titled *Grid prices* (the slug is kept, so links hold). It says what the import price
+    does to the price limit.
+  - The plugin lists name the inverter.
+  - The Energy table's price columns appear with a fixed export price too.
+- **#545:** home-assistant.mdx lists the price-limit entities (gleanvolt-ha 0.4.0) in place of the low-tariff-only
+  switches.
+- **#546:**
+  - Forget is on the Inverter, Charger, Car and Grid prices rows.
+  - "Only one charger plugin" became "One plugin of each kind".
+  - inverter.mdx says how to change the inverter plugin.
+- **#547:** accepting a plugin needs sign-in unless `Web:RequireAuthentication=false`.
+- **#548:**
+  - the wizard has no Car step; only the password is required; Settings → Installation → Inverter;
+  - no banner on every page; Solcast about every 3 h by day;
+  - `BatteryHold__DryRun=false`; export control by plugin capability; the Grid export menu rule;
+  - the export limit among what Gleanvolt sets; the None tariff provider; the car needs no choice;
+  - car plugins instead of a Home Assistant car feed; forecast plugins; one `GLEANVOLT_PLUGINS` separator;
+  - and the Czech-only gaps in cs/settings.mdx: the screenshot, the restart sentence, a dead link, the inverter.
+
+**Quirks.**
+- The Pi runs Spotovky as a container started by hand, under the same container name the compose service uses.
+  Before adding `spotovky` to the Pi's `GLEANVOLT_PLUGINS`, remove that container. Its data is already in
+  `/opt/gleanvolt/plugins/spotovky`.
+- The manual builds with every link resolving, and `screenshots:check` passes.
+
+**Files.** `deploy/_lib.sh`, `deploy/docker-compose.yml`, `deploy/docker-compose.nas.yml`, `deploy/.env.example`,
+`deploy/README.md`, `docs/NAS.md`, `docs/DECISIONS.md`, and en and cs manual pages: index, privacy, troubleshooting,
+installation/{docker,nas,linux,windows,updating}, setting-up/{export-price,plugins,settings,setup-wizard,inverter,car,
+grid-tariff,solar-forecast,home-assistant}, using/{charging-plan,sessions,energy,battery-hold,grid-export,forecast,
+overview}, how-it-works/basics, and partials/first-charge.
+
+---
+
 ## 2026-12-10 — Plugin texts and startup lines that said the wrong thing (#546, #549, #550)
 
 **Why.** These are three small findings from comparing the manual with the deployed code, all in what Gleanvolt

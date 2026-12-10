@@ -26,8 +26,8 @@ export const compose = composeFile
   .trim() + '\n';
 
 NAS, který je stále zapnutý, je pro Gleanvolt dobrý domov. Gleanvolt a jeho pluginy běží ve vlastní aplikaci
-NASu pro kontejnery, z hotového souboru, který do ní vložíte. Každý plugin v něm je, vypnutý: zapnete plugin své
-nabíječky a svého auta. Tato stránka vás provede od začátku až k prvnímu nabíjení.
+NASu pro kontejnery, z hotového souboru, který do ní vložíte. Každý plugin v něm je, vypnutý: zapnete plugin svého
+střídače, své nabíječky a svého auta. Tato stránka vás provede od začátku až k prvnímu nabíjení.
 
 ## Co potřebujete
 
@@ -62,7 +62,8 @@ Každý NAS níže chce tento soubor. Zkopírujte ho celý tlačítkem v jeho pr
 
    <CarTable />
 
-   Přidejte i `openweather`, pokud chcete u každého nabíjení zaznamenat počasí.
+   Přidejte i `openweather`, pokud chcete u každého nabíjení zaznamenat počasí, a `spotovky` pro české spotové
+   ceny (viz [Ceny elektřiny](../../setting-up/export-price/)).
 
 2. **Před vložením soubor upravte.** V textovém editoru:
 
@@ -81,6 +82,7 @@ Každý NAS níže chce tento soubor. Zkopírujte ho celý tlačítkem v jeho pr
      | `solax-inverter` | `gleanvolt-plugin-solax-inverter:` | `profiles: ["solax-inverter"]` |
      | `huawei-inverter` | `gleanvolt-plugin-huawei-inverter:` | `profiles: ["huawei-inverter"]` |
      | `openweather` | `gleanvolt-plugin-openweather:` | `profiles: ["openweather"]` |
+     | `spotovky` | `gleanvolt-plugin-spotovky:` | `profiles: ["spotovky"]` |
 
    - **Časové pásmo.** V `${TZ:-Europe/Prague}` napište za `:-` své, například `${TZ:-Europe/Berlin}`, aby
      historie každého dne začínala o vaší půlnoci. Tento řádek má každá služba.
@@ -214,11 +216,11 @@ v pořádku: při každém spuštění jednou proběhne, předá Gleanvoltu jeho
 
 ## Výměna pluginu
 
-Chcete-li přejít na jiný plugin nabíječky nebo auta, nejdřív projekt zastavte, nebo v aplikaci NASu pro
+Chcete-li přejít na jiný plugin střídače, nabíječky nebo auta, nejdřív projekt zastavte, nebo v aplikaci NASu pro
 kontejnery zastavte a smažte kontejner starého pluginu (`gleanvolt-plugin-<starý název>`): nové spuštění
 projektu ho neodstraní. Pak starému pluginu vraťte řádek `profiles:`, novému ho smažte a projekt znovu spusťte
 (Synology: znovu sestavte). Pak v **Nastavení → Pluginy** klikněte vedle řádku
-**Nabíječka** (nebo **Auto**) na **Zapomenout** a přijměte nový plugin.
+**Nabíječka** (nebo **Střídač**, **Auto**, **Ceny elektřiny**) na **Zapomenout** a přijměte nový plugin.
 
 ## Když něco nejde
 

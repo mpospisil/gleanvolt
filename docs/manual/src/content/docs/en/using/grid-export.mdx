@@ -15,21 +15,22 @@ sending the rest to the grid, and turns the panels down instead.
 
 ## Before you start
 
-- **A SolaX inverter.** Other inverters don't support it yet.
+- **An inverter plugin that can limit export.** Today that is the SolaX inverter plugin; the Huawei plugin
+  can't yet. The **Inverter** section on **Settings** says whether yours can.
 - **An export price.** Set up a grid price plugin, or enter a fixed export price on the tariff; see
-  [Export price](../../setting-up/export-price/). Without one, export control cannot be switched on:
+  [Grid prices](../../setting-up/export-price/). Without one, export control cannot be switched on:
   "Export has no price, so export control cannot be switched on."
 
-**Grid export** appears in the menu when export has a price (a grid price plugin is accepted, or a fixed
-export price is entered), or when the inverter can switch
-export and export control is still on or Gleanvolt still has export off.
+**Grid export** appears in the menu once a grid price plugin is accepted, whatever your inverter can do. With
+an inverter that can switch export, it also appears when a fixed export price is entered, and while export
+control is still on or Gleanvolt still has export off.
 
 ## Export prices
 
 The top of the page shows today's and tomorrow's export prices, with a line at the time now and, while
 export control is on, your minimum as a dashed line: where the price is below it, export is off. Tomorrow's
 prices usually come in the early afternoon. **Plugin settings** opens the price plugin's own page, where
-your export terms are set. See [Export price](../../setting-up/export-price/).
+your export terms are set. See [Grid prices](../../setting-up/export-price/).
 
 The prices are shown even when the inverter can't switch export.
 

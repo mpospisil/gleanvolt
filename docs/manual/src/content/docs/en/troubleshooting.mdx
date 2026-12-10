@@ -55,7 +55,7 @@ Then open it at the new port, such as `http://gleanvolt.local:8091`.
 Check that Gleanvolt is running: see [Is it running?](#is-it-running) below.
 
 **Every page goes to the setup wizard.**
-Something required is still missing: the password or the inverter. Gleanvolt waits, and
+Something required is still missing, usually the password. Gleanvolt waits, and
 controls nothing, until they are set. Finish [the setup wizard](../setting-up/setup-wizard/) and press
 **Restart** on its last step.
 
@@ -101,7 +101,7 @@ The code works once, for 15 minutes.
 
 **The home battery level never changes, and solar and grid show 0.**
 The inverter plugin has your charger's IP address. Both answer on the same port, so the plugin connects to
-either. Correct it on the inverter plugin's page, under **Settings → Inverter**. The charger's IP address goes
+either. Correct it on the inverter plugin's page, in the **Inverter** section of **Settings → Installation**. The charger's IP address goes
 on its own plugin's page.
 
 **Everything reads zero.**
@@ -144,8 +144,9 @@ That is expected: a car needs at least about 4.1 kW on three phases, and Gleanvo
 buy the difference. See [How Gleanvolt decides](../how-it-works/basics/).
 
 **A charge I planned for the night didn't happen.**
-Gleanvolt was off when the departure passed, or for longer than 12 hours, so it didn't resume the mode
-after starting again. Its log says why, in a line starting *Not resuming after the restart*.
+Gleanvolt was off when the departure passed, or, for a mode without a departure, for longer than 12 hours, so
+it didn't resume the mode after starting again. Targeted, Fast with a departure and Forecasted **Until full**
+resume however long Gleanvolt was off; see [After a restart](../using/charging-plan/#after-a-restart). Its log says why, in a line starting *Not resuming after the restart*.
 
 **Charging stopped and the mode is Off again.**
 Every mode stops by itself when it's done: the car is full or unplugged, the amount was delivered, the

@@ -18,26 +18,27 @@ You use it from a web page, on your phone or your computer.
 - **Shows you what is happening**: how much the sun makes, what the house uses, what goes into the car,
   and a history of every charge.
 - **Works without the internet.** Everything happens on your home network. The internet is only used
-  for the optional solar forecast, the weather, and your car's battery level.
+  for the optional solar forecast, the weather, grid spot prices, and your car's battery level.
 
 ## What it doesn't do
 
-- It doesn't replace your inverter's or your charger's own app. It only sets how fast the car charges
-  and whether the home battery may discharge.
+- It doesn't replace your inverter's or your charger's own app. It only sets how fast the car charges,
+  whether the home battery may discharge, and, if you turn on grid export control, the inverter's export limit.
 - It doesn't run in the cloud, and it has no account to sign up for.
 - It doesn't work with every inverter and charger. See the list below.
 
 ## What you need
 
-- **A supported inverter**: a SolaX hybrid inverter, or a Huawei SUN2000. Some inverters sold under
-  other names (Tigo, Qcells, Dražice) are SolaX inside and work too.
+- **A supported inverter**: a SolaX hybrid inverter, or a Huawei SUN2000, each read through its plugin. Some
+  inverters sold under other names (Tigo, Qcells, Dražice) are SolaX inside and work too.
 - **A supported car charger**: a SolaX HAC or EVC, a Huawei SCharger, a go-e, or a
   Shelly TopAC through its plugin.
 - **A computer that stays on**, in the same home network as the inverter and the charger: a Raspberry
   Pi (64-bit), a NAS, any 64-bit Linux machine, or a Windows PC.
 - **A home network** that the inverter and the charger are connected to, by cable or Wi-Fi.
 - **Any electric car** with a Type 2 charging socket. Reading the car's battery level is optional;
-  it works for Volkswagen and Škoda cars, and for others through Home Assistant.
+  it works through a car plugin for Volkswagen and Škoda cars, and for other VW Group brands (Audi, SEAT,
+  Cupra) through the VW Group plugin.
 
 ## Where to start
 
@@ -56,6 +57,6 @@ as it is, with no warranty. Keep an eye on the first few charges, and if anythin
 wrong, set the charging mode to **Off**.
 
 :::note[For advanced users]
-Home Assistant, MQTT, the HTTP API and the history database are documented in the
-[Gleanvolt repository on GitHub](https://github.com/mpospisil/gleanvolt).
+Connecting Home Assistant is on [Home Assistant](setting-up/home-assistant/). MQTT, the HTTP API and the
+history database are documented in the [Gleanvolt repository on GitHub](https://github.com/mpospisil/gleanvolt).
 :::

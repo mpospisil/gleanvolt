@@ -87,8 +87,14 @@ Gleanvolt's reason and nothing starts.
   **Off** stops charging.
 - **Stop charging** stops the charger and sets the mode to **Off**.
 - What you set for the next start is kept in Home Assistant, and sent only when a mode starts.
-- **Battery discharge hold**, the two **low tariff only** switches and **Forecasted until full** change
-  Gleanvolt straight away, like the same controls on the [Charging plan](../../using/charging-plan/).
+- **Battery discharge hold** and **Forecasted until full** change Gleanvolt straight away, like the same
+  controls on the [Charging plan](../../using/charging-plan/).
+- **Fast price limit** and **SolarGrid price limit** switch **Charge only at or under** on or off for those
+  modes, and **Fast max price** and **SolarGrid max price** set its price. They change Gleanvolt straight
+  away. **Target price limit** and **Target max price** are sent with the next Targeted start. These need
+  Gleanvolt 1.5 and the integration 0.4.0 or later. With older versions the two **low tariff only**
+  switches stand in their place. **Grid price** is what a kWh from the grid costs now, distribution
+  included, and **Export price** what a kWh exported earns.
 - **Minimum battery SOC**, **SOC resume margin** and **Min solar surplus** also change Gleanvolt
   straight away, even while a mode is running. They are the same settings as on the Charging plan's
   tabs, and the sidebar page shows them on the same tabs. A change made in Gleanvolt shows in Home

@@ -18,7 +18,9 @@ zapnete, odškrtnutím ji zrušíte.
 
 :::note[Políčko nevidíte?]
 Blokace zapisuje do střídače, proto je po instalaci Gleanvoltu **vypnutá**.
-Zapíná se pokročilým nastavením (`BatteryHold__Enabled`), které je popsané v repozitáři. Vyzkoušená je
+Zapíná se pokročilým nastavením (`BatteryHold__Enabled=true`), které je popsané v repozitáři. Samo o sobě
+je to zkušební režim, který jen zapisuje do logu, co by udělal: aby blokace zapisovala do střídače, přidejte
+`BatteryHold__DryRun=false`. Vyzkoušená je
 na SolaX X3-HYB-G4 PRO; na jiných střídačích ji zkoušejte opatrně.
 :::
 
@@ -38,7 +40,8 @@ Blokace funguje s každým režimem i s nabíjením **Off**:
 
 ## Dobré vědět
 
-- **Restart nepřežije.** Gleanvolt se vždy spouští s vypnutou blokací.
+- **Blokace zapnutá vámi restart nepřežije.** Gleanvolt se vždy spouští s vypnutou blokací. Blokace, kterou
+  zapnul režim, se vrátí, jakmile obnovený režim nabíjí; viz [Po restartu](../charging-plan/#po-restartu).
 - **U střídače SolaX** blokace do minuty sama vyprší, pokud se Gleanvolt zastaví, takže nemůže zůstat
   viset.
 - **Malý odběr zůstává**: z baterie dál odchází asi 50–65 W, vlastní spotřeba střídače.

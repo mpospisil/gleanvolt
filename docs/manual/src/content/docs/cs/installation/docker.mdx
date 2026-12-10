@@ -18,7 +18,7 @@ import NextSteps from '../../../../partials/cs/next-steps.mdx';
 
 Pokud už na vašem Raspberry Pi nebo domácím serveru běží Docker, Gleanvolt a jeho pluginy jsou kontejnery
 spuštěné z jednoho souboru compose. Každý plugin v něm je, vypnutý: na jednom řádku vyjmenujete ty, které mají
-běžet, plugin své nabíječky a svého auta. Tato stránka vás provede od začátku až k prvnímu nabíjení. Na NASu
+běžet, plugin svého střídače, své nabíječky a svého auta. Tato stránka vás provede od začátku až k prvnímu nabíjení. Na NASu
 postupujte podle stránky [NAS](../nas/); ta používá vlastní aplikaci NASu pro kontejnery.
 
 ## Co potřebujete
@@ -53,7 +53,8 @@ postupujte podle stránky [NAS](../nas/); ta používá vlastní aplikaci NASu p
 
    <CarTable />
 
-   Přidejte i `openweather`, pokud chcete u každého nabíjení zaznamenat počasí.
+   Přidejte i `openweather`, pokud chcete u každého nabíjení zaznamenat počasí, a `spotovky` pro české spotové
+   ceny (viz [Ceny elektřiny](../../setting-up/export-price/)).
 
 3. **Zapište je do `.env`.** Otevřete ho (`sudo nano .env`), nastavte `TZ` na své časové pásmo a najděte řádek
    `#COMPOSE_PROFILES=`. Odstraňte `#` a vypište své pluginy oddělené čárkami, bez mezer:
@@ -135,7 +136,7 @@ píše `Access to the path '/app/data/keys' is denied`, vynechali jste krok 4. L
 
 ## Výměna pluginu
 
-Chcete-li přejít na jiný plugin nabíječky nebo auta, upravte `COMPOSE_PROFILES` v `.env`, potom starý zastavte a
+Chcete-li přejít na jiný plugin střídače, nabíječky nebo auta, upravte `COMPOSE_PROFILES` v `.env`, potom starý zastavte a
 nový spusťte. Tady ze `solax` na `goe`:
 
 ```bash
@@ -146,7 +147,7 @@ sudo docker compose up -d
 ```
 
 Gleanvolt pustí jen ten plugin nabíječky, který přijal jako první. V **Nastavení → Pluginy** klikněte vedle
-řádku **Nabíječka** na **Zapomenout** a pak přijměte nový. Totéž platí pro auto.
+řádku **Nabíječka** na **Zapomenout** a pak přijměte nový. Totéž platí pro střídač, auto a ceny elektřiny.
 
 ## Spouštění a zastavení
 

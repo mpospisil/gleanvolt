@@ -19,8 +19,9 @@ Na některých záložkách změna platí hned. Jiné se načítají, jen když 
 | Pluginy, Předpověď a ceny, heslo na záložce Systém | Instalace, Integrace, Auto |
 
 Když změna potřebuje restart, nahoře na záložce je napsáno, kolik změn je uložených, ale ještě neplatí,
-s odkazem na **Restartovat** na záložce **Systém**. Restart trvá asi půl minuty. Pozastaví probíhající
-nabíjení a Gleanvolt se vrátí s vypnutým nabíjením, takže restartujte, když auto nenabíjí.
+s odkazem na **Restartovat** na záložce **Systém**. Restart trvá asi půl minuty. Probíhající nabíjení
+na tu dobu pozastaví, pak běžící režim sám pokračuje, se svým cílem nebo množstvím; viz
+[Po restartu](../../using/charging-plan/#po-restartu).
 
 U každého pole malá poznámka říká, odkud jeho hodnota pochází. Pole, které jste tady změnili, má tlačítko
 **Vrátit na …**, které vrátí původní hodnotu.
@@ -52,14 +53,14 @@ Váš dům a vaše zařízení.
 
 ## Pluginy
 
-Pro malé programy, které běží vedle Gleanvoltu: plugin nabíječky a ty, které dodávají data. Viz
+Pro malé programy, které běží vedle Gleanvoltu: plugin střídače, plugin nabíječky a ty, které dodávají data. Viz
 [Pluginy](../plugins/). Pluginy žádající o připojení tu čekají na **Přijmout**. Záložka obsahuje token,
 který pluginy dostanou při přijetí, adresu Gleanvoltu a řádek pro každý druh dat: jeho hub, zda je připojený
-plugin, a odkaz **Otevřít** na stránku pluginu. Název druhu vede na jeho sekci. Řádek **Nabíječka**
-ukazuje plugin, který si Gleanvolt pamatuje, s tlačítkem **Zapomenout**, a proč byl naposledy nějaký
+plugin, a odkaz **Otevřít** na stránku pluginu. Název druhu vede na jeho sekci. Řádky **Střídač**, **Nabíječka**,
+**Auto** a **Ceny elektřiny** ukazují plugin, který si Gleanvolt pamatuje, s tlačítkem **Zapomenout**, a proč byl naposledy nějaký
 plugin odmítnut. Viz kroky pro plugin v [Tarifu](../grid-tariff/) a
-[Předpovědi solární energie](../solar-forecast/), [Vaše nabíječka](../charger/) a část *Přes jiný
-program* v [Autě](../car/).
+[Předpovědi solární energie](../solar-forecast/), [Vaše nabíječka](../charger/) a plugin auta
+v části [Auto](../car/).
 
 Každá sekce, která bere data z pluginu, ukazuje nejdřív plugin a zda je připojený, pod tím vlastní
 stránku pluginu. Odkaz **Otevřít na nové kartě** pod stránkou ji otevře samostatně, pro stránku, která
@@ -75,8 +76,10 @@ Co Gleanvolt čte zvenčí, aby mohl plánovat. Každá změna platí hned po ul
 
 ## Auto
 
-Stránka **Auto** obsahuje údaje o autě a odkud se čte stav jeho baterie. Viz
-[Auto a stav jeho baterie](../car/).
+Údaje o autě a odkud se čte stav jeho baterie: plugin auta přijatý v části **Pluginy**. Údaje se načítají
+při spuštění Gleanvoltu, takže potřebují restart. Viz [Auto a stav jeho baterie](../car/).
+
+![Záložka Auto: údaje o autě a sekce Stav baterie.](../../../../assets/screenshots/car-external.png)
 
 ## Integrace
 

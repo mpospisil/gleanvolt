@@ -74,13 +74,15 @@ This updates the plugins you run too. `IMAGE_TAG` and each `<NAME>_PLUGIN_TAG` i
 
 ## Updating the plugins
 
-The plugins, for the charger, the car and the weather, are released on their own, not with Gleanvolt, so
+The plugins, for the inverter, the charger, the car, the weather and grid prices, are released on their own, not with Gleanvolt, so
 their versions needn't match Gleanvolt's. Each keeps its settings and its pairing when updated:
 
 - **Linux and Raspberry Pi:** run the plugin's install command again, such as
   `curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s solax`.
+  Spotovky's command has `-- --repo mpospisil/gleanvolt-feeds --port 8106` before its name, as on
+  [Grid prices](../../setting-up/export-price/).
 - **Docker and NAS:** updating Gleanvolt as above updates them too. In `.env`, `SOLAX_PLUGIN_TAG`,
-  `OPENWEATHER_PLUGIN_TAG` and so on pin a plugin's version (unset is the newest).
+  `OPENWEATHER_PLUGIN_TAG`, `SPOTOVKY_PLUGIN_TAG` and so on pin a plugin's version (unset is the newest).
 - **Windows:** close the plugin's window, unzip the newest zip into a new folder, and copy the `data` folder
   from the old `win-x64` folder into the new one. Then start it from the new folder. Without the copy, the
   plugin starts without its settings and asks to be accepted again.

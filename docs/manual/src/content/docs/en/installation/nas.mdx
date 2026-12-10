@@ -27,7 +27,7 @@ export const compose = composeFile
 
 A NAS that is on all the time is a good home for Gleanvolt. Gleanvolt and its plugins run in the NAS's own
 container app, from a ready-made file that you paste in. Every plugin is in that file, switched off: you
-switch on your charger's and your car's. This page takes you from nothing to the first charge.
+switch on your inverter's, your charger's and your car's. This page takes you from nothing to the first charge.
 
 ## What you need
 
@@ -62,7 +62,8 @@ Every NAS below asks for this file. Copy all of it with the button in its top-ri
 
    <CarTable />
 
-   Add `openweather` too if you want the weather recorded with each charge.
+   Add `openweather` too if you want the weather recorded with each charge, and `spotovky` for Czech spot
+   prices (see [Grid prices](../../setting-up/export-price/)).
 
 2. **Change the file before you paste it.** In a text editor:
 
@@ -81,6 +82,7 @@ Every NAS below asks for this file. Copy all of it with the button in its top-ri
      | `solax-inverter` | `gleanvolt-plugin-solax-inverter:` | `profiles: ["solax-inverter"]` |
      | `huawei-inverter` | `gleanvolt-plugin-huawei-inverter:` | `profiles: ["huawei-inverter"]` |
      | `openweather` | `gleanvolt-plugin-openweather:` | `profiles: ["openweather"]` |
+     | `spotovky` | `gleanvolt-plugin-spotovky:` | `profiles: ["spotovky"]` |
 
    - **Your time zone.** In `${TZ:-Europe/Prague}`, put yours after `:-`, such as `${TZ:-Europe/Berlin}`, so
      each day's history starts at your midnight. Every service has this line.
@@ -214,11 +216,11 @@ normal: it runs once at each start, to give Gleanvolt its folders, and then stop
 
 ## Changing a plugin
 
-To switch to another charger or car plugin, first stop the project, or stop and delete the old plugin's
+To switch to another inverter, charger or car plugin, first stop the project, or stop and delete the old plugin's
 container (`gleanvolt-plugin-<old name>`) in your NAS's container app: starting the project again doesn't
 remove it. Then put the old plugin's `profiles:` line back, delete the new one's, and start the project again
-(Synology: rebuild it). Then press **Forget** beside the **Charger** (or **Car**)
-row on **Settings → Plugins**, and accept the new plugin.
+(Synology: rebuild it). Then press **Forget** beside the **Charger** (or **Inverter**, **Car**,
+**Grid prices**) row on **Settings → Plugins**, and accept the new plugin.
 
 ## If something goes wrong
 

@@ -6,16 +6,16 @@ description: Solar surplus, the home battery, the car's minimum current, and why
 You don't need to read this page to use Gleanvolt. It explains why Gleanvolt does what it does, which
 helps when something looks surprising.
 
-## Gleanvolt only sets one thing
+## Gleanvolt sets only a few things
 
 Your inverter decides where electricity comes from and goes to. Your charger charges the car. Gleanvolt
 talks to both over your home network, and changes only:
 
 - **how much current the charger may give the car**, from moment to moment, and when it starts and stops;
-- **whether the home battery may discharge**, if you use the [battery discharge hold](../../using/battery-hold/).
+- **whether the home battery may discharge**, if you use the [battery discharge hold](../../using/battery-hold/);
+- **the inverter's export limit**, if you turn on [grid export control](../../using/grid-export/).
 
-Everything else, such as when the home battery charges or what goes to the grid, the inverter decides
-as it always has.
+Everything else, such as when the home battery charges, the inverter decides as it always has.
 
 ## The surplus
 
@@ -82,7 +82,7 @@ sun you stored. Every kWh the car took from it during the day is a kWh you buy a
 
 ## The forecast
 
-With a [Solcast account](../../setting-up/solar-forecast/), Gleanvolt knows roughly how much sun is
+With a [solar forecast](../../setting-up/solar-forecast/), from a Solcast account or a forecast plugin, Gleanvolt knows roughly how much sun is
 still to come today and tomorrow. Forecasted and Targeted use it to plan. Forecasts are wrong
 sometimes, so:
 
