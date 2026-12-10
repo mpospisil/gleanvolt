@@ -1,0 +1,253 @@
+# Grid Price Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Replace the `export-price` plugin kind with a `grid-price` kind that carries import and export prices
+(spot and final) per slot, then build the tariff pricing kinds, the price resolver and the grid energy rule on it.
+
+**Architecture:** Five PRs, each on main. PR 1 (detailed below) renames the kind end to end and widens the slot,
+the store and the API, while every consumer keeps working on export final prices through one projection
+(`GridPrices.ExportFinal`). PRs 2–5 are outlined here and get their own detailed plan when started.
+
+**Tech Stack:** .NET 10, ASP.NET Core minimal APIs, SignalR provider hubs, Blazor (interactive), SQLite
+(Microsoft.Data.Sqlite), xUnit.
+
+**Spec:** [docs/superpowers/specs/2026-12-10-grid-price-design.md](../specs/2026-12-10-grid-price-design.md)
+
+## Global Constraints
+
+- Kind id `grid-price`, hub path `/providers/grid-price`, `GridPriceContract.Major = 1`, `Minor = 0`.
+- `export-price` is removed, not aliased; the paired Spotovky is re-paired once.
+- Slot rules are today's: UTC, 5–60 min, ordered, no overlap, ≤ 7 days ahead and back, ≤ 2000 slots, site
+  currency; plus a slot with neither direction is refused.
+- `GET /api/v1/export-prices` stays for one release, answering with export final prices, marked deprecated.
+- Every PR is based on main; no stacked PRs. Check the PR state before pushing.
+- No SDK preview, plugin tag or release without Martin's explicit yes.
+- Every UI/service string in both `<Area>Text.resx` and `<Area>Text.cs.resx`; import/export stay untranslated in Czech.
+- Before `gh pr create`: an entry at the top of docs/IMPLEMENTATION_LOG.md; DECISIONS.md for the kind
+  replacement; `npm run screenshots:check` in docs/manual; `dotnet test Gleanvolt.slnx -c Release`.
+- Local test runs: `export DOTNET_USE_POLLING_FILE_WATCHER=true` (inotify limit makes registration tests flaky).
+
+## Review Focus
+
+1. **The Pi's schema v2 database upgrades without losing export price history**: every `export_prices` row
+   becomes a `grid_prices` row with export final = old price and export spot null. (Task 3 test.)
+2. **Import-only slots never reach export consumers**: the Energy page's earnings, the export chart and grid
+   export control see only slots with an export price. (Task 2 test on `ExportFinal`.)
+3. **A remembered `export-price` pairing in the saved provider state does not break startup or the Settings
+   page** after the kind is gone. (Task 4 test.)
+4. **A publish mixing import-only, export-only and both-direction slots is accepted**; one with a slot carrying
+   neither is refused as a whole. (Task 1 rules tests, Task 2 rules and drift tests.)
+5. **A newer publish replacing a not-yet-ended slot replaces both directions** (one provider owns the row),
+   while an ended slot stays frozen. (Task 3 test.)
+
+---
+
+## PR 1: the `grid-price` kind (contract, SDK, store, hub, API)
+
+Branch from origin/main: `feat/grid-price-kind`.
+
+Deployment note for the PR body: until Spotovky moves to `grid-price` (PR 2, after an SDK preview), a site
+running this build has no export prices, so grid export control holds export off (unknown price = off).
+Don't move the Pi to this build before Spotovky's new version is ready.
+
+### Task 1: Contract, SDK client, testing rules, feeds host
+
+**Files:**
+- Delete: `src/Gleanvolt.Providers.Contracts/ExportPrice.cs`
+- Create: `src/Gleanvolt.Providers.Contracts/GridPrice.cs`
+- Delete: `src/Gleanvolt.Providers.Client/ExportPrice/ExportPriceProvider.cs`
+- Create: `src/Gleanvolt.Providers.Client/GridPrice/GridPriceProvider.cs`
+- Modify: `src/Gleanvolt.Providers.Client/Gleanvolt.Providers.Client.csproj`, `src/Gleanvolt.Providers.Testing/Gleanvolt.Providers.Testing.csproj` (tag `export-price` → `grid-price`)
+- Delete/Create: `src/Gleanvolt.Providers.Testing/ExportPriceDataRules.cs` → `GridPriceDataRules.cs`
+- Modify: `src/Gleanvolt.Feeds.Hosting/FeedPluginHost.cs`, `PluginFeed.cs`, `README.md`; `src/Gleanvolt.Providers.Testing/README.md`
+- Test: `tests/Gleanvolt.Providers.Tests/GridPriceRulesDriftTests.cs` (renamed from `ExportPriceRulesDriftTests.cs`), `tests/Gleanvolt.Hosting.Tests/FeedsHostingTests.cs`
+
+**Interfaces:**
+- Produces (namespace `Gleanvolt.Providers.Contracts.GridPrice`):
+  - `static class GridPriceContract { const string Kind = "grid-price"; const int Major = 1; const int Minor = 0; const string HubPath = "/providers/grid-price"; }`
+  - `interface IGridPriceHub : IProviderHub<GridPriceWelcome> { Task<PublishResult> Publish(GridPriceData data); }`
+  - `interface IGridPriceClient : IProviderClient { Task RefreshRequested(RefreshRequest request); }`
+  - `sealed record GridPriceWelcome : Welcome { string TimeZone; string Currency; }`
+  - `sealed record GridSlotPrice(decimal SpotPerKwh, decimal FinalPerKwh)`
+  - `sealed record GridPriceSlot(DateTimeOffset Start, DateTimeOffset End, GridSlotPrice? Import, GridSlotPrice? Export)`
+  - `sealed record GridPriceData(DateTimeOffset IssuedAt, RequestId? InReplyTo, string Currency, IReadOnlyList<GridPriceSlot> Slots)`
+- Produces (namespace `Gleanvolt.Providers.Client.GridPrice`): `interface IGridPriceSource { Task<GridPriceData> GetPricesAsync(GridPriceWelcome site, CancellationToken ct); }`, `GridPriceProviderConnection` (same shape as today's connection), `AddGleanvoltGridPriceProvider<TSource>(this IServiceCollection, Action<ProviderOptions>)`.
+- Produces: `GridPriceDataRules.Check(GridPriceData data, string expectedCurrency, DateTimeOffset now) : IReadOnlyList<string>`; `FeedPluginHost.CreateGridPriceBuilder<TFeed>(string[] args, PluginInfo plugin) where TFeed : PluginFeed, IGridPriceSource`.
+
+Doc comments carry the spec's meanings: Import.FinalPerKwh = what the owner pays *before distribution*
+(Gleanvolt adds the tariff's price for spot customers); Export.FinalPerKwh = what the owner is paid; either
+may be negative; at least one direction per slot.
+
+- [ ] **Step 1: Write the failing tests** in `tests/Gleanvolt.Providers.Tests/GridPriceDataRulesTests.cs`:
+  `Import_only_slot_passes`, `Mixed_slots_pass` (import-only, export-only, both), `Slot_with_neither_direction_is_refused`
+  (messages == `["Slot 1 has neither an import nor an export price."]`), `Absurd_import_spot_is_refused`
+  (import spot 1 000 001 → `["Slot 1 has a price that cannot be right."]`).
+- [ ] **Step 2: Run** `dotnet test tests/Gleanvolt.Providers.Tests --filter FullyQualifiedName~GridPriceDataRulesTests`. Expected: compile failure (types missing).
+- [ ] **Step 3: Implement the contract, client, testing rules and feeds host** listed above. `GridPriceDataRules`
+  messages, in order per slot: today's, then `"Slot {n} has neither an import nor an export price."`; the absurd
+  check applies to every spot and final value present (`|value| > 1 000 000`), one message per slot. Delete
+  `ExportPriceRulesDriftTests.cs` here; Task 2 brings it back as `GridPriceRulesDriftTests`.
+- [ ] **Step 4: Update `FeedsHostingTests`** `[InlineData(ExportPriceContract.Kind)]` → `GridPriceContract.Kind` and the builder call.
+- [ ] **Step 5: Run** the Step 2 filter and `dotnet build src/Gleanvolt.Feeds.Hosting`. Expected: PASS, build succeeds. (The full solution builds again after Task 4.)
+- [ ] **Step 6: Commit** `Grid price kind: contract, SDK client, testing rules and feeds host`.
+
+### Task 2: Core model, rules, feed and resources
+
+**Files:**
+- Delete/Create: `src/Gleanvolt.Core/Models/ExportPriceFeed.cs` → `GridPriceFeed.cs`; `src/Gleanvolt.Core/Configuration/ExportPriceRules.cs` → `GridPriceRules.cs`
+- Create: `src/Gleanvolt.Core/Models/GridPrice.cs`
+- Modify: `src/Gleanvolt.Core/Models/ExportPrice.cs` (keep `ExportPrice`; move `ExportPriceOrigin`/`ExportPriceProblem` to `GridPriceOrigin`/`GridPriceProblem` in `GridPrice.cs`)
+- Modify: `src/Gleanvolt.Web/Resources/ServiceText.resx` + `ServiceText.cs.resx` (keys `ExportPrice_*` → `GridPrice_*`, new `GridPrice_NoDirection`)
+- Test: `tests/Gleanvolt.Core.Tests/GridPriceRulesTests.cs` (renamed from `ExportPriceRulesTests.cs`), `tests/Gleanvolt.Core.Tests/Models/GridPricesTests.cs`
+
+**Interfaces:**
+- Produces (namespace `Gleanvolt.Core.Models`):
+  - `sealed record GridSlotPrice(decimal? SpotPerKwh, decimal FinalPerKwh)` — spot nullable: migrated history has none
+  - `sealed record GridPrice(DateTimeOffset Start, DateTimeOffset End, string Currency, GridSlotPrice? Import, GridSlotPrice? Export)`
+  - `sealed record GridPriceOrigin(string ProviderId, DateTimeOffset IssuedAt)`; `sealed record GridPriceProblem(int? Slot, string Message, Phrase Phrase)`
+  - `static class GridPrices { static IReadOnlyList<ExportPrice> ExportFinal(this IReadOnlyList<GridPrice> slots); }` — slots with an export price, as `ExportPrice(Start, End, Export.FinalPerKwh, Currency)`, order kept
+  - `static class GridPriceFeed { const string Kind = "grid-price"; static bool IsConfigured(IExternalProviders providers); }`
+- Produces (namespace `Gleanvolt.Core.Configuration`): `static class GridPriceRules` with today's constants and `Check(IReadOnlyList<GridPrice> slots, string? currency, string expectedCurrency, DateTimeOffset now) : IReadOnlyList<GridPriceProblem>`. Phrase keys `GridPrice.Currency`, `.Empty`, `.TooMany`, `.NotUtc`, `.TooShort`, `.TooLong`, `.Price`, `.Overlap`, `.Order`, `.TooFarAhead`, `.TooFarBack`, `.Store`, `.NoDirection`.
+
+- [ ] **Step 1: Write the failing tests.** Port every `ExportPriceRulesTests` case to `GridPrice` slots with an
+  export price. Recreate the drift test as `tests/Gleanvolt.Providers.Tests/GridPriceRulesDriftTests.cs`: every
+  existing case, slots built as `new GridPriceSlot(start, end, null, new GridSlotPrice(price, price))`, plus
+  "import only", "mixed", "no direction" and "absurd import"; it compares `GridPriceRules.Check` messages
+  (slots mapped to Core `GridPrice`) with `GridPriceDataRules.Check`. Add:
+  - `Slot_with_neither_direction_is_refused`: problems == `[(0, "Slot 1 has neither an import nor an export price.", Phrase GridPrice.NoDirection)]`
+  - `Import_only_and_mixed_slots_pass`: no problems
+  - `Absurd_import_spot_is_refused`: import spot 1 000 001 → one `GridPrice.Price` problem for slot 1
+  - `GridPricesTests.ExportFinal_skips_import_only_slots_and_uses_final`: input [import-only, export(spot −1, final −1.3), both(export final 2)] → `[ExportPrice(s2, e2, -1.3m, "CZK"), ExportPrice(s3, e3, 2m, "CZK")]`
+- [ ] **Step 2: Run** `dotnet test tests/Gleanvolt.Core.Tests --filter "FullyQualifiedName~GridPriceRules|FullyQualifiedName~GridPricesTests"`. Expected: compile failure.
+- [ ] **Step 3: Implement** the types above; move the rules unchanged apart from the new check. Rename the
+  resource keys in both files; `GridPrice_NoDirection` en "Slot {0} has neither an import nor an export price.",
+  cs "Slot {0} nemá cenu pro import ani pro export." Fix every compile error in Core by switching to the new names.
+- [ ] **Step 4: Run** the same filter and `dotnet test tests/Gleanvolt.Providers.Tests --filter FullyQualifiedName~GridPriceRulesDriftTests`. Expected: PASS.
+- [ ] **Step 5: Commit** `Grid price kind: Core model, rules and resources`.
+
+### Task 3: Store, schema v3 migration
+
+**Files:**
+- Delete/Create: `src/Gleanvolt.Core/Interfaces/IExportPriceStore.cs` → `IGridPriceStore.cs`
+- Modify: `src/Gleanvolt.Infrastructure/Monitoring/SqliteEnergyIntervalStore.cs`
+- Test: `tests/Gleanvolt.Infrastructure.Tests/SqliteGridPriceStoreTests.cs` (renamed from `SqliteExportPriceStoreTests.cs`)
+
+**Interfaces:**
+- Produces: `interface IGridPriceStore { Task<int> UpsertAsync(IReadOnlyList<GridPrice> slots, GridPriceOrigin origin, DateTimeOffset now, CancellationToken ct); Task<IReadOnlyList<GridPrice>> GetSlotsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken ct); Task<int> PruneAsync(TimeSpan retention, CancellationToken ct); }` — same merge rule and doc as today.
+- Produces: `static class GridPriceStoreExtensions { static async Task<IReadOnlyList<ExportPrice>> GetExportSlotsAsync(this IGridPriceStore store, DateTimeOffset from, DateTimeOffset to, CancellationToken ct); }` (in `Gleanvolt.Core.Interfaces`), = `GetSlotsAsync(...).ExportFinal()`.
+- `SchemaVersion = 3`. Migration step 3, one SQL batch:
+  ```sql
+  CREATE TABLE grid_prices (slot_start TEXT NOT NULL, slot_end TEXT NOT NULL, currency TEXT NOT NULL,
+    import_spot REAL NULL, import_final REAL NULL, export_spot REAL NULL, export_final REAL NULL,
+    provider_id TEXT NOT NULL, issued_at TEXT NOT NULL, stored_at TEXT NOT NULL);
+  CREATE INDEX ix_grid_prices_start ON grid_prices (slot_start);
+  INSERT INTO grid_prices (slot_start, slot_end, currency, export_final, provider_id, issued_at, stored_at)
+    SELECT slot_start, slot_end, currency, price_per_kwh, provider_id, issued_at, stored_at FROM export_prices;
+  DROP TABLE export_prices;
+  ```
+  Match the v2 step's column types and index naming if they differ from the above.
+
+- [ ] **Step 1: Write the failing tests.** Port every existing store test. Add:
+  - `Version_2_file_upgrades_keeping_export_prices`: build a v2 file with the v2 DDL (copy it from the migration
+    list), insert two rows, `PRAGMA user_version = 2`; open the store; `GetSlotsAsync` returns both with
+    `Export == new GridSlotPrice(null, price)`, `Import == null`; `PRAGMA user_version` is 3.
+  - `Round_trips_import_and_export_spot_and_final`: one slot with import (2.0, 2.4) and export (1.5, 1.2).
+  - `Newer_publish_replaces_both_directions_of_an_open_slot`: stored both-direction future slot; publish
+    import-only over it → stored slot has `Export == null`.
+  - `Ended_slot_stays_frozen` (existing behaviour, re-asserted with both directions).
+  - `GetExportSlotsAsync_projects_export_final`.
+- [ ] **Step 2: Run** `dotnet test tests/Gleanvolt.Infrastructure.Tests --filter FullyQualifiedName~SqliteGridPriceStoreTests`. Expected: compile failure.
+- [ ] **Step 3: Implement** `IGridPriceStore` on the store; nullable columns bind `DBNull.Value`; read with `IsDBNull`.
+- [ ] **Step 4: Run** the filter, then `dotnet test tests/Gleanvolt.Infrastructure.Tests`. Expected: PASS.
+- [ ] **Step 5: Commit** `Grid price kind: store and schema v3`.
+
+### Task 4: Hosting and web consumers
+
+**Files:**
+- Delete/Create: `src/Gleanvolt.Hosting/ExportPrice/` → `src/Gleanvolt.Hosting/GridPrice/GridPriceHub.cs`, `GridPriceRefreshWorker.cs`
+- Modify: `src/Gleanvolt.Hosting/GleanvoltHostingExtensions.cs` (registration, `IGridPriceStore` singleton), `GridExport/GridExportCoordinator.cs`, `GridExport/GridExportSettings.cs`, `Monitoring/EnergyMonitorWorker.cs`
+- Modify: `src/Gleanvolt.Web/Components/ExportPriceSection.razor`, `Layout/GridExportNavLink.razor`, `ProviderSections.cs`, `ExternalProvidersForm.razor`, `Pages/Energy.razor`, `Pages/PvSystem.razor` (only if it names the kind), `Resources/SettingsText.resx` + `.cs.resx`
+- Test: `tests/Gleanvolt.Hosting.Tests/GridPriceHubTests.cs` (renamed), `Fixtures/SampleGridPrice.cs` (renamed), `GridExportCoordinatorTests.cs`, `GridExportSettingsTests.cs`, `ProviderHubRegistrationTests.cs`; `tests/Gleanvolt.Web.Tests/*` and `tests/Gleanvolt.Web.Screenshots/*` that build `ExternalProviderStatus("export-price", …)`
+
+**Interfaces:**
+- Consumes: Tasks 1–3.
+- `GridPriceHub : ProviderHub<IGridPriceClient, GridPriceWelcome>, IGridPriceHub`; `Kind = new ProviderKind(GridPriceContract.Kind, "Grid price", Major, Minor, HubPath, _ => true) { RemembersProvider = true }`. `Publish` maps each contract slot to Core `GridPrice` (currency trimmed, upper-cased), checks `GridPriceRules`, stores with `GridPriceOrigin`, refuses with `GridPrice.Store` on a store failure.
+- Export consumers call `GetExportSlotsAsync` and otherwise stay unchanged.
+- `ProviderSections`: `"grid-price" => "/grid-export#export-price"`; the section's element ids stay. `ExternalProvidersForm`: `"grid-price" => SettingsText.GridPrice`; resource `GridPrice` en "Grid prices", cs "Ceny elektřiny" (replaces `ExportPrice`).
+
+- [ ] **Step 1: Write the failing tests.** Port `ExportPriceHubTests` to `GridPriceHubTests`. Add:
+  - `Publish_stores_import_and_export`: one both-direction slot → store holds it with both spot and final.
+  - `Publish_refuses_slot_without_direction`: refused, store untouched, problem message as in Task 2.
+  - `Remembered_export_price_provider_does_not_break_startup` (in `ProviderHubRegistrationTests` or wherever
+    saved provider state is loaded): saved state naming kind `export-price` → host starts, `Find("grid-price")`
+    has no remembered provider, `Find("export-price")` is null.
+  - `GridExportCoordinatorTests`: `Import_only_slot_counts_as_no_price` → decision `NoPrice`, export off.
+- [ ] **Step 2: Run** `dotnet test tests/Gleanvolt.Hosting.Tests --filter "FullyQualifiedName~GridPrice|FullyQualifiedName~GridExport|FullyQualifiedName~ProviderHubRegistration"`. Expected: compile failure.
+- [ ] **Step 3: Implement** the hub, worker, registration and consumer switches; replace every
+  `"export-price"` literal in Web and test fakes with `"grid-price"` and display name `"Grid prices"`.
+- [ ] **Step 4: Run** `dotnet test tests/Gleanvolt.Hosting.Tests` and `dotnet test tests/Gleanvolt.Web.Tests`. Expected: PASS.
+- [ ] **Step 5: Commit** `Grid price kind: hub, worker and the export consumers`.
+
+### Task 5: REST API
+
+**Files:**
+- Create: `src/Gleanvolt.Api/Contracts/GridPriceContracts.cs`, `src/Gleanvolt.Api/Endpoints/GridPriceEndpoints.cs`
+- Modify: `src/Gleanvolt.Api/Endpoints/ExportPriceEndpoints.cs` (store type, projection, deprecated), `EnergyEndpoints.cs`, `GleanvoltApi.cs`
+- Test: `tests/Gleanvolt.Api.Tests/GridPriceEndpointTests.cs`, `ExportPriceEndpointTests.cs`, `Fakes.cs`, `ApiTestHost.cs`, `ReadEndpointTests.cs`, `OpenApiContract.json`
+
+**Interfaces:**
+- `GET /api/v1/grid-prices?from&to`, name `getGridPrices`; same range defaults and errors as `/export-prices`.
+- `sealed record GridSlotPriceResponse(decimal? SpotPerKwh, decimal FinalPerKwh)`
+- `sealed record GridPriceSlotResponse(DateTimeOffset Start, DateTimeOffset End, string Currency, GridSlotPriceResponse? Import, GridSlotPriceResponse? Export)`
+- `sealed record GridPriceSeriesResponse(DateTimeOffset From, DateTimeOffset To, int Count, IReadOnlyList<GridPriceSlotResponse> Slots)`
+- Share the range helper (`TodayAndTomorrow` and the lone-`from` rule) between both endpoints instead of copying it.
+- `/export-prices`: response shape unchanged, built from `GetExportSlotsAsync`; the OpenAPI operation has
+  `deprecated: true` and its description starts "Deprecated: use /grid-prices; removed in the release after 1.5."
+
+- [ ] **Step 1: Write the failing tests.**
+  - `Grid_prices_default_to_today_and_tomorrow`, `Grid_prices_return_import_and_export`, `Grid_prices_refuse_bad_range` (400), `Grid_prices_store_failure_is_503`.
+  - `Export_prices_skip_import_only_slots` and `Export_prices_operation_is_deprecated` (from the OpenAPI document).
+- [ ] **Step 2: Run** `dotnet test tests/Gleanvolt.Api.Tests --filter "FullyQualifiedName~GridPrice|FullyQualifiedName~ExportPrice"`. Expected: compile failure / FAIL.
+- [ ] **Step 3: Implement** the endpoint, contracts and deprecation; regenerate `OpenApiContract.json` the way its test says when it fails.
+- [ ] **Step 4: Run** `dotnet test tests/Gleanvolt.Api.Tests`. Expected: PASS.
+- [ ] **Step 5: Commit** `Grid price kind: /grid-prices, /export-prices deprecated`.
+
+### Task 6: Docs, verification, PR
+
+**Files:** `docs/PROVIDERS.md`, `docs/HTTP_API.md`, `docs/DECISIONS.md`, `docs/IMPLEMENTATION_LOG.md`, manual pages and screenshots that show the kind's name.
+
+- [ ] **Step 1:** Update PROVIDERS.md (kind, slot shape, meanings of final per direction) and HTTP_API.md (`/grid-prices`, deprecation).
+- [ ] **Step 2:** DECISIONS.md record: `export-price` replaced by `grid-price` while the SDK is in preview; no alias; Spotovky re-paired; migrated history has no spot.
+- [ ] **Step 3:** Run `dotnet test Gleanvolt.slnx -c Release` → all pass; in `docs/manual` run `npm run screenshots:check`; regenerate and update en + cs pages if a pictured page changed.
+- [ ] **Step 4:** IMPLEMENTATION_LOG.md entry at the top; commit `Grid price kind: docs`.
+- [ ] **Step 5:** `gh pr list --head feat/grid-price-kind --state all` (not already merged), push, `gh pr create` with the body built from the log entry, including the deployment note above.
+
+---
+
+## PR 2: the SDK preview and Spotovky (outline)
+
+After Martin approves an SDK preview (1.5.0-preview.4) carrying `grid-price`: gleanvolt-feeds' Spotovky implements
+`IGridPriceSource`, adds an **import supplier fee** setting beside the export fee, and publishes per slot
+`Import(spot, spot + importFee)` and `Export(spot, spot − exportFee)`. tariff-sample unchanged until PR 3.
+Plugin release only with a yes.
+
+## PR 3: tariff pricing kinds, export prices, resolver (outline)
+
+`TariffSettings` gains `ImportPricing`/`ExportPricing` (`Fixed` default, `Spot`) and
+`ExportLowPricePerKwh`/`ExportHighPricePerKwh`; tariff contract `TariffWindow.ExportPricePerKwh` (Minor 3 → 4);
+Settings form with per-choice labels; `GridPriceResolver` and its price timeline per the spec's table; the
+Energy page shows the import price; the export chart, Energy earnings and grid export read resolved export
+final instead of `GridPrices.ExportFinal`; tariff-sample publishes an export price.
+
+## PR 4: grid energy rule and export price basis (outline)
+
+`GridEnergyRule`/`IGridEnergySettings` replace `LowTariffOnly`/`ILowTariffSettings`; `GridGate`/`GridWait`
+replace `TariffGate`/`TariffWait`; Targeted forbids not-allowed slots; mode settings UI; API and MQTT with
+one-release aliases for the low-tariff-only endpoints, fields and switches; `IGridExportSettings.PriceBasis`;
+docs/HOME_ASSISTANT.md rows; manual en + cs.
+
+## PR 5: clients (outline)
+
+gleanvolt-ha follows the new API (rule selects, limit number, grid prices); gleanvolt-mcp regenerates its
+checked-in OpenAPI copy without spending a Solcast call and adds a grid-prices tool.
