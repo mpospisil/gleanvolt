@@ -226,6 +226,25 @@ SDK preview that carries `grid-price`. tariff-sample adds an example export pric
    grid export price basis.
 5. **Clients**: gleanvolt-ha and gleanvolt-mcp.
 
+## Market check: do two prices per direction cover Czech and German contracts? (2026-12-10)
+
+| Case | Final price per kWh | Covered by |
+|---|---|---|
+| CZ fixed import, D25d/D45d/D56d… | supplier VT/NT price + distribution VT/NT + flat per-kWh charges (system services, tax; POZE is 0 in 2026 and 2027) | Table, low/high import price |
+| CZ spot import | spot + supplier fee + the above distribution and charges | plugin final + Table low/high as distribution |
+| CZ export, fixed buy-back or spot − fee | no distribution on export; one price, or the supplier's spot formula | Table export price, or plugin final |
+| CZ 2027 tariff structure | starts at VN/VVN; low voltage households keep VT/NT in 2027 | no change |
+| DE single-rate or HT/NT import | flat or two-rate working price incl. network charge, taxes, levies, 19 % VAT | Table |
+| DE dynamic import (mandatory offer since 2025) | (spot + fixed parts) × 1.19 | plugin final incl. VAT on spot + Table as distribution incl. VAT (VAT distributes, so adding works) |
+| DE §14a module 3 import | **three** network-charge levels (NT/ST/HT), time windows fixed per quarter by the network operator, usually one daily schedule | not the Table; a tariff plugin can publish it today: each window carries its own `PricePerKwh`, NT as rate Low, ST/HT as High |
+| DE EEG feed-in, plants since 25 Feb 2025 with a smart meter | fixed, but **zero in quarter hours with negative spot** | grid-price plugin computing export final (fixed or 0); the Table cannot know spot |
+
+Findings: no Czech or German contract prices export differently on weekends, and weekday/weekend differences
+live in the schedule, not the prices. **Two export prices are enough; four are not needed.** The Table stays
+two-rate. Germany's three-level module 3 and the EEG negative-price rule are carried by plugins: a tariff plugin
+with per-window prices, and a grid-price plugin whose export final already applies the owner's terms. So
+`ExportPricing = Spot` really means *priced by the grid-price plugin*; the builder may name it accordingly.
+
 ## Calls made in writing this up (not discussed)
 
 - Unknown price = forbidden for charging, off for export.
