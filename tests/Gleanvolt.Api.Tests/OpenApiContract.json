@@ -192,6 +192,21 @@
         ]
       }
     },
+    "/api/v1/grid-prices": {
+      "get": {
+        "operationId": "getGridPrices",
+        "parameters": [
+          "query:from string(date-time)",
+          "query:to string(date-time)"
+        ],
+        "requestBody": null,
+        "responses": [
+          "200 application/json $GridPriceSeriesResponse",
+          "400 application/problem\u002Bjson $ProblemDetails",
+          "503 application/problem\u002Bjson $ProblemDetails"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "getHealth",
@@ -568,6 +583,23 @@
       "enabled": "boolean?",
       "maximumExportPowerKw": "number|string(double)?",
       "minimumPricePerKwh": "number|string(double)?"
+    },
+    "GridPriceSeriesResponse": {
+      "count": "integer|string(int32) (required)",
+      "from": "string(date-time) (required)",
+      "slots": "array\u003C$GridPriceSlotResponse\u003E (required)",
+      "to": "string(date-time) (required)"
+    },
+    "GridPriceSlotResponse": {
+      "currency": "string (required)",
+      "end": "string(date-time) (required)",
+      "export": "any (required)",
+      "import": "any (required)",
+      "start": "string(date-time) (required)"
+    },
+    "GridSlotPriceResponse": {
+      "finalPerKwh": "number|string(double) (required)",
+      "spotPerKwh": "number|string(double)? (required)"
     },
     "HealthResponse": {
       "dryRun": "boolean? (required)",
