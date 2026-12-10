@@ -43,7 +43,7 @@
         _providers = Services.GetService<IExternalProviders>();
         if (_providers is not null)
         {
-            _paired = ExportPriceFeed.IsConfigured(_providers);
+            _paired = GridPriceFeed.IsConfigured(_providers);
             _providers.Changed += OnProvidersChanged;
         }
 
@@ -81,7 +81,7 @@
 
     private void OnProvidersChanged() => _ = InvokeAsync(_viewer.Wrap(() =>
     {
-        _paired = ExportPriceFeed.IsConfigured(_providers!);
+        _paired = GridPriceFeed.IsConfigured(_providers!);
         RenderIfChanged();
     }));
 

@@ -226,7 +226,7 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
 
     async Task<int> IExportPriceStore.UpsertAsync(
         IReadOnlyList<ExportPrice> slots,
-        ExportPriceOrigin origin,
+        GridPriceOrigin origin,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {

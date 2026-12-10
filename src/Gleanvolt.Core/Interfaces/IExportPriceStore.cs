@@ -17,7 +17,7 @@ public interface IExportPriceStore
     /// has ended at <paramref name="now"/>; otherwise the stored slots overlapping it are replaced by it.
     /// Returns how many rows were written.
     /// </summary>
-    Task<int> UpsertAsync(IReadOnlyList<ExportPrice> slots, ExportPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken);
+    Task<int> UpsertAsync(IReadOnlyList<ExportPrice> slots, GridPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Slots overlapping [<paramref name="from"/>, <paramref name="to"/>), oldest first.</summary>
     Task<IReadOnlyList<ExportPrice>> GetSlotsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);

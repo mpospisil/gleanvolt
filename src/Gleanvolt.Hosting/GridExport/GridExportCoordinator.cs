@@ -91,7 +91,7 @@ public sealed class GridExportCoordinator
         {
             // Export control on is price control. A feed that went away leaves stored prices behind, but nothing
             // to go by any more: no price, export off.
-            var slots = ExportPriceFeed.IsConfigured(_providers)
+            var slots = GridPriceFeed.IsConfigured(_providers)
                 ? await ReadSlotsAsync(now, cancellationToken)
                 : [];
             var decision = GridExportPriceRule.Decide(slots, now, minimum, _tariff.Currency);
@@ -176,7 +176,7 @@ public sealed class GridExportCoordinator
             Enabled: enabled,
             Supported: supported,
             DryRun: dryRun,
-            PriceFeedConfigured: ExportPriceFeed.IsConfigured(_providers),
+            PriceFeedConfigured: GridPriceFeed.IsConfigured(_providers),
             ExportOn: exportOn,
             Reason: reason,
             PricePerKwh: price,

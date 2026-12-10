@@ -11,7 +11,7 @@ namespace Gleanvolt.Hosting.ExportPrice;
 
 /// <summary>
 /// The export-price hub: a provider publishes what the grid pays for each exported kWh, and once it passes
-/// <see cref="ExportPriceRules"/> it is stored beside the energy intervals. Nothing waits for the provider;
+/// <see cref="GridPriceRules"/> it is stored beside the energy intervals. Nothing waits for the provider;
 /// the one that said hello first is remembered, so a second one is refused until the owner forgets it.
 /// </summary>
 public sealed class ExportPriceHub(
@@ -49,7 +49,7 @@ public sealed class ExportPriceHub(
             .Select(slot => new CorePrice(slot.Start, slot.End, slot.PricePerKwh, data!.Currency?.Trim().ToUpperInvariant() ?? string.Empty))
             .ToList();
         var now = time.GetUtcNow();
-        var problems = ExportPriceRules.Check(slots, data?.Currency, editor.Currency, now);
+        var problems = GridPriceRules.Check(slots, data?.Currency, editor.Currency, now);
 
         if (problems.Count > 0)
         {
@@ -60,7 +60,7 @@ public sealed class ExportPriceHub(
 
         try
         {
-            var origin = new ExportPriceOrigin(Sessions.Status.ProviderId ?? "?", data!.IssuedAt);
+            var origin = new GridPriceOrigin(Sessions.Status.ProviderId ?? "?", data!.IssuedAt);
             await store.UpsertAsync(slots, origin, now, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex)

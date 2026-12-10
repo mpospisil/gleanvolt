@@ -1445,7 +1445,7 @@ internal sealed class FakeExportPriceStore : IExportPriceStore
     /// </summary>
     public Queue<TaskCompletionSource> Gates { get; } = new();
 
-    public Task<int> UpsertAsync(IReadOnlyList<ExportPrice> slots, ExportPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken)
+    public Task<int> UpsertAsync(IReadOnlyList<ExportPrice> slots, GridPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken)
     {
         Slots.AddRange(slots);
         return Task.FromResult(slots.Count);

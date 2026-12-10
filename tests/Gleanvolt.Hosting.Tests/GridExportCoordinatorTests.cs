@@ -17,7 +17,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
 {    [Fact]
     public void The_feed_check_names_the_contracts_kind()
     {
-        Assert.Equal(ExportPriceContract.Kind, ExportPriceFeed.Kind);
+        Assert.Equal(ExportPriceContract.Kind, GridPriceFeed.Kind);
     }
 
 
@@ -804,7 +804,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
         public IReadOnlyList<ExportPrice> Slots { get; set; } = [];
         public bool Throw { get; set; }
 
-        public Task<int> UpsertAsync(IReadOnlyList<ExportPrice> slots, ExportPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<int> UpsertAsync(IReadOnlyList<ExportPrice> slots, GridPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<ExportPrice>> GetSlotsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
             Throw ? throw new InvalidOperationException("db") : Task.FromResult(Slots);

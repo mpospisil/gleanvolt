@@ -14,7 +14,7 @@ public sealed class SqliteExportPriceStoreTests : IDisposable
 {
     private static readonly CancellationToken Ct = CancellationToken.None;
     private static readonly DateTimeOffset Day = new(2026, 12, 5, 0, 0, 0, TimeSpan.Zero);
-    private static readonly ExportPriceOrigin Origin = new("spotovky", Day);
+    private static readonly GridPriceOrigin Origin = new("spotovky", Day);
 
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"gleanvolt-export-prices-{Guid.NewGuid():N}");
 

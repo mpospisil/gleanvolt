@@ -253,7 +253,7 @@ internal sealed class FakeExportPriceStore : IExportPriceStore
     internal bool TimesOut { get; set; }
 
     public Task<int> UpsertAsync(
-        IReadOnlyList<ExportPrice> slots, ExportPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken)
+        IReadOnlyList<ExportPrice> slots, GridPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken)
     {
         Slots.AddRange(slots);
         return Task.FromResult(slots.Count);
