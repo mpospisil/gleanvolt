@@ -40,6 +40,16 @@ public sealed class ChargePriceLimitRulesTests
         Assert.Equal(PriceLimitSetResult.RefusedNoPriceSource, ChargePriceLimitRules.Check(new(true, 3m), TariffSettings.None));
 
     [Fact]
+    public void LowTariffOnlyNeedsBothPrices() =>
+        // With one price the tariff prices nothing (TariffSettings.PricesIn), so a limit at it would wait forever.
+        Assert.Null(ChargePriceLimitRules.FromLowTariffOnly(Table with { HighPricePerKwh = null }));
+
+    [Fact]
+    public void LowTariffOnlyHasNoPriceUnderSpotImport() =>
+        // Under spot import the tariff's prices are distribution only: the final price is always above them.
+        Assert.Null(ChargePriceLimitRules.FromLowTariffOnly(Table with { ImportPricing = GridPricing.Spot }));
+
+    [Fact]
     public void LowTariffOnlyBecomesTheLowPrice() =>
         Assert.Equal(new ChargePriceLimit(true, 2.10m), ChargePriceLimitRules.FromLowTariffOnly(Table));
 

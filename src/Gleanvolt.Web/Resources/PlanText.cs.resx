@@ -775,7 +775,7 @@
     <value>Nejdřív nastavte tarif v sekci {0}; bez něj není cena za import známa.</value>
   </data>
   <data name="LowTariffOnlyWithoutPrices" xml:space="preserve">
-    <value>Bylo zapnuto Jen nízký tarif. Nyní je to cenový limit, ale tarif nemá ceny k porovnání: zadejte je v sekci {0}, nebo zde nastavte limit.</value>
+    <value>Volba Jen nízký tarif byla zapnutá. Teď je z ní cenový limit, který je vypnutý: tarif nedal cenu nízkého tarifu, kterou by šlo použít (potřebuje obě ceny a import oceněný tarifem). Zadejte je v sekci {0}, nebo limit nastavte tady.</value>
   </data>
   <data name="WaitingAboveLimitUntil" xml:space="preserve">
     <value>Čeká: cena za import {0} je nad limitem do {1:HH:mm}.</value>

@@ -66,6 +66,13 @@ public static class ChargePriceLimitRules
     public static ChargePriceLimit? FromLowTariffOnly(TariffSettings tariff)
     {
         ArgumentNullException.ThrowIfNull(tariff);
-        return !tariff.Selects(TariffProviderIds.None) && tariff.LowPricePerKwh is { } low ? new ChargePriceLimit(true, low) : null;
+        // The one definition of "the low tariff's price" as a limit. Both prices are needed: with one, the tariff prices
+        // nothing (PricesIn), and a limit would find no price ever. Under spot import the tariff's prices are only
+        // distribution, which the final price always exceeds, so they mean nothing as a limit.
+        return !tariff.Selects(TariffProviderIds.None)
+            && tariff.ImportPricing == GridPricing.Fixed
+            && tariff.PricesIn(string.Empty) is { } prices
+                ? new ChargePriceLimit(true, prices.LowPerKwh)
+                : null;
     }
 }

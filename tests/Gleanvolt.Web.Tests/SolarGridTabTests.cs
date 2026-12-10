@@ -78,6 +78,23 @@ public class SolarGridTabTests : PageTest
     }
 
     [Fact]
+    public void Under_spot_import_the_box_is_not_prefilled_with_the_distribution_price()
+    {
+        WithATariff();
+        Services.AddSingleton<ITariffEditor>(new FakeTariffEditor
+        {
+            Stored = TariffSettings.None with
+            {
+                Provider = TariffProviderIds.Table, LowPricePerKwh = 2.10m, HighPricePerKwh = 4.80m, ImportPricing = GridPricing.Spot,
+            },
+        });
+
+        var page = RenderTab();
+
+        Assert.Equal(string.Empty, page.Find("#price-limit-solar-grid-max").GetAttribute("value") ?? string.Empty);
+    }
+
+    [Fact]
     public void A_new_limit_applies_to_a_limit_that_is_on()
     {
         WithATariff();

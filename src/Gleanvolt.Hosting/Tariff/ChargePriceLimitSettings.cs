@@ -118,9 +118,15 @@ public sealed class ChargePriceLimitSettings : IChargePriceLimitSettings
         }
         else
         {
+            // Saved off, so prices entered later never turn it on by themselves at some later restart: the note says
+            // what happened until the owner sets a limit or the next restart.
+            _limits[mode] = ChargePriceLimit.Off;
+            _file?.Update(saved => mode == ChargeControlMode.FastNoBattery
+                ? saved with { FastNoBatteryPriceLimit = ChargePriceLimit.Off }
+                : saved with { SolarGridPriceLimit = ChargePriceLimit.Off });
             _withoutPrices.Add(mode);
             _logger.LogWarning(
-                "Low tariff only for {Mode} is now a price limit, but the tariff has no low price to compare with: the limit stays off until the tariff's prices are entered.",
+                "Low tariff only for {Mode} is now a price limit, but the tariff gives no low price to use (both prices are needed, with import priced by the tariff): the limit is off; set one on the Charging plan.",
                 mode);
         }
     }

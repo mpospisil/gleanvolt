@@ -85,7 +85,11 @@
 
     private bool CanTurnOn => Tariff.Timeline is not null;
 
-    private decimal? LowPrice => Tariff.Timeline?.Prices?.LowPerKwh;
+    // The low tariff's price as a limit, or null where it is none: one price only, or spot import, under which the
+    // tariff's prices are distribution (ChargePriceLimitRules). Without the editor, the schedule's prices.
+    private decimal? LowPrice => Services.GetService<ITariffEditor>() is { } editor
+        ? ChargePriceLimitRules.FromLowTariffOnly(editor.Read())?.MaxPerKwh
+        : Tariff.Timeline?.Prices?.LowPerKwh;
 
     private bool Usable => !Disabled && (CanTurnOn || _on);
 

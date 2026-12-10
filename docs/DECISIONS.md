@@ -21,8 +21,13 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
   above the limit or without a price are forbidden windows, rebuilt each poll from the next 48 hours of prices. The
   old "ignored with no tariff, charge at any hour" is gone.
 - **Prices are read every poll**, not only while a limit is on: the Targeted preview needs them before a request exists.
+- **"The low tariff's price" has one definition** (`ChargePriceLimitRules.FromLowTariffOnly`): the low price, only
+  with both prices entered (with one, the tariff prices nothing) and import priced by the tariff (under spot import
+  its prices are distribution, which the final price always exceeds). The upgrade, the API and HA aliases, a Targeted
+  limit on with no price, and the web prefill all use it; where it gives nothing, nothing is assumed.
 - **The upgrade keeps what the owner meant.** A saved or configured `LowTariffOnly` becomes a limit at the tariff's
-  low price; with no low price it stays off and the tab says so. Saving writes the old bool too, so a rollback keeps
+  low price; where there is none it is saved off, and the tab says so until a restart, so prices entered later never
+  turn it on by themselves. Saving writes the old bool too, so a rollback keeps
   the setting. A Targeted request saved with `lowTariffOnly: true` becomes a limit on with no price of its own, read
   as the tariff's low price when the plan is built.
 - **The old surfaces stay one release as aliases**: `/charging/low-tariff-only` (OpenAPI-deprecated), the Targeted

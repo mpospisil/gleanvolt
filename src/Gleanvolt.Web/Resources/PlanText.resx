@@ -793,7 +793,7 @@
     <value>Set up a tariff in {0} first; without one no import price is known.</value>
   </data>
   <data name="LowTariffOnlyWithoutPrices" xml:space="preserve">
-    <value>Low tariff only was on. It is now a price limit, but the tariff has no prices to compare with: enter them in {0}, or set a limit here.</value>
+    <value>Low tariff only was on. It is now a price limit, which is off: the tariff gave no low price to use (it needs both prices, with import priced by the tariff). Enter them in {0}, or set a limit here.</value>
   </data>
   <data name="WaitingAboveLimitUntil" xml:space="preserve">
     <value>Waiting: the import price {0} is above the limit until {1:HH:mm}.</value>

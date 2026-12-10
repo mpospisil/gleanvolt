@@ -1,3 +1,4 @@
+using Gleanvolt.Core.Configuration;
 using Microsoft.Extensions.Options;
 using Gleanvolt.Core.Enums;
 using Gleanvolt.Core.Interfaces;
@@ -38,6 +39,7 @@ public sealed class TargetedChargeProvider : ITargetedChargePreview
     private readonly TargetedChargeOptions _options;
     private readonly IForecastRuntimeSettings? _runtime;
     private readonly ITariffSchedule? _tariff;
+    private readonly ITariffEditor? _tariffEditor;
     private readonly ILogger<TargetedChargeProvider> _logger;
     private readonly TimeProvider _timeProvider;
 
@@ -69,8 +71,10 @@ public sealed class TargetedChargeProvider : ITargetedChargePreview
         ILogger<TargetedChargeProvider> logger,
         IForecastRuntimeSettings? runtime = null,
         TimeProvider? timeProvider = null,
-        ITariffSchedule? tariff = null)
+        ITariffSchedule? tariff = null,
+        ITariffEditor? tariffEditor = null)
     {
+        _tariffEditor = tariffEditor;
         _selector = selector;
         _forecast = forecast;
         _dayPlan = dayPlan;
@@ -96,8 +100,14 @@ public sealed class TargetedChargeProvider : ITargetedChargePreview
     /// when used, or no limit at all while the tariff has no prices, as low tariff only was ignored without a tariff.
     /// </summary>
     public ChargePriceLimit? Resolve(ChargePriceLimit? limit) => limit is { Enabled: true, MaxPerKwh: null }
-        ? _tariff?.Timeline?.Prices?.LowPerKwh is { } low ? new ChargePriceLimit(true, low) : null
+        ? LowTariffLimit()
         : limit;
+
+    // The tariff's settings say whether its prices are import prices (ChargePriceLimitRules); without the editor (some
+    // tests), the schedule's prices.
+    private ChargePriceLimit? LowTariffLimit() => _tariffEditor is { } editor
+        ? ChargePriceLimitRules.FromLowTariffOnly(editor.Read())
+        : _tariff?.Timeline?.Prices?.LowPerKwh is { } low ? new ChargePriceLimit(true, low) : null;
 
     /// <summary>Energy the charger has delivered since the active request was activated, in watt-hours.</summary>
     public double DeliveredWh => _delivered.EnergyWattHours;

@@ -72,6 +72,33 @@ public sealed class ChargePriceLimitSettingsTests : IDisposable
     }
 
     [Fact]
+    public void OldBoolWithOnlyTheLowPriceStaysOffWithANote()
+    {
+        _tariff.Settings = _tariff.Settings with { HighPricePerKwh = null };
+        File().Update(saved => saved with { FastNoBatteryLowTariffOnly = true });
+
+        var settings = Build();
+
+        Assert.Equal(ChargePriceLimit.Off, settings.LimitFor(ChargeControlMode.FastNoBattery));
+        Assert.True(settings.LowTariffOnlyWithoutPrices(ChargeControlMode.FastNoBattery));
+    }
+
+    [Fact]
+    public void AConvertedNoteIsSavedOffSoALaterRestartChangesNothing()
+    {
+        // Prices entered after the upgrade must not turn the limit on by themselves at some later restart.
+        _tariff.Settings = _tariff.Settings with { LowPricePerKwh = null, HighPricePerKwh = null };
+        File().Update(saved => saved with { SolarGridLowTariffOnly = true });
+        Build();
+
+        _tariff.Settings = _tariff.Settings with { LowPricePerKwh = 2.10m, HighPricePerKwh = 4.80m };
+        var restarted = Build();
+
+        Assert.Equal(ChargePriceLimit.Off, restarted.LimitFor(ChargeControlMode.SolarGrid));
+        Assert.Equal(ChargePriceLimit.Off, File().Saved!.SolarGridPriceLimit);
+    }
+
+    [Fact]
     public void SavedLimitWinsOverTheSeed()
     {
         File().Update(saved => saved with { FastNoBatteryPriceLimit = new ChargePriceLimit(false, 3m), FastNoBatteryLowTariffOnly = false });

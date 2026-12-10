@@ -43,6 +43,10 @@ public class HaButtonCommandTests
     {
         Settings = TariffSettings.None with { Provider = TariffProviderIds.Table, LowPricePerKwh = 2.10m, HighPricePerKwh = 4.80m },
     };
+    private readonly GridPriceTimelineSourceTests.Editor _editor = new()
+    {
+        Settings = TariffSettings.None with { Provider = TariffProviderIds.Table, LowPricePerKwh = 2.10m, HighPricePerKwh = 4.80m },
+    };
     private readonly FixedTariffSchedule _tariff = new(new TariffTimeline([], new TariffPrices(2.10m, 4.80m, "CZK")));
     private readonly Gleanvolt.Hosting.Tariff.ChargePriceLimitSettings _priceLimits = new(
         Options.Create(new FastChargeOptions()),
@@ -127,11 +131,24 @@ public class HaButtonCommandTests
     public async Task APriceLimitSwitchWithNoLimitAndNoLowPriceIsRefusedAndStaysOff()
     {
         // Nothing typed and no low tariff price to take: on has no limit, so it is refused.
-        _tariff.Timeline = null;
+        _editor.Settings = _editor.Settings with { LowPricePerKwh = null, HighPricePerKwh = null };
 
         await Worker().HandleCommandAsync(Discovery.SwitchCommandTopic("fast_price_limit"), HaDiscovery.PayloadOn);
 
         Assert.False(_priceLimits.LimitFor(ChargeControlMode.FastNoBattery).Enabled);
+    }
+
+    [Fact]
+    public async Task UnderSpotImportASwitchWithNothingTypedIsRefused()
+    {
+        // The tariff's prices are distribution only then: on at them would never charge.
+        _editor.Settings = _editor.Settings with { ImportPricing = GridPricing.Spot };
+
+        await Worker().HandleCommandAsync(Discovery.SwitchCommandTopic("fast_low_tariff_only"), HaDiscovery.PayloadOn);
+        await Worker().HandleCommandAsync(Discovery.SwitchCommandTopic("solar_grid_price_limit"), HaDiscovery.PayloadOn);
+
+        Assert.False(_priceLimits.LimitFor(ChargeControlMode.FastNoBattery).Enabled);
+        Assert.False(_priceLimits.LimitFor(ChargeControlMode.SolarGrid).Enabled);
     }
 
     [Fact]
@@ -593,6 +610,7 @@ public class HaButtonCommandTests
             _solarGrid,
             _tariff,
             _priceLimits,
+            tariffEditor: _editor,
             untilFull: _untilFull);
 
     /// <summary>Records presses without touching a charger; see <see cref="ChargeActionsTests"/> for the real one.</summary>

@@ -101,8 +101,10 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
         ISolarGridSettings? solarGrid = null,
         ITariffSchedule? tariff = null,
         IChargePriceLimitSettings? priceLimits = null,
-        IUntilFullSettings? untilFull = null)
+        IUntilFullSettings? untilFull = null,
+        ITariffEditor? tariffEditor = null)
     {
+        _tariffEditor = tariffEditor;
         _untilFull = untilFull;
         _solarGrid = solarGrid;
         _tariff = tariff;
@@ -309,7 +311,12 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
         _discovery.StateJson(status, _vehicleFeed?.Service?.Health, _tariff?.Timeline);
 
     // The tariff's low import price: what low tariff only means as a limit. Null while the tariff has no prices.
-    private decimal? LowPrice => _tariff?.Timeline?.Prices?.LowPerKwh;
+    // The low tariff's price as a limit, or null where it is none (one price, or spot import: ChargePriceLimitRules).
+    private decimal? LowPrice => _tariffEditor is { } editor
+        ? ChargePriceLimitRules.FromLowTariffOnly(editor.Read())?.MaxPerKwh
+        : _tariff?.Timeline?.Prices?.LowPerKwh;
+
+    private readonly ITariffEditor? _tariffEditor;
 
     // What the controller is using, on every tick, so a limit changed on the web page shows here too: the switches,
     // and the deprecated low-tariff-only aliases, which read on while the limit is on.

@@ -50,6 +50,35 @@ public class TargetedChargePreviewTests
             new TargetedChargeOptions { SafetyMargin = TimeSpan.Zero });
     }
 
+    [Theory]
+    [InlineData(GridPricing.Fixed, 2.10)]
+    [InlineData(GridPricing.Spot, null)]
+    public void OnWithNoLimitIsTheLowTariffPriceOnlyWhenTheTariffPricesImport(GridPricing import, double? expected)
+    {
+        // Under spot import the tariff's prices are distribution only: no limit to take from them.
+        var chargeControl = new ChargeControlOptions { Phases = 3, MaxChargingCurrentAmps = 16 };
+        var forecast = new NoForecastService();
+        var power = new ChargePowerConverter(chargeControl.NominalVoltage, chargeControl.Phases);
+        var forecastOptions = Options.Create(new ForecastChargeOptions { BatteryCapacityKWh = 9.0 });
+        var editor = new GridPriceTimelineSourceTests.Editor
+        {
+            Settings = TariffSettings.None with
+            {
+                Provider = TariffProviderIds.Table, LowPricePerKwh = 2.10m, HighPricePerKwh = 4.80m, ImportPricing = import,
+            },
+        };
+        var provider = TargetedCharge.Provider(
+            forecast,
+            new DayPlanProvider(forecast, forecastOptions, Options.Create(chargeControl), power, NullLogger<DayPlanProvider>.Instance),
+            power, chargeControl, forecastOptions,
+            tariff: new FixedTariffSchedule(new TariffTimeline([], TariffPriceSource.LowHigh)),
+            tariffEditor: editor);
+
+        var resolved = provider.Resolve(new ChargePriceLimit(true, null));
+
+        Assert.Equal(expected is { } low ? new ChargePriceLimit(true, (decimal)low) : null, resolved);
+    }
+
     [Fact]
     public void SaysNothingCanBePlannedBeforeTheFirstPoll()
     {
