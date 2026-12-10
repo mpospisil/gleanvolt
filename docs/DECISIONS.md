@@ -4,6 +4,38 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-10 — Shutdown work that reaches a device runs before the plugins' connections close
+
+**Found (#540).**
+- On the Pi, every redeploy during a charge logged `Failed to pause the charger on shutdown … ChargerNotConnectedException`
+  (2026-11-28 and 2026-12-09, the second at 16 A).
+- SignalR closes its connections in an `ApplicationStopping` callback. That runs before any hosted service's
+  `StopAsync`, so by the time `PollingService.StopAsync` paused the charger, the charger plugin was already gone. The
+  battery hold's release through an inverter plugin had the same problem.
+- The pause was written for a charger Gleanvolt drove itself over Modbus. Since every charger became a plugin, it
+  had not worked once.
+
+**Decided.**
+- **`BeforeConnectionsClose.Register`** puts the shutdown work on `ApplicationStopping` once the host has started.
+  It is registered after SignalR's callback, and a token runs its callbacks in reverse order, so it runs first. It
+  blocks the stopping thread until the work ends; the work keeps its own deadlines.
+- **`PollingService` stops its loop first, then pauses and releases the hold.** The cycle in progress may finish,
+  within 10 s, so no cycle sets a current again after the pause. `StopAsync` still runs the same work for a host
+  without a lifetime; a flag keeps it to once.
+- A test on the real charger hub covers both halves: once the host is stopping, a pause fails; work registered
+  through the hook still reaches the plugin.
+
+**Consequences accepted.**
+- This relies on the callbacks running in reverse order of registration. That is long-standing .NET behaviour, not a
+  documented promise, and the test would catch a change.
+- A stop now waits for the cycle in progress. A cycle stuck on a dead device holds the stop for up to 10 s, well
+  inside the 60 s `stop_grace_period`.
+- The charger SDK still has no failsafe of its own, unlike the inverter's `GleanvoltWentQuietAsync`. A Gleanvolt that
+  is killed rather than stopped still leaves the car at the last setpoint. Adding one is an SDK change for every
+  charger plugin and is left as a follow-up.
+
+---
+
 ## 2026-12-10 — Low tariff only becomes a price limit on the final import price
 
 **Found.**

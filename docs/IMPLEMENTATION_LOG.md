@@ -4,6 +4,36 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-10 — The charger is paused on shutdown again (#540)
+
+**Why.** Every stop, restart or update during a charge left the car charging under the last setpoint. The pause on
+shutdown failed with `ChargerNotConnectedException` (Pi logs, 2026-11-28 and 2026-12-09), because SignalR had already
+closed the charger plugin's connection.
+
+**What changed.**
+- `BeforeConnectionsClose` (new, Hosting) registers work on `ApplicationStopping` once the host has started, so it
+  runs before SignalR's own callback closes the connections.
+- `PollingService`:
+  - takes `IHostApplicationLifetime` and registers its shutdown through the hook;
+  - stops its loop (bounded at 10 s), writes the mode file, pauses the charger and releases the battery hold;
+  - leaves `StopAsync` running the same work, once, for a host without a lifetime.
+  - The battery hold's release now has its own 10 s deadline instead of the host's token.
+- Tests (`ExternalChargerTests`, on the real charger hub with a plugin on the ordinary SDK):
+  - once the host is stopping, a pause fails, which is the bug;
+  - work registered through the hook pauses the charger through the plugin.
+
+**Quirks.**
+- `IHostApplicationLifetime.StopApplication` runs every `ApplicationStopping` callback on the calling thread, in
+  reverse order of registration. SignalR registers its callback while the pipeline is built, which is before
+  `ApplicationStarted`, so a callback registered from `ApplicationStarted` runs first.
+- The docs already promised the pause (docker.mdx, settings.mdx, updating.mdx, the UI's restart text), so the manual
+  needed no change.
+
+**Files.** `src/Gleanvolt.Hosting/BeforeConnectionsClose.cs`, `src/Gleanvolt.Hosting/PollingService.cs`,
+`tests/Gleanvolt.Hosting.Tests/ExternalChargerTests.cs`, `docs/DECISIONS.md`.
+
+---
+
 ## 2026-12-10 — Grid prices, step 5: the clients follow the price limit
 
 **Why.** Step 5 of the [grid price plan](superpowers/plans/2026-12-10-grid-price.md). Steps 1–4 changed the API
