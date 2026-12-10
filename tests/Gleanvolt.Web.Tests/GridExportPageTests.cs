@@ -612,7 +612,7 @@ public class GridExportPageTests : PageTest
 
         Assert.True(box.HasAttribute("disabled"));
         Assert.Equal(
-            "No export price plugin is connected, so export control cannot be switched on. Connect one under Export prices above.",
+            "Export has no price, so export control cannot be switched on. Connect a grid price plugin under Export prices above, or enter fixed export prices on the tariff in Settings → Forecast & prices.",
             page.Find("#grid-export-no-feed").TextContent.Trim());
 
         // bUnit changes a disabled box too: the refusal is said, nothing is switched on, and the box is unticked.

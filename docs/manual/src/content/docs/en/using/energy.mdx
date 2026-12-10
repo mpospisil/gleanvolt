@@ -29,15 +29,20 @@ The day is drawn in your installation's time zone. Click a name in the legend to
 empty rather than drawn as if the sun had gone out. A band along the bottom marks quarter hours that were
 only partly recorded.
 
-## Export and price
+## Export and prices
 
-On a day with export prices, a second chart shows what you sold and what it was paid. It is only there when
-an [export price plugin](../../setting-up/export-price/) has sent prices for the day.
+On a day with prices, a second chart shows what you sold, what it was paid, and what a kWh from the grid
+cost. It is only there when the day has an [export price](../../setting-up/export-price/) or an import
+price from the [tariff](../../setting-up/grid-tariff/#prices).
 
 - **Exported**: the bars, in kWh per quarter hour. The same figures as the table's **Export** column.
 - **Export price**: what you were paid per kWh, as a stepped line on the right-hand scale. Where there is
   no price, the line has a gap. When a price drops below zero, the scale shows zero as a line, so you can
   see the quarter hours where exporting cost you money.
+- **Import price**: what a kWh from the grid cost, distribution included, as a dashed line on the same
+  scale.
+
+On a day before today, prices from the tariff are today's: a note under the chart says so.
 
 Point at the chart to read the quarter hour's export, price and **Earnings**.
 

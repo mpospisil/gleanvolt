@@ -588,6 +588,9 @@
   <data name="NoGridPricePlugin" xml:space="preserve">
     <value>Žádný plugin s cenami elektřiny není spárovaný, takže jeho ceny zatím nejsou známé. Spárujte ho v Nastavení → Pluginy.</value>
   </data>
+  <data name="ExportNoPlugin" xml:space="preserve">
+    <value>Bez spárovaného pluginu s cenami elektřiny není známá cena za export. Záleží na tom, jen pokud chcete vidět výdělek z exportu nebo používat řízení exportu.</value>
+  </data>
   <data name="Save" xml:space="preserve">
     <value>Uložit</value>
   </data>

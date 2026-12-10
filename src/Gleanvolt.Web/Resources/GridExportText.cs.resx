@@ -79,7 +79,7 @@
     <value>Minimální cena</value>
   </data>
   <data name="NoFeed" xml:space="preserve">
-    <value>Není připojen plugin s cenou exportu, takže řízení exportu nejde zapnout. Připojíte ho výše, v části Ceny exportu.</value>
+    <value>Export nemá cenu, takže řízení exportu nejde zapnout. Připojte plugin s cenami elektřiny výše, v části Ceny exportu, nebo zadejte pevné ceny za export u tarifu v Nastavení → Předpověď a ceny.</value>
   </data>
   <data name="Minimum" xml:space="preserve">
     <value>Minimální cena exportu</value>

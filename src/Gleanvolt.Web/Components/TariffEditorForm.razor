@@ -107,9 +107,15 @@
             </div>
         }
 
-        @if (NeedsPlugin && !PluginPaired)
+        @* Import from the plugin is a choice the owner made, so a missing plugin warns; export from it is the default,
+           so a site with a tariff and no plugin is told quietly. *@
+        @if (!PluginPaired && ImportSpot)
         {
             <p class="hint warning" id="tariff-no-grid-price-plugin">@SettingsText.NoGridPricePlugin</p>
+        }
+        else if (!PluginPaired && _settings.ExportPricing == GridPricing.Spot)
+        {
+            <p class="hint" id="tariff-export-no-plugin">@SettingsText.ExportNoPlugin</p>
         }
     }
 
@@ -159,8 +165,6 @@
     private bool IsNone => _settings.Selects(TariffProviderIds.None);
 
     private bool ImportSpot => _settings.ImportPricing == GridPricing.Spot;
-
-    private bool NeedsPlugin => ImportSpot || _settings.ExportPricing == GridPricing.Spot;
 
     // Optional, so a host without plugins (and a test without them) still renders the form.
     private bool PluginPaired => Services.GetService(typeof(IExternalProviders)) is not IExternalProviders providers

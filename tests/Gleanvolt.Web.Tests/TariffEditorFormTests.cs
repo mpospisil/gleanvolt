@@ -395,13 +395,27 @@ public class TariffEditorFormTests : BunitContext
     }
 
     [Fact]
-    public void SpotWithoutPluginWarns()
+    public void ImportFromThePluginWithoutOneWarns()
     {
+        Services.AddSingleton<IExternalProviders>(new FakeExternalProviders());
+        var form = RenderTable();
+
+        form.Find("#tariff-import-pricing-spot").Change(true);
+
+        Assert.Contains("No grid price plugin", form.Find("#tariff-no-grid-price-plugin").TextContent);
+    }
+
+    [Fact]
+    public void ExportOnTheDefaultWithoutAPluginOnlyNotes()
+    {
+        // Export from the plugin is the default: a site with a tariff and no plugin is told quietly, not warned.
         Services.AddSingleton<IExternalProviders>(new FakeExternalProviders());
 
         var form = RenderTable();
 
-        Assert.Contains("No grid price plugin", form.Find("#tariff-no-grid-price-plugin").TextContent);
+        Assert.Empty(form.FindAll("#tariff-no-grid-price-plugin"));
+        Assert.Contains("no export price", form.Find("#tariff-export-no-plugin").TextContent);
+        Assert.DoesNotContain("warning", form.Find("#tariff-export-no-plugin").ClassName);
     }
 
     [Fact]
@@ -415,5 +429,6 @@ public class TariffEditorFormTests : BunitContext
         var form = RenderTable();
 
         Assert.Empty(form.FindAll("#tariff-no-grid-price-plugin"));
+        Assert.Empty(form.FindAll("#tariff-export-no-plugin"));
     }
 }

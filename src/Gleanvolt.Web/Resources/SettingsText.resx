@@ -599,6 +599,9 @@
   <data name="NoGridPricePlugin" xml:space="preserve">
     <value>No grid price plugin is paired, so its prices are unknown until one is. Pair one under Settings → Plugins.</value>
   </data>
+  <data name="ExportNoPlugin" xml:space="preserve">
+    <value>With no grid price plugin paired, there is no export price. That only matters if you want to see export earnings or use grid export control.</value>
+  </data>
   <data name="Save" xml:space="preserve">
     <value>Save</value>
   </data>

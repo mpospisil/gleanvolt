@@ -28,7 +28,7 @@ Distributor je zveřejňuje pro váš **kód HDO**. Kód je na přijímači HDO 
 3. V části **Pracovní dny** zadejte období nízkého tarifu pro pondělí až pátek. Pro každé klikněte na
    **Přidat období**. Potom totéž v části **Víkend**. Státní svátky se řídí pracovními dny.
 
-4. Pokud chcete, zadejte **ceny** za kWh. Bez nich se tarif ukazuje bez ceny.
+4. Pokud chcete, zadejte **ceny** za kWh. Bez nich se tarif ukazuje bez ceny. Viz [Ceny](#ceny) níže.
 
 5. Zkontrolujte pruhy **Dnes a zítra**: vybarvené části jsou nízký tarif. Potom klikněte na **Uložit**.
 
@@ -37,6 +37,25 @@ Distributor je zveřejňuje pro váš **kód HDO**. Kód je na přijímači HDO 
 ![Sekce tarifu: nízký tarif v pracovní dny od 00:00 do 06:00 a od 22:00 do 24:00, o víkendu od 00:00 do 08:00, od 13:00 do 15:00 a od 22:00 do 24:00, s pruhy pro dnešek a zítřek a oběma cenami.](../../../../assets/screenshots/settings-tariff.png)
 
 Platí to hned; restart není potřeba.
+
+
+## Ceny
+
+V části **Ceny** dvě volby říkají, odkud Gleanvolt bere cenu každé kWh, kterou kupujete a prodáváte.
+
+- **Cena za import.** **Pevná, z tarifu** (výchozí): platíte ceny nízkého a vysokého tarifu.
+  **Z pluginu s cenami elektřiny (spot)**: platíte spotovou cenu a [plugin s cenami elektřiny](../export-price/),
+  například Spotovky, ji posílá i s poplatkem dodavatele. Obě ceny se pak jmenují **Distribuce v nízkém
+  tarifu** a **Distribuce ve vysokém tarifu**: zadejte vše, co za kWh platíte navíc k ceně z pluginu,
+  tedy distribuci a další poplatky za kWh.
+- **Cena za export.** **Z pluginu s cenami elektřiny (spot)** (výchozí): cena exportu z pluginu.
+  **Pevná, z tarifu**: zadejte, kolik vynese kWh exportovaná v nízkém a ve vysokém tarifu, pro pevnou
+  výkupní cenu. Řídí se stejnými časy nízkého a vysokého tarifu jako import.
+
+Volba, která používá plugin, když žádný není spárovaný, na to upozorní: cena je neznámá, dokud ho
+nespárujete. Pevná cena za export i import oceněný pluginem potřebují tarif, protože z něj jsou časy nízkého
+a vysokého tarifu. Je-li vaše cena stejná v každou hodinu, použijte **Tabulku** bez období a stejnou cenu
+pro oba tarify.
 
 ## Pravidla pro období
 
