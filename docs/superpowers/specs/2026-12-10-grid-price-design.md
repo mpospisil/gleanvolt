@@ -1,6 +1,6 @@
 # Grid prices: import and export prices, tariff or spot, and price rules for charging and export
 
-Date: 2026-12-10. Status: agreed in discussion, awaiting approval.
+Date: 2026-12-10. Status: approved 2026-12-10 (two export prices, low and high).
 
 ## Why
 
