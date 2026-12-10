@@ -68,7 +68,7 @@ public sealed class ExternalTariffFile(string path, ILogger<ExternalTariffFile> 
             }
 
             var windows = savedWindows
-                .Select(window => new TariffWindow(new TimeWindow(window.Start, window.End), window.Rate, window.PricePerKwh))
+                .Select(window => new TariffWindow(new TimeWindow(window.Start, window.End), window.Rate, window.PricePerKwh, window.ExportPricePerKwh))
                 .ToList();
 
             if (windows[^1].Window.End <= now)
@@ -99,7 +99,7 @@ public sealed class ExternalTariffFile(string path, ILogger<ExternalTariffFile> 
         var saved = new SavedTariff(
             currency,
             new SavedOrigin(origin.Name, origin.ReceivedAt),
-            [.. windows.Select(window => new SavedWindow(window.Window.Start, window.Window.End, window.Rate, window.PricePerKwh))]);
+            [.. windows.Select(window => new SavedWindow(window.Window.Start, window.Window.End, window.Rate, window.PricePerKwh, window.ExportPricePerKwh))]);
 
         try
         {
@@ -124,5 +124,5 @@ public sealed class ExternalTariffFile(string path, ILogger<ExternalTariffFile> 
 
     private sealed record SavedOrigin(string Name, DateTimeOffset ReceivedAt);
 
-    private sealed record SavedWindow(DateTimeOffset Start, DateTimeOffset End, TariffRate Rate, decimal? PricePerKwh);
+    private sealed record SavedWindow(DateTimeOffset Start, DateTimeOffset End, TariffRate Rate, decimal? PricePerKwh, decimal? ExportPricePerKwh = null);
 }

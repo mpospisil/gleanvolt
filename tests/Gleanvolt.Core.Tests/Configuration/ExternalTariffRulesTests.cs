@@ -47,6 +47,36 @@ public class ExternalTariffRulesTests
     }
 
     [Fact]
+    public void NeighboursOnOneRateAtDifferentExportPricesAreRefused()
+    {
+        var problems = Problems([
+            W(0, 12, TariffRate.High, 5m) with { ExportPricePerKwh = 1m },
+            W(12, 24, TariffRate.High, 5m) with { ExportPricePerKwh = 2m },
+        ]);
+
+        Assert.Equal("ExternalTariff.SameRateOtherPrice", Assert.Single(problems).Phrase!.Key);
+    }
+
+    [Fact]
+    public void NeighboursOnOneRateAtOneExportPriceAreJoinedKeepingIt()
+    {
+        var (accepted, problems) = ExternalTariffRules.Check(
+            [W(0, 12, TariffRate.High) with { ExportPricePerKwh = 1m }, W(12, 24, TariffRate.High) with { ExportPricePerKwh = 1m }],
+            "CZK", "CZK", Now);
+
+        Assert.Empty(problems);
+        Assert.Equal(1m, Assert.Single(accepted).ExportPricePerKwh);
+    }
+
+    [Fact]
+    public void AnAbsurdExportPriceIsRefused()
+    {
+        var problems = Problems([W(0, 24, TariffRate.High) with { ExportPricePerKwh = 2_000_000m }]);
+
+        Assert.Equal("ExternalTariff.Price", Assert.Single(problems).Phrase!.Key);
+    }
+
+    [Fact]
     public void NoWindowsIsRefused() =>
         Assert.Equal("ExternalTariff.Empty", Assert.Single(Problems([])).Phrase!.Key);
 

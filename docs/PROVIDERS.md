@@ -534,7 +534,7 @@ and the `Welcome` says which version the host speaks.
 The minors grew with `pageUrl` in the hello (#410). Vehicle 1.2 added the charging session (#414).
 All three went up by one with the status's `code` and `messages` (#415). The weather kind (#424) and the
 charger kind (#435) started at 1.0 with all of these. Charger 1.1 added the charger's capabilities in the
-hello, the `limits` refusal and the remembered plugin (#440). The grid price kind started at 1.0, replacing the export price kind (2026-12-10). The inverter kind started at 1.0.
+hello, the `limits` refusal and the remembered plugin (#440). Tariff 1.4 added a window's own export price. The grid price kind started at 1.0, replacing the export price kind (2026-12-10). The inverter kind started at 1.0.
 
 ## The tariff kind
 
@@ -553,7 +553,7 @@ check. If any check fails, nothing changes, and the result lists every problem i
   "inReplyTo": { "value": "6f1c…" },
   "currency": "CZK",
   "windows": [
-    { "start": "2026-11-14T23:00:00Z", "end": "2026-11-15T05:00:00Z", "rate": "low",  "pricePerKwh": 2.10 },
+    { "start": "2026-11-14T23:00:00Z", "end": "2026-11-15T05:00:00Z", "rate": "low",  "pricePerKwh": 2.10, "exportPricePerKwh": 1.20 },
     { "start": "2026-11-15T05:00:00Z", "end": "2026-11-15T12:00:00Z", "rate": "high", "pricePerKwh": null }
   ]
 }
@@ -562,6 +562,9 @@ check. If any check fails, nothing changes, and the result lists every problem i
 - `inReplyTo` quotes the request this answers, or is `null` when sent unprompted.
 - `rate` is `low` or `high`. `pricePerKwh` is that window's own price, or `null` for the owner's
   shared low or high price from Settings.
+- `exportPricePerKwh` (since 1.4, optional) is what a kWh exported in that window earns, or `null` for the
+  owner's low or high export price from Settings. Gleanvolt uses it when the owner prices export from the
+  tariff (**Fixed** export pricing); with export priced by a grid price plugin it is ignored.
 
 The data must meet these rules:
 
@@ -573,7 +576,7 @@ The data must meet these rules:
   overlaps. Gleanvolt doesn't guess a rate for a gap.
 - The windows cover the moment they are published, and end no more than 7 days ahead.
 - Prices may be negative.
-- Neighbouring windows on the same rate **at the same price** are joined, so sending hourly or
+- Neighbouring windows on the same rate **at the same price** (import and export) are joined, so sending hourly or
   quarter-hour slots is fine. Neighbours on the same rate **at different prices** are refused. Every
   tariff source in Gleanvolt promises that no two neighbours share a rate, so per-slot spot prices
   need that rule to change first.

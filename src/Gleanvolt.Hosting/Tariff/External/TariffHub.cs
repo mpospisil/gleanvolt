@@ -46,7 +46,8 @@ public sealed class TariffHub(
             .Select(window => new CoreWindow(
                 new TimeWindow(window.Start, window.End),
                 window.Rate == Providers.Contracts.Tariff.TariffRate.Low ? CoreRate.Low : CoreRate.High,
-                window.PricePerKwh))
+                window.PricePerKwh,
+                window.ExportPricePerKwh))
             .ToList();
 
         var (joined, problems) = ExternalTariffRules.Check(windows, data?.Currency, editor.Currency, time.GetUtcNow());

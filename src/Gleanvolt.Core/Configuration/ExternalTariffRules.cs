@@ -65,7 +65,8 @@ public static class ExternalTariffRules
                     Phrase.Of("ExternalTariff.TooShort", new PhraseArg.Number(i + 1), new PhraseArg.Duration(MinWindow))));
             }
 
-            if (windows[i].PricePerKwh is { } price && Math.Abs(price) > 1_000_000m)
+            if ((windows[i].PricePerKwh is { } price && Math.Abs(price) > 1_000_000m)
+                || (windows[i].ExportPricePerKwh is { } export && Math.Abs(export) > 1_000_000m))
             {
                 problems.Add(Problem(i, $"Window {i + 1} has a price that cannot be right.", Phrase.Of("ExternalTariff.Price", new PhraseArg.Number(i + 1))));
             }
@@ -83,7 +84,8 @@ public static class ExternalTariffRules
                     problems.Add(Problem(i, $"Window {i + 1} overlaps the one before, or is out of order.",
                         Phrase.Of("ExternalTariff.Overlap", new PhraseArg.Number(i + 1))));
                 }
-                else if (windows[i].Rate == windows[i - 1].Rate && windows[i].PricePerKwh != windows[i - 1].PricePerKwh)
+                else if (windows[i].Rate == windows[i - 1].Rate
+                    && (windows[i].PricePerKwh != windows[i - 1].PricePerKwh || windows[i].ExportPricePerKwh != windows[i - 1].ExportPricePerKwh))
                 {
                     problems.Add(Problem(i, $"Window {i + 1} is on the same rate as the one before, at another price. Neighbours on one rate must share a price.",
                         Phrase.Of("ExternalTariff.SameRateOtherPrice", new PhraseArg.Number(i + 1))));
@@ -118,7 +120,8 @@ public static class ExternalTariffRules
         {
             var utc = window with { Window = new TimeWindow(window.Window.Start.ToUniversalTime(), window.Window.End.ToUniversalTime()) };
 
-            if (joined.Count > 0 && joined[^1].Rate == utc.Rate && joined[^1].PricePerKwh == utc.PricePerKwh)
+            if (joined.Count > 0 && joined[^1].Rate == utc.Rate && joined[^1].PricePerKwh == utc.PricePerKwh
+                && joined[^1].ExportPricePerKwh == utc.ExportPricePerKwh)
             {
                 joined[^1] = joined[^1] with { Window = joined[^1].Window with { End = utc.Window.End } };
             }
