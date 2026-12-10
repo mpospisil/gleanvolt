@@ -3,7 +3,7 @@
 @rendermode InteractiveServer
 @implements IAsyncDisposable
 @inject IEnergyIntervalStore Store
-@inject IExportPriceStore PriceStore
+@inject IGridPriceStore PriceStore
 @inject IJSRuntime JS
 @inject TimeProvider Time
 
@@ -256,7 +256,7 @@ else
     {
         try
         {
-            return await PriceStore.GetSlotsAsync(from, to, CancellationToken.None);
+            return await PriceStore.GetExportSlotsAsync(from, to, CancellationToken.None);
         }
         catch (Exception)
         {

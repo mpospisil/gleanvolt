@@ -4,7 +4,7 @@ using Gleanvolt.Core.Models;
 using Gleanvolt.Core.Strategies;
 using Gleanvolt.Feeds;
 using Gleanvolt.Hosting.Chargers;
-using Gleanvolt.Hosting.ExportPrice;
+using Gleanvolt.Hosting.GridPrices;
 using Gleanvolt.Hosting.Forecasting.External;
 using Gleanvolt.Infrastructure.Monitoring;
 using Gleanvolt.Hosting.Tariff;
@@ -82,8 +82,8 @@ public sealed class FeedsHostingTests : IAsyncLifetime
 
         _prices = new SqliteEnergyIntervalStore(Path.Combine(_root, "energy.db"), NullLogger<SqliteEnergyIntervalStore>.Instance);
         builder.Services.AddSingleton<IRememberedProviders>(new RememberedProviders(builder.Configuration));
-        builder.Services.AddSingleton<IExportPriceStore>(_prices);
-        builder.Services.AddExternalProvider<ExportPriceHub>(ExportPriceHub.Kind);
+        builder.Services.AddSingleton<IGridPriceStore>(_prices);
+        builder.Services.AddExternalProvider<GridPriceHub>(GridPriceHub.Kind);
 
         _gleanvolt = builder.Build();
         _gleanvolt.UseAuthentication();
@@ -203,7 +203,7 @@ public sealed class FeedsHostingTests : IAsyncLifetime
         var plugin = Build(GridPriceContract.Kind);
 
         Assert.NotNull(plugin.Services.GetRequiredService<GridPriceProviderConnection>());
-        Assert.Equal("export-price", plugin.Services.GetRequiredService<IOptions<ProviderPageOptions>>().Value.Kind);
+        Assert.Equal("grid-price", plugin.Services.GetRequiredService<IOptions<ProviderPageOptions>>().Value.Kind);
     }
 
     // A feed plugin's whole app, as FeedPluginHost builds it, on a test server, with the token for Gleanvolt's hubs.

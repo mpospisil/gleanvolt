@@ -69,7 +69,7 @@ public sealed class SettingsScreenshots : ScreenshotTest
         Services.AddSingleton<ISolarForecastSourceSelection>(_forecastSources);
         Services.AddSingleton<IWeatherSourceSelection>(_weatherSources);
         _providers.Set(new ExternalProviderStatus("weather", "Weather", "/providers/weather", HasToken: false, ExternalProviderState.Off));
-        _providers.Set(new ExternalProviderStatus("export-price", "Export price", "/providers/export-price", HasToken: false, ExternalProviderState.Waiting));
+        _providers.Set(new ExternalProviderStatus("grid-price", "Grid prices", "/providers/grid-price", HasToken: false, ExternalProviderState.Waiting));
         Services.AddSingleton<IIntegrationsEditor>(_integrations);
         Services.AddSingleton<IServiceShutdown>(new FakeServiceShutdown());
         // As a Linux install describes it: the manual's main platform.

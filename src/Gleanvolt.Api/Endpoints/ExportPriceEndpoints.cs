@@ -15,7 +15,7 @@ internal static class ExportPriceEndpoints
         api.MapGet("/export-prices", async (
             DateTimeOffset? from,
             DateTimeOffset? to,
-            IExportPriceStore store,
+            IGridPriceStore store,
             IOptions<ApiOptions> options,
             TimeProvider time,
             CancellationToken cancellationToken) =>
@@ -37,7 +37,7 @@ internal static class ExportPriceEndpoints
 
             try
             {
-                var slots = await store.GetSlotsAsync(start, end, cancellationToken);
+                var slots = await store.GetExportSlotsAsync(start, end, cancellationToken);
 
                 return Results.Ok(new ExportPriceSeriesResponse(
                     start, end, slots.Count, [.. slots.Select(ExportPriceSlotResponse.From)]));

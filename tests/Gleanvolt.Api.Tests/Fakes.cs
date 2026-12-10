@@ -243,9 +243,12 @@ internal sealed class FakeEnergyIntervalStore : IEnergyIntervalStore
 }
 
 /// <summary>An in-memory export price store. <see cref="Fails"/> is a store that cannot be read.</summary>
-internal sealed class FakeExportPriceStore : IExportPriceStore
+/// <summary>Grid prices in memory: <see cref="Slots"/> are export-only slots; <see cref="GridSlots"/> are stored as they are.</summary>
+internal sealed class FakeGridPriceStore : IGridPriceStore
 {
     internal List<ExportPrice> Slots { get; } = [];
+
+    internal List<GridPrice> GridSlots { get; } = [];
 
     internal bool Fails { get; set; }
 
@@ -253,13 +256,13 @@ internal sealed class FakeExportPriceStore : IExportPriceStore
     internal bool TimesOut { get; set; }
 
     public Task<int> UpsertAsync(
-        IReadOnlyList<ExportPrice> slots, GridPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken)
+        IReadOnlyList<GridPrice> slots, GridPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        Slots.AddRange(slots);
+        GridSlots.AddRange(slots);
         return Task.FromResult(slots.Count);
     }
 
-    public Task<IReadOnlyList<ExportPrice>> GetSlotsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<GridPrice>> GetSlotsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
         if (Fails)
         {
@@ -271,8 +274,12 @@ internal sealed class FakeExportPriceStore : IExportPriceStore
             throw new OperationCanceledException("price store timed out");
         }
 
-        return Task.FromResult<IReadOnlyList<ExportPrice>>(
-            [.. Slots.Where(s => s.End > from && s.Start < to).OrderBy(s => s.Start)]);
+        return Task.FromResult<IReadOnlyList<GridPrice>>(
+            [.. Slots
+                .Select(s => new GridPrice(s.Start, s.End, s.Currency, null, new GridSlotPrice(null, s.PricePerKwh)))
+                .Concat(GridSlots)
+                .Where(s => s.End > from && s.Start < to)
+                .OrderBy(s => s.Start)]);
     }
 
     public Task<int> PruneAsync(TimeSpan retention, CancellationToken cancellationToken) => Task.FromResult(0);

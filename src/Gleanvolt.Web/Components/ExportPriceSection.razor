@@ -1,6 +1,6 @@
 @implements IAsyncDisposable
 @inject IExternalProviders Providers
-@inject IExportPriceStore Prices
+@inject IGridPriceStore Prices
 @inject TimeProvider Time
 @inject IJSRuntime JS
 
@@ -17,7 +17,7 @@
 <section class="controls" id="export-price">
     <h2>@GridExportText.PricesHeading</h2>
 
-    <ExternalProviderPanel Kind="export-price" />
+    <ExternalProviderPanel Kind="grid-price" />
 
     @if (_paired)
     {
@@ -39,13 +39,13 @@
     {
         <details id="export-price-plugin">
             <summary>@Localized.Format(GridExportText.PluginSettings, status.ProviderName ?? status.Name)</summary>
-            <ExternalProviderPage Kind="export-price" Intro="@GridExportText.PriceIntro" />
+            <ExternalProviderPage Kind="grid-price" Intro="@GridExportText.PriceIntro" />
         </details>
     }
 </section>
 
 @code {
-    private const string Kind = "export-price";
+    private const string Kind = "grid-price";
     private const string ChartId = "export-price-chart";
     private static readonly TimeSpan Reread = TimeSpan.FromMinutes(5);
 
@@ -107,7 +107,7 @@
             var (from, to) = ExportPriceChartSeries.Window(now, Time.LocalTimeZone);
             try
             {
-                var slots = await Prices.GetSlotsAsync(from, to, CancellationToken.None);
+                var slots = await Prices.GetExportSlotsAsync(from, to, CancellationToken.None);
                 next = ExportPriceChartSeries.From(slots, now, Time.LocalTimeZone, MinimumPerKwh);
             }
             catch (Exception)

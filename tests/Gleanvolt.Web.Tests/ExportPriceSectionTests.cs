@@ -18,21 +18,21 @@ public class ExportPriceSectionTests : PageTest
     private static readonly DateTimeOffset Today = new(2026, 12, 9, 0, 0, 0, Winter);
 
     private readonly FakeExternalProviders _providers = new();
-    private readonly FakeExportPriceStore _prices = new();
+    private readonly FakeGridPriceStore _prices = new();
     private readonly FakeTimeProvider _time = new(Today.AddHours(10));
 
     public ExportPriceSectionTests()
     {
         _time.SetLocalTimeZone(Prague);
         Services.AddSingleton<IExternalProviders>(_providers);
-        Services.AddSingleton<IExportPriceStore>(_prices);
+        Services.AddSingleton<IGridPriceStore>(_prices);
         Services.AddSingleton<TimeProvider>(_time);
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
     private void Paired() =>
         _providers.Set(new ExternalProviderStatus(
-            "export-price", "Export price", "/providers/export-price", HasToken: true, ExternalProviderState.Connected,
+            "grid-price", "Grid prices", "/providers/grid-price", HasToken: true, ExternalProviderState.Connected,
             ProviderId: "spotovky", ProviderName: "Spotovky", PageUrl: new Uri("http://127.0.0.1:8110/"),
             RememberedProviderId: "spotovky"));
 
@@ -89,7 +89,7 @@ public class ExportPriceSectionTests : PageTest
 
         Assert.False(details.HasAttribute("open"));
         Assert.Contains("Plugin settings (Spotovky)", details.QuerySelector("summary")!.TextContent);
-        Assert.NotNull(details.QuerySelector("iframe#external-export-price-frame"));
+        Assert.NotNull(details.QuerySelector("iframe#external-grid-price-frame"));
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public class ExportPriceSectionTests : PageTest
     [Fact]
     public void Without_a_plugin_shows_only_the_panel()
     {
-        _providers.Set(new ExternalProviderStatus("export-price", "Export price", "/providers/export-price", HasToken: false, ExternalProviderState.Waiting));
+        _providers.Set(new ExternalProviderStatus("grid-price", "Grid prices", "/providers/grid-price", HasToken: false, ExternalProviderState.Waiting));
 
         var section = Render<ExportPriceSection>();
 

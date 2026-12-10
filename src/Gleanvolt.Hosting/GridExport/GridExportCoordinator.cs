@@ -18,7 +18,7 @@ public sealed class GridExportCoordinator
 {
     private readonly IInverterDriver _driver;
     private readonly GridExportSettings _settings;
-    private readonly IExportPriceStore _prices;
+    private readonly IGridPriceStore _prices;
     private readonly ITariffEditor _tariff;
     private readonly IExternalProviders _providers;
     private readonly GridExportStatusHolder _holder;
@@ -29,7 +29,7 @@ public sealed class GridExportCoordinator
     public GridExportCoordinator(
         IInverterDriver driver,
         GridExportSettings settings,
-        IExportPriceStore prices,
+        IGridPriceStore prices,
         ITariffEditor tariff,
         IExternalProviders providers,
         GridExportStatusHolder holder,
@@ -152,11 +152,11 @@ public sealed class GridExportCoordinator
     {
         try
         {
-            return await _prices.GetSlotsAsync(now, now + TimeSpan.FromMinutes(1), cancellationToken);
+            return await _prices.GetExportSlotsAsync(now, now + TimeSpan.FromMinutes(1), cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(ex, "The export prices could not be read; export is treated as having no price.");
+            _logger.LogWarning(ex, "The grid prices could not be read; export is treated as having no price.");
             return [];
         }
     }

@@ -21,7 +21,7 @@ public sealed class GridExportScreenshots : ScreenshotTest
     private static readonly DateTimeOffset Now = new(2026, 6, 14, 14, 30, 0, TimeSpan.FromHours(2));
 
     private readonly GridExportStatusHolder _status = new();
-    private readonly FakeExportPriceStore _prices = new();
+    private readonly FakeGridPriceStore _prices = new();
     private readonly FakeExternalProviders _providers = new();
 
     public GridExportScreenshots()
@@ -51,13 +51,13 @@ public sealed class GridExportScreenshots : ScreenshotTest
         Services.AddSingleton<TimeProvider>(new FixedTimeProvider(Now, Prague));
 
         _providers.Set(new ExternalProviderStatus(
-            "export-price", "Export price", "/providers/export-price", HasToken: true, ExternalProviderState.Connected,
+            "grid-price", "Grid prices", "/providers/grid-price", HasToken: true, ExternalProviderState.Connected,
             ProviderId: "spotovky", ProviderName: "Spotovky", ProviderVersion: "1.0.0", Since: Now.AddHours(-5),
             LastDataAt: Now.AddMinutes(-20), Healthy: true, PageUrl: new Uri("http://127.0.0.1:8110/"),
             RememberedProviderId: "spotovky"));
         Services.AddSingleton<IExternalProviders>(_providers);
         AddPrices();
-        Services.AddSingleton<IExportPriceStore>(_prices);
+        Services.AddSingleton<IGridPriceStore>(_prices);
         SignedIn();
     }
 

@@ -7,7 +7,7 @@ using Gleanvolt.Core.Models;
 using Gleanvolt.Core.Strategies;
 using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Hosting.Fast;
-using Gleanvolt.Hosting.ExportPrice;
+using Gleanvolt.Hosting.GridPrices;
 using Gleanvolt.Hosting.Forecasting;
 using Gleanvolt.Hosting.Forecasting.External;
 using Gleanvolt.Hosting.HomeAssistant;
@@ -347,8 +347,8 @@ public static class GleanvoltHostingExtensions
 
         // What the grid pays for exported energy: an external provider publishes it hourly, and it is
         // stored beside the energy intervals. Always on; a provider is asked once its hello is accepted.
-        services.AddExternalProvider<ExportPriceHub>(ExportPriceHub.Kind);
-        services.AddHostedService<ExportPriceRefreshWorker>();
+        services.AddExternalProvider<GridPriceHub>(GridPriceHub.Kind);
+        services.AddHostedService<GridPriceRefreshWorker>();
 
         // Forecast-driven EV charge control (issue #10). It commands the charger, through its plugin, only once a
         // mode is chosen.
@@ -744,10 +744,10 @@ public static class GleanvoltHostingExtensions
             return new SqliteEnergyIntervalStore(path, provider.GetRequiredService<ILogger<SqliteEnergyIntervalStore>>());
         });
 
-        // One file, one write lock, one InitializeAsync: the interval and export-price stores are the
+        // One file, one write lock, one InitializeAsync: the interval and grid-price stores are the
         // same instance.
         services.AddSingleton<IEnergyIntervalStore>(provider => provider.GetRequiredService<SqliteEnergyIntervalStore>());
-        services.AddSingleton<IExportPriceStore>(provider => provider.GetRequiredService<SqliteEnergyIntervalStore>());
+        services.AddSingleton<IGridPriceStore>(provider => provider.GetRequiredService<SqliteEnergyIntervalStore>());
 
         services.AddHostedService<EnergyMonitorWorker>();
 

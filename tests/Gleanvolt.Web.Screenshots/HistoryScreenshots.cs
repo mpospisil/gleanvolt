@@ -27,7 +27,7 @@ public sealed class HistoryScreenshots : ScreenshotTest
     private readonly FakeChargingSessionStore _sessions = new();
     private readonly FakeEnergyIntervalStore _energy = new();
     private readonly FakeSolarDayForecasts _forecasts = new();
-    private readonly FakeExportPriceStore _exportPrices = new();
+    private readonly FakeGridPriceStore _exportPrices = new();
 
     public HistoryScreenshots()
     {
@@ -39,7 +39,7 @@ public sealed class HistoryScreenshots : ScreenshotTest
         Services.AddSingleton<TimeProvider>(new FixedTimeProvider(Now, Prague));
         Services.AddSingleton<IChargingSessionStore>(_sessions);
         Services.AddSingleton<IEnergyIntervalStore>(_energy);
-        Services.AddSingleton<IExportPriceStore>(_exportPrices);
+        Services.AddSingleton<IGridPriceStore>(_exportPrices);
         Services.AddSingleton<ISolarForecastService>(_forecasts);
         SignedIn();
     }

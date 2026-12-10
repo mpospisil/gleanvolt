@@ -1033,8 +1033,8 @@
   <data name="ExternalForgetTip" xml:space="preserve">
     <value>Gleanvolt používá jen první plugin nabíječky, který jste přijali, aby vaši nabíječku nemohl převzít druhý. Zapomenout vpustí další plugin: ten starý nejdřív zastavte.</value>
   </data>
-  <data name="ExportPrice" xml:space="preserve">
-    <value>Cena exportu</value>
+  <data name="GridPrice" xml:space="preserve">
+    <value>Ceny elektřiny</value>
   </data>
   <data name="GroupGridMeter" xml:space="preserve">
     <value>Elektroměr</value>
