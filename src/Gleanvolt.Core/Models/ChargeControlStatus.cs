@@ -136,7 +136,8 @@ public sealed record ChargeControlStatus(
     DateTimeOffset? ResumedAt = null,
     ChargerAvailability? Charger = null,
     DateTimeOffset? SuspendedSince = null,
-    InverterAvailability? Inverter = null)
+    InverterAvailability? Inverter = null,
+    PriceLimitStatus? PriceLimit = null)
 {
     /// <summary>Whether the mode ended itself this cycle; <see cref="SessionEndReason"/> says why.</summary>
     public bool SessionCompleted => SessionEndReason is not null;
@@ -150,7 +151,9 @@ public sealed record ChargeControlStatus(
 }
 
 /// <summary>
-/// What <b>low tariff only</b> is doing for the mode driving (issue #274), for the surfaces to say so.
+/// What <b>low tariff only</b> is doing for the mode driving (issue #274), for the surfaces to say so. Deprecated with
+/// the price limit that replaced it: filled from <see cref="PriceLimitStatus"/> for clients that still read it, and
+/// never ignored any more.
 /// </summary>
 /// <param name="Waiting">True while the mode is holding the car back through high tariff.</param>
 /// <param name="Until">When low tariff starts, while waiting; null when that is beyond what the tariff knows.</param>
@@ -159,6 +162,32 @@ public sealed record ChargeControlStatus(
 /// selected one cannot answer — so the mode charges whatever the hour.
 /// </param>
 public sealed record LowTariffStatus(bool Waiting, DateTimeOffset? Until, bool Ignored);
+
+/// <summary>What the <b>price limit</b> is doing for the mode driving, for the surfaces to say so.</summary>
+/// <param name="Waiting">True while the mode holds the car back: the price is above the limit, or unknown.</param>
+/// <param name="Until">While waiting, when the price next falls to the limit; null when that is not known.</param>
+/// <param name="Reason">Why it waits; null while charging is allowed.</param>
+/// <param name="PricePerKwh">The import final price now, when known.</param>
+/// <param name="LimitPerKwh">The limit.</param>
+/// <param name="KnownUntil">Where the known prices end, or null with none known.</param>
+public sealed record PriceLimitStatus(
+    bool Waiting,
+    DateTimeOffset? Until,
+    PriceGateReason? Reason,
+    decimal? PricePerKwh,
+    decimal LimitPerKwh,
+    DateTimeOffset? KnownUntil = null)
+{
+    /// <summary>The status <paramref name="gate"/> reports.</summary>
+    public static PriceLimitStatus From(PriceGate gate)
+    {
+        ArgumentNullException.ThrowIfNull(gate);
+        return new(!gate.Allowed, gate.Allowed ? null : gate.NextChange, gate.Reason, gate.PricePerKwh, gate.LimitPerKwh, gate.KnownUntil);
+    }
+
+    /// <summary>The same as the deprecated <see cref="LowTariffStatus"/>.</summary>
+    public LowTariffStatus AsLowTariff() => new(Waiting, Until, Ignored: false);
+}
 
 /// <summary>
 /// A Forecasted session running with <b>until full</b> on (issue #279), for the surfaces to say

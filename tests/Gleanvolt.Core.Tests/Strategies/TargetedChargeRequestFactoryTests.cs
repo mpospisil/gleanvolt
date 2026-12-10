@@ -82,14 +82,15 @@ public class TargetedChargeRequestFactoryTests
     }
 
     [Fact]
-    public void Carries_low_tariff_only_and_lets_sun_only_win_over_it()
+    public void Carries_a_price_limit_and_lets_sun_only_win_over_it()
     {
-        // #382: low tariff only narrows a plan, so it is kept; beside sun only it means nothing and goes.
-        Assert.True(Create(energyWh: 22_000, constraints: TargetedChargeConstraints.LowTariff).Request!.Constraints!.LowTariffOnly);
+        // A price limit narrows a plan, so it is kept; beside sun only it means nothing and goes.
+        var limit = new ChargePriceLimit(true, 2.10m);
+        Assert.Equal(limit, Create(energyWh: 22_000, constraints: new TargetedChargeConstraints(PriceLimit: limit)).Request!.Constraints!.PriceLimit);
 
-        var both = Create(energyWh: 22_000, constraints: new TargetedChargeConstraints(MaxGridEnergyWh: 0, LowTariffOnly: true)).Request!;
+        var both = Create(energyWh: 22_000, constraints: new TargetedChargeConstraints(MaxGridEnergyWh: 0, PriceLimit: limit)).Request!;
         Assert.True(both.Constraints!.IsSunOnly);
-        Assert.False(both.Constraints.LowTariffOnly);
+        Assert.Null(both.Constraints.PriceLimit);
     }
 
     [Fact]

@@ -535,10 +535,10 @@ public static class GleanvoltHostingExtensions
         services.Configure<SolarGridChargeOptions>(configuration.GetSection(SolarGridChargeOptions.SectionName));
         services.AddSingleton<ISolarGridSettings, SolarGridSettings>();
 
-        // Low tariff only (#274): one flag each for Fast and SolarGrid, seeded from their sections and
-        // settable at runtime like the solar-grid minimum. Ignored while no tariff is set up.
+        // The price limit (once low tariff only, #274): one each for Fast and SolarGrid, seeded from their
+        // low-tariff-only flags as the tariff's low price, and settable at runtime like the solar-grid minimum.
         services.Configure<FastChargeOptions>(configuration.GetSection(FastChargeOptions.SectionName));
-        services.AddSingleton<ILowTariffSettings, LowTariffSettings>();
+        services.AddSingleton<IChargePriceLimitSettings, ChargePriceLimitSettings>();
 
         // Forecasted until full (#279): the flag, seeded from ChargeControl:Forecast:UntilFull, and the
         // one session that survives a restart, kept beside tariff.json and resolved the same way.
@@ -632,7 +632,7 @@ public static class GleanvoltHostingExtensions
 
         // The numbers that tune the modes (#421): kept beside the mode once somebody changes one, so a
         // resumed mode runs as it did before. Read by ForecastRuntimeSettings, SolarGridSettings and
-        // LowTariffSettings when they are created.
+        // ChargePriceLimitSettings when they are created.
         services.AddSingleton(provider =>
         {
             var options = provider.GetRequiredService<IOptions<ChargeControlOptions>>().Value;

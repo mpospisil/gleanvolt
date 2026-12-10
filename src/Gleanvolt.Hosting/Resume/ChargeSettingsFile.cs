@@ -21,11 +21,20 @@ public sealed record SavedChargeSettings
     /// <summary>SolarGrid's minimum solar surplus, in watts.</summary>
     public double? MinSolarSurplusWatts { get; init; }
 
-    /// <summary>Low tariff only for FastNoBattery.</summary>
+    /// <summary>
+    /// Low tariff only for FastNoBattery, as an earlier build kept it. Read when no <see cref="FastNoBatteryPriceLimit"/>
+    /// is saved, and still written (true while the limit is on) so an older build keeps waiting through high tariff.
+    /// </summary>
     public bool? FastNoBatteryLowTariffOnly { get; init; }
 
-    /// <summary>Low tariff only for SolarGrid.</summary>
+    /// <summary>Low tariff only for SolarGrid, kept the same way.</summary>
     public bool? SolarGridLowTariffOnly { get; init; }
+
+    /// <summary>FastNoBattery's price limit.</summary>
+    public ChargePriceLimit? FastNoBatteryPriceLimit { get; init; }
+
+    /// <summary>SolarGrid's price limit.</summary>
+    public ChargePriceLimit? SolarGridPriceLimit { get; init; }
 
     // An earlier build also kept gridExportController and gridExportApiCommand here: who controlled grid export
     // and an API client's last command. Both are gone (export control on is price control); a file that still

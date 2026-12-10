@@ -183,18 +183,4 @@ public class PriceLimitTests
         Assert.Equal(ChargingControlAction.StandDown, decision.Action);
         Assert.Contains("No import price known", decision.Reason);
     }
-
-    // -- The gate
-
-    [Fact]
-    public void TheGateReadsTheTimelineAtAnInstant()
-    {
-        var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Prague");
-        var timeline = TariffExpansion.Expand(
-            new TariffTable([new("00:00", "06:00"), new("22:00", "24:00")], []), zone, new DateOnly(2026, 10, 21), prices: null);
-
-        Assert.Equal(new TariffGate(TariffRate.High, Now.AddHours(10)), TariffGate.At(timeline, Now));
-        Assert.Null(TariffGate.At(null, Now));
-        Assert.Null(TariffGate.At(timeline, Now.AddDays(5)));
-    }
 }
