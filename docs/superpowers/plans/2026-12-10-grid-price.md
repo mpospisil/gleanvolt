@@ -232,13 +232,138 @@ After Martin approves an SDK preview (1.5.0-preview.4) carrying `grid-price`: gl
 `Import(spot, spot + importFee)` and `Export(spot, spot − exportFee)`. tariff-sample unchanged until PR 3.
 Plugin release only with a yes.
 
-## PR 3: tariff pricing kinds, export prices, resolver (outline)
+## PR 3: tariff pricing kinds, export prices, resolver
 
-`TariffSettings` gains `ImportPricing`/`ExportPricing` (`Fixed` default, `Spot`) and
-`ExportLowPricePerKwh`/`ExportHighPricePerKwh`; tariff contract `TariffWindow.ExportPricePerKwh` (Minor 3 → 4);
-Settings form with per-choice labels; `GridPriceResolver` and its price timeline per the spec's table; the
-Energy page shows the import price; the export chart, Energy earnings and grid export read resolved export
-final instead of `GridPrices.ExportFinal`; tariff-sample publishes an export price.
+Branch `feat/grid-price-tariff` from main. Charging rules do not change here (PR 4); what changes is where every
+export price comes from, and that the import price is known and shown.
+
+### Calls made for PR 3 (rulings on the spec)
+
+- **`ExportPricing` defaults to `Spot` when `tariff.json` does not say**; `ImportPricing` defaults to `Fixed`. The spec
+  says `Fixed` for both, but a site that exports on Spotovky today has no export prices in its tariff, and `Fixed`
+  would read as "no export price" and turn grid export off after the upgrade. A site with neither a plugin nor
+  export prices gets "no price" either way. Saved files always carry both values.
+- The enum is `GridPricing { Fixed, Spot }`, the spec's names; Settings labels `Spot` as "from the grid price
+  plugin".
+- New `TariffSettings` fields are `init` properties with defaults, not positional, so every `new TariffSettings(…)`
+  keeps compiling.
+- **Past days.** The tariff timeline covers today and tomorrow. A day outside that is expanded on demand
+  (`ITariffSchedule.TimelineFor(day)`: Table expands any day; External answers what its snapshot still holds),
+  priced at today's fixed prices, as the spec's call says. The Energy page says so under the chart when the day is
+  not today or tomorrow and a fixed price was used.
+- **API PUT compatibility.** `importPricing`, `exportPricing`, `exportLowPricePerKwh`, `exportHighPricePerKwh` are
+  optional on `PUT /api/v1/tariff/settings`. A request without `exportPricing` keeps the stored export pricing and
+  export prices; one with it takes the export prices as sent, a null clearing one. A missing `importPricing` keeps
+  the stored one. So a client written before these fields wipes nothing.
+- The resolved timeline is a new endpoint, `GET /api/v1/grid-prices/timeline` (`getGridPriceTimeline`), for PR 5's
+  clients; `GET /grid-prices` keeps answering the slots as stored.
+- Spot lines on the charts wait for PR 4, which brings the spot basis; PR 3 draws final prices only (import and export).
+- tariff-sample's export price needs the tariff contract's Minor 4 in an SDK preview: a follow-up feeds PR after
+  Martin's yes for 1.5.0-preview.5, not part of this PR.
+
+### Review Focus (PR 3)
+
+1. **The Pi's upgrade keeps exporting**: an existing `tariff.json` without the new fields, with Spotovky paired,
+   resolves export final from the plugin exactly as before. (Task 1 parse test, Task 4 coordinator test.)
+2. **Import Spot never shows a partial price**: plugin price without a tariff rate, or a rate without a plugin
+   slot, resolves to null, not to one half. (Task 3 test.)
+3. **Edges that disagree**: 15-minute slots against a 22:00 tariff edge, and the 23- and 25-hour clock-change days,
+   tile the range without gaps or overlaps. (Task 3 tests.)
+4. **A plugin that went away** (no grid-price feed configured) leaves stored slots behind; Spot then resolves to
+   unknown, as the coordinator does today. (Task 4 test.)
+5. **An old API client's PUT** keeps the pricing kinds and export prices. (Task 6 test.)
+
+### Task 1: Tariff settings gain pricing kinds and export prices (Core + settings file)
+
+**Files:** `src/Gleanvolt.Core/Models/TariffTable.cs`, `src/Gleanvolt.Core/Models/TariffTimeline.cs`,
+`src/Gleanvolt.Core/Configuration/TariffRules.cs`, `src/Gleanvolt.Hosting/Tariff/TariffSettingsFile.cs`,
+ServiceText resx (en, cs); tests in `tests/Gleanvolt.Core.Tests` and `tests/Gleanvolt.Hosting.Tests`.
+
+**Produces:**
+- `public enum GridPricing { Fixed, Spot }` (Core.Models).
+- `TariffSettings`: `GridPricing ImportPricing { get; init; } = Fixed`, `GridPricing ExportPricing { get; init; } = Spot`,
+  `decimal? ExportLowPricePerKwh { get; init; }`, `decimal? ExportHighPricePerKwh { get; init; }`,
+  `decimal? ExportPriceFor(TariffRate rate)`.
+- Core `TariffWindow(TimeWindow Window, TariffRate Rate, decimal? PricePerKwh = null, decimal? ExportPricePerKwh = null)`.
+- `TariffFields.ExportLowPrice = "exportLowPricePerKwh"`, `ExportHighPrice = "exportHighPricePerKwh"`,
+  `ImportPricing = "importPricing"`, `ExportPricing = "exportPricing"`.
+- `TariffRules.CheckPricing(TariffSettings settings)`: errors for a negative export price (`Tariff.NegativePrice`);
+  warnings `Tariff.ImportSpotNeedsTariff` (Import Spot with provider None) and `Tariff.ExportFixedWithoutPrices`
+  (Export Fixed with neither export price).
+- `TariffSettingsFile.Check` runs `CheckPricing` for every provider, None included (warnings only for None).
+
+Tests: `ParsesFileWithoutNewFieldsAsFixedImportSpotExport`, `RoundTripsPricingAndExportPrices`,
+`NegativeExportPriceIsRefused`, `ImportSpotWithNoTariffWarns`, `FixedExportWithoutPricesWarns`,
+`ExportPriceForPicksTheRate`.
+
+### Task 2: Tariff contract Minor 4, the window's own export price
+
+**Files:** `src/Gleanvolt.Providers.Contracts/Tariff.cs` (`TariffWindow.ExportPricePerKwh` nullable, `Minor = 4`),
+`src/Gleanvolt.Providers.Testing` tariff rules (absurd-value check covers it),
+`src/Gleanvolt.Core/Configuration/ExternalTariffRules.cs` (absurd check; joining needs equal export prices too),
+`src/Gleanvolt.Hosting/Tariff/External/TariffHub.cs`, `ExternalTariffFile.cs` (`SavedWindow` gains a nullable
+field; an older file reads as null). docs/PROVIDERS.md tariff section.
+
+Tests: `HubKeepsWindowExportPrice`, `WindowsWithDifferentExportPricesAreNotJoined`, `OldSavedFileReadsWithoutExportPrice`,
+`AbsurdExportPriceIsRefused`.
+
+### Task 3: The resolver and the price timeline (Core)
+
+**Files:** create `src/Gleanvolt.Core/Models/GridPriceTimeline.cs`, `src/Gleanvolt.Core/Strategies/GridPriceResolver.cs`.
+
+**Produces:**
+- `public sealed record ResolvedGridPrice(DateTimeOffset Start, DateTimeOffset End, string Currency, decimal? ImportFinal, decimal? ImportSpot, decimal? ExportFinal, decimal? ExportSpot)`.
+- `public sealed record GridPriceTimeline(IReadOnlyList<ResolvedGridPrice> Slots)` with `ResolvedGridPrice? At(DateTimeOffset)`,
+  `IReadOnlyList<ExportPrice> ExportFinal()` (the projection every export consumer already takes), and
+  `static GridPriceTimeline Empty`.
+- `GridPriceResolver.Resolve(IReadOnlyList<GridPrice> slots, TariffTimeline? tariff, TariffSettings settings, string currency, DateTimeOffset from, DateTimeOffset to) -> GridPriceTimeline`:
+  edges are the union of slot and tariff window edges inside `[from, to)`; each stretch gets the spec's table;
+  slots in another currency are ignored; a stretch with all four null is left out.
+
+Tests (one per row of the spec's table, plus): `ImportFixedIsTheTariffPrice`, `ImportSpotAddsDistribution`,
+`ImportSpotWithoutRateIsUnknown`, `ImportSpotWithoutSlotIsUnknown`, `ExportFixedUsesWindowPriceFirst`,
+`ExportFixedFallsBackToRatePrice`, `ExportSpotIsTheSlot`, `SlotEdgesSplitAtTariffEdge`,
+`ShortAndLongClockChangeDaysTile`, `OtherCurrencySlotsIgnored`, `ExportFinalProjectsOnlyKnownExport`.
+
+### Task 4: The timeline source in Hosting; grid export on resolved prices
+
+**Files:** `src/Gleanvolt.Core/Interfaces/ITariffSchedule.cs` (`TariffTimeline? TimelineFor(DateOnly day) => null`),
+`src/Gleanvolt.Hosting/Tariff/TariffSchedule.cs`, create `src/Gleanvolt.Core/Interfaces/IGridPriceTimelineSource.cs`
+(`Task<GridPriceTimeline> GetAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken ct)`) and
+`src/Gleanvolt.Hosting/GridPrices/GridPriceTimelineSource.cs` (reads the store only while a grid-price feed is
+configured; tariff windows per local day, today's from `Timeline`, others from `TimelineFor`; a store failure is
+logged and resolves as no slots), `GridExportCoordinator.cs` (decides on `timeline.ExportFinal()`), DI registration.
+
+Tests: `FixedExportEnablesExportWithoutPlugin`, `SpotExportWithoutFeedIsNoPrice`, `UpgradedSettingsKeepExportingOnPlugin`,
+`PastDayUsesTableExpandedForThatDay`, `StoreFailureResolvesWithoutSlots`.
+
+### Task 5: Web: tariff form, Energy chart, Grid export chart
+
+**Files:** `TariffEditorForm.razor` (import pricing and export pricing radios; import price labels become
+"Distribution, low/high tariff" with Spot; export low/high price inputs shown with Export Fixed; the warning
+"No grid price plugin is connected" with a Spot direction and no configured grid-price feed),
+`Energy.razor` + `ExportDayChartSeries.cs` (prices from the timeline source; an import final line; chart shown when
+either price is known; the past-day note), `ExportPriceSection.razor` (timeline source; shown when export is Fixed
+with a price, or a plugin is paired), SettingsText/EnergyText resx en + cs.
+
+Tests (bUnit): `ImportSpotRelabelsPricesAsDistribution`, `ExportFixedShowsExportPrices`, `SpotWithoutPluginWarns`,
+`EnergyChartDrawsImportPrice`, `PastDayNoteNamesFixedPrices`, `GridExportChartShowsFixedExport`.
+
+### Task 6: API
+
+**Files:** `TariffContracts.cs` (settings request/response gain the four fields, null keeps; `TariffNowResponse` and
+`TariffWindowResponse` gain `ExportPricePerKwh`), `TariffEndpoints.cs`, `GridPriceContracts.cs` +
+`GridPriceEndpoints.cs` (`GET /grid-prices/timeline`), `EnergyEndpoints.cs` and `ExportPriceEndpoints.cs` on the
+timeline source, OpenApiContract.json regenerated, docs/HTTP_API.md.
+
+Tests: `PutWithoutNewFieldsKeepsThem`, `PutSetsPricingAndExportPrices`, `TimelineAnswersResolvedPrices`,
+`EnergyDayEarnsAtFixedExportPrice`, `DeprecatedExportPricesAnswersResolvedFinal`.
+
+### Task 7: Docs, verification, PR
+
+Manual en + cs (tariff page: pricing choices, export prices; grid export page: fixed export works without a
+plugin), screenshots regenerated and `npm run screenshots:check`; DECISIONS.md (pricing kinds, Export default Spot,
+past days); IMPLEMENTATION_LOG.md; `dotnet test Gleanvolt.slnx -c Release`; one fresh reviewer; PR.
 
 ## PR 4: grid energy rule and export price basis (outline)
 
