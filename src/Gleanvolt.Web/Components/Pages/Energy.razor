@@ -288,8 +288,27 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_chartRendered || _chart is null || _intervals is not { Count: > 0 })
+        if (_chartRendered)
         {
+            return;
+        }
+
+        if (_chart is null || _intervals is not { Count: > 0 })
+        {
+            // A day with nothing to draw: the charts' elements are gone, so the instances drawn for the day
+            // before go too, rather than living on with their resize listeners.
+            _chartRendered = true;
+            if (_chartCreated)
+            {
+                await JS.InvokeVoidAsync("solaxCharts.dispose", "energy-chart");
+            }
+
+            if (_exportChartCreated)
+            {
+                _exportChartCreated = false;
+                await JS.InvokeVoidAsync("solaxCharts.dispose", "energy-export-chart");
+            }
+
             return;
         }
 

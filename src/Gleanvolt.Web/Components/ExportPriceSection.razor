@@ -52,6 +52,7 @@
     private readonly ViewerCulture _viewer = new();
     private ITimer? _timer;
     private bool _paired;
+    private int _loads;
     private ExportPriceChartSeries? _series;
     private decimal? _drawnMinimum;
 
@@ -94,10 +95,13 @@
 
     private async Task LoadAsync()
     {
-        _paired = Providers.Find(Kind)?.RememberedProviderId is not null;
+        // Loads can overlap: a publish and a timer tick each start one, and the store's answer is awaited. Only
+        // the latest started may land, or a slow older one would put back what a newer one replaced.
+        var load = ++_loads;
+        var paired = Providers.Find(Kind)?.RememberedProviderId is not null;
         ExportPriceChartSeries? next = null;
 
-        if (_paired)
+        if (paired)
         {
             var now = Time.GetUtcNow();
             var (from, to) = ExportPriceChartSeries.Window(now, Time.LocalTimeZone);
@@ -113,6 +117,12 @@
             }
         }
 
+        if (load != _loads)
+        {
+            return;
+        }
+
+        _paired = paired;
         if (!SameDrawing(_drawn, next))
         {
             _dirty = true;

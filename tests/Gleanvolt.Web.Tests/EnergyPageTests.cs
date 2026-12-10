@@ -328,6 +328,26 @@ public class EnergyPageTests : PageTest
     }
 
     [Fact]
+    public void Moving_to_a_day_with_nothing_recorded_removes_both_charts()
+    {
+        _store.Intervals.Add(TestIntervals.Sample(PragueMorning(), gridExportKwh: 0.80));
+        _prices.Slots.Add(new ExportPrice(PragueMorning(), PragueMorning().AddHours(1), 2.5m, "CZK"));
+
+        var page = Render<Energy>();
+        page.WaitForAssertion(() => Assert.Single(JSInterop.Invocations["solaxCharts.renderExportDayChart"]));
+
+        page.Find("button[aria-label='Previous day']").Click();
+
+        page.WaitForAssertion(() =>
+        {
+            Assert.Contains("Nothing was recorded", page.Markup);
+            var disposed = JSInterop.Invocations["solaxCharts.dispose"].Select(i => i.Arguments[0]).ToList();
+            Assert.Contains("energy-chart", disposed);
+            Assert.Contains("energy-export-chart", disposed);
+        });
+    }
+
+    [Fact]
     public void A_failing_price_store_leaves_the_energy_table()
     {
         _store.Intervals.Add(TestIntervals.Sample(PragueMorning(), solarKwh: 1.42));

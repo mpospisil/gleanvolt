@@ -1439,6 +1439,12 @@ internal sealed class FakeExportPriceStore : IExportPriceStore
     /// <summary>Makes every query throw.</summary>
     public bool Unavailable { get; set; }
 
+    /// <summary>
+    /// Held queries: each one dequeues a gate and answers with the slots as they were when it was asked, once
+    /// the gate opens. Empty, a query answers at once.
+    /// </summary>
+    public Queue<TaskCompletionSource> Gates { get; } = new();
+
     public Task<int> UpsertAsync(IReadOnlyList<ExportPrice> slots, ExportPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken)
     {
         Slots.AddRange(slots);
@@ -1453,6 +1459,11 @@ internal sealed class FakeExportPriceStore : IExportPriceStore
         }
 
         IReadOnlyList<ExportPrice> result = Slots.Where(s => s.End > from && s.Start < to).OrderBy(s => s.Start).ToList();
+        if (Gates.TryDequeue(out var gate))
+        {
+            return gate.Task.ContinueWith(_ => result, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        }
+
         return Task.FromResult(result);
     }
 

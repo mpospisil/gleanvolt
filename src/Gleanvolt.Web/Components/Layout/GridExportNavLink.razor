@@ -26,6 +26,9 @@
     private IExternalProviders? _providers;
     private bool _paired;
 
+    // The answer last rendered.
+    private bool _shown;
+
     /// <summary>
     /// Whether the navigation lists the Grid export page: for a paired export price plugin, or for
     /// <paramref name="status"/> when there is export to control.
@@ -68,24 +71,27 @@
     }
 
     // Re-rendered only when the answer changes: the poll publishes every few seconds, and the link rarely moves.
-    private void OnUpdated(GridExportStatus status)
+    // Both events arrive on other threads, so the state is changed and compared on the dispatcher, against the
+    // answer last rendered: two events racing could otherwise each see no change and leave the link stale.
+    private void OnUpdated(GridExportStatus status) => _ = InvokeAsync(_viewer.Wrap(() =>
     {
-        var changed = Shown(status, _paired) != Shown(_status, _paired);
         _status = status;
-        if (changed)
+        RenderIfChanged();
+    }));
+
+    private void OnProvidersChanged() => _ = InvokeAsync(_viewer.Wrap(() =>
+    {
+        _paired = ExportPriceFeed.IsConfigured(_providers!);
+        RenderIfChanged();
+    }));
+
+    private void RenderIfChanged()
+    {
+        if (Shown(_status, _paired) != _shown)
         {
-            _ = InvokeAsync(_viewer.Wrap(StateHasChanged));
+            StateHasChanged();
         }
     }
 
-    private void OnProvidersChanged()
-    {
-        var paired = ExportPriceFeed.IsConfigured(_providers!);
-        var changed = Shown(_status, paired) != Shown(_status, _paired);
-        _paired = paired;
-        if (changed)
-        {
-            _ = InvokeAsync(_viewer.Wrap(StateHasChanged));
-        }
-    }
+    protected override void OnAfterRender(bool firstRender) => _shown = Shown(_status, _paired);
 }

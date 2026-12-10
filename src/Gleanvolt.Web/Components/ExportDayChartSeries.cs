@@ -7,7 +7,8 @@ namespace Gleanvolt.Web.Components;
 /// the export price it was paid at. Kept apart from <see cref="EnergyChartSeries"/> on purpose: a price per kWh shares
 /// no unit with the watts and per cent of the day chart, and a third axis made that chart hard to read.
 /// </summary>
-/// <param name="Timestamps">Unix seconds: each interval's start, and a closing point where the next does not follow on.</param>
+/// <param name="Timestamps">Unix seconds: each interval's start, and a closing point where the next does not follow on
+/// or has no price.</param>
 /// <param name="ExportedKwh">The interval's grid export, the table's own figure; null on a closing point.</param>
 /// <param name="PricePerKwh">The interval's export price; null where the slots do not cover it.</param>
 /// <param name="Earnings">Export times price; null without a price, and everywhere when the day's prices are in more than one currency.</param>
@@ -68,6 +69,14 @@ internal sealed record ExportDayChartSeries(
             var last = i == ordered.Count - 1;
             if (!last && ordered[i + 1].PeriodStart - interval.PeriodEnd <= Adjacent)
             {
+                // uPlot ends a stepped line at the last point before a null, so a priced quarter followed by an
+                // unpriced one closes a second before the next starts, or its price would stop at its start.
+                var next = ordered[i + 1];
+                if (price is not null && EnergyExportPrices.PriceFor(next.PeriodStart, next.PeriodEnd, slots) is null)
+                {
+                    Append(next.PeriodStart.ToUnixTimeSeconds() - 1, null, price, null);
+                }
+
                 continue;
             }
 
