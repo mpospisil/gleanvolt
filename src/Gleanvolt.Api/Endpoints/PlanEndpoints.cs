@@ -88,6 +88,18 @@ internal static class TargetedRequests
     {
         var now = time.GetUtcNow();
 
+        // Only the range: a limit that is on with none of its own is the tariff's low price, read when the plan is
+        // built, and a tariff with no prices leaves every stretch unpriced, which the plan reports as shortfall.
+        if (body.Editable?.PriceLimit?.ToLimit() is { } limit
+            && Gleanvolt.Core.Configuration.ChargePriceLimitRules.Check(limit, hasTariff: true)
+                == Gleanvolt.Core.Configuration.PriceLimitSetResult.RefusedLimitOutOfRange)
+        {
+            request = default!;
+            error = ApiResults.BadRequest(
+                $"editable.priceLimit: maxPricePerKwh must be within -{Gleanvolt.Core.Configuration.ChargePriceLimitRules.MaxAbsolutePerKwh} to {Gleanvolt.Core.Configuration.ChargePriceLimitRules.MaxAbsolutePerKwh}.");
+            return false;
+        }
+
         // The same factory the web UI's form goes through: the SOC to energy conversion, the
         // just-in-time split, the horizon and the "car is already there" refusal all live there.
         var composed = TargetedChargeRequestFactory.Create(
