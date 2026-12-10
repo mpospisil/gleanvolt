@@ -124,6 +124,17 @@ public class HaButtonCommandTests
     }
 
     [Fact]
+    public async Task APriceLimitSwitchWithNoLimitAndNoLowPriceIsRefusedAndStaysOff()
+    {
+        // Nothing typed and no low tariff price to take: on has no limit, so it is refused.
+        _tariff.Timeline = null;
+
+        await Worker().HandleCommandAsync(Discovery.SwitchCommandTopic("fast_price_limit"), HaDiscovery.PayloadOn);
+
+        Assert.False(_priceLimits.LimitFor(ChargeControlMode.FastNoBattery).Enabled);
+    }
+
+    [Fact]
     public async Task TheOldLowTariffSwitchStillTurnsOnALimitAtTheLowPrice()
     {
         var worker = Worker();
