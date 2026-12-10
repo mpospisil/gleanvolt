@@ -128,6 +128,18 @@ public class HaTariffEntityTests
             DateTimeOffset.Parse(state.GetProperty("tariff_change").GetString()!, System.Globalization.CultureInfo.InvariantCulture));
     }
 
+    // #544: under spot import the tariff's own price is only the distribution; the resolved price is what a kWh costs.
+    [Fact]
+    public void TheGridPriceIsTheResolvedPriceWhenOneIsGivenAndUnknownWhenItIsNot()
+    {
+        var resolved = JsonDocument.Parse(Discovery.StateJson(Status(LateEvening), tariff: Night, importPrice: () => 3.4567m)).RootElement;
+        var unknown = JsonDocument.Parse(Discovery.StateJson(Status(LateEvening), tariff: Night, importPrice: () => null)).RootElement;
+
+        Assert.Equal(3.4567m, resolved.GetProperty("grid_price").GetDecimal());
+        Assert.Equal("ON", unknown.GetProperty("low_tariff").GetString());
+        Assert.False(unknown.TryGetProperty("grid_price", out _));
+    }
+
     [Fact]
     public void InHighTariffItSaysSoToo()
     {

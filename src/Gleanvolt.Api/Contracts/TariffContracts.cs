@@ -29,6 +29,11 @@ namespace Gleanvolt.Api.Contracts;
 /// for a strategy that makes its own.
 /// </param>
 /// <param name="ReceivedAt">When the external provider's windows arrived, or null.</param>
+/// <param name="ImportPricing">
+/// How import is priced. Under <c>Spot</c> the tariff's prices (the windows', <see cref="LowPricePerKwh"/> and
+/// <see cref="HighPricePerKwh"/>) are the distribution only, and the grid price plugin's price is added to them;
+/// <c>now.pricePerKwh</c> is always the whole price. GET /grid-prices/timeline has it for every stretch.
+/// </param>
 public sealed record TariffResponse(
     string Provider,
     string? ProviderName,
@@ -39,9 +44,11 @@ public sealed record TariffResponse(
     decimal? LowPricePerKwh,
     decimal? HighPricePerKwh,
     string? Origin = null,
-    DateTimeOffset? ReceivedAt = null)
+    DateTimeOffset? ReceivedAt = null,
+    GridPricing ImportPricing = GridPricing.Fixed)
 {
-    internal static TariffResponse From(ITariffSchedule schedule, ITariffEditor editor, DateTimeOffset now)
+    internal static TariffResponse From(
+        ITariffSchedule schedule, ITariffEditor editor, DateTimeOffset now, ResolvedGridPrice? resolvedNow = null, bool resolved = false)
     {
         var settings = editor.Read();
         var timeline = schedule.Timeline;
@@ -53,7 +60,7 @@ public sealed record TariffResponse(
             schedule.Currency,
             schedule.Unavailable,
             timeline?.WindowAt(now) is { } current
-                ? new TariffNowResponse(current.Rate, timeline.PriceAt(now), timeline.NextChangeAfter(now),
+                ? new TariffNowResponse(current.Rate, resolved ? resolvedNow?.ImportFinal : timeline.PriceAt(now), timeline.NextChangeAfter(now),
                     current.ExportPricePerKwh ?? settings.ExportPriceFor(current.Rate))
                 : null,
             [
@@ -64,13 +71,17 @@ public sealed record TariffResponse(
             settings.LowPricePerKwh,
             settings.HighPricePerKwh,
             timeline?.Origin?.Name,
-            timeline?.Origin?.ReceivedAt);
+            timeline?.Origin?.ReceivedAt,
+            settings.ImportPricing);
     }
 }
 
 /// <summary>The rate at one moment.</summary>
 /// <param name="Rate">Which rate.</param>
-/// <param name="PricePerKwh">What a grid kWh costs now, or null without prices.</param>
+/// <param name="PricePerKwh">
+/// What a grid kWh costs now, as the grid prices resolve it: under spot import the plugin's price plus distribution,
+/// otherwise the tariff's price. Null when not known.
+/// </param>
 /// <param name="Until">When the rate next changes, or null when that is beyond what the strategy knows.</param>
 /// <param name="ExportPricePerKwh">What a kWh exported now earns on fixed export pricing: the window's own, or the rate's; null without either.</param>
 public sealed record TariffNowResponse(TariffRate Rate, decimal? PricePerKwh, DateTimeOffset? Until, decimal? ExportPricePerKwh = null);
@@ -79,7 +90,10 @@ public sealed record TariffNowResponse(TariffRate Rate, decimal? PricePerKwh, Da
 /// <param name="Start">When it begins.</param>
 /// <param name="End">When it ends; the next window's start.</param>
 /// <param name="Rate">Which rate.</param>
-/// <param name="PricePerKwh">The price throughout it: the window's own, or its rate's shared one; null without either.</param>
+/// <param name="PricePerKwh">
+/// The tariff's price throughout it: the window's own, or its rate's shared one; null without either. Under spot import
+/// it is the distribution only (see <see cref="TariffResponse.ImportPricing"/>).
+/// </param>
 /// <param name="ExportPricePerKwh">The fixed export price throughout it: the window's own, or its rate's; null without either.</param>
 public sealed record TariffWindowResponse(DateTimeOffset Start, DateTimeOffset End, TariffRate Rate, decimal? PricePerKwh, decimal? ExportPricePerKwh = null);
 

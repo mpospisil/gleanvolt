@@ -747,7 +747,8 @@ public sealed class HaDiscovery
     /// The tariff schedule (issue #265), or null for none, read at the poll's own timestamp so the rate
     /// and the figures beside it describe the same instant.
     /// </param>
-    public string StateJson(ChargeControlStatus s, VehicleSourceHealth? vehicleFeed = null, TariffTimeline? tariff = null)
+    public string StateJson(
+        ChargeControlStatus s, VehicleSourceHealth? vehicleFeed = null, TariffTimeline? tariff = null, Func<decimal?>? importPrice = null)
     {
         var payload = new Dictionary<string, object?>
         {
@@ -853,7 +854,11 @@ public sealed class HaDiscovery
         {
             payload["low_tariff"] = SwitchState(rate.Rate == TariffRate.Low);
             payload["tariff_change"] = tariff.NextChangeAfter(s.Timestamp)?.ToString("o", System.Globalization.CultureInfo.InvariantCulture);
-            payload["grid_price"] = tariff.PriceAt(s.Timestamp) is { } price ? Math.Round(price, 4) : null;
+            // What a grid kWh costs: under spot import the tariff's own price is only the distribution, so the
+            // resolved price is passed in when there is one (#544).
+            payload["grid_price"] = (importPrice is null ? tariff.PriceAt(s.Timestamp) : importPrice()) is { } price
+                ? Math.Round(price, 4)
+                : null;
         }
 
         // Dictionary null values are serialised as JSON null regardless of the ignore condition, so

@@ -958,6 +958,7 @@
     "TariffResponse": {
       "currency": "string (required)",
       "highPricePerKwh": "number|string(double)? (required)",
+      "importPricing": "$GridPricing",
       "lowPricePerKwh": "number|string(double)? (required)",
       "now": "any (required)",
       "origin": "string?",

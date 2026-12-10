@@ -15,8 +15,19 @@ internal static class TariffEndpoints
 {
     internal static void MapTariff(this IEndpointRouteBuilder api)
     {
-        api.MapGet("/tariff", (ITariffSchedule schedule, ITariffEditor editor, TimeProvider time) =>
-                Results.Ok(TariffResponse.From(schedule, editor, time.GetUtcNow())))
+        api.MapGet("/tariff", async (ITariffSchedule schedule, ITariffEditor editor, TimeProvider time, IServiceProvider services, CancellationToken cancellationToken) =>
+            {
+                var now = time.GetUtcNow();
+
+                // The price now is the whole price (#544): under spot import the tariff's own is only the distribution.
+                if (services.GetService(typeof(IGridPriceTimelineSource)) is IGridPriceTimelineSource prices)
+                {
+                    var resolved = await prices.PriceAtAsync(now, cancellationToken);
+                    return Results.Ok(TariffResponse.From(schedule, editor, now, resolved, resolved: true));
+                }
+
+                return Results.Ok(TariffResponse.From(schedule, editor, now));
+            })
             .WithName("getTariff")
             .WithSummary("The grid tariff now and as far ahead as it is known")
             .WithDescription(
