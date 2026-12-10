@@ -100,12 +100,11 @@ namespace Gleanvolt.Core.Models;
 /// mode was chosen, and a dwell gated on that stops a running car on the mode's first decision to wait
 /// out a "restart" of a charge the mode never ran (2026-09-13).
 /// </param>
-/// <param name="LowTariffOnly">
-/// The tariff, when the owner has set the mode driving to <b>low tariff only</b> and a tariff is known
-/// (issue #274) — for Targeted, when the active request asks for it (#382) — and a tariff is known;
-/// null otherwise, which means no restriction. <see cref="Strategies.FastChargingController"/>,
+/// <param name="PriceGate">
+/// The price limit now, when the mode driving has one on (for Targeted, when the active request carries one); null
+/// otherwise, which means no restriction. <see cref="Strategies.FastChargingController"/>,
 /// <see cref="Strategies.SolarGridChargingController"/> and <see cref="Strategies.TargetedChargingController"/>
-/// read it, through <see cref="Strategies.TariffWait"/>.
+/// read it, through <see cref="Strategies.PriceWait"/>.
 /// </param>
 /// <param name="EvWasDrawing">
 /// Whether the car was drawing on the last poll the charger answered before this one. What tells a
@@ -136,7 +135,7 @@ public sealed record ChargingControlInput(
     SolarGridOutlook? Outlook = null,
     bool ChargedThisMode = false,
     double LoanOutstandingWh = 0,
-    TariffGate? LowTariffOnly = null,
+    PriceGate? PriceGate = null,
     bool EvWasDrawing = false,
     bool UntilFull = false);
 

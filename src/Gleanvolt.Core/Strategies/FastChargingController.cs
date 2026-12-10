@@ -32,7 +32,7 @@ namespace Gleanvolt.Core.Strategies;
 /// night, and it is the sitting rather than the charging that ages the cells.</para>
 ///
 /// <para>And one thing can hold it back (#274): with <b>low tariff only</b> set, it waits through high
-/// tariff and charges flat out in low, through <see cref="TariffWait"/>. The car's own limit still
+/// tariff and charges flat out in low, through <see cref="PriceWait"/>. The car's own limit still
 /// ends it, judged only while the mode is asking it to charge, so a wait for low tariff is never
 /// mistaken for a full car.</para>
 ///
@@ -140,7 +140,7 @@ public sealed class FastChargingController : IChargingController
         // Low tariff only (#274): after the target and the departure, so a charge that has met its
         // amount or run out of time still ends. Through a high tariff the car is not charging because
         // we said so, and the car-full rule above only judges a car we are asking to charge.
-        if (TariffWait.For(input, "Fast") is { } wait)
+        if (PriceWait.For(input, "Fast") is { } wait)
         {
             return wait;
         }

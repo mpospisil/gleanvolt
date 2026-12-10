@@ -58,7 +58,7 @@ public class TargetedLowTariffOnlyTests
             HoldUntil: null,
             Reason: "test");
 
-    private static ChargingControlInput Input(TargetedChargePlan plan, TariffGate? tariff, double surplusWatts = 0, DateTimeOffset? now = null) =>
+    private static ChargingControlInput Input(TargetedChargePlan plan, PriceGate? tariff, double surplusWatts = 0, DateTimeOffset? now = null) =>
         new(
             new EnergyState(now ?? Now, 80, BatteryPowerWatts: 0, SolarPowerWatts: 0, GridPowerWatts: 0, EvChargerStatus.Charging, EvChargerPowerWatts: 0),
             surplusWatts,
@@ -66,9 +66,9 @@ public class TargetedLowTariffOnlyTests
             Charging: true,
             TargetedPlan: plan,
             EvDrewPower: true,
-            LowTariffOnly: tariff);
+            PriceGate: tariff);
 
-    private static TariffGate High(TimeSpan untilLow) => new(TariffRate.High, Now + untilLow);
+    private static PriceGate High(TimeSpan untilLow) => new(false, Now + untilLow, PriceGateReason.AboveLimit, 4.80m, 2.10m, null);
 
     // -- The controller
 
@@ -80,7 +80,7 @@ public class TargetedLowTariffOnlyTests
         Assert.Equal(ChargingControlAction.StandDown, decision.Action);
         Assert.False(decision.SessionComplete);
         Assert.Equal(Now.AddHours(2), decision.WaitUntil);
-        Assert.Contains("waiting for low tariff (Targeted, low tariff only)", decision.Reason);
+        Assert.Contains("waiting (Targeted, price limit)", decision.Reason);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class TargetedLowTariffOnlyTests
     [Fact]
     public void Charges_to_the_plan_in_low_tariff_and_without_the_option()
     {
-        var low = Controller.Decide(Input(Plan(), new TariffGate(TariffRate.Low, Now.AddHours(8))));
+        var low = Controller.Decide(Input(Plan(), new PriceGate(true, Now.AddHours(8), null, 2.10m, 2.10m, null)));
         var none = Controller.Decide(Input(Plan(), tariff: null));
 
         Assert.Equal(ChargingControlAction.Charge, low.Action);

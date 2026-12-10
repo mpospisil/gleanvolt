@@ -7,13 +7,13 @@ using Gleanvolt.Tests;
 namespace Gleanvolt.Core.Tests.Strategies;
 
 /// <summary>
-/// <b>Low tariff only</b> in the two modes that buy from the grid (issue #274), at the controller: in
-/// high tariff Fast and SolarGrid wait (SolarGrid sun or not, decision (a)), the wait is a pause or a
+/// The <b>price limit</b> (once low tariff only, issue #274) in the two modes that buy from the grid, at the controller: above
+/// the limit Fast and SolarGrid wait (SolarGrid sun or not, decision (a)), the wait is a pause or a
 /// stand-down by its length and never a finish, and with no restriction nothing changes. The edge
 /// through the coordinator — paused, low tariff starts, the car draws, still Fast — is in
 /// <c>LowTariffEdgeTests</c> in the hosting tests, because the idle clock it depends on lives there.
 /// </summary>
-public class LowTariffOnlyTests
+public class PriceLimitTests
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 21, 12, 0, 0, TimeSpan.FromHours(2));
 
@@ -38,12 +38,12 @@ public class LowTariffOnlyTests
     private static readonly SolarGridOutlook NoSunLeft =
         new(2000, Now, ForecastUsable: true, NextSunAt: null, SunUntil: null, "no sun left");
 
-    private static TariffGate High(TimeSpan untilLow) => new(TariffRate.High, Now + untilLow);
+    private static PriceGate High(TimeSpan untilLow) => new(false, Now + untilLow, PriceGateReason.AboveLimit, 4.80m, 2.10m, null);
 
-    private static readonly TariffGate Low = new(TariffRate.Low, Now.AddHours(3));
+    private static readonly PriceGate Low = new(true, Now.AddHours(3), null, 2.10m, 2.10m, null);
 
     private static ChargingControlInput Input(
-        TariffGate? tariff,
+        PriceGate? tariff,
         double surplus = 0,
         bool charging = true,
         bool evDrewPower = true,
@@ -60,7 +60,7 @@ public class LowTariffOnlyTests
             EvIdleFor: evIdleFor,
             FastCharge: fastCharge,
             Outlook: outlook ?? SunNow,
-            LowTariffOnly: tariff);
+            PriceGate: tariff);
 
     // -- Fast
 
@@ -73,7 +73,7 @@ public class LowTariffOnlyTests
         Assert.False(decision.SessionComplete);
         // In the machine's own zone, as every controller's reasons are: the container's TZ is the site's.
         Assert.StartsWith(
-            $"High tariff until {Now.AddHours(10).LocalDateTime:HH:mm}; waiting for low tariff (Fast, low tariff only).",
+            $"Import price 4.80 above 2.10 until {Now.AddHours(10).LocalDateTime:HH:mm}; waiting (Fast, price limit).",
             decision.Reason);
         Assert.Equal(Now.AddHours(10), decision.WaitUntil);
     }
@@ -142,7 +142,7 @@ public class LowTariffOnlyTests
         Assert.Equal(ChargingControlAction.StandDown, decision.Action);
         Assert.Null(decision.ChargeCurrentAmps);
         Assert.Equal(0, decision.GridBridgeWatts);
-        Assert.Contains("SolarGrid, low tariff only", decision.Reason);
+        Assert.Contains("SolarGrid, price limit", decision.Reason);
     }
 
     [Theory]
@@ -178,10 +178,10 @@ public class LowTariffOnlyTests
     [Fact]
     public void AnUnknownNextChangeIsALongWait()
     {
-        var decision = SolarGrid.Decide(Input(new TariffGate(TariffRate.High, NextChange: null), surplus: 6000, charging: false));
+        var decision = SolarGrid.Decide(Input(new PriceGate(false, null, PriceGateReason.NoPrice, null, 2.10m, null), surplus: 6000, charging: false));
 
         Assert.Equal(ChargingControlAction.StandDown, decision.Action);
-        Assert.Contains("for as far as the tariff is known", decision.Reason);
+        Assert.Contains("No import price known", decision.Reason);
     }
 
     // -- The gate

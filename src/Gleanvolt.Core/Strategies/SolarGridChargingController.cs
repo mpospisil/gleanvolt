@@ -80,7 +80,7 @@ public sealed class SolarGridChargingController : IChargingController
         // choice over following free surplus, so the mode charges in low tariff and nowhere else. The
         // day's own end still applies, so the option narrows when the mode charges and never keeps it
         // alive past its sun.
-        if (TariffWait.For(input, "SolarGrid") is { } wait)
+        if (PriceWait.For(input, "SolarGrid") is { } wait)
         {
             return surplus < threshold && ChargerWait.DayIsOver(input, below) is { } dayOver ? dayOver : wait;
         }
