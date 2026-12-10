@@ -32,7 +32,7 @@
     <value>Enable export control</value>
   </data>
   <data name="EnableHelp" xml:space="preserve">
-    <value>Gleanvolt switches export by the export price: below the minimum, or with no price for now, it sets the inverter's export limit to 0; at or above it, to the maximum export power. Unticking it stops that; if Gleanvolt has export off then, it sets the limit back to the maximum export power at the next poll. If Gleanvolt is stopped or uninstalled while export is off, the inverter stays at 0: untick this first and wait for the next poll. Needs an export price feed.</value>
+    <value>Gleanvolt switches export by the export price: below the minimum, or with no price for now, it sets the inverter's export limit to 0; at or above it, to the maximum export power. Unticking it stops that; if Gleanvolt has export off then, it sets the limit back to the maximum export power at the next poll. If Gleanvolt is stopped or uninstalled while export is off, the inverter stays at 0: untick this first and wait for the next poll. Needs an export price: a grid price plugin, or fixed export prices on the tariff.</value>
     <comment>The (i) tip of the Enable export control checkbox.</comment>
   </data>
   <data name="DryRunSwitch" xml:space="preserve">
@@ -115,7 +115,7 @@
     <value>Saved. It takes effect at the next poll.</value>
   </data>
   <data name="RefusedNoPriceFeed" xml:space="preserve">
-    <value>Export control needs an export price feed, and none is set up.</value>
+    <value>Export has no price: connect a grid price plugin, or enter fixed export prices on the tariff in Settings → Forecast &amp; prices.</value>
   </data>
   <data name="EnableTopic" xml:space="preserve">
     <value>export control</value>

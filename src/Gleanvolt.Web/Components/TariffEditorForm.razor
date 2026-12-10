@@ -294,6 +294,12 @@
             yield return new TariffProblem(TariffFields.HighPrice, null, SettingsText.NotAPrice);
         }
 
+        // The export prices are shown, and checked, only on fixed export pricing.
+        if (_settings.ExportPricing != GridPricing.Fixed)
+        {
+            yield break;
+        }
+
         if (_exportLowPrice.Trim().Length > 0 && ParsePrice(_exportLowPrice) is null)
         {
             yield return new TariffProblem(TariffFields.ExportLowPrice, null, SettingsText.NotAPrice);

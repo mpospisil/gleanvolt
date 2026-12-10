@@ -82,7 +82,7 @@ public enum GridExportCommandResult
     /// <summary>Done.</summary>
     Accepted,
 
-    /// <summary>Export control was asked to switch on, but there is no export price feed.</summary>
+    /// <summary>Export control was asked to switch on, but export has no price (no paired grid price plugin, and no fixed export prices).</summary>
     RefusedNoPriceFeed,
 
     /// <summary>

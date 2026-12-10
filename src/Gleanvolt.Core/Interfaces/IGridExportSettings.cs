@@ -57,7 +57,8 @@ public interface IGridExportSettings
     GridExportCommandResult SetMinimum(decimal perKwh, string source);
 
     /// <summary>
-    /// Switches export control on or off; takes effect at the next poll. Switching it on needs an export price feed
+    /// Switches export control on or off; takes effect at the next poll. Switching it on needs an export price, a
+    /// paired plugin or fixed export prices on the tariff
     /// (<see cref="GridExportCommandResult.RefusedNoPriceFeed"/> without one); switching it off is always accepted.
     /// </summary>
     GridExportCommandResult SetEnabled(bool on, string source);

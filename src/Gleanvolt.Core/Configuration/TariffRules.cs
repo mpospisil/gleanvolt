@@ -76,12 +76,14 @@ public static class TariffRules
         ArgumentNullException.ThrowIfNull(settings);
         var problems = new List<TariffProblem>();
 
-        if (settings.ExportLowPricePerKwh < 0)
+        // The export prices count only on fixed export pricing; under Spot they are kept, hidden and unused.
+        var exportFixed = settings.ExportPricing == GridPricing.Fixed;
+        if (exportFixed && settings.ExportLowPricePerKwh < 0)
         {
             problems.Add(new TariffProblem(TariffFields.ExportLowPrice, null, "A price can't be negative.", Phrase: Phrase.Of("Tariff.NegativePrice")));
         }
 
-        if (settings.ExportHighPricePerKwh < 0)
+        if (exportFixed && settings.ExportHighPricePerKwh < 0)
         {
             problems.Add(new TariffProblem(TariffFields.ExportHighPrice, null, "A price can't be negative.", Phrase: Phrase.Of("Tariff.NegativePrice")));
         }

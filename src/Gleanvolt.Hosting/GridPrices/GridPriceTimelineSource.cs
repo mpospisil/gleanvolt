@@ -57,29 +57,60 @@ public sealed class GridPriceTimelineSource(
         var windows = new List<TariffWindow>();
         TariffPrices? prices = current?.Prices;
 
+        // The current timeline covers from its first window's start to its last window's end. Where it reaches a
+        // day, it wins; the rest of that day (an external tariff pushed yesterday reaches only yesterday's last
+        // hours) comes from the tariff expanded for the day.
+        var covered = current is { Windows.Count: > 0 }
+            ? new TimeWindow(current.Windows.Min(window => window.Window.Start), current.Windows.Max(window => window.Window.End))
+            : null;
+
         var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(from, zone).DateTime);
         var last = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(to.AddTicks(-1), zone).DateTime);
         for (; day <= last; day = day.AddDays(1))
         {
             var dayStart = Midnight(day, zone);
             var dayEnd = Midnight(day.AddDays(1), zone);
-            var overlaps = current?.Windows.Any(window => window.Window.End > dayStart && window.Window.Start < dayEnd) == true;
-            var timeline = overlaps ? current : schedule.TimelineFor(day);
-            prices ??= timeline?.Prices;
-
-            foreach (var window in timeline?.Windows ?? [])
+            var coveredStart = covered is null ? dayEnd : Later(covered.Start, dayStart);
+            var coveredEnd = covered is null ? dayEnd : Earlier(covered.End, dayEnd);
+            if (coveredEnd <= coveredStart)
             {
-                var start = window.Window.Start > dayStart ? window.Window.Start : dayStart;
-                var end = window.Window.End < dayEnd ? window.Window.End : dayEnd;
-                if (end > start)
-                {
-                    windows.Add(window with { Window = new TimeWindow(start, end) });
-                }
+                coveredStart = coveredEnd = dayEnd;
+            }
+
+            Add(current, coveredStart, coveredEnd);
+            if (coveredStart > dayStart || coveredEnd < dayEnd)
+            {
+                var expanded = schedule.TimelineFor(day);
+                prices ??= expanded?.Prices;
+                Add(expanded, dayStart, coveredStart);
+                Add(expanded, coveredEnd, dayEnd);
             }
         }
 
-        return windows.Count == 0 ? null : new TariffTimeline(windows, prices);
+        return windows.Count == 0 ? null : new TariffTimeline(windows.OrderBy(window => window.Window.Start).ToList(), prices);
+
+        void Add(TariffTimeline? timeline, DateTimeOffset start, DateTimeOffset end)
+        {
+            if (end <= start)
+            {
+                return;
+            }
+
+            foreach (var window in timeline?.Windows ?? [])
+            {
+                var clippedStart = Later(window.Window.Start, start);
+                var clippedEnd = Earlier(window.Window.End, end);
+                if (clippedEnd > clippedStart)
+                {
+                    windows.Add(window with { Window = new TimeWindow(clippedStart, clippedEnd) });
+                }
+            }
+        }
     }
+
+    private static DateTimeOffset Later(DateTimeOffset a, DateTimeOffset b) => a > b ? a : b;
+
+    private static DateTimeOffset Earlier(DateTimeOffset a, DateTimeOffset b) => a < b ? a : b;
 
     private static DateTimeOffset Midnight(DateOnly day, TimeZoneInfo zone)
     {

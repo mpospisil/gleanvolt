@@ -22,9 +22,13 @@ is priced, and every consumer gets the same final import and export price per sl
 - **Hosting.** `TariffSettingsFile` reads and writes the four fields (an unknown kind falls back to the default).
   `GridPriceTimelineSource` reads the store when a direction is Spot, takes each local day's windows (the current
   timeline where it reaches, else `TimelineFor`), and logs store failures instead of throwing. Grid export control
-  reads export finals from it and runs on Fixed export prices without a plugin.
+  reads export finals from it and runs on Fixed export prices without a plugin; `GridExportSettings` reads the tariff,
+  so switching export control on (page, API, HA) is accepted on fixed export prices too. Where the current
+  timeline reaches a day only partly (an external tariff pushed yesterday), the rest of that day comes from
+  `TimelineFor(day)`.
 - **Web.** Settings → Forecast & prices: a Fixed/Spot choice per direction; import prices are labelled distribution
-  under Spot; export prices appear under Fixed. A warning shows only for Spot import without a plugin; the default
+  under Spot; export prices appear under Fixed, and are checked only then, so a hidden bad value never
+  blocks Save. A warning shows only for Spot import without a plugin; the default
   Spot export without a plugin gets a quiet hint. Energy: the chart is "Export and prices" and draws the import
   price dashed; a past day priced from the tariff carries a note. The Grid export section and its "no price" text
   cover fixed prices.

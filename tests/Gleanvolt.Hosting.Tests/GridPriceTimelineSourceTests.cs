@@ -102,6 +102,28 @@ public sealed class GridPriceTimelineSourceTests
     }
 
     [Fact]
+    public async Task DayTheCurrentTimelineReachesOnlyPartlyIsFilledFromThatDay()
+    {
+        // An external tariff pushed yesterday: its low window began at 22:00 yesterday and runs into today.
+        _editor.Settings = Fixed;
+        _schedule.Timeline = new TariffTimeline(
+            [
+                new TariffWindow(new TimeWindow(Local(9, 22), Local(10, 6)), TariffRate.Low, 1.5m),
+                new TariffWindow(new TimeWindow(Local(10, 6), Local(11, 0)), TariffRate.High),
+            ],
+            new TariffPrices(2m, 5m, "CZK"));
+        _schedule.Days[new DateOnly(2026, 12, 9)] = Day(9);
+
+        var timeline = await Source().GetAsync(Local(9, 0), Local(10, 0), default);
+
+        Assert.Equal(2m, timeline.At(Local(9, 1))!.ImportFinal);
+        Assert.Equal(5m, timeline.At(Local(9, 12))!.ImportFinal);
+        Assert.Equal(1.5m, timeline.At(Local(9, 23))!.ImportFinal);
+        Assert.Equal(Local(9, 0), timeline.Slots[0].Start);
+        Assert.Equal(Local(10, 0), timeline.Slots[^1].End);
+    }
+
+    [Fact]
     public async Task TodayAndTomorrowComeFromTheCurrentTimeline()
     {
         _editor.Settings = Fixed;

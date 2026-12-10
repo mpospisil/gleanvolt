@@ -113,8 +113,8 @@ internal static class GridExportEndpoints
                 + "and set the minimum export price and the maximum export power; a field left out is left as it "
                 + "is, and a body with none is 400. Enabled, Gleanvolt switches export by the export price: the "
                 + "inverter's export limit is set to 0 while the price is below the minimum or there is no price "
-                + "for now, and to the maximum export power at or above it. Enabling needs an export price feed "
-                + "(400 without one). Disabling stops that; if Gleanvolt has export off then, the maximum export "
+                + "for now, and to the maximum export power at or above it. Enabling needs an export price, a "
+                + "grid price plugin or fixed export prices on the tariff (400 without one). Disabling stops that; if Gleanvolt has export off then, the maximum export "
                 + "power is written back at the next poll (in dry run it is not written, and the status reports "
                 + "reason mayStillBeOff until dry run is off). "
                 + "maximumExportPowerKw is the inverter's export limit and can be changed only while export control "
@@ -149,7 +149,7 @@ internal static class GridExportEndpoints
     {
         GridExportCommandResult.Accepted => null,
         GridExportCommandResult.RefusedNoPriceFeed => ApiResults.BadRequest(
-            "Export control needs an export price feed, and none is set up."),
+            "Export has no price: pair a grid price plugin, or enter fixed export prices on the tariff."),
         GridExportCommandResult.RefusedWhileEnabled => ApiResults.Conflict(
             "maximumExportPowerKw cannot be changed while export control is enabled: send enabled = false first "
             + "(it may go in the same request)."),

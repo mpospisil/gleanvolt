@@ -27,7 +27,7 @@ public class GridExportPageTests : PageTest
         + "inverter's export limit to 0; at or above it, to the maximum export power. Unticking it stops that; if "
         + "Gleanvolt has export off then, it sets the limit back to the maximum export power at the next poll. If "
         + "Gleanvolt is stopped or uninstalled while export is off, the inverter stays at 0: untick this first and "
-        + "wait for the next poll. Needs an export price feed.";
+        + "wait for the next poll. Needs an export price: a grid price plugin, or fixed export prices on the tariff.";
 
     private const string DryRunTip =
         "Gleanvolt decides and logs, writes nothing to the inverter (Save included); a Save made now is kept and "
@@ -620,7 +620,7 @@ public class GridExportPageTests : PageTest
 
         Assert.False(_settings.Enabled);
         Assert.Contains("error", page.Find("#grid-export-message").ClassList);
-        Assert.Equal("Export control needs an export price feed, and none is set up.", page.Find("#grid-export-message").TextContent.Trim());
+        Assert.Equal("Export has no price: connect a grid price plugin, or enter fixed export prices on the tariff in Settings → Forecast & prices.", page.Find("#grid-export-message").TextContent.Trim());
         Assert.False(page.Find("#grid-export-enabled").HasAttribute("checked"));
     }
 

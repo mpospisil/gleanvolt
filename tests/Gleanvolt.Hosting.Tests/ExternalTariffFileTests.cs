@@ -69,7 +69,7 @@ public sealed class ExternalTariffFileTests : IDisposable
               "windows": [ { "start": "{{Now:O}}", "end": "{{Now.AddHours(12):O}}", "rate": "Low", "pricePerKwh": 2 } ] }
             """);
 
-        var window = Assert.Single(Start(Now.AddMinutes(1)).Windows);
+        var window = Assert.Single(Start(Now.AddMinutes(1)).Windows!);
 
         Assert.Equal(2m, window.PricePerKwh);
         Assert.Null(window.ExportPricePerKwh);

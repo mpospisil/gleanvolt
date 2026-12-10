@@ -378,6 +378,19 @@ public class TariffEditorFormTests : BunitContext
     }
 
     [Fact]
+    public void AHiddenExportPriceDoesNotStopTheSave()
+    {
+        var form = RenderTable();
+
+        form.Find("#tariff-export-pricing-fixed").Change(true);
+        form.Find("#tariff-export-low-price").Input("abc");
+        form.Find("#tariff-export-high-price").Input("-1");
+        form.Find("#tariff-export-pricing-spot").Change(true);
+
+        Assert.False(SaveDisabled(form));
+    }
+
+    [Fact]
     public void StoredPricingIsShown()
     {
         _editor.Stored = TestTariffs.Table(NightTable) with
