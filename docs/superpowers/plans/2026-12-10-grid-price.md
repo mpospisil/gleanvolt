@@ -538,7 +538,13 @@ Manual en + cs (Fast, SolarGrid, Targeted: the price limit; Grid export: basis; 
 kinds, final price only, upgrade, aliases, unknown forbidden in the plan); IMPLEMENTATION_LOG.md;
 `dotnet test Gleanvolt.slnx -c Release`; one fresh reviewer; PR.
 
-## PR 5: clients (outline)
+## PR 5: clients
 
-gleanvolt-ha follows the new API (rule selects, limit number, grid prices); gleanvolt-mcp regenerates its
-checked-in OpenAPI copy without spending a Solcast call and adds a grid-prices tool.
+gleanvolt-ha follows the new API (price limit switches and max price numbers, grid prices); gleanvolt-mcp
+regenerates its checked-in OpenAPI copy without spending a Solcast call and adds a grid-prices tool. The
+"rule selects" of the first outline went with the rule kinds in PR 4.
+
+Done as gleanvolt-ha #9 and gleanvolt-mcp #29, with this repo's HOME_ASSISTANT.md describing the
+integration's new entities. Both clients keep working against 1.4: the integration creates the price
+limits only when `/status` carries `priceLimit`, and the MCP server's `gleanvolt_tariff` falls back to
+`/charging/low-tariff-only`.

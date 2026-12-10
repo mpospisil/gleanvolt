@@ -62,7 +62,8 @@ is the build from `/health`, and *Visit* opens the web UI.
 **It polls; nothing is pushed.** `GET /status` runs every 10 s by default (5 to 60 s under *Configure*),
 and the device goes unavailable when that fails, including the 503 before the controller's first poll.
 `/vehicle`, `/tariff`, `/charging/low-tariff-only` and `/charging/until-full` are read every minute,
-and `/health` every five. It never asks for `/forecast?weather=true`, since that fetches weather.
+and `/health` every five. From 1.5, `/charging/price-limit` and `/grid-prices/timeline` are read in
+place of `/charging/low-tariff-only`. It never asks for `/forecast?weather=true`, since that fetches weather.
 
 **Charge mode is a select.** It shows `mode` from `/status`. Picking a mode calls
 `POST /charging/start` with that mode and the parameters held in the integration's own entities (see
@@ -83,7 +84,9 @@ to the sidebar, with no setup. It shows a card per installation: Charge mode and
 *Fast* and *Targeted*, the energy or SOC field follows the basis, and *Target rest SOC* appears only
 with *JustInTime*, as in the web forms. On 1.3 and later, the runtime settings sit on the same tabs as
 in the web UI: *Minimum battery SOC* and *SOC resume margin* under *Forecasted*, *Minimum battery SOC*
-under *Targeted*, and *Min solar surplus* under *SolarGrid*. The same view is in the card picker as **Gleanvolt**, with no
+under *Targeted*, and *Min solar surplus* under *SolarGrid*. On 1.5 and later, *Fast*, *SolarGrid* and
+*Targeted* show the price limit and its max price where older versions show low tariff only, and the
+PV section shows *Export price*. The same view is in the card picker as **Gleanvolt**, with no
 configuration, for any dashboard. The card finds its entities by the integration's own keys, so
 renamed entities, an area in the entity id or a Home Assistant in Czech make no difference. The device
 page still lists every entity at once.
@@ -96,7 +99,8 @@ each only while its mode drives the charger, as MQTT does, and reports `unknown`
 
 - `gleanvolt.start_charging`: `mode`, plus the fast fields (`basis`, `energy_kwh`, `target_soc`,
   `depart_by`) or the targeted ones (`energy_kwh` or `target_soc`, `depart_by`, `priority`, `rest_soc`,
-  `sun_only`, `low_tariff_only`). Fails with the controller's reason.
+  `sun_only`, `low_tariff_only`, and from 1.5 `max_price_per_kwh`, sent as `editable.priceLimit`).
+  Fails with the controller's reason.
 - `gleanvolt.stop_charging`.
 - `gleanvolt.preview_targeted`: the targeted fields. It **returns the plan** as response data, the
   same answer as `POST /plans/targeted/preview`, and starts nothing.
@@ -106,6 +110,14 @@ surplus* are read from `settings` on `/status` and written with `PUT /charging/s
 sends only its own field. A 400 lists the problems, and the person who changed the number sees them.
 A change applies from the next poll, also to a running mode. A change made in the web UI shows at the
 next refresh, because `/status` reads the settings when it is served.
+
+**Price limits, from Gleanvolt 1.5.** Created when the first `/status` carries `priceLimit`. The
+integration checks that field, not the version, because a build from main reports `x.y.0-dev`. They
+replace the low-tariff-only switches. Each switch and its max price are read from and written with
+`/charging/price-limit`, and each sends its mode's whole limit, so turning a limit on keeps its max
+price. **Grid price** becomes the resolved import price, distribution included, and **Export price**
+is added, both from `/grid-prices/timeline`. After updating Gleanvolt, reload the integration. The old
+switches are then no longer provided and can be removed from the device page.
 
 **Not in the integration:** Settings, the tariff table, Solcast, the setup wizard and **Stop service**
 stay in the web UI.
@@ -498,20 +510,23 @@ read from or what it calls, and where it differs from MQTT.
 | **Battery hold active** | binary sensor | `batteryHold.active` | New: what was last written to the inverter. |
 | **Dry run** | binary sensor (diagnostic) | `dryRun` | New. |
 | **Battery discharge hold** | switch | `batteryHold.requested`; `PUT /battery-hold` | Unavailable while `BatteryHold:Enabled` is false (the API answers 409). |
-| **Fast low tariff only**, **SolarGrid low tariff only** | switch | `PUT /charging/low-tariff-only` | The same. |
+| **Fast price limit**, **SolarGrid price limit** | switch | `/charging/price-limit` | **Gleanvolt 1.5 and later**, in place of the low-tariff-only switches. The same meaning. Turning one on keeps its max price. |
+| **Fast max price**, **SolarGrid max price** | number | `/charging/price-limit` | **Gleanvolt 1.5 and later**. MQTT's **Fast price limit** and **SolarGrid price limit** numbers: the same range and step (−100 to 100, step 0.01, currency/kWh). Changing one keeps its switch. |
+| **Fast low tariff only**, **SolarGrid low tariff only** | switch | `PUT /charging/low-tariff-only` | Before Gleanvolt 1.5 only. The same. |
 | **Forecasted until full** | switch | `PUT /charging/until-full` | The same. |
 | **Minimum battery SOC**, **SOC resume margin**, **Min solar surplus** | number | `settings` on `/status`; `PUT /charging/settings` | **Gleanvolt 1.3 and later**; absent before that. The same ranges and steps (0–100 % step 5, 0–50 % step 1, 0–20000 W step 100). |
 | **Fast basis**, **Fast energy**, **Fast target SOC** | select, number | held in Home Assistant | The same meaning. Restored across a Home Assistant restart. Sent when `FastNoBattery` is started by **Start** or **Charge mode**. |
 | **Fast departure** | datetime | held | A real date-time instead of text. It can't be emptied, so a time already past means *charge now*. |
 | **Target basis** | select | held | New: `Energy` sends **Target energy**, `Soc` sends **Target SOC**. |
-| **Target energy**, **Target SOC**, **Charge priority**, **Target rest SOC**, **Target sun only**, **Target low tariff only** | number, select, switch | held | The same meaning, sent when **Charge mode** starts `Targeted`. Sun only is `editable.maxGridEnergyWh: 0`, and low tariff only is `editable.lowTariffOnly`. **Target SOC** is new. |
+| **Target energy**, **Target SOC**, **Charge priority**, **Target rest SOC**, **Target sun only**, **Target low tariff only** | number, select, switch | held | The same meaning, sent when **Charge mode** starts `Targeted`. Sun only is `editable.maxGridEnergyWh: 0`, and low tariff only is `editable.lowTariffOnly`. **Target SOC** is new. From Gleanvolt 1.5, **Target price limit** (switch) and **Target max price** (number) replace **Target low tariff only** and are sent as `editable.priceLimit`. |
 | **Departure** | datetime | held | **Departure time**, as a date-time. |
 | **Plan state**, **EV energy budget**, **Projected shortfall**, **Surplus spill**, **Loan headroom**, **Required SOC floor**, **Trajectory SOC floor**, **Forecast remaining today**, **Forecast accuracy** | sensor | `dayPlan` | The same; `unknown` outside `Forecasted`. **Charge window** isn't in the API. |
 | **Target plan state**, **Target forecast surplus**, **Target solar energy**, **Target grid energy**, **Target expected**, **Target shortfall**, **Target charge pace**, **Charging from**, **Target hold until** | sensor | `targetedPlan` | The same; `unknown` outside `Targeted`. **Charging from** and **Target hold until** are timestamps. |
 | **Fast delivered**, **Fast target**, **Fast start** | sensor | `fastCharge` | The same. **Fast start** is a timestamp. |
 | **Car SOC**, **Car range**, **Car reading age** | sensor | `/vehicle` | New. Range in km. The reading's age is the time the car reported it, shown as "… ago". |
 | **Car reading stale** | binary sensor | `stale` on `/vehicle` | New: past `Vehicle:MaxAge`. |
-| **Low tariff**, **Tariff change**, **Grid price** | binary sensor, sensor | `/tariff` | The same. **Grid price** is the energy dashboard's *current price* entity. |
+| **Low tariff**, **Tariff change**, **Grid price** | binary sensor, sensor | `/tariff` | The same. **Grid price** is the energy dashboard's *current price* entity. From Gleanvolt 1.5 **Grid price** is `importFinalPerKwh` on `/grid-prices/timeline`: what a kWh costs now, distribution included. |
+| **Export price** | sensor | `exportFinalPerKwh` on `/grid-prices/timeline` | **Gleanvolt 1.5 and later**. New: what a kWh sold earns now, in the site currency. |
 | **Last poll age**, **Forecast available**, **Version** | diagnostic | `/health` | New. |
 
 Not in the integration: **Sun until** (not in the API), **Car feed**, **Battery hold target**, **Charge window** and **Stop

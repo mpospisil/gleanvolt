@@ -31,6 +31,9 @@ public sealed class TariffRegistrationTests : IDisposable
         [
             .. UsableSite.Pairs.Where(pair => extra.All(given => given.Key != pair.Key)),
             new("Tariff:Path", Path.Combine(_root, "tariff.json")),
+            // Its own file: the default (data/ under the content root) is shared by every run, and the first run's
+            // saved limit would hide the upgrade note from the next.
+            new("ChargeControl:SettingsStatePath", Path.Combine(_root, "charge-settings.json")),
             .. extra.Length > 0 ? extra : [new("Tariff:Currency", "eur")],
             new("ChargeControl:SolarGrid:LowTariffOnly", "true"),
         ]);
