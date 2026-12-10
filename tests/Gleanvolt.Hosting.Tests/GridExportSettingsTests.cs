@@ -6,7 +6,7 @@ using Gleanvolt.Core.Models;
 using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Hosting.GridExport;
 using Gleanvolt.Hosting.Resume;
-using Gleanvolt.Providers.Contracts.ExportPrice;
+using Gleanvolt.Providers.Contracts.GridPrice;
 
 namespace Gleanvolt.Hosting.Tests;
 
@@ -310,7 +310,7 @@ public sealed class GridExportSettingsTests : IDisposable
 
         public IReadOnlyList<ExternalProviderStatus> All =>
         [
-            new ExternalProviderStatus(ExportPriceContract.Kind, "Export price", "/providers/export-price", true, ExternalProviderState.Waiting, RememberedProviderId: Remembered),
+            new ExternalProviderStatus(GridPriceContract.Kind, "Grid prices", "/providers/grid-price", true, ExternalProviderState.Waiting, RememberedProviderId: Remembered),
         ];
 
         public IReadOnlyList<PairingRequestView> Pairing => [];

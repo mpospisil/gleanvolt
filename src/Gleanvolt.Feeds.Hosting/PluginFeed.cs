@@ -4,7 +4,7 @@ namespace Gleanvolt.Feeds;
 
 /// <summary>
 /// What a feed plugin's author extends, beside the kind's source (<c>IWeatherSource</c>, <c>ISolarForecastSource</c>,
-/// <c>ITariffSource</c> or <c>IExportPriceSource</c>): the status every feed shows on its page and reports to Gleanvolt, and when it last sent. The
+/// <c>ITariffSource</c> or <c>IGridPriceSource</c>): the status every feed shows on its page and reports to Gleanvolt, and when it last sent. The
 /// SDK asks the source whenever Gleanvolt wants data; the feed says how that went with <see cref="Healthy"/>,
 /// <see cref="NeedsOwner"/> or <see cref="Unhealthy"/>, and <see cref="Published"/> once it has answered.
 /// </summary>

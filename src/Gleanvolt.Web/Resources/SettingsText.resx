@@ -1068,8 +1068,8 @@
   <data name="ExternalForgetTip" xml:space="preserve">
     <value>Gleanvolt uses only the first charger plugin you accepted, so a second one can't take over your charger. Forget lets the next plugin in: stop the old one first.</value>
   </data>
-  <data name="ExportPrice" xml:space="preserve">
-    <value>Export price</value>
+  <data name="GridPrice" xml:space="preserve">
+    <value>Grid prices</value>
   </data>
   <data name="GroupGridMeter" xml:space="preserve">
     <value>Grid meter</value>

@@ -2,14 +2,14 @@ using Gleanvolt.Core.Interfaces;
 using Gleanvolt.Core.Models;
 using Gleanvolt.Core.Strategies;
 using Gleanvolt.Hosting.Chargers;
-using Gleanvolt.Hosting.ExportPrice;
+using Gleanvolt.Hosting.GridPrices;
 using Gleanvolt.Hosting.Tariff;
 using Gleanvolt.Hosting.Tests.Fixtures;
 using Gleanvolt.Infrastructure.Monitoring;
 using Gleanvolt.Providers.Client;
-using Gleanvolt.Providers.Client.ExportPrice;
+using Gleanvolt.Providers.Client.GridPrice;
 using Gleanvolt.Providers.Contracts;
-using Gleanvolt.Providers.Contracts.ExportPrice;
+using Gleanvolt.Providers.Contracts.GridPrice;
 using Gleanvolt.Providers.Server;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http.Connections;
@@ -22,28 +22,30 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
+using GridSlotPrice = Gleanvolt.Core.Models.GridSlotPrice;
+
 namespace Gleanvolt.Hosting.Tests;
 
 /// <summary>
-/// The export-price kind end to end: the real hub, store and refresh worker on a TestServer, and a
+/// The grid-price kind end to end: the real hub, store and refresh worker on a TestServer, and a
 /// fixture source as the provider, connecting the way a provider author's would.
 /// </summary>
-public sealed class ExportPriceHubTests : IAsyncLifetime
+public sealed class GridPriceHubTests : IAsyncLifetime
 {
     private static readonly TimeZoneInfo Prague = TimeZoneInfo.FindSystemTimeZoneById("Europe/Prague");
 
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "gleanvolt-export-price-" + Guid.NewGuid().ToString("N"));
-    private readonly FakeTimeProvider _time = new(SampleExportPrice.First);
-    private readonly SampleExportPrice _source = new();
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "gleanvolt-grid-price-" + Guid.NewGuid().ToString("N"));
+    private readonly FakeTimeProvider _time = new(SampleGridPrice.First);
+    private readonly SampleGridPrice _source = new();
 
     private WebApplication? _app;
     private SqliteEnergyIntervalStore? _database;
-    private IExportPriceStore? _store;
+    private IGridPriceStore? _store;
     private string _token = string.Empty;
 
     private ExternalProviderRegistry Registry => _app!.Services.GetRequiredService<ExternalProviderRegistry>();
 
-    private ExternalProviderStatus Status => Registry.Find(ExportPriceContract.Kind)!;
+    private ExternalProviderStatus Status => Registry.Find(GridPriceContract.Kind)!;
 
     public async Task InitializeAsync()
     {
@@ -59,16 +61,18 @@ public sealed class ExportPriceHubTests : IAsyncLifetime
         builder.Services.AddSingleton<TimeProvider>(_time);
         builder.Services.AddSingleton<ISecretStore>(new RecordingSecretStore());
         builder.Services.AddSingleton(new ProviderHostInfo("1.4.0-test"));
+        // A site that ran the export-price kind remembers its provider under that kind; the key must be harmless.
+        builder.Configuration["ExternalProviders:export-price:RememberedId"] = "spotovky";
         builder.Services.AddSingleton<IRememberedProviders>(new RememberedProviders(builder.Configuration));
-        builder.Services.AddSingleton<IExportPriceStore>(_store);
+        builder.Services.AddSingleton<IGridPriceStore>(_store);
         builder.Services.AddSingleton(provider => new TariffSettingsFile(
             Path.Combine(_root, "tariff.json"),
             "CZK",
             [new NoTariffProvider()],
             NullLogger<TariffSettingsFile>.Instance));
         builder.Services.AddSingleton<ITariffEditor>(provider => provider.GetRequiredService<TariffSettingsFile>());
-        builder.Services.AddExternalProvider<ExportPriceHub>(ExportPriceHub.Kind);
-        builder.Services.AddHostedService<ExportPriceRefreshWorker>();
+        builder.Services.AddExternalProvider<GridPriceHub>(GridPriceHub.Kind);
+        builder.Services.AddHostedService<GridPriceRefreshWorker>();
 
         _app = builder.Build();
         _app.UseAuthentication();
@@ -106,7 +110,7 @@ public sealed class ExportPriceHubTests : IAsyncLifetime
     public async Task A_provider_is_welcomed_with_the_zone_and_currency()
     {
         using var provider = Provider();
-        ExportPriceWelcome? welcome = null;
+        GridPriceWelcome? welcome = null;
         provider.Welcomed += site => welcome = site;
 
         await provider.StartAsync(CancellationToken.None);
@@ -125,13 +129,52 @@ public sealed class ExportPriceHubTests : IAsyncLifetime
         await provider.StartAsync(CancellationToken.None);
         await Eventually(() => Status.LastDataAt is not null, "the provider should publish after its hello");
 
-        var slots = await _store!.GetSlotsAsync(SampleExportPrice.First, SampleExportPrice.First.AddHours(2), CancellationToken.None);
+        var slots = await _store!.GetSlotsAsync(SampleGridPrice.First, SampleGridPrice.First.AddHours(2), CancellationToken.None);
 
         Assert.Equal(8, slots.Count);
-        Assert.Equal(Enumerable.Range(0, 8).Select(i => 1.00m + 0.10m * i), slots.Select(slot => slot.PricePerKwh));
+        Assert.Equal(Enumerable.Range(0, 8).Select(i => 1.00m + 0.10m * i), slots.Select(slot => slot.Export!.FinalPerKwh));
         Assert.All(slots, slot => Assert.Equal("CZK", slot.Currency));
 
         await provider.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Publish_stores_import_and_export()
+    {
+        _source.WithImport = true;
+        using var provider = Provider();
+
+        await provider.StartAsync(CancellationToken.None);
+        await Eventually(() => Status.LastDataAt is not null, "the provider should publish");
+
+        var first = (await _store!.GetSlotsAsync(SampleGridPrice.First, SampleGridPrice.First.AddMinutes(15), CancellationToken.None)).Single();
+        Assert.Equal(new GridSlotPrice(1.60m, 2.00m), first.Import);
+        Assert.Equal(new GridSlotPrice(1.30m, 1.00m), first.Export);
+
+        await provider.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Publish_refuses_slot_without_direction()
+    {
+        _source.Slots = [new GridPriceSlot(SampleGridPrice.First, SampleGridPrice.First.AddMinutes(15), null, null)];
+        using var provider = Provider();
+
+        await provider.StartAsync(CancellationToken.None);
+        await Eventually(() => Status.LastProblem is not null, "the publish should be refused");
+
+        Assert.Equal(["Slot 1 has neither an import nor an export price."], Status.LastProblem);
+        Assert.Equal("GridPrice.NoDirection", Status.LastProblemPhrases![0]!.Key);
+        Assert.Empty(await _store!.GetSlotsAsync(SampleGridPrice.First, SampleGridPrice.First.AddHours(2), CancellationToken.None));
+
+        await provider.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public void Remembered_export_price_provider_does_not_break_startup()
+    {
+        Assert.Null(Status.RememberedProviderId);
+        Assert.Null(Registry.Find("export-price"));
     }
 
     [Fact]
@@ -147,8 +190,8 @@ public sealed class ExportPriceHubTests : IAsyncLifetime
         Assert.False(result!.Accepted);
         Assert.Contains("EUR", Assert.Single(result.Problems));
         Assert.Contains("CZK", result.Problems[0]);
-        Assert.Equal("ExportPrice.Currency", Status.LastProblemPhrases![0]!.Key);
-        Assert.Empty(await _store!.GetSlotsAsync(SampleExportPrice.First, SampleExportPrice.First.AddHours(2), CancellationToken.None));
+        Assert.Equal("GridPrice.Currency", Status.LastProblemPhrases![0]!.Key);
+        Assert.Empty(await _store!.GetSlotsAsync(SampleGridPrice.First, SampleGridPrice.First.AddHours(2), CancellationToken.None));
 
         await provider.StopAsync(CancellationToken.None);
     }
@@ -178,7 +221,7 @@ public sealed class ExportPriceHubTests : IAsyncLifetime
         await Eventually(() => _source.Calls == 2 && Status.LastDataAt == _time.GetUtcNow(), "the provider should answer the request");
 
         // A publish that did not quote the request would leave it pending, and time it out as unanswered.
-        _time.Advance(ExportPriceRefreshWorker.Timeout + TimeSpan.FromSeconds(1));
+        _time.Advance(GridPriceRefreshWorker.Timeout + TimeSpan.FromSeconds(1));
         await Task.Delay(100);
 
         Assert.False(Status.Unanswered);
@@ -195,7 +238,7 @@ public sealed class ExportPriceHubTests : IAsyncLifetime
         await Eventually(() => Status.Healthy == false, "the provider should report itself unhealthy");
 
         Assert.Equal("the price feed is down", Status.StatusMessage);
-        Assert.Empty(await _store!.GetSlotsAsync(SampleExportPrice.First, SampleExportPrice.First.AddHours(2), CancellationToken.None));
+        Assert.Empty(await _store!.GetSlotsAsync(SampleGridPrice.First, SampleGridPrice.First.AddHours(2), CancellationToken.None));
 
         await provider.StopAsync(CancellationToken.None);
     }
@@ -204,17 +247,17 @@ public sealed class ExportPriceHubTests : IAsyncLifetime
     public async Task Only_the_first_provider_is_let_in()
     {
         await using var first = await ConnectAsync();
-        Assert.True((await first.InvokeAsync<ExportPriceWelcome>("Hello", Hello("a"))).Accepted);
+        Assert.True((await first.InvokeAsync<GridPriceWelcome>("Hello", Hello("a"))).Accepted);
 
         await using var second = await ConnectAsync();
-        var welcome = await second.InvokeAsync<ExportPriceWelcome>("Hello", Hello("b"));
+        var welcome = await second.InvokeAsync<GridPriceWelcome>("Hello", Hello("b"));
 
         Assert.False(welcome.Accepted);
         Assert.Equal(RefusalCodes.AnotherProvider, welcome.ReasonCode);
         Assert.Equal("a", Status.RememberedProviderId);
     }
 
-    private ExportPriceProviderConnection Provider() => new(
+    private GridPriceProviderConnection Provider() => new(
         Options.Create(new ProviderOptions
         {
             Endpoint = _app!.GetTestServer().BaseAddress,
@@ -228,12 +271,12 @@ public sealed class ExportPriceHubTests : IAsyncLifetime
             ConfigureHttp = Configure,
         }),
         _source,
-        NullLogger<ExportPriceProviderConnection>.Instance);
+        NullLogger<GridPriceProviderConnection>.Instance);
 
     private async Task<HubConnection> ConnectAsync()
     {
         var connection = new HubConnectionBuilder()
-            .WithUrl(new Uri(_app!.GetTestServer().BaseAddress, ExportPriceContract.HubPath), Configure)
+            .WithUrl(new Uri(_app!.GetTestServer().BaseAddress, GridPriceContract.HubPath), Configure)
             .Build();
         await connection.StartAsync();
         return connection;
@@ -246,7 +289,7 @@ public sealed class ExportPriceHubTests : IAsyncLifetime
         options.AccessTokenProvider = () => Task.FromResult<string?>(_token);
     }
 
-    private static ProviderHello Hello(string id) => new(id, "Raw client", "0.1", ExportPriceContract.Major, ExportPriceContract.Minor);
+    private static ProviderHello Hello(string id) => new(id, "Raw client", "0.1", GridPriceContract.Major, GridPriceContract.Minor);
 
     private static async Task Eventually(Func<bool> condition, string because)
     {

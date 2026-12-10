@@ -1429,12 +1429,14 @@ internal sealed class FakeWeatherSourceSelection : IWeatherSourceSelection
 }
 
 /// <summary>
-/// An in-memory <see cref="IExportPriceStore"/> for pages that show the export price, with the same
-/// overlap rule as the SQLite store.
+/// An in-memory <see cref="IGridPriceStore"/> for pages that show the export price, with the same
+/// overlap rule as the SQLite store. <see cref="Slots"/> are export-only slots; <see cref="GridSlots"/> are stored as they are.
 /// </summary>
-internal sealed class FakeExportPriceStore : IExportPriceStore
+internal sealed class FakeGridPriceStore : IGridPriceStore
 {
     public List<ExportPrice> Slots { get; } = [];
+
+    public List<GridPrice> GridSlots { get; } = [];
 
     /// <summary>Makes every query throw.</summary>
     public bool Unavailable { get; set; }
@@ -1445,20 +1447,25 @@ internal sealed class FakeExportPriceStore : IExportPriceStore
     /// </summary>
     public Queue<TaskCompletionSource> Gates { get; } = new();
 
-    public Task<int> UpsertAsync(IReadOnlyList<ExportPrice> slots, ExportPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken)
+    public Task<int> UpsertAsync(IReadOnlyList<GridPrice> slots, GridPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        Slots.AddRange(slots);
+        GridSlots.AddRange(slots);
         return Task.FromResult(slots.Count);
     }
 
-    public Task<IReadOnlyList<ExportPrice>> GetSlotsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<GridPrice>> GetSlotsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
         if (Unavailable)
         {
             throw new InvalidOperationException("The export price store is unavailable (test double).");
         }
 
-        IReadOnlyList<ExportPrice> result = Slots.Where(s => s.End > from && s.Start < to).OrderBy(s => s.Start).ToList();
+        IReadOnlyList<GridPrice> result = Slots
+            .Select(s => new GridPrice(s.Start, s.End, s.Currency, null, new GridSlotPrice(null, s.PricePerKwh)))
+            .Concat(GridSlots)
+            .Where(s => s.End > from && s.Start < to)
+            .OrderBy(s => s.Start)
+            .ToList();
         if (Gates.TryDequeue(out var gate))
         {
             return gate.Task.ContinueWith(_ => result, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);

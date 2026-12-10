@@ -30,13 +30,13 @@ namespace Gleanvolt.Infrastructure.Monitoring;
 /// local calendar day carried alongside — the same arrangement, and the same reasoning, as the
 /// session store's.</para>
 ///
-/// <para><b>Export prices live here too</b> (<see cref="IExportPriceStore"/>, schema v2): same file,
+/// <para><b>Grid prices live here too</b> (<see cref="IGridPriceStore"/>, schema v3; export only in v2): same file,
 /// same write lock, same retention, so the single-writer rule holds without a second store.</para>
 /// </summary>
-public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPriceStore, IDisposable
+public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IGridPriceStore, IDisposable
 {
     /// <summary>The schema this build writes, tracked in SQLite's own <c>user_version</c>.</summary>
-    public const int SchemaVersion = 2;
+    public const int SchemaVersion = 3;
 
     // One writer at a time, exactly as in the session store: the monitor worker is the only writer,
     // so taking the lock in-process turns a retry-and-hope into a wait.
@@ -77,7 +77,7 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
         _logger.LogInformation("Energy interval store ready at {Path} (schema v{Version}).", _databasePath, SchemaVersion);
     }
 
-    // The export-price hub can publish before (or without) EnergyMonitorWorker, the only caller of
+    // The grid-price hub can publish before (or without) EnergyMonitorWorker, the only caller of
     // InitializeAsync, so its members make sure the schema exists first. InitializeAsync is idempotent.
     private async Task EnsureInitializedAsync(CancellationToken cancellationToken)
     {
@@ -224,9 +224,9 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
         }
     }
 
-    async Task<int> IExportPriceStore.UpsertAsync(
-        IReadOnlyList<ExportPrice> slots,
-        ExportPriceOrigin origin,
+    async Task<int> IGridPriceStore.UpsertAsync(
+        IReadOnlyList<GridPrice> slots,
+        GridPriceOrigin origin,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
@@ -253,7 +253,7 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
                 {
                     check.Transaction = transaction;
                     check.CommandText = """
-                        SELECT 1 FROM export_prices
+                        SELECT 1 FROM grid_prices
                         WHERE slot_start < $end AND slot_end > $start AND slot_end <= $now
                         LIMIT 1;
                         """;
@@ -270,7 +270,7 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
                 await using (var delete = connection.CreateCommand())
                 {
                     delete.Transaction = transaction;
-                    delete.CommandText = "DELETE FROM export_prices WHERE slot_start < $end AND slot_end > $start;";
+                    delete.CommandText = "DELETE FROM grid_prices WHERE slot_start < $end AND slot_end > $start;";
                     delete.Parameters.AddWithValue("$start", start);
                     delete.Parameters.AddWithValue("$end", end);
                     await delete.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -279,12 +279,15 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
                 await using var insert = connection.CreateCommand();
                 insert.Transaction = transaction;
                 insert.CommandText = """
-                    INSERT INTO export_prices (slot_start, slot_end, price_per_kwh, currency, provider_id, issued_at, stored_at)
-                    VALUES ($start, $end, $price, $currency, $provider, $issued, $stored);
+                    INSERT INTO grid_prices (slot_start, slot_end, currency, import_spot, import_final, export_spot, export_final, provider_id, issued_at, stored_at)
+                    VALUES ($start, $end, $currency, $importSpot, $importFinal, $exportSpot, $exportFinal, $provider, $issued, $stored);
                     """;
                 insert.Parameters.AddWithValue("$start", start);
                 insert.Parameters.AddWithValue("$end", end);
-                insert.Parameters.AddWithValue("$price", (double)slot.PricePerKwh);
+                insert.Parameters.AddWithValue("$importSpot", Real(slot.Import?.SpotPerKwh));
+                insert.Parameters.AddWithValue("$importFinal", Real(slot.Import?.FinalPerKwh));
+                insert.Parameters.AddWithValue("$exportSpot", Real(slot.Export?.SpotPerKwh));
+                insert.Parameters.AddWithValue("$exportFinal", Real(slot.Export?.FinalPerKwh));
                 insert.Parameters.AddWithValue("$currency", slot.Currency);
                 insert.Parameters.AddWithValue("$provider", origin.ProviderId);
                 insert.Parameters.AddWithValue("$issued", Utc(origin.IssuedAt));
@@ -301,7 +304,7 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
         }
     }
 
-    async Task<IReadOnlyList<ExportPrice>> IExportPriceStore.GetSlotsAsync(
+    async Task<IReadOnlyList<GridPrice>> IGridPriceStore.GetSlotsAsync(
         DateTimeOffset from,
         DateTimeOffset to,
         CancellationToken cancellationToken)
@@ -310,28 +313,29 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
         await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT slot_start, slot_end, price_per_kwh, currency FROM export_prices
+            SELECT slot_start, slot_end, currency, import_spot, import_final, export_spot, export_final FROM grid_prices
             WHERE slot_start < $to AND slot_end > $from
             ORDER BY slot_start;
             """;
         command.Parameters.AddWithValue("$from", Utc(from));
         command.Parameters.AddWithValue("$to", Utc(to));
 
-        var slots = new List<ExportPrice>();
+        var slots = new List<GridPrice>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
-            slots.Add(new ExportPrice(
+            slots.Add(new GridPrice(
                 Instant(reader.GetString(0)),
                 Instant(reader.GetString(1)),
-                reader.GetDecimal(2),
-                reader.GetString(3)));
+                reader.GetString(2),
+                Direction(reader, 3),
+                Direction(reader, 5)));
         }
 
         return slots;
     }
 
-    async Task<int> IExportPriceStore.PruneAsync(TimeSpan retention, CancellationToken cancellationToken)
+    async Task<int> IGridPriceStore.PruneAsync(TimeSpan retention, CancellationToken cancellationToken)
     {
         if (retention <= TimeSpan.Zero)
         {
@@ -344,13 +348,13 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
         {
             await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
-            command.CommandText = "DELETE FROM export_prices WHERE slot_end < $cutoff;";
+            command.CommandText = "DELETE FROM grid_prices WHERE slot_end < $cutoff;";
             command.Parameters.AddWithValue("$cutoff", Utc(DateTimeOffset.UtcNow - retention));
 
             var removed = await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             if (removed > 0)
             {
-                _logger.LogInformation("Pruned {Count} export price slot(s) older than {Retention}.", removed, retention);
+                _logger.LogInformation("Pruned {Count} grid price slot(s) older than {Retention}.", removed, retention);
             }
 
             return removed;
@@ -360,6 +364,15 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
             _writeLock.Release();
         }
     }
+
+    // A price column: NULL when the direction, or its spot, is not known.
+    private static object Real(decimal? value) => value is { } price ? (double)price : DBNull.Value;
+
+    // One direction from its spot and final columns at ordinal and ordinal + 1; null when final is NULL.
+    private static GridSlotPrice? Direction(SqliteDataReader reader, int ordinal) =>
+        reader.IsDBNull(ordinal + 1)
+            ? null
+            : new GridSlotPrice(reader.IsDBNull(ordinal) ? null : reader.GetDecimal(ordinal), reader.GetDecimal(ordinal + 1));
 
     public void Dispose()
     {
@@ -398,7 +411,15 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
 
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
-        // An ordered, idempotent list, as in the session store: each step moves the file forward one
+        // Read again under the write lock: two openers (the energy monitor, and an early reader through
+        // EnsureInitializedAsync) can both have seen the old version, and the second must not run the steps again.
+        version = await ReadUserVersionAsync(connection, cancellationToken, (SqliteTransaction)transaction).ConfigureAwait(false);
+        if (version >= SchemaVersion)
+        {
+            return;
+        }
+
+        // An ordered list, as in the session store: each step moves the file forward one
         // version and a fresh file simply runs all of them.
         foreach (var (target, sql) in Migrations)
         {
@@ -425,9 +446,11 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<int> ReadUserVersionAsync(SqliteConnection connection, CancellationToken cancellationToken)
+    private static async Task<int> ReadUserVersionAsync(
+        SqliteConnection connection, CancellationToken cancellationToken, SqliteTransaction? transaction = null)
     {
         await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version;";
         var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
         return Convert.ToInt32(value, CultureInfo.InvariantCulture);
@@ -567,6 +590,29 @@ public sealed class SqliteEnergyIntervalStore : IEnergyIntervalStore, IExportPri
             );
 
             CREATE INDEX IF NOT EXISTS ix_export_prices_end ON export_prices (slot_end);
+            """),
+        (3, """
+            -- Grid prices: import and export per slot, each as spot and final. The export prices so far
+            -- become export final; their spot was never stored, so it stays NULL. export_prices is left as it
+            -- was, no longer written: a v2 build started on this file reads user_version 3, skips its
+            -- migrations and still finds its table.
+            CREATE TABLE IF NOT EXISTS grid_prices (
+                slot_start     TEXT PRIMARY KEY,   -- UTC
+                slot_end       TEXT NOT NULL,      -- UTC
+                currency       TEXT NOT NULL,
+                import_spot    REAL NULL,          -- NULL: import not priced, or spot unknown
+                import_final   REAL NULL,          -- what the owner pays before distribution; NULL: import not priced
+                export_spot    REAL NULL,
+                export_final   REAL NULL,          -- what the owner is paid; NULL: export not priced
+                provider_id    TEXT NOT NULL,
+                issued_at      TEXT NOT NULL,      -- the publish it came from
+                stored_at      TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS ix_grid_prices_end ON grid_prices (slot_end);
+
+            INSERT INTO grid_prices (slot_start, slot_end, currency, export_final, provider_id, issued_at, stored_at)
+                SELECT slot_start, slot_end, currency, price_per_kwh, provider_id, issued_at, stored_at FROM export_prices;
             """),
     ];
 }

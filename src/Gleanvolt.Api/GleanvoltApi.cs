@@ -148,6 +148,7 @@ public static class GleanvoltApi
         group.MapSite();
         group.MapStatus();
         group.MapEnergy();
+        group.MapGridPrices();
         group.MapExportPrices();
         group.MapSessions();
         group.MapForecast();

@@ -39,7 +39,7 @@ internal sealed class ApiTestHost : IAsyncDisposable
 
     internal FakeEnergyIntervalStore Energy { get; } = new();
 
-    internal FakeExportPriceStore Prices { get; } = new();
+    internal FakeGridPriceStore Prices { get; } = new();
 
     /// <summary>The fixed clock's instant; set before <see cref="StartAsync"/> to move it.</summary>
     internal DateTimeOffset Now { get; set; } = Fixtures.Now;
@@ -104,7 +104,7 @@ internal sealed class ApiTestHost : IAsyncDisposable
         builder.Services.AddSingleton<ISolarForecastService>(Forecast);
         builder.Services.AddSingleton<IWeatherService>(Weather);
         builder.Services.AddSingleton<IEnergyIntervalStore>(Energy);
-        builder.Services.AddSingleton<IExportPriceStore>(Prices);
+        builder.Services.AddSingleton<IGridPriceStore>(Prices);
         builder.Services.AddSingleton<IChargingSessionStore>(Sessions);
         builder.Services.AddSingleton<IVehicleTelemetry>(Vehicle);
         builder.Services.AddSingleton<ISecretStore>(Secrets);

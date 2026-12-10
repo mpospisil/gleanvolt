@@ -1,5 +1,5 @@
 using Gleanvolt.Providers.Contracts;
-using Gleanvolt.Providers.Contracts.ExportPrice;
+using Gleanvolt.Providers.Contracts.GridPrice;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -7,31 +7,31 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Gleanvolt.Providers.Client.ExportPrice;
+namespace Gleanvolt.Providers.Client.GridPrice;
 
-/// <summary>What an export-price provider's author writes: what the grid pays for exported energy, on demand.</summary>
-public interface IExportPriceSource
+/// <summary>What a grid-price provider's author writes: what grid energy costs and earns, slot by slot, on demand.</summary>
+public interface IGridPriceSource
 {
     /// <summary>
     /// Every price slot the source has, past (up to 7 days back) and future (up to 7 days ahead), in UTC
-    /// slots, in <see cref="ExportPriceWelcome.Currency"/>.
-    /// <see cref="ExportPriceData.InReplyTo"/> is filled in by the SDK.
+    /// slots, in <see cref="GridPriceWelcome.Currency"/>.
+    /// <see cref="GridPriceData.InReplyTo"/> is filled in by the SDK.
     /// </summary>
     /// <param name="site">The installation's time zone and currency.</param>
-    Task<ExportPriceData> GetPricesAsync(ExportPriceWelcome site, CancellationToken cancellationToken);
+    Task<GridPriceData> GetPricesAsync(GridPriceWelcome site, CancellationToken cancellationToken);
 }
 
 /// <summary>
-/// The export-price kind's connection: publishes once after every accepted hello, answers every
-/// <see cref="IExportPriceClient.RefreshRequested"/>, and can be asked to publish at any other time.
+/// The grid-price kind's connection: publishes once after every accepted hello, answers every
+/// <see cref="IGridPriceClient.RefreshRequested"/>, and can be asked to publish at any other time.
 /// </summary>
-public sealed class ExportPriceProviderConnection : ProviderConnection<ExportPriceWelcome>
+public sealed class GridPriceProviderConnection : ProviderConnection<GridPriceWelcome>
 {
-    private readonly IExportPriceSource _source;
+    private readonly IGridPriceSource _source;
 
-    public ExportPriceProviderConnection(IOptions<ProviderOptions> options, IExportPriceSource source, ILogger<ExportPriceProviderConnection> logger,
+    public GridPriceProviderConnection(IOptions<ProviderOptions> options, IGridPriceSource source, ILogger<GridPriceProviderConnection> logger,
         ProviderCredentials? credentials = null)
-        : base(options.Value, ExportPriceContract.HubPath, ExportPriceContract.Major, ExportPriceContract.Minor, logger, credentials)
+        : base(options.Value, GridPriceContract.HubPath, GridPriceContract.Major, GridPriceContract.Minor, logger, credentials)
     {
         _source = source;
     }
@@ -50,7 +50,7 @@ public sealed class ExportPriceProviderConnection : ProviderConnection<ExportPri
             return Task.CompletedTask;
         });
 
-    protected override Task OnWelcomedAsync(ExportPriceWelcome welcome, CancellationToken cancellationToken) =>
+    protected override Task OnWelcomedAsync(GridPriceWelcome welcome, CancellationToken cancellationToken) =>
         PublishAsync(null, cancellationToken);
 
     private async Task<PublishResult?> PublishAsync(RequestId? inReplyTo, CancellationToken cancellationToken)
@@ -68,18 +68,18 @@ public sealed class ExportPriceProviderConnection : ProviderConnection<ExportPri
 
             if (result.Accepted)
             {
-                Logger.LogInformation("Published {Count} export price slots.", data.Slots.Count);
+                Logger.LogInformation("Published {Count} grid price slots.", data.Slots.Count);
             }
             else
             {
-                Logger.LogWarning("Gleanvolt refused the export prices: {Problems}", string.Join(" ", result.Problems));
+                Logger.LogWarning("Gleanvolt refused the grid prices: {Problems}", string.Join(" ", result.Problems));
             }
 
             return result;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Logger.LogWarning("Could not publish the export prices ({Reason}).", ex.Message);
+            Logger.LogWarning("Could not publish the grid prices ({Reason}).", ex.Message);
             await ReportSourceFailureAsync(_source, ex).ConfigureAwait(false);
             return null;
         }
@@ -87,23 +87,23 @@ public sealed class ExportPriceProviderConnection : ProviderConnection<ExportPri
 }
 
 /// <summary>Registration.</summary>
-public static class ExportPriceProviderServiceCollectionExtensions
+public static class GridPriceProviderServiceCollectionExtensions
 {
     /// <summary>
-    /// Runs an export-price provider in this host: <typeparamref name="TSource"/> supplies the data, and the
-    /// connection to Gleanvolt runs as a hosted service. Resolve <see cref="ExportPriceProviderConnection"/>
+    /// Runs a grid-price provider in this host: <typeparamref name="TSource"/> supplies the data, and the
+    /// connection to Gleanvolt runs as a hosted service. Resolve <see cref="GridPriceProviderConnection"/>
     /// to publish unprompted.
     /// </summary>
-    public static IServiceCollection AddGleanvoltExportPriceProvider<TSource>(this IServiceCollection services, Action<ProviderOptions> configure)
-        where TSource : class, IExportPriceSource
+    public static IServiceCollection AddGleanvoltGridPriceProvider<TSource>(this IServiceCollection services, Action<ProviderOptions> configure)
+        where TSource : class, IGridPriceSource
     {
         services.Configure(configure);
-        services.Configure<ProviderPageOptions>(options => options.Kind ??= ExportPriceContract.Kind);
+        services.Configure<ProviderPageOptions>(options => options.Kind ??= GridPriceContract.Kind);
         services.TryAddSingleton<ProviderCredentials>();
-        services.AddSingleton<IExportPriceSource, TSource>();
-        services.AddSingleton<ExportPriceProviderConnection>();
-        services.AddHostedService(provider => provider.GetRequiredService<ExportPriceProviderConnection>());
-        services.AddGleanvoltPairing(provider => provider.GetRequiredService<ExportPriceProviderConnection>().HubPath);
+        services.AddSingleton<IGridPriceSource, TSource>();
+        services.AddSingleton<GridPriceProviderConnection>();
+        services.AddHostedService(provider => provider.GetRequiredService<GridPriceProviderConnection>());
+        services.AddGleanvoltPairing(provider => provider.GetRequiredService<GridPriceProviderConnection>().HubPath);
         return services;
     }
 }

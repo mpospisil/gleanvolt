@@ -4,6 +4,63 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-10 — Grid prices, step 1: the `grid-price` kind replaces `export-price`
+
+**Why.** Gleanvolt needs the final import and the final export price for every slot, whatever the owner's contract
+is, and needs to let a rule judge by the final or the spot price
+([design](superpowers/specs/2026-12-10-grid-price-design.md),
+[plan](superpowers/plans/2026-12-10-grid-price.md)). This first step widens the plugin kind, the store and the API.
+The tariff's pricing kinds, the price resolver and the grid energy rule (which replaces *low tariff only*) follow.
+
+**What changed.**
+- **Contract and SDK.** `Gleanvolt.Providers.Contracts.GridPrice`: `GridPriceContract` (`grid-price` 1.0,
+  `/providers/grid-price`), `GridPriceSlot(Start, End, Import?, Export?)` and `GridSlotPrice(SpotPerKwh,
+  FinalPerKwh)`. Also renamed: `IGridPriceSource`, `GridPriceProviderConnection`,
+  `AddGleanvoltGridPriceProvider`, `FeedPluginHost.CreateGridPriceBuilder` and `GridPriceDataRules`, which
+  adds the new "neither an import nor an export price" check.
+- **Core.** `GridPrice` and `GridSlotPrice`, where spot is nullable because migrated history has none.
+  `GridPriceRules` is `ExportPriceRules` plus the no-direction check, with the absurd-price check applied to every
+  value present. `GridPriceFeed`, and `GridPrices.ExportFinal`, the one projection every export consumer
+  reads through. `IGridPriceStore` and its `GetExportSlotsAsync` extension. The service text keys moved from
+  `ExportPrice_*` to `GridPrice_*` (en + cs).
+- **Store.** Schema v3: a `grid_prices` table (import and export, spot and final, all nullable), filled from
+  `export_prices`. The old table is kept, though nothing writes it any more, so that a v2 build started on the
+  file after a rollback still finds it. The version is read again under the write lock, so the energy monitor
+  and an early reader starting together migrate once. Both cases are tested on a hand-built v2 database.
+- **Hosting.** `GridPriceHub` (the display name is "Grid price") and `GridPriceRefreshWorker` live in
+  `Gleanvolt.Hosting.GridPrices`. The namespace is plural because a `GridPrice` namespace would hide the Core
+  type in every `Gleanvolt.Hosting.*` file. Grid export control, the energy monitor's pruning, the Energy page
+  and the Grid export section read the store through the export projection. An old `ExternalProviders:export-price`
+  remembered id is harmless and is ignored.
+- **Web.** The plugins list names the kind "Grid prices" ("Ceny elektřiny"). The Grid export section keeps its
+  element ids, so anchors and the manual's links still land.
+- **API.** `GET /api/v1/grid-prices` returns import and export per slot. The range rules are shared with
+  `/export-prices` (`PriceRange`). `/export-prices` answers with export final prices and is marked deprecated
+  in the OpenAPI document. `OpenApiContract.json` was regenerated: the diff only adds the new operation and its
+  three schemas.
+- **Docs.** PROVIDERS.md (the grid price kind), HTTP_API.md, DECISIONS.md, the package READMEs, and the manual's
+  plugins page (en + cs). Screenshots were regenerated: `settings-external-providers`, plus the `grid-export`
+  fingerprint.
+
+**Quirks.**
+- Contract and Core both have a `GridSlotPrice`. Files that import both alias one of them.
+- Until Spotovky moves to `grid-price` (gleanvolt-feeds, after an SDK preview), a site on this build has no export
+  prices and grid export control holds export off. Don't move the Pi to this build before then.
+
+**Verification.** `dotnet test Gleanvolt.slnx -c Release`: all suites pass. `npm run screenshots:check`: passes after
+regeneration.
+
+**Files.** `src/Gleanvolt.Providers.Contracts/GridPrice.cs`, `src/Gleanvolt.Providers.Client/GridPrice/`,
+`src/Gleanvolt.Providers.Testing/GridPriceDataRules.cs`, `src/Gleanvolt.Feeds.Hosting/`,
+`src/Gleanvolt.Core/{Models/GridPrice.cs,Models/GridPriceFeed.cs,Models/ExportPrice.cs,Configuration/GridPriceRules.cs,Interfaces/IGridPriceStore.cs}`,
+`src/Gleanvolt.Infrastructure/Monitoring/SqliteEnergyIntervalStore.cs`, `src/Gleanvolt.Hosting/GridPrices/`,
+`src/Gleanvolt.Hosting/{GleanvoltHostingExtensions.cs,GridExport/*,Monitoring/EnergyMonitorWorker.cs}`,
+`src/Gleanvolt.Web/{Components/*,Resources/ServiceText*.resx,Resources/SettingsText*.resx}`,
+`src/Gleanvolt.Api/{Contracts/GridPriceContracts.cs,Endpoints/GridPriceEndpoints.cs,Endpoints/ExportPriceEndpoints.cs,Endpoints/EnergyEndpoints.cs,GleanvoltApi.cs}`,
+and the tests beside each.
+
+---
+
 ## 2026-12-10 — Export price charts: the review's minors after #534
 
 **Why.** The minors deferred from #534's final review. Checking the first one in headless Chrome found a worse bug

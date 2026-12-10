@@ -22,13 +22,13 @@ public class EnergyPageTests : PageTest
     // 2026-08-12 18:00 UTC is 20:00 in Prague, so "today" is unambiguously the 12th locally.
     private readonly FixedTimeProvider _time = new(new DateTimeOffset(2026, 8, 12, 18, 0, 0, TimeSpan.Zero), Prague);
     private readonly FakeEnergyIntervalStore _store = new();
-    private readonly FakeExportPriceStore _prices = new();
+    private readonly FakeGridPriceStore _prices = new();
 
     public EnergyPageTests()
     {
         Services.AddSingleton<TimeProvider>(_time);
         Services.AddSingleton<IEnergyIntervalStore>(_store);
-        Services.AddSingleton<IExportPriceStore>(_prices);
+        Services.AddSingleton<IGridPriceStore>(_prices);
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 

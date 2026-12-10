@@ -20,7 +20,7 @@ public class GridExportPageTests : PageTest
     private readonly GridExportStatusHolder _holder = new();
     private readonly FakeGridExportSettings _settings = new(0.50m);
     private readonly FakeExternalProviders _providers = new();
-    private readonly FakeExportPriceStore _prices = new();
+    private readonly FakeGridPriceStore _prices = new();
 
     private const string EnableTip =
         "Gleanvolt switches export by the export price: below the minimum, or with no price for now, it sets the "
@@ -47,13 +47,13 @@ public class GridExportPageTests : PageTest
         _settings.Enabled = true;
         _settings.DryRun = false;
         Services.AddSingleton<IExternalProviders>(_providers);
-        Services.AddSingleton<IExportPriceStore>(_prices);
+        Services.AddSingleton<IGridPriceStore>(_prices);
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
     private void PairPricePlugin() =>
         _providers.Set(new ExternalProviderStatus(
-            "export-price", "Export price", "/providers/export-price", HasToken: true, ExternalProviderState.Connected,
+            "grid-price", "Grid prices", "/providers/grid-price", HasToken: true, ExternalProviderState.Connected,
             ProviderId: "spotovky", ProviderName: "Spotovky", RememberedProviderId: "spotovky"));
 
     [Fact]

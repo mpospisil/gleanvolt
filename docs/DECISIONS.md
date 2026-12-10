@@ -4,6 +4,40 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-10 — One grid-price kind for import and export prices; Gleanvolt adds distribution
+
+**Found.**
+- Owners buy and sell on different terms: a fixed two-rate tariff, spot plus distribution and a supplier fee, or
+  a mix of the two. Gleanvolt knew import only as a low/high rate and export only as a price from the
+  `export-price` plugin kind. No source delivered a spot import price.
+- A check of the Czech and German markets ([the design](superpowers/specs/2026-12-10-grid-price-design.md)) found
+  that two prices per direction cover the built-in table. Germany's three-level §14a module 3 network charges and
+  the EEG rule that pays nothing in negative-price hours are carried by plugins.
+
+**Decided.**
+- **`grid-price` (1.0) replaces `export-price`.** Each slot carries `import` and/or `export`, each as
+  `{spotPerKwh, finalPerKwh}`. The SDK is still in 1.5 previews and Spotovky is the only implementation, so the kind
+  is replaced rather than versioned. There is no alias.
+- **Import final is before distribution.** A spot customer's distribution charge follows the low/high (HDO) times,
+  which live in Gleanvolt's tariff, so Gleanvolt adds it. The plugin sends spot plus the supplier's fee and never
+  asks for the HDO times. Entering the times twice would let them drift, and a drifted time means charging at the
+  expensive rate.
+- **The prices live in one table.** Schema v3 copies `export_prices` into `grid_prices`: every old row becomes export
+  final with no spot. The old table stays, though nothing writes it any more, so a rollback to a v2 build
+  still works. Every export consumer (the Energy page, the export chart, grid export control,
+  `/export-prices`) reads the export final price through `GridPrices.ExportFinal`, so an import-only slot is
+  never mistaken for an export price.
+- **`GET /api/v1/grid-prices` is the API.** `GET /api/v1/export-prices` stays for one release, marked deprecated.
+
+**Consequences accepted.**
+- A paired export-price plugin has to move to the new SDK preview and be paired again. Until it does, the site has
+  no export prices and grid export control holds export off.
+- Spot history from before the change is unknown.
+- In this step nothing acts on import prices yet: the tariff's pricing kinds and the grid energy rule follow in
+  later PRs.
+
+---
+
 ## 2026-12-09 — The export price lives on Grid export; the Energy page gets its own export chart
 
 **Found.** #520 put the export price on the Energy day chart as a third axis (watts, per cent, CZK/kWh), which made

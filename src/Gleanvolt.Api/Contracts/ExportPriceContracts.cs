@@ -3,7 +3,7 @@ using Gleanvolt.Core.Models;
 namespace Gleanvolt.Api.Contracts;
 
 /// <summary>
-/// One export price slot as the export-price provider published it: what the grid pays per exported kWh
+/// One export price slot: what the grid pays per exported kWh, the grid-price provider's export final price,
 /// over a stretch of 5 to 60 minutes.
 /// </summary>
 /// <param name="Start">Start of the slot, inclusive.</param>

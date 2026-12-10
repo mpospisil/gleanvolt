@@ -6,7 +6,9 @@ using Gleanvolt.Devices;
 using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Hosting.GridExport;
 using Gleanvolt.Hosting.Resume;
-using Gleanvolt.Providers.Contracts.ExportPrice;
+using Gleanvolt.Providers.Contracts.GridPrice;
+
+using GridSlotPrice = Gleanvolt.Core.Models.GridSlotPrice;
 
 namespace Gleanvolt.Hosting.Tests;
 
@@ -17,7 +19,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
 {    [Fact]
     public void The_feed_check_names_the_contracts_kind()
     {
-        Assert.Equal(ExportPriceContract.Kind, ExportPriceFeed.Kind);
+        Assert.Equal(GridPriceContract.Kind, GridPriceFeed.Kind);
     }
 
 
@@ -67,6 +69,18 @@ public sealed class GridExportCoordinatorTests : IDisposable
     [Fact]
     public async Task No_price_turns_export_off_and_says_why()
     {
+        var (coordinator, _) = Build();
+
+        var status = await coordinator.ApplyAsync(Now, default);
+
+        Assert.Equal([ExportTarget.Off], _control.Targets);
+        Assert.Equal(GridExportReason.NoPrice, status.Reason);
+    }
+
+    [Fact]
+    public async Task Import_only_slot_counts_as_no_price()
+    {
+        _prices.GridSlots = [new GridPrice(Now.AddMinutes(-5), Now.AddMinutes(5), "EUR", new GridSlotPrice(0.30m, 0.35m), null)];
         var (coordinator, _) = Build();
 
         var status = await coordinator.ApplyAsync(Now, default);
@@ -799,15 +813,19 @@ public sealed class GridExportCoordinatorTests : IDisposable
         public Task<InverterProbeResult> ProbeAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
-    private sealed class FakePrices : IExportPriceStore
+    private sealed class FakePrices : IGridPriceStore
     {
+        // Export-only slots, as most tests set them; GridSlots, when set, is stored as is.
         public IReadOnlyList<ExportPrice> Slots { get; set; } = [];
+        public IReadOnlyList<GridPrice>? GridSlots { get; set; }
         public bool Throw { get; set; }
 
-        public Task<int> UpsertAsync(IReadOnlyList<ExportPrice> slots, ExportPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<int> UpsertAsync(IReadOnlyList<GridPrice> slots, GridPriceOrigin origin, DateTimeOffset now, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<IReadOnlyList<ExportPrice>> GetSlotsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
-            Throw ? throw new InvalidOperationException("db") : Task.FromResult(Slots);
+        public Task<IReadOnlyList<GridPrice>> GetSlotsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+            Throw
+                ? throw new InvalidOperationException("db")
+                : Task.FromResult(GridSlots ?? [.. Slots.Select(s => new GridPrice(s.Start, s.End, s.Currency, null, new GridSlotPrice(null, s.PricePerKwh)))]);
 
         public Task<int> PruneAsync(TimeSpan retention, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
@@ -828,7 +846,7 @@ public sealed class GridExportCoordinatorTests : IDisposable
 
         public IReadOnlyList<ExternalProviderStatus> All =>
         [
-            new ExternalProviderStatus(ExportPriceContract.Kind, "Export price", "/providers/export-price", true, ExternalProviderState.Waiting, RememberedProviderId: Configured ? "feed" : null),
+            new ExternalProviderStatus(GridPriceContract.Kind, "Grid prices", "/providers/grid-price", true, ExternalProviderState.Waiting, RememberedProviderId: Configured ? "feed" : null),
         ];
 
         public IReadOnlyList<PairingRequestView> Pairing => [];

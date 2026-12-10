@@ -50,7 +50,7 @@ public sealed class EnergyMonitorWorker : BackgroundService
 
     private readonly EnergyMonitorOptions _options;
     private readonly IEnergyIntervalStore _store;
-    private readonly IExportPriceStore? _exportPrices;
+    private readonly IGridPriceStore? _gridPrices;
     private readonly ChargeControlStatusHolder _statusHolder;
     private readonly ISolarForecastService _forecast;
     private readonly DayPlanProvider? _dayPlan;
@@ -70,10 +70,10 @@ public sealed class EnergyMonitorWorker : BackgroundService
         ILogger<EnergyMonitorWorker> logger,
         DayPlanProvider? dayPlan = null,
         TimeProvider? timeProvider = null,
-        IExportPriceStore? exportPrices = null)
+        IGridPriceStore? gridPrices = null)
     {
         _options = options.Value;
-        _exportPrices = exportPrices;
+        _gridPrices = gridPrices;
         _store = store;
         _statusHolder = statusHolder;
         _forecast = forecast;
@@ -114,11 +114,11 @@ public sealed class EnergyMonitorWorker : BackgroundService
 
                 // Export prices share the file and the retention, but their failure is no reason to
                 // call the energy store broken.
-                if (_exportPrices is not null)
+                if (_gridPrices is not null)
                 {
                     try
                     {
-                        await _exportPrices.PruneAsync(retention, stoppingToken).ConfigureAwait(false);
+                        await _gridPrices.PruneAsync(retention, stoppingToken).ConfigureAwait(false);
                     }
                     catch (Exception ex) when (ex is not OperationCanceledException)
                     {
