@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Gleanvolt.Core.Models;
 
 namespace Gleanvolt.Hosting.Resume;
 
@@ -99,9 +100,10 @@ public sealed class ChargeModeFile
 
         try
         {
-            if (JsonSerializer.Deserialize<SavedChargeMode>(File.ReadAllText(Path), Json) is { } saved)
+            var text = File.ReadAllText(Path);
+            if (JsonSerializer.Deserialize<SavedChargeMode>(text, Json) is { } saved)
             {
-                return saved;
+                return WithOldLowTariffOnly(saved, text);
             }
 
             _logger.LogWarning("{Path} names no mode, so nothing is resumed.", Path);
@@ -140,5 +142,22 @@ public sealed class ChargeModeFile
                 ex.Message,
                 value.Mode);
         }
+    }
+
+    // A target saved by a build before the price limit carries "lowTariffOnly": true. It becomes a limit that is on
+    // with no price, which TargetedChargeProvider reads as the tariff's low price.
+    private static SavedChargeMode WithOldLowTariffOnly(SavedChargeMode saved, string text)
+    {
+        if (saved.TargetedRequest?.Constraints is not { PriceLimit: null } constraints
+            || System.Text.Json.Nodes.JsonNode.Parse(text)?["targetedRequest"]?["constraints"]?["lowTariffOnly"] is not { } flag
+            || flag.GetValueKind() != JsonValueKind.True)
+        {
+            return saved;
+        }
+
+        return saved with
+        {
+            TargetedRequest = saved.TargetedRequest with { Constraints = constraints with { PriceLimit = new ChargePriceLimit(true, null) } },
+        };
     }
 }

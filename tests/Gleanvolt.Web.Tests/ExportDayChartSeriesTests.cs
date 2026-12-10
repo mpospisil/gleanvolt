@@ -29,6 +29,30 @@ public class ExportDayChartSeriesTests
     }
 
     [Fact]
+    public void Spot_lines_carry_the_spot_prices_beside_the_final_ones()
+    {
+        var series = ExportDayChartSeries.From(Quarters(At(10), 4), DayStart, DayEnd, Prague,
+            [new ExportPrice(At(10), At(11), 0.80m, "CZK")],
+            [new ExportPrice(At(10), At(11), 4.10m, "CZK")],
+            exportSpots: [new ExportPrice(At(10), At(11), 1.20m, "CZK")],
+            importSpots: [new ExportPrice(At(10), At(11), 2.40m, "CZK")])!;
+
+        Assert.Equal(1.20, series.ExportSpotPerKwh![IndexOf(series, At(10, 15))]!.Value, 6);
+        Assert.Equal(2.40, series.ImportSpotPerKwh![IndexOf(series, At(10, 15))]!.Value, 6);
+        Assert.Equal(0.80, series.PricePerKwh[IndexOf(series, At(10, 15))]!.Value, 6);
+    }
+
+    [Fact]
+    public void Without_spot_prices_there_are_no_spot_lines()
+    {
+        var series = ExportDayChartSeries.From(Quarters(At(10), 4), DayStart, DayEnd, Prague,
+            [new ExportPrice(At(10), At(11), 0.80m, "CZK")])!;
+
+        Assert.Null(series.ExportSpotPerKwh);
+        Assert.Null(series.ImportSpotPerKwh);
+    }
+
+    [Fact]
     public void Exported_is_the_tables_grid_export_figure()
     {
         var intervals = Quarters(At(10), 2, exportKwh: 0.83);

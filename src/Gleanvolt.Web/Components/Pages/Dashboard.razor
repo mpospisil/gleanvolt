@@ -88,7 +88,7 @@ else
     <div class="overview">
         <div class="overview-main">
             <p class="headline" id="overview-headline">
-                @string.Join(" ", OverviewNarrative.Describe(_status, Time.LocalTimeZone))
+                @string.Join(" ", OverviewNarrative.Describe(_status, Time.LocalTimeZone, Tariff.Currency))
             </p>
 
             @* What a charger Gleanvolt can't control means, and how to fix it (#470): under the headline that says so. *@

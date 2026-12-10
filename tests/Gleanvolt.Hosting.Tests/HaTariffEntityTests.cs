@@ -75,6 +75,23 @@ public class HaTariffEntityTests
         Assert.Equal("ON", config.GetProperty("payload_on").GetString());
     }
 
+    [Theory]
+    [InlineData("fast_price_limit", "Fast price limit")]
+    [InlineData("solar_grid_price_limit", "SolarGrid price limit")]
+    [InlineData("target_price_limit", "Target price limit")]
+    public void ThePriceLimitSwitchesAndNumbersArePublished(string objectId, string name)
+    {
+        var toggle = Config("switch", objectId);
+        Assert.Equal(name, toggle.GetProperty("name").GetString());
+        Assert.Equal($"solax/home-roof/{objectId}/set", toggle.GetProperty("command_topic").GetString());
+
+        var limit = Config("number", objectId + "_max");
+        Assert.Equal(-100, limit.GetProperty("min").GetDouble());
+        Assert.Equal(100, limit.GetProperty("max").GetDouble());
+        Assert.Equal(0.01, limit.GetProperty("step").GetDouble());
+        Assert.Equal("EUR/kWh", limit.GetProperty("unit_of_measurement").GetString());
+    }
+
     [Fact]
     public void TheGridPriceIsARateNotAnAmountOfMoney()
     {

@@ -44,8 +44,8 @@
            @bind="_minSurplusWatts" @bind:event="onchange" @bind:after="OnMinSurplusSelected" />
 </div>
 
-<LowTariffOption Mode="ChargeControlMode.SolarGrid" Status="Status"
-                 Hint="@PlanText.SolarGridLowTariffHint" />
+<PriceLimitOption Mode="ChargeControlMode.SolarGrid" Status="Status"
+                  Hint="@PlanText.SolarGridPriceLimitHint" />
 
 @if (Status is { } status)
 {

@@ -42,6 +42,36 @@ public sealed class GridExportEndpointTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task GridExportPriceBasisRoundTrips()
+    {
+        var client = await _host.StartAsync();
+        _host.GridExport.Set(new GridExportStatus(
+            Enabled: true, Supported: true, DryRun: false, PriceFeedConfigured: true, ExportOn: true,
+            Reason: GridExportReason.PriceAtOrAboveMinimum, PricePerKwh: 1.20m, MinimumPricePerKwh: 1m, Currency: "CZK",
+            Since: null, LastWriteError: null, Timestamp: Fixtures.Now, PriceBasis: PriceBasis.Spot));
+
+        var response = await client.PutAsJsonAsync("/api/v1/grid-export/settings", new { priceBasis = "spot" });
+        var body = await response.ReadAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(PriceBasis.Spot, _host.GridExportSettings.PriceBasis);
+        Assert.Equal("spot", body.Text("priceBasis"));
+    }
+
+    [Fact]
+    public async Task SpotPriceBasisWithFixedExportIs400()
+    {
+        var client = await _host.StartAsync();
+        _host.GridExportSettings.FixedExport = true;
+
+        var response = await client.PutAsJsonAsync("/api/v1/grid-export/settings", new { priceBasis = "spot" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("fixed export prices", await response.Content.ReadAsStringAsync());
+        Assert.Equal(PriceBasis.Final, _host.GridExportSettings.PriceBasis);
+    }
+
+    [Fact]
     public async Task Status_reads_disabled()
     {
         var client = await _host.StartAsync();

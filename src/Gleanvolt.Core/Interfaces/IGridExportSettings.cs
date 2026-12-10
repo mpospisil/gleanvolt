@@ -56,6 +56,17 @@ public interface IGridExportSettings
     /// <summary>Sets the minimum export price.</summary>
     GridExportCommandResult SetMinimum(decimal perKwh, string source);
 
+    /// <summary>Which export price the minimum is compared with: final (the default) or spot.</summary>
+    PriceBasis PriceBasis { get; }
+
+    /// <summary>
+    /// Sets <see cref="PriceBasis"/>; spot is refused while the tariff prices export itself (fixed), which has no spot price.
+    /// </summary>
+    GridExportCommandResult SetPriceBasis(PriceBasis basis, string source);
+
+    /// <summary>Whether the tariff prices export itself (fixed export prices), which have no spot price.</summary>
+    bool FixedExport { get; }
+
     /// <summary>
     /// Switches export control on or off; takes effect at the next poll. Switching it on needs an export price, a
     /// paired plugin or fixed export prices on the tariff

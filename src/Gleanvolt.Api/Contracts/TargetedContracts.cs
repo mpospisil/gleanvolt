@@ -250,10 +250,13 @@ public sealed record TargetedPreviewResponse(
 /// shortfall rather than quietly imported.
 /// </param>
 /// <param name="LowTariffOnly">
-/// Charge in low tariff only: the charger waits through every high-tariff stretch of the tariff
-/// selected on Settings, sun or not, and the plan counts only on low-tariff hours. Ignored when no
-/// tariff is selected. Sent together with sun only (<paramref name="MaxGridEnergyWh"/> 0), sun only
-/// wins and this comes back false.
+/// Deprecated: send <paramref name="PriceLimit"/>. True asks for a price limit at the tariff's low import price, read
+/// when the plan is built; ignored when <paramref name="PriceLimit"/> is sent. Comes back true while a limit is on.
+/// </param>
+/// <param name="PriceLimit">
+/// Charge only while the import final price is at or under the limit: the charger waits through every stretch above
+/// it or with no known price, sun or not, and the plan counts only on stretches under it. Sent together with sun only
+/// (<paramref name="MaxGridEnergyWh"/> 0), sun only wins and this comes back null.
 /// </param>
 public sealed record EditablePlanBody(
     string? PlanId = null,
@@ -261,7 +264,8 @@ public sealed record EditablePlanBody(
     DateTimeOffset? NotAfter = null,
     IReadOnlyList<TimeWindowBody>? ForbiddenWindows = null,
     double? MaxGridEnergyWh = null,
-    bool LowTariffOnly = false)
+    bool LowTariffOnly = false,
+    ChargePriceLimitBody? PriceLimit = null)
 {
     /// <summary>What the planner takes, or null when nothing here narrows anything.</summary>
     internal TargetedChargeConstraints? ToConstraints()
@@ -271,7 +275,7 @@ public sealed record EditablePlanBody(
             NotAfter,
             ForbiddenWindows?.Select(window => new TimeWindow(window.Start, window.End)).ToList(),
             MaxGridEnergyWh,
-            LowTariffOnly);
+            PriceLimit?.ToLimit() ?? (LowTariffOnly ? new ChargePriceLimit(true, null) : null));
 
         return constraints.IsEmpty ? null : constraints.Normalized();
     }
@@ -287,7 +291,8 @@ public sealed record EditablePlanBody(
         ForbiddenWindows: constraints?.ForbiddenWindows?
             .Select(window => new TimeWindowBody(window.Start, window.End)).ToList(),
         MaxGridEnergyWh: constraints?.MaxGridEnergyWh,
-        LowTariffOnly: constraints?.LowTariffOnly == true);
+        LowTariffOnly: constraints?.PriceLimit?.Enabled == true,
+        PriceLimit: constraints?.PriceLimit is { } limit ? ChargePriceLimitBody.From(limit) : null);
 }
 
 /// <summary>A stretch of time the charger must stay idle in, <c>[start, end)</c>.</summary>

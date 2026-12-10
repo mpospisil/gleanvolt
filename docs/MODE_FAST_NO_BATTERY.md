@@ -64,7 +64,7 @@ or three hours; it is the nine hours of *sitting* at 95% that does the damage. P
 22:00 for an 07:00 departure turns those nine hours into about twenty minutes.
 
 - **It changes *when*, never *how*.** When it runs, it runs at `MaxChargingCurrentAmps`. It consults no
-  forecast (with **Low tariff only**, below, it waits for low tariff).
+  forecast (with a price limit, below, it waits for the price).
 - **It needs an amount.** With **Until the car stops** there is no duration to work back from and so
   no such thing as the latest moment it could start; the combination is refused in words rather than
   quietly charging at once.
@@ -121,28 +121,33 @@ so the rule leans on power and treats the status as a corroborating signal:
 
 `ChargePaused` and `SuspendedEvse` are *not* "the car is done": they are what our own pause produces.
 
-## FastNoBattery on low tariff only
+## FastNoBattery with a price limit
 
-With a [grid tariff](CONFIGURATION.md#grid-tariff-the-tariff-section) set up, **Low tariff only** — a checkbox on the
-*Fast* tab, the **Fast low tariff only** switch in Home Assistant, or `PUT /charging/low-tariff-only` —
-makes the mode wait through high tariff and charge flat out once low tariff starts. The boot value is
-`ChargeControl:Fast:LowTariffOnly` (`false`); a runtime change is kept across restarts.
+With a [grid tariff](CONFIGURATION.md#grid-tariff-the-tariff-section) set up, the **price limit** — **Charge only at
+or under** on the *Fast* tab, the **Fast price limit** switch and number in Home Assistant, or
+`PUT /charging/price-limit` — makes the mode charge only while the **final import price** is at or under
+the limit, and charge flat out once it falls to it. The final price is the tariff's price, or the grid
+price plugin's price plus the tariff's distribution. The limit at the low tariff's price is what was
+**Low tariff only**: `ChargeControl:Fast:LowTariffOnly` (`false`) still seeds it at that price on a first
+boot, and a saved low-tariff-only setting becomes that limit (or, with no tariff prices, stays off with
+a note on the tab). A runtime change is kept across restarts.
 
+- **An unknown price waits.** With no price for now the mode waits as it does above the limit.
 - **A wait is not a finished car.** The car is "finished" only while the mode is asking it to charge,
-  so hours of no draw through high tariff end nothing, and when low tariff starts the car gets a fresh
-  `CompletionDwell` to spin up in. A car that reaches its own limit in low tariff still ends the mode.
+  so hours of no draw above the limit end nothing, and when the price falls the car gets a fresh
+  `CompletionDwell` to spin up in. A car that reaches its own limit under the price limit still ends the mode.
 - **The charger is stood down** (use-mode `Stop`) for a wait of 15 minutes or more and paused for a
   shorter one, the rule every mode uses (see [How every mode waits and ends](CHARGE_CONTROL.md#how-every-mode-waits-and-ends)):
   this wallbox tolerates 0 A in Fast for minutes, not hours.
-- **The discharge hold is released through the wait** and armed again at the low edge. Nothing is
-  charging, and the hold also keeps the pack out of the house: armed through a high tariff, it would
-  run the house on the grid at the expensive rate.
-- **A car plugged in during high tariff draws for a moment.** The charger starts it on its own at
+- **The discharge hold is released through the wait** and armed again when the price falls. Nothing is
+  charging, and the hold also keeps the pack out of the house: armed through an expensive stretch, it
+  would run the house on the grid at the expensive rate.
+- **A car plugged in above the limit draws for a moment.** The charger starts it on its own at
   plug-in (Fast, 16 A), and the next poll stops it.
-- **A departure time doesn't know about the tariff.** The latest start is worked out as if the car could
-  charge at any hour, so a wait for low tariff can leave a deferred charge short of time; the plan says
+- **A departure time doesn't know about prices.** The latest start is worked out as if the car could
+  charge at any hour, so a wait for a low price can leave a deferred charge short of time; the plan says
   so rather than hiding it.
-- **With no tariff set up the option is ignored**, and the Overview and the tab say so.
+- **Turning it on needs a tariff**: with none, no import price can be known.
 
 ## What FastNoBattery doesn't do
 

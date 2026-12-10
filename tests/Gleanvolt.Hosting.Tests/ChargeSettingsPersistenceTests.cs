@@ -4,8 +4,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Gleanvolt.Core.Configuration;
 using Gleanvolt.Core.Enums;
 using Gleanvolt.Core.Interfaces;
+using Gleanvolt.Core.Models;
 using Gleanvolt.Hosting.Configuration;
 using Gleanvolt.Hosting.Forecasting;
 using Gleanvolt.Hosting.Resume;
@@ -16,7 +18,7 @@ namespace Gleanvolt.Hosting.Tests;
 
 /// <summary>
 /// The runtime numbers that tune the modes outlive a restart (#421): minimum battery SOC, the SOC resume
-/// margin, the minimum solar surplus and low tariff only. A value never changed keeps following its
+/// margin, the minimum solar surplus and the price limits. A value never changed keeps following its
 /// configuration; a file that cannot be read falls back to configuration and says so.
 /// </summary>
 public sealed class ChargeSettingsPersistenceTests : IDisposable
@@ -42,9 +44,9 @@ public sealed class ChargeSettingsPersistenceTests : IDisposable
             forecast.SetMinBatterySocFloorPercent(40, "test");
             forecast.SetFloorResumeMarginPercent(12, "test");
             before.GetRequiredService<ISolarGridSettings>().SetMinSurplusWatts(1_500, "test");
-            var lowTariff = before.GetRequiredService<ILowTariffSettings>();
-            lowTariff.SetLowTariffOnly(ChargeControlMode.FastNoBattery, true, "test");
-            lowTariff.SetLowTariffOnly(ChargeControlMode.SolarGrid, true, "test");
+            var limits = before.GetRequiredService<IChargePriceLimitSettings>();
+            Assert.Equal(PriceLimitSetResult.Accepted, limits.Set(ChargeControlMode.FastNoBattery, new ChargePriceLimit(true, 2.10m), "test"));
+            Assert.Equal(PriceLimitSetResult.Accepted, limits.Set(ChargeControlMode.SolarGrid, new ChargePriceLimit(true, 3.25m), "test"));
         }
 
         Assert.True(File.Exists(SettingsPath));
@@ -55,9 +57,9 @@ public sealed class ChargeSettingsPersistenceTests : IDisposable
         Assert.Equal(40, restored.MinBatterySocFloorPercent);
         Assert.Equal(12, restored.FloorResumeMarginPercent);
         Assert.Equal(1_500, after.GetRequiredService<ISolarGridSettings>().MinSurplusWatts);
-        var restoredTariff = after.GetRequiredService<ILowTariffSettings>();
-        Assert.True(restoredTariff.IsLowTariffOnly(ChargeControlMode.FastNoBattery));
-        Assert.True(restoredTariff.IsLowTariffOnly(ChargeControlMode.SolarGrid));
+        var restoredLimits = after.GetRequiredService<IChargePriceLimitSettings>();
+        Assert.Equal(new ChargePriceLimit(true, 2.10m), restoredLimits.LimitFor(ChargeControlMode.FastNoBattery));
+        Assert.Equal(new ChargePriceLimit(true, 3.25m), restoredLimits.LimitFor(ChargeControlMode.SolarGrid));
     }
 
     [Fact]
@@ -65,13 +67,14 @@ public sealed class ChargeSettingsPersistenceTests : IDisposable
     {
         await using (var before = Build(("ChargeControl:Fast:LowTariffOnly", "true")))
         {
-            before.GetRequiredService<ILowTariffSettings>()
-                .SetLowTariffOnly(ChargeControlMode.FastNoBattery, false, "test");
+            var limits = before.GetRequiredService<IChargePriceLimitSettings>();
+            Assert.True(limits.LimitFor(ChargeControlMode.FastNoBattery).Enabled);
+            limits.Set(ChargeControlMode.FastNoBattery, limits.LimitFor(ChargeControlMode.FastNoBattery) with { Enabled = false }, "test");
         }
 
         await using var after = Build(("ChargeControl:Fast:LowTariffOnly", "true"));
 
-        Assert.False(after.GetRequiredService<ILowTariffSettings>().IsLowTariffOnly(ChargeControlMode.FastNoBattery));
+        Assert.False(after.GetRequiredService<IChargePriceLimitSettings>().LimitFor(ChargeControlMode.FastNoBattery).Enabled);
     }
 
     [Fact]
@@ -93,7 +96,7 @@ public sealed class ChargeSettingsPersistenceTests : IDisposable
         Assert.Equal(40, forecast.MinBatterySocFloorPercent);
         Assert.Equal(8, forecast.FloorResumeMarginPercent);
         Assert.Equal(2_500, after.GetRequiredService<ISolarGridSettings>().MinSurplusWatts);
-        Assert.True(after.GetRequiredService<ILowTariffSettings>().IsLowTariffOnly(ChargeControlMode.SolarGrid));
+        Assert.Equal(new ChargePriceLimit(true, 2.10m), after.GetRequiredService<IChargePriceLimitSettings>().LimitFor(ChargeControlMode.SolarGrid));
     }
 
     [Fact]
@@ -163,12 +166,29 @@ public sealed class ChargeSettingsPersistenceTests : IDisposable
         Assert.Equal(Path.GetDirectoryName(options.ModeStatePath), Path.GetDirectoryName(options.SettingsStatePath));
     }
 
+    // A tariff with prices, for the price limit: turning one on needs an import price to compare with.
+    private string TariffPath()
+    {
+        var path = Path.Combine(_directory, "tariff.json");
+        if (!File.Exists(path))
+        {
+            Directory.CreateDirectory(_directory);
+            File.WriteAllText(path, """
+                { "provider": "Table", "lowPricePerKwh": 2.10, "highPricePerKwh": 4.80,
+                  "table": { "weekday": [ { "start": "00:00", "end": "06:00" } ] } }
+                """);
+        }
+
+        return path;
+    }
+
     private ServiceProvider Build(params (string Key, string? Value)[] settings)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Configuration.AddInMemoryCollection(
             UsableSite.Settings
                 .Append((Key: "ChargeControl:SettingsStatePath", Value: (string?)SettingsPath))
+            .Append((Key: "Tariff:Path", Value: (string?)TariffPath()))
                 .Concat(settings)
                 .GroupBy(s => s.Key)
                 .Select(group => new KeyValuePair<string, string?>(group.Key, group.Last().Value)));

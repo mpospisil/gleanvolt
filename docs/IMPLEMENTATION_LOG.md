@@ -4,6 +4,59 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-10 — Grid prices, step 4: low tariff only becomes a price limit; export price basis
+
+**Why.** Step 4 of the [grid price plan](superpowers/plans/2026-12-10-grid-price.md). With every import price resolved
+(step 3), "low tariff only" became one question about price. The owner chose a single rule over the design's rule
+kinds: charge only while the **final import price** is at or under a limit; low tariff only is the limit at the low
+tariff's price.
+
+**What changed.**
+- **Core.** `ChargePriceLimit(Enabled, MaxPerKwh)`; `PriceGate.For(limit, prices, now)` joins the stretches at or
+  under the limit and answers allowed, the next change, and why (`AboveLimit`, `NoPrice`); `PriceGate.Forbidden`
+  gives a Targeted plan its forbidden windows (above the limit or unpriced). `PriceWait` is the wait text and
+  `ChargerWait` rule for Fast, SolarGrid and Targeted ("Import price 4.80 above 2.10 until 22:00"; "no price known
+  after HH:mm"). `ChargePriceLimitRules` checks a limit (needs a max on, within ±100 even while off, needs a tariff)
+  and converts low tariff only. `ChargeControlStatus.PriceLimit`; `lowTariff` is filled from it. Targeted constraints
+  carry `PriceLimit` (sun only drops it). `GridPriceTimeline.ExportPrices/ImportPrices(PriceBasis)`.
+  `TariffGate`, `TariffWait` and `ILowTariffSettings` are gone.
+- **Hosting.** `ChargePriceLimitSettings` replaces `LowTariffSettings`: a saved limit wins, else the old saved bool or
+  the config seeds the low price (persisted), else an upgrade note. Saving writes the old bool too, for a rollback.
+  The poll reads 48 hours of resolved prices every cycle, gates the mode, and hands them to the Targeted plan.
+  A Targeted request saved with `lowTariffOnly` loads as on with no price, read as the low price at plan time.
+  HA: `fast_price_limit`/`solar_grid_price_limit`/`target_price_limit` switches and `_max` numbers; the old
+  switches are aliases. Grid export: `PriceBasis` (saved), refused as spot under fixed export prices; the coordinator
+  compares with the basis in force and reports it.
+- **API.** `GET`/`PUT /charging/price-limit`; `/charging/low-tariff-only` deprecated (OpenAPI flag); Targeted
+  `editable.priceLimit` (range-checked; wins over `lowTariffOnly`); status `priceLimit`; grid export `priceBasis`.
+- **Web.** `PriceLimitOption` (Fast, SolarGrid, Targeted) replaces `LowTariffOption`: the box is prefilled with the
+  low price, refusals are said under it, the state line names the price. Grid export: **Compare with** (final/spot),
+  and the chart draws the price on that basis. Energy: dotted spot lines when the prices carry them.
+- **Docs.** HTTP_API.md (with the behaviour changes), HOME_ASSISTANT.md, CONFIGURATION.md, the three mode docs,
+  DECISIONS.md; manual en + cs (Fast, SolarGrid, Targeted, choosing, grid tariff, grid export, energy, updating) and
+  screenshots.
+
+**Quirks.**
+- `HaDiscovery`'s static fields initialise in order: `PriceLimitControls` must sit above `NumberObjectIds`, which reads
+  it, or the type initialiser throws (every HA test failed until it moved).
+- A limit with no known price now waits; low tariff only with no tariff used to charge at any hour.
+- The gleanvolt-ha integration still uses the low-tariff aliases; step 5 moves it.
+- The review found two upgrades that would never charge: a tariff with only the low price entered (it prices
+  nothing), and import priced by Spot (the tariff's low price is distribution). The low-tariff limit now needs both
+  prices and Fixed import everywhere it is read, and a conversion that finds none is saved off.
+
+**Verification.** `dotnet test Gleanvolt.slnx -c Release`: all suites pass. `npm run screenshots:check`: passes.
+
+**Files.** `src/Gleanvolt.Core/{Models/ChargePriceLimit.cs,Models/PriceGate.cs,Models/ChargeControlStatus.cs,Models/TargetedChargeConstraints.cs,Models/GridPriceTimeline.cs,Models/GridExport.cs,Models/TariffTimeline.cs,Models/ChargingControlDecision.cs,Strategies/PriceWait.cs,Strategies/{Fast,SolarGrid,Targeted}ChargingController.cs,Configuration/ChargePriceLimitRules.cs,Interfaces/IChargePriceLimitSettings.cs,Interfaces/IGridExportSettings.cs}`
+(deleted `Strategies/TariffWait.cs`, `Interfaces/ILowTariffSettings.cs`),
+`src/Gleanvolt.Hosting/{Tariff/ChargePriceLimitSettings.cs,PollingService.cs,ChargingControlCoordinator.cs,Targeting/TargetedChargeProvider.cs,Resume/*,HomeAssistant/*,GridExport/*,GleanvoltHostingExtensions.cs}`
+(deleted `Tariff/LowTariffSettings.cs`),
+`src/Gleanvolt.Api/{Contracts/*,Endpoints/{ControlEndpoints,GridExportEndpoints,PlanEndpoints}.cs}`,
+`src/Gleanvolt.Web/{Components/Plan/PriceLimitOption.razor,Components/Plan/*Tab.razor,Components/OverviewNarrative.cs,Components/ExportDayChartSeries.cs,Components/ExportPriceSection.razor,Components/ChartText.cs,Components/Pages/{Dashboard,Energy,GridExport}.razor,Resources/*,wwwroot/css/site.css,wwwroot/js/charts.js}`
+(deleted `Components/Plan/LowTariffOption.razor`), and the tests beside each.
+
+---
+
 ## 2026-12-10 — Grid prices, step 3: the tariff's pricing kinds and the price resolver
 
 **Why.** Step 3 of the [grid price plan](superpowers/plans/2026-12-10-grid-price.md): the owner says how each direction

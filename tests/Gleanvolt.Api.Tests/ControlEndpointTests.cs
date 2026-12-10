@@ -483,6 +483,58 @@ public sealed class ControlEndpointTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task TargetedPriceLimitWinsOverLowTariffOnly()
+    {
+        var client = await _host.StartAsync();
+        _host.Status.Set(Fixtures.Status());
+
+        var body = await (await client.PostAsJsonAsync(
+            "/api/v1/charging/start/targeted",
+            new
+            {
+                energyWh = 22_000,
+                departBy = Fixtures.Now.AddHours(9).ToString("o"),
+                editable = new { lowTariffOnly = true, priceLimit = new { enabled = true, maxPricePerKwh = 3.25m } },
+            })).ReadAsync();
+
+        Assert.True(body.GetProperty("succeeded").GetBoolean());
+        Assert.Equal(new ChargePriceLimit(true, 3.25m), _host.Target.Request!.Constraints!.PriceLimit);
+    }
+
+    [Fact]
+    public async Task TargetedLowTariffOnlyAloneIsALimitAtTheLowPrice()
+    {
+        var client = await _host.StartAsync();
+        _host.Status.Set(Fixtures.Status());
+
+        await client.PostAsJsonAsync(
+            "/api/v1/charging/start/targeted",
+            new { energyWh = 22_000, departBy = Fixtures.Now.AddHours(9).ToString("o"), editable = new { lowTariffOnly = true } });
+
+        Assert.Equal(new ChargePriceLimit(true, null), _host.Target.Request!.Constraints!.PriceLimit);
+    }
+
+    [Fact]
+    public async Task ATargetedPriceLimitOutOfRangeIs400()
+    {
+        var client = await _host.StartAsync();
+        _host.Status.Set(Fixtures.Status());
+
+        var response = await client.PostAsJsonAsync(
+            "/api/v1/charging/start/targeted",
+            new
+            {
+                energyWh = 22_000,
+                departBy = Fixtures.Now.AddHours(9).ToString("o"),
+                editable = new { priceLimit = new { enabled = true, maxPricePerKwh = 150m } },
+            });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("-100 to 100", (await response.ReadAsync()).Text("detail"));
+        Assert.Null(_host.Target.Request);
+    }
+
+    [Fact]
     public async Task Refuses_limits_that_leave_the_charger_no_time_at_all()
     {
         // Only the impossible is refused. Starting a mode that sits idle until the departure and then

@@ -2590,6 +2590,16 @@ a.seg-opt {
     margin-bottom: 0;
 }
 
+/* The price limit: the box and its unit read as the end of the label's sentence. */
+.price-limit-option .price-limit-max {
+    width: 6em;
+    margin: 0 0.35rem;
+}
+
+.price-limit-option .unit {
+    margin-right: 0.25rem;
+}
+
 /* A sentence, not a row: the (i) follows its last word and wraps with it. */
 .intro-line {
     margin: 0 0 1rem;

@@ -68,8 +68,9 @@ public sealed class PollingService : BackgroundService
     // for low tariff this cycle -- which the hold reads, because a pack locked out of the house through a
     // high tariff puts the house on the grid at the expensive rate for nothing.
     private readonly ITariffSchedule? _tariff;
-    private readonly ILowTariffSettings? _lowTariff;
-    private bool _fastWaitingForLowTariff;
+    private readonly IChargePriceLimitSettings? _priceLimits;
+    private readonly IGridPriceTimelineSource? _prices;
+    private bool _fastWaitingForPrice;
 
     // Forecasted until full (#279): the owner's flag, and the session kept on disk to count its days.
     private readonly IUntilFullSettings? _untilFull;
@@ -149,13 +150,14 @@ public sealed class PollingService : BackgroundService
         TimeProvider? timeProvider = null,
         SolarGridProvider? solarGrid = null,
         ITariffSchedule? tariff = null,
-        ILowTariffSettings? lowTariff = null,
+        IChargePriceLimitSettings? priceLimits = null,
         IUntilFullSettings? untilFull = null,
         UntilFullSessionFile? untilFullSession = null,
         ChargeModeFile? modeFile = null,
         ChargerAvailabilityMonitor? charger = null,
         GridExportCoordinator? gridExport = null,
-        Inverters.InverterAvailabilityMonitor? inverter = null)
+        Inverters.InverterAvailabilityMonitor? inverter = null,
+        IGridPriceTimelineSource? prices = null)
     {
         _inverter = inverter;
         _gridExport = gridExport;
@@ -166,7 +168,8 @@ public sealed class PollingService : BackgroundService
         _resumeWithin = chargeControlOptions.Value.ResumeWithin;
         _solarGrid = solarGrid;
         _tariff = tariff;
-        _lowTariff = lowTariff;
+        _priceLimits = priceLimits;
+        _prices = prices;
         _energyStateReader = energyStateReader;
         _solarForecast = solarForecast;
         _chargingControl = chargingControl;
@@ -282,7 +285,9 @@ public sealed class PollingService : BackgroundService
                 // Built whenever a request exists, in every mode, for the same reason the day plan is:
                 // the delivered-energy meter has to keep running across a mode switch, or re-selecting
                 // Targeted would restart the count and re-promise energy the car already has.
-                var targetedPlan = Planned("targeted plan", () => _targetedCharge.Update(state));
+                // The prices the price limits judge by, read every poll so a Targeted preview has them too.
+                var prices = await PricesAsync(state.Timestamp, stoppingToken);
+                var targetedPlan = Planned("targeted plan", () => _targetedCharge.Update(state, prices));
 
                 // Metered in every mode too, and for the same reason as the two above: the count has to
                 // survive a mode switch, or leaving Fast and coming back would restart it and re-promise
@@ -301,7 +306,7 @@ public sealed class PollingService : BackgroundService
                 // DayPlanProvider.Update, whose house-load profile it takes out of the forecast.
                 var outlook = Planned("sun outlook", () => _solarGrid?.Update(state, mode));
 
-                var (lowTariffGate, lowTariffStatus) = LowTariff(mode, state.Timestamp);
+                var (priceGate, priceStatus) = PriceLimit(mode, state.Timestamp, prices);
                 var untilFull = mode == ChargeControlMode.Forecasted && _untilFull?.UntilFull == true;
 
                 ChargeControlCycleResult result;
@@ -315,7 +320,7 @@ public sealed class PollingService : BackgroundService
                     or ChargeControlMode.Targeted or ChargeControlMode.SolarGrid)
                 {
                     result = await _chargingControl.RunCycleAsync(
-                        state, mode, plan, stoppingToken, targetedPlan, fastCharge, outlook, lowTariffGate, untilFull);
+                        state, mode, plan, stoppingToken, targetedPlan, fastCharge, outlook, priceGate, untilFull);
                 }
                 else
                 {
@@ -345,7 +350,7 @@ public sealed class PollingService : BackgroundService
                     result = result with { State = ChargeControlState.Disabled, HoldingControl = false };
                 }
 
-                _fastWaitingForLowTariff = mode == ChargeControlMode.FastNoBattery && lowTariffStatus is { Waiting: true };
+                _fastWaitingForPrice = mode == ChargeControlMode.FastNoBattery && priceStatus is { Waiting: true };
 
                 // After the end-of-session block, so a session that has just ended removes its file in
                 // this cycle. Not while a resume is still being tried: the mode reads Off until it lands.
@@ -410,7 +415,8 @@ public sealed class PollingService : BackgroundService
                     FastCharge: mode == ChargeControlMode.FastNoBattery ? fastCharge : null,
                     SolarGrid: mode == ChargeControlMode.SolarGrid ? outlook : null,
                     // The same rule again: a mode that has just ended itself reads Off by here.
-                    LowTariff: LowTariffModes.Has(mode) ? lowTariffStatus : null,
+                    LowTariff: HasPriceLimit(mode) ? priceStatus?.AsLowTariff() : null,
+                    PriceLimit: HasPriceLimit(mode) ? priceStatus : null,
                     LoanPowerWatts: result.LoanPowerWatts,
                     SessionEnergyWh: _chargingControl.SessionEnergyWh,
                     LoanedTodayWh: _chargingControl.LoanedTodayWh,
@@ -806,32 +812,43 @@ public sealed class PollingService : BackgroundService
         }
     }
 
+    private static bool HasPriceLimit(ChargeControlMode mode) => PriceLimitModes.Has(mode) || mode == ChargeControlMode.Targeted;
+
+    // The price limit of the mode driving: Targeted's comes from its request (#382), the others' from their setting.
+    private ChargePriceLimit LimitFor(ChargeControlMode mode) => mode == ChargeControlMode.Targeted
+        ? _targetedCharge.PriceLimit ?? ChargePriceLimit.Off
+        : _priceLimits?.LimitFor(mode) ?? ChargePriceLimit.Off;
+
     /// <summary>
-    /// What <b>low tariff only</b> means for <paramref name="mode"/> this cycle (#274; Targeted's comes
-    /// from its request, #382): the gate the
-    /// controller reads, and the status the surfaces show. Both null while the mode has the option off,
-    /// or has none. With the option on but no tariff to wait for, the gate stays null -- no restriction
-    /// -- and the status says the option is being ignored, rather than pretending to wait.
+    /// The resolved prices for the next two days, or null without a price source. A failure reads as no prices, so a
+    /// limit that is on waits rather than buying at an unknown price.
     /// </summary>
-    private (TariffGate? Gate, LowTariffStatus? Status) LowTariff(ChargeControlMode mode, DateTimeOffset now)
+    private async Task<GridPriceTimeline?> PricesAsync(DateTimeOffset now, CancellationToken cancellationToken)
     {
-        // Targeted carries the option on its request (#382), not as a mode setting.
-        var on = mode == ChargeControlMode.Targeted
-            ? _targetedCharge.LowTariffOnly
-            : _lowTariff?.IsLowTariffOnly(mode) == true;
-
-        if (!on)
+        if (_prices is null)
         {
-            return (null, null);
+            return null;
         }
 
-        if (TariffGate.At(_tariff?.Timeline, now) is not { } gate)
+        try
         {
-            return (null, new LowTariffStatus(Waiting: false, Until: null, Ignored: true));
+            return await _prices.GetAsync(now, now.AddHours(48), cancellationToken).ConfigureAwait(false);
         }
-
-        return (gate, new LowTariffStatus(gate.IsHigh, gate.IsHigh ? gate.NextChange : null, Ignored: false));
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "The grid prices could not be resolved; a price limit treats every price as unknown this cycle.");
+            return GridPriceTimeline.Empty;
+        }
     }
+
+    /// <summary>
+    /// What the <b>price limit</b> means for <paramref name="mode"/> this cycle: the gate the controller reads, and the
+    /// status the surfaces show. Both null while the mode has the limit off, or has none.
+    /// </summary>
+    private (PriceGate? Gate, PriceLimitStatus? Status) PriceLimit(ChargeControlMode mode, DateTimeOffset now, GridPriceTimeline? prices) =>
+        PriceGate.For(LimitFor(mode), prices ?? GridPriceTimeline.Empty, now) is { } gate
+            ? (gate, PriceLimitStatus.From(gate))
+            : (null, null);
 
     /// <summary>
     /// Arms the discharge hold for a fast charge that is actually charging — keeping the pack out of
@@ -1167,7 +1184,7 @@ public sealed class PollingService : BackgroundService
             // inverter writes per tariff edge are the cheaper side of that trade by far.
             SetFastHoldForCharging(
                 mode,
-                waiting: fastCharge?.Plan?.IsWaitingAt(state.Timestamp) == true || _fastWaitingForLowTariff);
+                waiting: fastCharge?.Plan?.IsWaitingAt(state.Timestamp) == true || _fastWaitingForPrice);
 
             // Nothing to add beyond that: the mode's own hold is on the switch, so returning true here
             // would put it back to being a floor and take the switch's authority away again.

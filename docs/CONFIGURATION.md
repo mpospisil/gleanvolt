@@ -257,10 +257,12 @@ See [The weather a session ran in](DATA.md#the-weather-a-session-ran-in) for wha
 
 When the grid is cheap, for a two-rate tariff — in Czech terms the distributor's **HDO**, switching
 between the low rate (**NT**) and the high rate (**VT**). The tariff is shown on the Overview, in Home
-Assistant and on the HTTP API. **On its own it changes nothing about charging**: that is the **Low
-tariff only** option of [`FastNoBattery`](MODE_FAST_NO_BATTERY.md#fastnobattery-on-low-tariff-only) and
-[`SolarGrid`](MODE_SOLAR_GRID.md#solargrid-on-low-tariff-only), which wait for low tariff before buying
-from the grid.
+Assistant and on the HTTP API. **On its own it changes nothing about charging**: that is the **price
+limit** of [`FastNoBattery`](MODE_FAST_NO_BATTERY.md#fastnobattery-with-a-price-limit),
+[`SolarGrid`](MODE_SOLAR_GRID.md#solargrid-with-a-price-limit) and a Targeted request, which wait until the
+final import price is at or under it before buying from the grid. Set at the low tariff's price, it is
+what was **Low tariff only**. Its prices come from this tariff, or from a grid price plugin plus the
+tariff's distribution, so a price limit needs a tariff.
 
 It is set up on **Settings → Forecast & prices**, under *Tariff*. A save applies at once. Like the rest of
 Settings it is read-only until the UI has a login.

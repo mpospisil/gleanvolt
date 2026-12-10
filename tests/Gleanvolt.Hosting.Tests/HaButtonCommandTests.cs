@@ -39,10 +39,20 @@ public class HaButtonCommandTests
     private readonly FakeVehicleTelemetry _vehicle = new();
     private readonly SolarGridSettings _solarGrid =
         new(Options.Create(new SolarGridChargeOptions()), NullLogger<SolarGridSettings>.Instance);
-    private readonly Gleanvolt.Hosting.Tariff.LowTariffSettings _lowTariff = new(
+    private static readonly GridPriceTimelineSourceTests.Editor PricedTariff = new()
+    {
+        Settings = TariffSettings.None with { Provider = TariffProviderIds.Table, LowPricePerKwh = 2.10m, HighPricePerKwh = 4.80m },
+    };
+    private readonly GridPriceTimelineSourceTests.Editor _editor = new()
+    {
+        Settings = TariffSettings.None with { Provider = TariffProviderIds.Table, LowPricePerKwh = 2.10m, HighPricePerKwh = 4.80m },
+    };
+    private readonly FixedTariffSchedule _tariff = new(new TariffTimeline([], new TariffPrices(2.10m, 4.80m, "CZK")));
+    private readonly Gleanvolt.Hosting.Tariff.ChargePriceLimitSettings _priceLimits = new(
         Options.Create(new FastChargeOptions()),
         Options.Create(new SolarGridChargeOptions()),
-        NullLogger<Gleanvolt.Hosting.Tariff.LowTariffSettings>.Instance);
+        PricedTariff,
+        NullLogger<Gleanvolt.Hosting.Tariff.ChargePriceLimitSettings>.Instance);
     private readonly ForecastRuntimeSettings _forecastSettings = new(
         Options.Create(new ForecastChargeOptions { BatteryCapacityKWh = 9.0 }), NullLogger<ForecastRuntimeSettings>.Instance);
     private readonly UntilFullSettings _untilFull =
@@ -88,21 +98,68 @@ public class HaButtonCommandTests
     }
 
     [Theory]
-    [InlineData("fast_low_tariff_only", ChargeControlMode.FastNoBattery)]
-    [InlineData("solar_grid_low_tariff_only", ChargeControlMode.SolarGrid)]
-    public async Task EachLowTariffSwitchSetsItsOwnMode_AndStartsNothing(string objectId, ChargeControlMode mode)
+    [InlineData("fast_price_limit", ChargeControlMode.FastNoBattery)]
+    [InlineData("solar_grid_price_limit", ChargeControlMode.SolarGrid)]
+    public async Task EachPriceLimitSwitchSetsItsOwnMode_AtTheLowPrice_AndStartsNothing(string objectId, ChargeControlMode mode)
     {
         var worker = Worker();
 
         await worker.HandleCommandAsync(Discovery.SwitchCommandTopic(objectId), HaDiscovery.PayloadOn);
 
-        Assert.True(_lowTariff.IsLowTariffOnly(mode));
-        Assert.Single(LowTariffModes.All, other => _lowTariff.IsLowTariffOnly(other));
+        Assert.Equal(new ChargePriceLimit(true, 2.10m), _priceLimits.LimitFor(mode));
+        Assert.Single(PriceLimitModes.All, other => _priceLimits.LimitFor(other).Enabled);
         Assert.Empty(_actions.Starts);
 
         await worker.HandleCommandAsync(Discovery.SwitchCommandTopic(objectId), HaDiscovery.PayloadOff);
 
-        Assert.False(_lowTariff.IsLowTariffOnly(mode));
+        Assert.False(_priceLimits.LimitFor(mode).Enabled);
+    }
+
+    [Fact]
+    public async Task APriceLimitNumberSetsTheLimit_AndTurningItOnKeepsIt()
+    {
+        var worker = Worker();
+
+        await worker.HandleCommandAsync(Discovery.NumberCommandTopic("solar_grid_price_limit_max"), "3.25");
+        await worker.HandleCommandAsync(Discovery.SwitchCommandTopic("solar_grid_price_limit"), HaDiscovery.PayloadOn);
+
+        Assert.Equal(new ChargePriceLimit(true, 3.25m), _priceLimits.LimitFor(ChargeControlMode.SolarGrid));
+        Assert.Equal(3.25, worker.CurrentNumberValues().Single(n => n.ObjectId == "solar_grid_price_limit_max").Value, 3);
+    }
+
+    [Fact]
+    public async Task APriceLimitSwitchWithNoLimitAndNoLowPriceIsRefusedAndStaysOff()
+    {
+        // Nothing typed and no low tariff price to take: on has no limit, so it is refused.
+        _editor.Settings = _editor.Settings with { LowPricePerKwh = null, HighPricePerKwh = null };
+
+        await Worker().HandleCommandAsync(Discovery.SwitchCommandTopic("fast_price_limit"), HaDiscovery.PayloadOn);
+
+        Assert.False(_priceLimits.LimitFor(ChargeControlMode.FastNoBattery).Enabled);
+    }
+
+    [Fact]
+    public async Task UnderSpotImportASwitchWithNothingTypedIsRefused()
+    {
+        // The tariff's prices are distribution only then: on at them would never charge.
+        _editor.Settings = _editor.Settings with { ImportPricing = GridPricing.Spot };
+
+        await Worker().HandleCommandAsync(Discovery.SwitchCommandTopic("fast_low_tariff_only"), HaDiscovery.PayloadOn);
+        await Worker().HandleCommandAsync(Discovery.SwitchCommandTopic("solar_grid_price_limit"), HaDiscovery.PayloadOn);
+
+        Assert.False(_priceLimits.LimitFor(ChargeControlMode.FastNoBattery).Enabled);
+        Assert.False(_priceLimits.LimitFor(ChargeControlMode.SolarGrid).Enabled);
+    }
+
+    [Fact]
+    public async Task TheOldLowTariffSwitchStillTurnsOnALimitAtTheLowPrice()
+    {
+        var worker = Worker();
+        await worker.HandleCommandAsync(Discovery.NumberCommandTopic("fast_price_limit_max"), "3.25");
+
+        await worker.HandleCommandAsync(Discovery.SwitchCommandTopic("fast_low_tariff_only"), HaDiscovery.PayloadOn);
+
+        Assert.Equal(new ChargePriceLimit(true, 2.10m), _priceLimits.LimitFor(ChargeControlMode.FastNoBattery));
     }
 
     [Fact]
@@ -127,11 +184,11 @@ public class HaButtonCommandTests
     [InlineData("1")]
     [InlineData("")]
     [InlineData(null)]
-    public async Task ALowTariffSwitchIgnoresAnythingButOnAndOff(string? payload)
+    public async Task APriceLimitSwitchIgnoresAnythingButOnAndOff(string? payload)
     {
-        await Worker().HandleCommandAsync(Discovery.SwitchCommandTopic("fast_low_tariff_only"), payload);
+        await Worker().HandleCommandAsync(Discovery.SwitchCommandTopic("fast_price_limit"), payload);
 
-        Assert.False(_lowTariff.IsLowTariffOnly(ChargeControlMode.FastNoBattery));
+        Assert.False(_priceLimits.LimitFor(ChargeControlMode.FastNoBattery).Enabled);
     }
 
     [Fact]
@@ -215,23 +272,24 @@ public class HaButtonCommandTests
     }
 
     [Fact]
-    public async Task LowTariffOnlyIsHeldUntilActivateTarget_AndThenGoesOnTheRequest()
+    public async Task ThePriceLimitIsHeldUntilActivateTarget_AndThenGoesOnTheRequest()
     {
         var worker = Worker();
         await worker.HandleCommandAsync(Discovery.NumberCommandTopic(HaDiscovery.TargetEnergyNumber), "22");
         await worker.HandleCommandAsync(Discovery.TextCommandTopic(HaDiscovery.TargetDepartureText), "07:00");
-        await worker.HandleCommandAsync(Discovery.SwitchCommandTopic(HaDiscovery.TargetLowTariffOnlySwitch), HaDiscovery.PayloadOn);
+        await worker.HandleCommandAsync(Discovery.NumberCommandTopic(HaDiscovery.TargetPriceLimitNumber), "3.25");
+        await worker.HandleCommandAsync(Discovery.SwitchCommandTopic(HaDiscovery.TargetPriceLimitSwitch), HaDiscovery.PayloadOn);
 
         Assert.Null(_target.Request);
 
         await worker.HandleCommandAsync(Discovery.ActivateTargetCommandTopic, HaDiscovery.PayloadPress);
 
-        Assert.True(_target.Request!.Constraints!.LowTariffOnly);
+        Assert.Equal(new ChargePriceLimit(true, 3.25m), _target.Request!.Constraints!.PriceLimit);
         Assert.False(_target.Request.Constraints.IsSunOnly);
     }
 
     [Fact]
-    public async Task SunOnlyWinsOverLowTariffOnly()
+    public async Task SunOnlyWinsOverThePriceLimit()
     {
         // #382: sun only already buys nothing at any hour, so the two are never stored together.
         var worker = Worker();
@@ -243,7 +301,7 @@ public class HaButtonCommandTests
         await worker.HandleCommandAsync(Discovery.ActivateTargetCommandTopic, HaDiscovery.PayloadPress);
 
         Assert.True(_target.Request!.Constraints!.IsSunOnly);
-        Assert.False(_target.Request.Constraints.LowTariffOnly);
+        Assert.Null(_target.Request.Constraints.PriceLimit);
     }
 
     [Fact]
@@ -550,7 +608,9 @@ public class HaButtonCommandTests
             vehicleFeed: null,
             new FixedTimeProvider(Now, TimeZoneInfo.FindSystemTimeZoneById("Europe/Prague")),
             _solarGrid,
-            lowTariff: _lowTariff,
+            _tariff,
+            _priceLimits,
+            tariffEditor: _editor,
             untilFull: _untilFull);
 
     /// <summary>Records presses without touching a charger; see <see cref="ChargeActionsTests"/> for the real one.</summary>

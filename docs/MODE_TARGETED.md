@@ -76,17 +76,18 @@ to make up a cloudy hour, can only lose sun. The web form greys it out, and Home
 sun-only `JustInTime` request as `Cheapest` and says so in the log. The API takes any grid budget in
 kWh; the form and Home Assistant offer only the two ends.
 
-**Low tariff only** (#382) is the Fast (no battery) option for one request: a checkbox on the
-*Targeted* tab under Sun only, the **Target low tariff only** switch in Home Assistant,
-`lowTariffOnly: true` through the API. Through every high-tariff stretch of the tariff selected on
-Settings the charger waits, **sun or not**, exactly as Fast does. That includes a plan with no time
-left: the tariff wins over the deadline. The plan knows it: high-tariff stretches up to the departure
-are forbidden windows, rebuilt each poll from the current tariff, so it counts only on low-tariff hours,
-and what does not fit there is reported as **shortfall** in the preview before you start. Past the end
-of what the tariff knows (end of tomorrow for the Table strategy), nothing is forbidden. With no tariff
-selected it is ignored, and the status says so. It cannot be combined with Sun only, which already buys
-nothing at any hour: the form greys it out, and Home Assistant and the API keep Sun only when both are
-sent. Just in time stays available.
+The **price limit** (once **Low tariff only**, #382) is the Fast (no battery) option for one request:
+**Charge only at or under** on the *Targeted* tab under Sun only, the **Target price limit** switch and
+number in Home Assistant, `editable.priceLimit` through the API. Through every stretch whose final import
+price is above the limit, or unknown, the charger waits, **sun or not**, exactly as Fast does. That
+includes a plan with no time left: the price wins over the deadline. The plan knows it: those stretches
+up to the departure are forbidden windows, rebuilt each poll from the current prices (read for the next
+48 hours), so it counts only on stretches at or under the limit, and what does not fit there is reported
+as **shortfall** in the preview before you start. A limit that is on with no price of its own (the
+deprecated `lowTariffOnly: true`, a request saved by an older build) is the tariff's low price, read when
+the plan is built. It cannot be combined with Sun only, which already buys nothing at any hour: the form
+greys it out, and Home Assistant and the API keep Sun only when both are sent. Just in time stays
+available.
 
 ## What it does and doesn't do
 

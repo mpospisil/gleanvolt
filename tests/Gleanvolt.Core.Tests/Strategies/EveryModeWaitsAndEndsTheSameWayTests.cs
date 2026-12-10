@@ -130,7 +130,7 @@ public class EveryModeWaitsAndEndsTheSameWayTests
             EvDrewPower: true,
             ChargerStoodDown: stoodDown,
             Outlook: SunModes.Contains(mode) ? Sun(Minimum(mode), sunFrom) : null,
-            LowTariffOnly: mode == ChargeControlMode.FastNoBattery && sunFrom is { } edge ? new TariffGate(TariffRate.High, edge) : null);
+            PriceGate: mode == ChargeControlMode.FastNoBattery && sunFrom is { } edge ? new PriceGate(false, edge, PriceGateReason.AboveLimit, 4.80m, 2.10m, null) : null);
 
     // -- 1. One rule for waiting
 
@@ -190,7 +190,7 @@ public class EveryModeWaitsAndEndsTheSameWayTests
             Charging = true,
             ChargerNotAllowedFor = TimeSpan.FromSeconds(8),
             EvWasDrawing = true,
-            LowTariffOnly = null,
+            PriceGate = null,
         };
 
         var decision = Controller(mode).Decide(input);

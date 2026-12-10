@@ -1,3 +1,4 @@
+using Gleanvolt.Core.Configuration;
 using Microsoft.Extensions.Options;
 using Gleanvolt.Core.Enums;
 using Gleanvolt.Core.Interfaces;
@@ -38,6 +39,7 @@ public sealed class TargetedChargeProvider : ITargetedChargePreview
     private readonly TargetedChargeOptions _options;
     private readonly IForecastRuntimeSettings? _runtime;
     private readonly ITariffSchedule? _tariff;
+    private readonly ITariffEditor? _tariffEditor;
     private readonly ILogger<TargetedChargeProvider> _logger;
     private readonly TimeProvider _timeProvider;
 
@@ -50,6 +52,9 @@ public sealed class TargetedChargeProvider : ITargetedChargePreview
     // running plan is. Volatile rather than locked: it is a whole immutable record replaced wholesale,
     // and a preview reading the poll before the current one is a plan one cycle old, not a wrong one.
     private volatile EnergyState? _lastState;
+
+    // The prices of the last poll, for the price limit's forbidden stretches; replaced wholesale like the state.
+    private volatile GridPriceTimeline _lastPrices = GridPriceTimeline.Empty;
 
     private string? _lastSignature;
     private DateTimeOffset _lastLoggedAt = DateTimeOffset.MinValue;
@@ -66,8 +71,10 @@ public sealed class TargetedChargeProvider : ITargetedChargePreview
         ILogger<TargetedChargeProvider> logger,
         IForecastRuntimeSettings? runtime = null,
         TimeProvider? timeProvider = null,
-        ITariffSchedule? tariff = null)
+        ITariffSchedule? tariff = null,
+        ITariffEditor? tariffEditor = null)
     {
+        _tariffEditor = tariffEditor;
         _selector = selector;
         _forecast = forecast;
         _dayPlan = dayPlan;
@@ -82,10 +89,25 @@ public sealed class TargetedChargeProvider : ITargetedChargePreview
     }
 
     /// <summary>
-    /// Whether the active request asks for low tariff only (#382): what opens the live tariff gate for
-    /// the Targeted mode, as the per-mode option does for Fast and SolarGrid.
+    /// The active request's price limit (it replaced low tariff only, #382): what opens the live price gate for the
+    /// Targeted mode, as the per-mode limit does for Fast and SolarGrid. Null without one.
     /// </summary>
-    public bool LowTariffOnly => _selector.Request?.Constraints?.LowTariffOnly == true;
+    public ChargePriceLimit? PriceLimit => Resolve(_selector.Request?.Constraints?.PriceLimit);
+
+    /// <summary>
+    /// A request's limit as it applies now. On with no limit is what <i>low tariff only</i> asks for (from an older
+    /// API client, Home Assistant's old switch, or a request saved by an older build): the tariff's low price, read
+    /// when used, or no limit at all while the tariff has no prices, as low tariff only was ignored without a tariff.
+    /// </summary>
+    public ChargePriceLimit? Resolve(ChargePriceLimit? limit) => limit is { Enabled: true, MaxPerKwh: null }
+        ? LowTariffLimit()
+        : limit;
+
+    // The tariff's settings say whether its prices are import prices (ChargePriceLimitRules); without the editor (some
+    // tests), the schedule's prices.
+    private ChargePriceLimit? LowTariffLimit() => _tariffEditor is { } editor
+        ? ChargePriceLimitRules.FromLowTariffOnly(editor.Read())
+        : _tariff?.Timeline?.Prices?.LowPerKwh is { } low ? new ChargePriceLimit(true, low) : null;
 
     /// <summary>Energy the charger has delivered since the active request was activated, in watt-hours.</summary>
     public double DeliveredWh => _delivered.EnergyWattHours;
@@ -117,9 +139,10 @@ public sealed class TargetedChargeProvider : ITargetedChargePreview
     /// profile and the forecast bias this plan is built on are that provider's, kept in one place so
     /// both modes see the same picture of the day.</para>
     /// </summary>
-    public TargetedChargePlan? Update(EnergyState state)
+    public TargetedChargePlan? Update(EnergyState state, GridPriceTimeline? prices = null)
     {
         ArgumentNullException.ThrowIfNull(state);
+        _lastPrices = prices ?? GridPriceTimeline.Empty;
 
         // Before the early return, not after it: a preview is wanted precisely when no target is
         // running, and a "no poll has completed yet" on a service that has been up for hours would be
@@ -174,12 +197,17 @@ public sealed class TargetedChargeProvider : ITargetedChargePreview
 
     private TargetedChargePlan BuildPlan(EnergyState state, TargetedChargeRequest request, double deliveredWh)
     {
-        // Low tariff only (#382) becomes forbidden windows here, every poll, from the tariff as it is
-        // now: the request stores the wish, not the hours, so a tariff edited on Settings moves the plan
-        // with it. The planner then counts only on low-tariff hours and reports the rest as shortfall.
-        if (request.Constraints is { LowTariffOnly: true } constraints)
+        // The price limit becomes forbidden windows here, every poll, from the prices as they are now: the request
+        // stores the limit, not the hours, so new prices or a tariff edited on Settings move the plan with them. The
+        // planner then counts only on stretches under the limit and reports the rest as shortfall; past the known
+        // prices nothing is counted on.
+        if (request.Constraints is { } constraints && Resolve(constraints.PriceLimit) is { Applies: true } limit)
         {
-            request = request with { Constraints = constraints.WithHighTariffForbidden(_tariff?.Timeline) };
+            request = request with
+            {
+                Constraints = (constraints with { PriceLimit = limit })
+                    .WithPriceForbidden(_lastPrices, state.Timestamp, Later(request.DepartBy, state.Timestamp)),
+            };
         }
 
         return TargetedChargePlanner.Plan(
@@ -279,4 +307,6 @@ public sealed class TargetedChargeProvider : ITargetedChargePreview
             plan.HoldUntil is { } hold ? Invariant($"{plan.TailEnergyWh / 1000:F1}kWh->{hold.LocalDateTime:HH:mm}") : "none",
             plan.Reason);
     }
+
+    private static DateTimeOffset Later(DateTimeOffset a, DateTimeOffset b) => a > b ? a : b;
 }

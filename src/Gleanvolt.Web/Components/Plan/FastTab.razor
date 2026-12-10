@@ -99,8 +99,8 @@ else if (_basis == FastChargeBasis.Soc && CanTargetSoc)
     </div>
 }
 
-<LowTariffOption Mode="ChargeControlMode.FastNoBattery" Status="Status"
-                 Hint="@PlanText.FastLowTariffHint" />
+<PriceLimitOption Mode="ChargeControlMode.FastNoBattery" Status="Status"
+                  Hint="@PlanText.FastPriceLimitHint" />
 
 <div class="control">
     <button type="button" class="primary" id="start-fast-no-battery" disabled="@Busy" @onclick="StartFast">

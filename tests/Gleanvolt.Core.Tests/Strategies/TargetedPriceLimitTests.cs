@@ -11,7 +11,7 @@ namespace Gleanvolt.Core.Tests.Strategies;
 /// becomes forbidden windows for the planner, and the controller waiting through high tariff exactly as
 /// Fast does (#274) — sun or not, plan short of time or not.
 /// </summary>
-public class TargetedLowTariffOnlyTests
+public class TargetedPriceLimitTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 11, 20, 0, 0, TimeSpan.FromHours(1));
     private static readonly DateTimeOffset DepartBy = Now.AddHours(11);
@@ -58,7 +58,7 @@ public class TargetedLowTariffOnlyTests
             HoldUntil: null,
             Reason: "test");
 
-    private static ChargingControlInput Input(TargetedChargePlan plan, TariffGate? tariff, double surplusWatts = 0, DateTimeOffset? now = null) =>
+    private static ChargingControlInput Input(TargetedChargePlan plan, PriceGate? tariff, double surplusWatts = 0, DateTimeOffset? now = null) =>
         new(
             new EnergyState(now ?? Now, 80, BatteryPowerWatts: 0, SolarPowerWatts: 0, GridPowerWatts: 0, EvChargerStatus.Charging, EvChargerPowerWatts: 0),
             surplusWatts,
@@ -66,9 +66,9 @@ public class TargetedLowTariffOnlyTests
             Charging: true,
             TargetedPlan: plan,
             EvDrewPower: true,
-            LowTariffOnly: tariff);
+            PriceGate: tariff);
 
-    private static TariffGate High(TimeSpan untilLow) => new(TariffRate.High, Now + untilLow);
+    private static PriceGate High(TimeSpan untilLow) => new(false, Now + untilLow, PriceGateReason.AboveLimit, 4.80m, 2.10m, null);
 
     // -- The controller
 
@@ -80,7 +80,7 @@ public class TargetedLowTariffOnlyTests
         Assert.Equal(ChargingControlAction.StandDown, decision.Action);
         Assert.False(decision.SessionComplete);
         Assert.Equal(Now.AddHours(2), decision.WaitUntil);
-        Assert.Contains("waiting for low tariff (Targeted, low tariff only)", decision.Reason);
+        Assert.Contains("waiting (Targeted, price limit)", decision.Reason);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class TargetedLowTariffOnlyTests
     [Fact]
     public void Charges_to_the_plan_in_low_tariff_and_without_the_option()
     {
-        var low = Controller.Decide(Input(Plan(), new TariffGate(TariffRate.Low, Now.AddHours(8))));
+        var low = Controller.Decide(Input(Plan(), new PriceGate(true, Now.AddHours(8), null, 2.10m, 2.10m, null)));
         var none = Controller.Decide(Input(Plan(), tariff: null));
 
         Assert.Equal(ChargingControlAction.Charge, low.Action);
@@ -126,43 +126,48 @@ public class TargetedLowTariffOnlyTests
 
     // -- The constraint
 
-    private static readonly TariffTimeline Night = new(
+    // Low 2.10 from +2 h to +10 h, high 4.80 either side; nothing known past +28 h.
+    private static readonly GridPriceTimeline Night = new(
     [
-        new(new TimeWindow(Now.AddHours(-20), Now.AddHours(2)), TariffRate.High),
-        new(new TimeWindow(Now.AddHours(2), Now.AddHours(10)), TariffRate.Low),
-        new(new TimeWindow(Now.AddHours(10), Now.AddHours(28)), TariffRate.High),
-    ],
-        Prices: null);
+        new(Now.AddHours(-20), Now.AddHours(2), "CZK", 4.80m, null, null, null),
+        new(Now.AddHours(2), Now.AddHours(10), "CZK", 2.10m, null, null, null),
+        new(Now.AddHours(10), Now.AddHours(28), "CZK", 4.80m, null, null, null),
+    ]);
+
+    private static readonly ChargePriceLimit LowPrice = new(true, 2.10m);
 
     [Fact]
-    public void Forbids_every_high_tariff_stretch_and_keeps_the_owners_own_windows()
+    public void Forbids_every_stretch_above_the_limit_and_keeps_the_owners_own_windows()
     {
         var own = new TimeWindow(Now.AddHours(3), Now.AddHours(4));
-        var constraints = new TargetedChargeConstraints(ForbiddenWindows: [own], LowTariffOnly: true);
+        var constraints = new TargetedChargeConstraints(ForbiddenWindows: [own], PriceLimit: LowPrice);
 
-        var expanded = constraints.WithHighTariffForbidden(Night);
+        var expanded = constraints.WithPriceForbidden(Night, Now, Now.AddHours(30));
 
-        Assert.Equal(3, expanded.ForbiddenWindows!.Count);
-        Assert.Contains(own, expanded.ForbiddenWindows);
+        Assert.Contains(own, expanded.ForbiddenWindows!);
         Assert.True(expanded.IsForbiddenAt(Now.AddHours(1)));
         Assert.False(expanded.IsForbiddenAt(Now.AddHours(5)));
         Assert.True(expanded.IsForbiddenAt(Now.AddHours(11)));
+        // Past the known prices: unknown is forbidden.
+        Assert.True(expanded.IsForbiddenAt(Now.AddHours(29)));
     }
 
     [Fact]
-    public void Forbids_nothing_with_the_option_off_or_no_tariff()
+    public void Forbids_nothing_with_the_limit_off()
     {
-        Assert.Same(TargetedChargeConstraints.SunOnly, TargetedChargeConstraints.SunOnly.WithHighTariffForbidden(Night));
-        Assert.Same(TargetedChargeConstraints.LowTariff, TargetedChargeConstraints.LowTariff.WithHighTariffForbidden(null));
+        Assert.Same(TargetedChargeConstraints.SunOnly, TargetedChargeConstraints.SunOnly.WithPriceForbidden(Night, Now, Now.AddHours(30)));
+        var off = new TargetedChargeConstraints(PriceLimit: new ChargePriceLimit(false, 2.10m));
+        Assert.Same(off, off.WithPriceForbidden(Night, Now, Now.AddHours(30)));
     }
 
     [Fact]
     public void Is_a_constraint_and_sun_only_wins_over_it()
     {
-        Assert.False(TargetedChargeConstraints.LowTariff.IsEmpty);
-        Assert.Null(TargetedChargeConstraints.Of(sunOnly: false, lowTariffOnly: false));
-        Assert.Same(TargetedChargeConstraints.LowTariff, TargetedChargeConstraints.Of(sunOnly: false, lowTariffOnly: true));
-        Assert.Same(TargetedChargeConstraints.SunOnly, TargetedChargeConstraints.Of(sunOnly: true, lowTariffOnly: true));
-        Assert.False(new TargetedChargeConstraints(MaxGridEnergyWh: 0, LowTariffOnly: true).Normalized().LowTariffOnly);
+        Assert.False(new TargetedChargeConstraints(PriceLimit: LowPrice).IsEmpty);
+        Assert.Null(TargetedChargeConstraints.Of(sunOnly: false, priceLimit: null));
+        Assert.Null(TargetedChargeConstraints.Of(sunOnly: false, priceLimit: ChargePriceLimit.Off));
+        Assert.Equal(LowPrice, TargetedChargeConstraints.Of(sunOnly: false, priceLimit: LowPrice)!.PriceLimit);
+        Assert.Same(TargetedChargeConstraints.SunOnly, TargetedChargeConstraints.Of(sunOnly: true, priceLimit: LowPrice));
+        Assert.Null(new TargetedChargeConstraints(MaxGridEnergyWh: 0, PriceLimit: LowPrice).Normalized().PriceLimit);
     }
 }

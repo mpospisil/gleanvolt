@@ -203,4 +203,25 @@
   <data name="SeriesMinimum" xml:space="preserve">
     <value>Your minimum</value>
   </data>
+  <data name="PriceBasis" xml:space="preserve">
+    <value>Compare with</value>
+  </data>
+  <data name="PriceBasisTopic" xml:space="preserve">
+    <value>the export price compared with the minimum</value>
+  </data>
+  <data name="PriceBasisFinal" xml:space="preserve">
+    <value>Final price</value>
+  </data>
+  <data name="PriceBasisSpot" xml:space="preserve">
+    <value>Spot price</value>
+  </data>
+  <data name="PriceBasisHint" xml:space="preserve">
+    <value>The final price is what a kWh sold earns: the grid price plugin's price, or the tariff's fixed export price. The spot price is the market price before your supplier's fees. Prices kept before Gleanvolt stored spot prices have no spot price, and count as no price.</value>
+  </data>
+  <data name="PriceBasisFixed" xml:space="preserve">
+    <value>The tariff sets fixed export prices, which have no spot price: export is compared by the final price.</value>
+  </data>
+  <data name="RefusedSpotBasisWithFixedExport" xml:space="preserve">
+    <value>Not saved: the tariff's fixed export prices have no spot price. Use the final price.</value>
+  </data>
 </root>

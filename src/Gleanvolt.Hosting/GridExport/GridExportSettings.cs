@@ -22,6 +22,7 @@ public sealed class GridExportSettings : IGridExportSettings
     private readonly ITariffEditor? _tariff;
     private readonly Lock _gate = new();
     private decimal _minimum;
+    private PriceBasis _basis;
     private bool _enabled;
     private bool _dryRun;
     private int? _maximum;
@@ -63,6 +64,7 @@ public sealed class GridExportSettings : IGridExportSettings
         _enabled = saved?.GridExportEnabled ?? options.Value.Enabled;
         _dryRun = saved?.GridExportDryRun ?? options.Value.DryRun;
         _minimum = saved?.GridExportMinimumPricePerKwh ?? 0m;
+        _basis = saved?.GridExportPriceBasis ?? PriceBasis.Final;
         _maximum = saved?.GridExportMaximumWatts;
         _maximumPending = _maximum is not null && saved?.GridExportMaximumPending == true;
 
@@ -189,6 +191,34 @@ public sealed class GridExportSettings : IGridExportSettings
         _logger.LogInformation("Grid export minimum price set to {Minimum} per kWh by {Source}.", perKwh, source);
         return GridExportCommandResult.Accepted;
     }
+
+    public PriceBasis PriceBasis
+    {
+        get { lock (_gate) { return _basis; } }
+    }
+
+    public GridExportCommandResult SetPriceBasis(PriceBasis basis, string source)
+    {
+        if (basis == PriceBasis.Spot && FixedExport)
+        {
+            return GridExportCommandResult.RefusedSpotBasisWithFixedExport;
+        }
+
+        lock (_gate)
+        {
+            _basis = basis;
+            _file?.Update(saved => saved with { GridExportPriceBasis = basis });
+        }
+
+        _logger.LogInformation("Grid export price basis set to {Basis} by {Source}.", basis, source);
+        return GridExportCommandResult.Accepted;
+    }
+
+    public bool FixedExport => _tariff?.Read() is { } tariff && IsFixedExport(tariff);
+
+    /// <summary>Whether the tariff prices export itself: fixed prices, which have no spot price.</summary>
+    public static bool IsFixedExport(TariffSettings tariff) =>
+        !tariff.Selects(TariffProviderIds.None) && tariff.ExportPricing == GridPricing.Fixed;
 
     private bool HasExportPrice() => _tariff is null
         ? GridPriceFeed.IsConfigured(_providers)

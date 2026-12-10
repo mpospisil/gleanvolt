@@ -114,10 +114,23 @@ public sealed class HaDiscovery
     public const string FastEnergyNumber = "fast_energy";
     public const string FastTargetSocNumber = "fast_target_soc";
     public const string MinSolarSurplusNumber = "min_solar_surplus";
+    public const string TargetPriceLimitNumber = "target_price_limit_max";
+
+    /// <summary>
+    /// The <b>price limit</b> of each mode that buys from the grid: a switch (on or off) and a number (the limit,
+    /// per kWh in the site currency), with the mode they belong to.
+    /// Declared before <see cref="NumberObjectIds"/>, which reads it: static fields initialise in order.
+    /// </summary>
+    public static readonly IReadOnlyList<(string SwitchId, string NumberId, ChargeControlMode Mode, string Name)> PriceLimitControls =
+    [
+        ("fast_price_limit", "fast_price_limit_max", ChargeControlMode.FastNoBattery, "Fast price limit"),
+        ("solar_grid_price_limit", "solar_grid_price_limit_max", ChargeControlMode.SolarGrid, "SolarGrid price limit"),
+    ];
 
     public static readonly IReadOnlyList<string> NumberObjectIds =
         [MinBatterySocNumber, ResumeMarginNumber, TargetEnergyNumber,
-         TargetRestSocNumber, FastEnergyNumber, FastTargetSocNumber, MinSolarSurplusNumber];
+         TargetRestSocNumber, FastEnergyNumber, FastTargetSocNumber, MinSolarSurplusNumber,
+         .. PriceLimitControls.Select(control => control.NumberId), TargetPriceLimitNumber];
 
     /// <summary>
     /// The charging-priority select. Its own platform rather than a switch, because "Cheapest" and
@@ -146,9 +159,9 @@ public sealed class HaDiscovery
     public static readonly IReadOnlyList<string> TextObjectIds = [TargetDepartureText, FastDepartureText];
 
     /// <summary>
-    /// The <b>low tariff only</b> switches (#274), one per mode that buys from the grid: object id, the
-    /// mode it belongs to, and its name. Switches because each is one thing being on or off, and their
-    /// state topics are their own, like a number's, so the echo and the controller agree on one value.
+    /// Deprecated aliases of the price limit, removed in the release after next: the <b>low tariff only</b> switches
+    /// (#274). On turns the mode's price limit on at the tariff's low price; off turns it off; they read on while the
+    /// limit is on.
     /// </summary>
     public static readonly IReadOnlyList<(string ObjectId, ChargeControlMode Mode, string Name)> LowTariffSwitches =
     [
@@ -169,9 +182,15 @@ public sealed class HaDiscovery
     public const string TargetSunOnlySwitch = "target_sun_only";
 
     /// <summary>
-    /// <b>Low tariff only</b> on a targeted charge (#382): the car waits through high tariff, and the plan
-    /// counts only on low-tariff hours. Held like <see cref="TargetSunOnlySwitch"/> until <c>Activate
-    /// target</c> applies it; with sun only also on, sun only wins.
+    /// The <b>price limit</b> on a targeted charge: the car waits while the import price is above the limit, and the
+    /// plan counts only on stretches under it. Held like <see cref="TargetSunOnlySwitch"/> until <c>Activate
+    /// target</c> applies it; with sun only also on, sun only wins. Its limit is <see cref="TargetPriceLimitNumber"/>.
+    /// </summary>
+    public const string TargetPriceLimitSwitch = "target_price_limit";
+
+    /// <summary>
+    /// Deprecated alias, removed in the release after next: <b>low tariff only</b> on a targeted charge (#382), a
+    /// price limit at the tariff's low price.
     /// </summary>
     public const string TargetLowTariffOnlySwitch = "target_low_tariff_only";
 
@@ -508,7 +527,19 @@ public sealed class HaDiscovery
             ["icon"] = "mdi:solar-power",
         });
 
-        // Low tariff only (#382), on the same terms as sun only, which wins when both are on.
+        // The price limit, on the same terms as sun only, which wins when both are on.
+        yield return Config("switch", TargetPriceLimitSwitch, new Dictionary<string, object?>
+        {
+            ["name"] = "Target price limit",
+            ["command_topic"] = SwitchCommandTopic(TargetPriceLimitSwitch),
+            ["state_topic"] = SwitchStateTopic(TargetPriceLimitSwitch),
+            ["payload_on"] = PayloadOn,
+            ["payload_off"] = PayloadOff,
+            ["icon"] = "mdi:cash-lock",
+        });
+        yield return Number(TargetPriceLimitNumber, "Target price limit", min: -100, max: 100, step: 0.01, unit: $"{_tariffCurrency}/kWh", icon: "mdi:cash-lock");
+
+        // Deprecated alias of the price limit at the low tariff's price.
         yield return Config("switch", TargetLowTariffOnlySwitch, new Dictionary<string, object?>
         {
             ["name"] = "Target low tariff only",
@@ -576,9 +607,22 @@ public sealed class HaDiscovery
         // the answer to "when will this switch itself off?" -- absent unless the mode is driving.
         yield return Number(MinSolarSurplusNumber, "Min solar surplus", min: RuntimeSettingLimits.MinSolarSurplusWattsMin, max: RuntimeSettingLimits.MinSolarSurplusWattsMax, step: 100, unit: "W", icon: "mdi:solar-power-variant");
 
-        // Low tariff only (#274), beside the controls of the two modes it narrows. Published whatever
-        // the tariff, like the tariff's own entities: one can be set up on Settings at any moment, and
-        // a switch turned on with none is ignored, which the status and the web UI say.
+        // The price limit, beside the controls of the two modes it narrows: a switch and the limit.
+        foreach (var (switchId, numberId, _, name) in PriceLimitControls)
+        {
+            yield return Config("switch", switchId, new Dictionary<string, object?>
+            {
+                ["name"] = name,
+                ["command_topic"] = SwitchCommandTopic(switchId),
+                ["state_topic"] = SwitchStateTopic(switchId),
+                ["payload_on"] = PayloadOn,
+                ["payload_off"] = PayloadOff,
+                ["icon"] = "mdi:cash-lock",
+            });
+            yield return Number(numberId, name, min: -100, max: 100, step: 0.01, unit: $"{_tariffCurrency}/kWh", icon: "mdi:cash-lock");
+        }
+
+        // Deprecated aliases (low tariff only, #274): kept for one release so automations keep working.
         foreach (var (objectId, _, name) in LowTariffSwitches)
         {
             yield return Config("switch", objectId, new Dictionary<string, object?>

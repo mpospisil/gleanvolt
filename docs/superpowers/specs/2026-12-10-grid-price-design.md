@@ -168,6 +168,10 @@ API and the gate below.
 
 ### The grid energy rule (charging)
 
+> **Changed 2026-12-10 (Martin, before PR 4):** no rule kinds and no basis for charging. The rule is "charge only
+> when the price is at or under the limit", judged by the resolved **final** import price; *low tariff only* is the
+> limit set to the tariff's low price. See the plan's PR 4 calls. The text below is the original design.
+
 Replaces `LowTariffOnly` / `ILowTariffSettings`:
 
 ```csharp

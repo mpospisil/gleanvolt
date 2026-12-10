@@ -180,4 +180,25 @@
   <data name="SeriesMinimum" xml:space="preserve">
     <value>Vaše minimum</value>
   </data>
+  <data name="PriceBasis" xml:space="preserve">
+    <value>Porovnávat s</value>
+  </data>
+  <data name="PriceBasisTopic" xml:space="preserve">
+    <value>cena exportu porovnávaná s minimem</value>
+  </data>
+  <data name="PriceBasisFinal" xml:space="preserve">
+    <value>Konečnou cenou</value>
+  </data>
+  <data name="PriceBasisSpot" xml:space="preserve">
+    <value>Spotovou cenou</value>
+  </data>
+  <data name="PriceBasisHint" xml:space="preserve">
+    <value>Konečná cena je to, co prodaná kWh vydělá: cena z pluginu cen elektřiny, nebo pevná cena exportu v tarifu. Spotová cena je tržní cena před poplatky dodavatele. Ceny uložené dřív, než Gleanvolt začal ukládat spotové ceny, spotovou cenu nemají a počítají se jako žádná cena.</value>
+  </data>
+  <data name="PriceBasisFixed" xml:space="preserve">
+    <value>Tarif má pevné ceny exportu, které spotovou cenu nemají: export se porovnává podle konečné ceny.</value>
+  </data>
+  <data name="RefusedSpotBasisWithFixedExport" xml:space="preserve">
+    <value>Neuloženo: pevné ceny exportu v tarifu nemají spotovou cenu. Použijte konečnou cenu.</value>
+  </data>
 </root>

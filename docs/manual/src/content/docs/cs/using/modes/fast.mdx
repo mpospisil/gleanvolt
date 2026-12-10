@@ -52,11 +52,16 @@ odjezdem ji drží na 100 % minuty, ne celou noc.
 - Pokud není dost času, začne hned a napíše, o kolik nestihne.
 - Pokud auto zapojíte až po plánovaném začátku, začne hned.
 
-## Jen nízký tarif
+## Nabíjet jen do určité ceny
 
-Pokud máte nastavený [tarif](../../../setting-up/grid-tariff/), zaškrtněte **Jen nízký tarif**. Auto pak
-přečká vysoký tarif a začne plným výkonem, když začne nízký. Během čekání je blokace baterie vypnutá, aby
-dům nejel ze sítě za vysokou cenu.
+Pokud máte nastavený [tarif](../../../setting-up/grid-tariff/), zaškrtněte **Nabíjet jen při ceně
+nejvýše** a zadejte cenu za kWh. Auto pak čeká, dokud je elektřina dražší, a začne plným výkonem, jakmile
+cena klesne na tuto hodnotu. Pole začíná na ceně vašeho nízkého tarifu, takže zaškrtnutím beze změny
+nabíjíte jen v nízkém tarifu. Během čekání je blokace baterie vypnutá, aby dům nejel ze sítě za vysokou
+cenu.
+
+Porovnává se cena, kterou za kWh platíte: cena z tarifu, nebo s pluginem cen elektřiny cena z pluginu
+plus distribuce. Dokud žádná cena známá není, auto také čeká.
 
 ## Kdy skončí sám
 

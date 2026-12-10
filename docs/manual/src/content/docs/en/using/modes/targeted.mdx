@@ -25,8 +25,8 @@ to the evening. It works best with a [solar forecast](../../../setting-up/solar-
 
 3. Choose the **Pacing**: **Cheapest** or **Just in time** (see below).
 
-4. Tick **Sun only** if nothing may be bought from the grid, or **Low tariff only** if it may be
-   bought only in the low tariff.
+4. Tick **Sun only** if nothing may be bought from the grid, or **Charge only at or under** if it may
+   be bought only up to a price (your low tariff's price to begin with).
 
 5. Set **Ready by**: when you're leaving. At most 36 hours ahead.
 
@@ -72,11 +72,12 @@ time that would be enough.
 With **Sun only**, nothing is bought. Whatever the sun can't bring by the departure is shown in the
 preview as a **shortfall**.
 
-## Low tariff only
+## Charge only at or under a price
 
-With **Low tariff only**, the car waits through the high tariff, **even when the sun is shining**,
-just like [Fast (no battery)](../fast/) with the same option. The plan counts only on the low-tariff
-hours before you leave. Whatever doesn't fit in them is shown in the preview as a **shortfall**.
+With **Charge only at or under** ticked, the car waits while electricity costs more than your price,
+**even when the sun is shining**, just like [Fast (no battery)](../fast/) with the same option. The
+plan counts only on the hours before you leave that are at or under it; hours with no known price
+don't count. Whatever doesn't fit is shown in the preview as a **shortfall**.
 
 It needs a tariff, set up on [Settings](../../../setting-up/grid-tariff/). It can't be combined with
 **Sun only**: ticking Sun only turns it off.

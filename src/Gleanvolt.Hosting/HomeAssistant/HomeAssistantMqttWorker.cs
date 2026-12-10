@@ -1,3 +1,4 @@
+using Gleanvolt.Core.Configuration;
 using System.Globalization;
 using Microsoft.Extensions.Options;
 using MQTTnet;
@@ -43,7 +44,7 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
     private readonly ITariffSchedule? _tariff;
 
     // The low-tariff-only flags (#274), set by the two switches and published from on every tick.
-    private readonly ILowTariffSettings? _lowTariff;
+    private readonly IChargePriceLimitSettings? _priceLimits;
 
     // Forecasted until full (#279), set by its switch and published from on every tick like the two above.
     private readonly IUntilFullSettings? _untilFull;
@@ -63,7 +64,8 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
     private TargetedChargePriority _pendingPriority = TargetedChargePriority.Cheapest;
     private double _pendingRestSocPercent;
     private bool _pendingSunOnly;
-    private bool _pendingLowTariffOnly;
+    private ChargePriceLimit? _pendingPriceLimit;
+    private decimal? _pendingPriceLimitMax;
 
     // The same arrangement for the fast charge's amount (#119). Full is the default, so a dashboard
     // nobody has touched presses the button and gets what the button has always done.
@@ -98,13 +100,15 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
         TimeProvider? timeProvider = null,
         ISolarGridSettings? solarGrid = null,
         ITariffSchedule? tariff = null,
-        ILowTariffSettings? lowTariff = null,
-        IUntilFullSettings? untilFull = null)
+        IChargePriceLimitSettings? priceLimits = null,
+        IUntilFullSettings? untilFull = null,
+        ITariffEditor? tariffEditor = null)
     {
+        _tariffEditor = tariffEditor;
         _untilFull = untilFull;
         _solarGrid = solarGrid;
         _tariff = tariff;
-        _lowTariff = lowTariff;
+        _priceLimits = priceLimits;
         _options = options.Value;
         _batteryHoldEnabled = batteryHoldOptions.Value.Enabled;
         _discovery = discovery;
@@ -239,9 +243,10 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
             await _client.SubscribeAsync(_discovery.TextCommandTopic(objectId), cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        if (_lowTariff is not null)
+        if (_priceLimits is not null)
         {
-            foreach (var (objectId, _, _) in HaDiscovery.LowTariffSwitches)
+            foreach (var objectId in HaDiscovery.PriceLimitControls.Select(control => control.SwitchId)
+                .Concat(HaDiscovery.LowTariffSwitches.Select(alias => alias.ObjectId)))
             {
                 await _client.SubscribeAsync(_discovery.SwitchCommandTopic(objectId), cancellationToken: cancellationToken).ConfigureAwait(false);
             }
@@ -253,6 +258,7 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
         }
 
         await _client.SubscribeAsync(_discovery.SwitchCommandTopic(HaDiscovery.TargetSunOnlySwitch), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _client.SubscribeAsync(_discovery.SwitchCommandTopic(HaDiscovery.TargetPriceLimitSwitch), cancellationToken: cancellationToken).ConfigureAwait(false);
         await _client.SubscribeAsync(_discovery.SwitchCommandTopic(HaDiscovery.TargetLowTariffOnlySwitch), cancellationToken: cancellationToken).ConfigureAwait(false);
         await _client.SubscribeAsync(_discovery.ActivateTargetCommandTopic, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _client.SubscribeAsync(_discovery.StopServiceCommandTopic, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -279,10 +285,10 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
         }
 
         await PublishNumberStatesAsync(cancellationToken).ConfigureAwait(false);
-        await PublishLowTariffStatesAsync(cancellationToken).ConfigureAwait(false);
+        await PublishPriceLimitStatesAsync(cancellationToken).ConfigureAwait(false);
         await PublishUntilFullStateAsync(cancellationToken).ConfigureAwait(false);
         await PublishSunOnlyStateAsync(cancellationToken).ConfigureAwait(false);
-        await PublishLowTariffOnlyStateAsync(cancellationToken).ConfigureAwait(false);
+        await PublishTargetPriceLimitStateAsync(cancellationToken).ConfigureAwait(false);
         await PublishTextStatesAsync(cancellationToken).ConfigureAwait(false);
         await PublishSelectStatesAsync(cancellationToken).ConfigureAwait(false);
 
@@ -304,21 +310,33 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
     internal string StateJsonFor(ChargeControlStatus status) =>
         _discovery.StateJson(status, _vehicleFeed?.Service?.Health, _tariff?.Timeline);
 
-    // What the controller is using, on every tick, so a flag changed on the web page shows here too.
-    private async Task PublishLowTariffStatesAsync(CancellationToken cancellationToken)
+    // The tariff's low import price: what low tariff only means as a limit. Null while the tariff has no prices.
+    // The low tariff's price as a limit, or null where it is none (one price, or spot import: ChargePriceLimitRules).
+    private decimal? LowPrice => _tariffEditor is { } editor
+        ? ChargePriceLimitRules.FromLowTariffOnly(editor.Read())?.MaxPerKwh
+        : _tariff?.Timeline?.Prices?.LowPerKwh;
+
+    private readonly ITariffEditor? _tariffEditor;
+
+    // What the controller is using, on every tick, so a limit changed on the web page shows here too: the switches,
+    // and the deprecated low-tariff-only aliases, which read on while the limit is on.
+    private async Task PublishPriceLimitStatesAsync(CancellationToken cancellationToken)
     {
-        if (_lowTariff is null)
+        if (_priceLimits is null)
         {
             return;
+        }
+
+        foreach (var (switchId, _, mode, _) in HaDiscovery.PriceLimitControls)
+        {
+            await PublishAsync(
+                _discovery.SwitchStateTopic(switchId), HaDiscovery.SwitchState(_priceLimits.LimitFor(mode).Enabled), retain: true, cancellationToken).ConfigureAwait(false);
         }
 
         foreach (var (objectId, mode, _) in HaDiscovery.LowTariffSwitches)
         {
             await PublishAsync(
-                _discovery.SwitchStateTopic(objectId),
-                HaDiscovery.SwitchState(_lowTariff.IsLowTariffOnly(mode)),
-                retain: true,
-                cancellationToken).ConfigureAwait(false);
+                _discovery.SwitchStateTopic(objectId), HaDiscovery.SwitchState(_priceLimits.LimitFor(mode).Enabled), retain: true, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -349,16 +367,15 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
             cancellationToken);
     }
 
-    // As sun only: the running request outranks the held switch.
-    private Task PublishLowTariffOnlyStateAsync(CancellationToken cancellationToken)
+    // As sun only: the running request outranks the held switch. The deprecated alias reads the same.
+    private async Task PublishTargetPriceLimitStateAsync(CancellationToken cancellationToken)
     {
-        var lowTariffOnly = _target.Request is { } request ? request.Constraints?.LowTariffOnly == true : _pendingLowTariffOnly;
+        var on = (_target.Request is { } request ? request.Constraints?.PriceLimit : _pendingPriceLimit)?.Enabled == true;
 
-        return PublishAsync(
-            _discovery.SwitchStateTopic(HaDiscovery.TargetLowTariffOnlySwitch),
-            HaDiscovery.SwitchState(lowTariffOnly),
-            retain: true,
-            cancellationToken);
+        await PublishAsync(
+            _discovery.SwitchStateTopic(HaDiscovery.TargetPriceLimitSwitch), HaDiscovery.SwitchState(on), retain: true, cancellationToken).ConfigureAwait(false);
+        await PublishAsync(
+            _discovery.SwitchStateTopic(HaDiscovery.TargetLowTariffOnlySwitch), HaDiscovery.SwitchState(on), retain: true, cancellationToken).ConfigureAwait(false);
     }
 
     // The numbers carry the values the controller is actually using, so an HA restart (or a second
@@ -393,6 +410,24 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
         if (_solarGrid is not null)
         {
             yield return (HaDiscovery.MinSolarSurplusNumber, _solarGrid.MinSurplusWatts);
+        }
+
+        // The limits, or the low tariff's price where none is set yet: what turning the switch on would use.
+        if (_priceLimits is not null)
+        {
+            foreach (var (_, numberId, mode, _) in HaDiscovery.PriceLimitControls)
+            {
+                if ((_priceLimits.LimitFor(mode).MaxPerKwh ?? LowPrice) is { } max)
+                {
+                    yield return (numberId, (double)max);
+                }
+            }
+        }
+
+        var targetMax = (_target.Request?.Constraints?.PriceLimit is { } running ? running.MaxPerKwh : _pendingPriceLimitMax) ?? LowPrice;
+        if (targetMax is { } shown)
+        {
+            yield return (HaDiscovery.TargetPriceLimitNumber, (double)shown);
         }
     }
 
@@ -482,9 +517,14 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
             return OnSunOnlyCommandAsync(payload);
         }
 
+        if (topic == _discovery.SwitchCommandTopic(HaDiscovery.TargetPriceLimitSwitch))
+        {
+            return OnTargetPriceLimitCommandAsync(HaDiscovery.TargetPriceLimitSwitch, payload, lowTariffAlias: false);
+        }
+
         if (topic == _discovery.SwitchCommandTopic(HaDiscovery.TargetLowTariffOnlySwitch))
         {
-            return OnLowTariffOnlyCommandAsync(payload);
+            return OnTargetPriceLimitCommandAsync(HaDiscovery.TargetLowTariffOnlySwitch, payload, lowTariffAlias: true);
         }
 
         if (topic == _discovery.SwitchCommandTopic(HaDiscovery.UntilFullSwitch))
@@ -492,11 +532,19 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
             return OnUntilFullCommandAsync(payload);
         }
 
+        foreach (var (switchId, _, mode, _) in HaDiscovery.PriceLimitControls)
+        {
+            if (topic == _discovery.SwitchCommandTopic(switchId))
+            {
+                return OnPriceLimitCommandAsync(switchId, mode, payload, lowTariffAlias: false);
+            }
+        }
+
         foreach (var (objectId, mode, _) in HaDiscovery.LowTariffSwitches)
         {
             if (topic == _discovery.SwitchCommandTopic(objectId))
             {
-                return OnLowTariffCommandAsync(objectId, mode, payload);
+                return OnPriceLimitCommandAsync(objectId, mode, payload, lowTariffAlias: true);
             }
         }
 
@@ -650,27 +698,33 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
             _discovery.BatteryHoldStateTopic, HaDiscovery.SwitchState(_batteryHold.Hold), retain: true, CancellationToken.None);
     }
 
-    // Accepted with no tariff set up too: the flag is the owner's, and the controller ignores it until
-    // there is a tariff to wait for, which the status says. Refusing it here would only make the switch
-    // spring back with no reason given.
-    private Task OnLowTariffCommandAsync(string objectId, ChargeControlMode mode, string? payload)
+    // On keeps the limit last set (or the low tariff's price); the deprecated alias always takes the low tariff's price.
+    // A refusal (no tariff, no price) is logged and the switch springs back to what the controller uses.
+    private Task OnPriceLimitCommandAsync(string objectId, ChargeControlMode mode, string? payload, bool lowTariffAlias)
     {
-        if (_lowTariff is null)
+        if (_priceLimits is null)
         {
             return Task.CompletedTask;
         }
 
         if (HaDiscovery.TryParseSwitch(payload, out var on))
         {
-            _lowTariff.SetLowTariffOnly(mode, on, "Home Assistant");
+            var current = _priceLimits.LimitFor(mode);
+            var limit = on
+                ? new ChargePriceLimit(true, lowTariffAlias ? LowPrice : current.MaxPerKwh ?? LowPrice)
+                : current with { Enabled = false };
+            var result = _priceLimits.Set(mode, limit, "Home Assistant");
+            if (result != PriceLimitSetResult.Accepted)
+            {
+                _logger.LogWarning("Home Assistant's {ObjectId} could not be turned on: {Result}.", objectId, result);
+            }
         }
         else
         {
             _logger.LogWarning("Ignoring unknown command '{Payload}' for {ObjectId}.", payload, objectId);
         }
 
-        return PublishAsync(
-            _discovery.SwitchStateTopic(objectId), HaDiscovery.SwitchState(_lowTariff.IsLowTariffOnly(mode)), retain: true, CancellationToken.None);
+        return Task.WhenAll(PublishPriceLimitStatesAsync(CancellationToken.None), PublishNumberStatesAsync(CancellationToken.None));
     }
 
     // Starts nothing: with Forecasted not running it only says how the next Forecasted session ends.
@@ -709,19 +763,20 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
         return PublishSunOnlyStateAsync(CancellationToken.None);
     }
 
-    // Held until the button, like sun only (#382).
-    private Task OnLowTariffOnlyCommandAsync(string? payload)
+    // Held until the button, like sun only (#382). On with no limit typed is the low tariff's price, read when the
+    // plan is built; the deprecated alias always means that.
+    private Task OnTargetPriceLimitCommandAsync(string objectId, string? payload, bool lowTariffAlias)
     {
         if (HaDiscovery.TryParseSwitch(payload, out var on))
         {
-            _pendingLowTariffOnly = on;
+            _pendingPriceLimit = on ? new ChargePriceLimit(true, lowTariffAlias ? null : _pendingPriceLimitMax) : null;
         }
         else
         {
-            _logger.LogWarning("Ignoring unknown command '{Payload}' for {ObjectId}.", payload, HaDiscovery.TargetLowTariffOnlySwitch);
+            _logger.LogWarning("Ignoring unknown command '{Payload}' for {ObjectId}.", payload, objectId);
         }
 
-        return PublishLowTariffOnlyStateAsync(CancellationToken.None);
+        return PublishTargetPriceLimitStateAsync(CancellationToken.None);
     }
 
     private Task OnNumberCommandAsync(string objectId, string? payload)
@@ -754,6 +809,19 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
                 break;
             case HaDiscovery.FastTargetSocNumber:
                 _pendingFastSocPercent = Math.Clamp(value, 0, 100);
+                break;
+            case HaDiscovery.TargetPriceLimitNumber:
+                // Held like the energy: a limit typed is part of a request only once the button is pressed.
+                _pendingPriceLimitMax = (decimal)value;
+                if (_pendingPriceLimit is { Enabled: true })
+                {
+                    _pendingPriceLimit = new ChargePriceLimit(true, _pendingPriceLimitMax);
+                }
+
+                break;
+            case var id when _priceLimits is not null && HaDiscovery.PriceLimitControls.FirstOrDefault(control => control.NumberId == id) is { NumberId: not null } control:
+                // Applied at once: it steers a running mode. Out of range is refused, and the echo below shows so.
+                _priceLimits.Set(control.Mode, _priceLimits.LimitFor(control.Mode) with { MaxPerKwh = (decimal)value }, "Home Assistant");
                 break;
             case HaDiscovery.MinSolarSurplusNumber when _solarGrid is not null:
                 // Applied at once, like the forecast numbers: it steers a running mode, and there is no
@@ -947,7 +1015,7 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
                 _targetedOptions.JustInTime.RestSocPercent),
             now: now,
             // Sun only wins when both are on: it already buys nothing at any hour.
-            constraints: TargetedChargeConstraints.Of(_pendingSunOnly, _pendingLowTariffOnly));
+            constraints: TargetedChargeConstraints.Of(_pendingSunOnly, _pendingPriceLimit));
 
         if (composed.Request is not { } request)
         {

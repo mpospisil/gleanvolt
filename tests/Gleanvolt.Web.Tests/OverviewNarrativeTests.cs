@@ -13,7 +13,7 @@ public class OverviewNarrativeTests
     private static readonly DateTimeOffset Now = new(2026, 8, 12, 10, 0, 0, TimeSpan.Zero);
 
     private static string Describe(Gleanvolt.Core.Models.ChargeControlStatus status) =>
-        string.Join(" ", OverviewNarrative.Describe(status, Prague));
+        string.Join(" ", OverviewNarrative.Describe(status, Prague, "CZK"));
 
     [Fact]
     public void Says_nothing_is_charging_when_off_with_no_car()
@@ -131,28 +131,31 @@ public class OverviewNarrativeTests
     }
 
     [Fact]
-    public void Names_the_tariff_when_a_low_tariff_only_mode_is_waiting()
+    public void Names_the_price_when_a_mode_waits_above_its_limit()
     {
         var text = Describe(Statuses.Sample(Now, ChargeControlMode.FastNoBattery) with
         {
             CarConnected = true,
             State = Gleanvolt.Core.Enums.ChargeControlState.Paused,
-            LowTariff = new Gleanvolt.Core.Models.LowTariffStatus(Waiting: true, Until: new DateTimeOffset(2026, 10, 21, 20, 0, 0, TimeSpan.Zero), Ignored: false),
+            PriceLimit = new Gleanvolt.Core.Models.PriceLimitStatus(
+                true, new DateTimeOffset(2026, 10, 21, 20, 0, 0, TimeSpan.Zero), Gleanvolt.Core.Models.PriceGateReason.AboveLimit, 4.80m, 2.10m),
         });
 
         Assert.Contains("has paused charging", text);
-        Assert.Contains("High tariff until 22:00; charging waits for low tariff (Low tariff only is on).", text);
+        Assert.Contains("The import price 4.80 CZK/kWh is above the limit until 22:00; charging waits.", text);
     }
 
     [Fact]
-    public void Says_when_low_tariff_only_has_nothing_to_wait_for()
+    public void Says_when_no_import_price_is_known_for_the_limit()
     {
         var text = Describe(Statuses.Sample(Now, ChargeControlMode.SolarGrid) with
         {
-            LowTariff = new Gleanvolt.Core.Models.LowTariffStatus(Waiting: false, Until: null, Ignored: true),
+            CarConnected = true,
+            State = Gleanvolt.Core.Enums.ChargeControlState.Paused,
+            PriceLimit = new Gleanvolt.Core.Models.PriceLimitStatus(true, null, Gleanvolt.Core.Models.PriceGateReason.NoPrice, null, 2.10m),
         });
 
-        Assert.Contains("no tariff is configured, so it charges at any hour", text);
+        Assert.Contains("No import price is known; charging waits for one at or under the limit.", text);
     }
 
     [Fact]

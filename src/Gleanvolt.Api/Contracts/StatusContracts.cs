@@ -49,8 +49,8 @@ namespace Gleanvolt.Api.Contracts;
 /// running with no limit, which means the car decides when to stop.
 /// </param>
 /// <param name="LowTariff">
-/// What <i>low tariff only</i> is doing for the mode driving (issue #274): waiting through high tariff
-/// until when, or set with no tariff to wait for. Null while that mode has the option off, or has none.
+/// Deprecated: read <paramref name="PriceLimit"/>. What <i>low tariff only</i>, now the price limit, is doing for the
+/// mode driving; <c>ignored</c> is always false. Removed in the release after next.
 /// </param>
 /// <param name="UntilFull">
 /// A <c>forecasted</c> session running <i>until full</i> (issue #279): since when, and which day of it this
@@ -83,6 +83,10 @@ namespace Gleanvolt.Api.Contracts;
 /// <param name="SuspendedSince">
 /// When the running mode was suspended for the charger (issue #441); null while it isn't. The mode stays selected
 /// and resumes by itself when the charger is back.
+/// </param>
+/// <param name="PriceLimit">
+/// What the price limit is doing for the mode driving: waiting while the import price is above the limit or unknown,
+/// and until when. Null while that mode has the limit off, or has none.
 /// </param>
 public sealed record StatusResponse(
     DateTimeOffset Timestamp,
@@ -118,7 +122,8 @@ public sealed record StatusResponse(
     bool ChargerAvailable = true,
     ChargerAvailabilityState ChargerState = ChargerAvailabilityState.Available,
     string? ChargerReason = null,
-    DateTimeOffset? SuspendedSince = null)
+    DateTimeOffset? SuspendedSince = null,
+    PriceLimitStatusResponse? PriceLimit = null)
 {
     internal static StatusResponse From(
         ChargeControlStatus status,
@@ -162,7 +167,8 @@ public sealed record StatusResponse(
         status.Charger?.Available ?? true,
         status.Charger?.State ?? ChargerAvailabilityState.Available,
         status.Charger?.Reason,
-        status.SuspendedSince);
+        status.SuspendedSince,
+        status.PriceLimit is { } limit ? PriceLimitStatusResponse.From(limit) : null);
 }
 
 /// <summary>The feed the car is read from.</summary>
@@ -186,6 +192,25 @@ public sealed record ForecastOriginResponse(string Source, string Name, DateTime
 /// <param name="Until">When low tariff starts, while waiting; null when that is beyond what the tariff knows.</param>
 /// <param name="Ignored">True when the option is set but there is no tariff to wait for, so the mode charges whatever the hour.</param>
 public sealed record LowTariffStatusResponse(bool Waiting, DateTimeOffset? Until, bool Ignored);
+
+/// <summary>What the price limit is doing for the mode driving.</summary>
+/// <param name="Waiting">True while the mode holds the car back: the import price is above the limit, or unknown.</param>
+/// <param name="Until">While waiting, when the price next falls to the limit; null when that is not known.</param>
+/// <param name="Reason"><c>aboveLimit</c> or <c>noPrice</c> while waiting; null otherwise.</param>
+/// <param name="PricePerKwh">The import final price now, in the site currency, when known.</param>
+/// <param name="LimitPerKwh">The limit.</param>
+/// <param name="KnownUntil">Where the known prices end; null with none known.</param>
+public sealed record PriceLimitStatusResponse(
+    bool Waiting,
+    DateTimeOffset? Until,
+    PriceGateReason? Reason,
+    decimal? PricePerKwh,
+    decimal LimitPerKwh,
+    DateTimeOffset? KnownUntil)
+{
+    internal static PriceLimitStatusResponse From(PriceLimitStatus status) =>
+        new(status.Waiting, status.Until, status.Reason, status.PricePerKwh, status.LimitPerKwh, status.KnownUntil);
+}
 
 /// <summary>A <c>forecasted</c> session running <i>until full</i>: one session over several days.</summary>
 /// <param name="Since">When the session started. A restart resumes it and keeps this.</param>

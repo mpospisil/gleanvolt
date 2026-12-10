@@ -117,6 +117,37 @@ public sealed class GridExportCoordinatorTests : IDisposable
         Assert.True(status.PriceFeedConfigured);
     }
 
+    [Theory]
+    [InlineData(PriceBasis.Final, false, 0.80)]
+    [InlineData(PriceBasis.Spot, true, 1.20)]
+    public async Task SpotBasisDecidesFromTheSpotPrice(PriceBasis basis, bool exportOn, double price)
+    {
+        // Final 0.80 is under the 1.00 minimum; spot 1.20 is over it.
+        _prices.GridSlots = [new GridPrice(Now.AddMinutes(-5), Now.AddMinutes(5), "EUR", null, new GridSlotPrice(1.20m, 0.80m))];
+        var (coordinator, settings) = Build(minimum: 1.00m);
+        settings.SetPriceBasis(basis, "test");
+
+        var status = await coordinator.ApplyAsync(Now, default);
+
+        Assert.Equal(exportOn, status.ExportOn);
+        Assert.Equal((decimal)price, status.PricePerKwh);
+        Assert.Equal(basis, status.PriceBasis);
+    }
+
+    [Fact]
+    public async Task SpotBasisOnMigratedHistoryIsUnknown()
+    {
+        // Prices stored before spot was kept carry a final price only: on the spot basis that is no price.
+        _prices.GridSlots = [new GridPrice(Now.AddMinutes(-5), Now.AddMinutes(5), "EUR", null, new GridSlotPrice(null, 1.50m))];
+        var (coordinator, settings) = Build(minimum: 1.00m);
+        settings.SetPriceBasis(PriceBasis.Spot, "test");
+
+        var status = await coordinator.ApplyAsync(Now, default);
+
+        Assert.Equal([ExportTarget.Off], _control.Targets);
+        Assert.Equal(GridExportReason.NoPrice, status.Reason);
+    }
+
     [Fact]
     public async Task A_failing_price_store_is_no_price()
     {

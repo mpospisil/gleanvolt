@@ -538,17 +538,8 @@
   <data name="TomorrowsFirstWindow" xml:space="preserve">
     <value>~{0:HH:mm} (tomorrow's first window)</value>
   </data>
-  <data name="HighTariffUntil" xml:space="preserve">
-    <value>High tariff until {0:HH:mm}; charging waits for low tariff (Low tariff only is on).</value>
-  </data>
-  <data name="HighTariffWaiting" xml:space="preserve">
-    <value>High tariff; charging waits for low tariff (Low tariff only is on).</value>
-  </data>
   <data name="ResumedAfterRestart" xml:space="preserve">
     <value>Resumed after Gleanvolt restarted at {0:HH:mm}, as if selected again.</value>
-  </data>
-  <data name="LowTariffIgnored" xml:space="preserve">
-    <value>Low tariff only is on, but no tariff is configured, so it charges at any hour.</value>
   </data>
   <data name="ForecastFrom" xml:space="preserve">
     <value>Forecast from {0}, received {1}.</value>
@@ -602,5 +593,14 @@
   </data>
   <data name="InverterUnmanaged" xml:space="preserve">
     <value>Meanwhile the charger follows its own settings, so any charging now is unmanaged. The mode resumes by itself when the inverter is back.</value>
+  </data>
+  <data name="PriceAboveLimitUntil" xml:space="preserve">
+    <value>The import price {0} is above the limit until {1:HH:mm}; charging waits.</value>
+  </data>
+  <data name="PriceAboveLimit" xml:space="preserve">
+    <value>The import price {0} is above the limit; charging waits.</value>
+  </data>
+  <data name="NoImportPriceWaiting" xml:space="preserve">
+    <value>No import price is known; charging waits for one at or under the limit.</value>
   </data>
 </root>

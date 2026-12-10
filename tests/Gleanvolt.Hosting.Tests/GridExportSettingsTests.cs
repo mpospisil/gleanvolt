@@ -36,6 +36,30 @@ public sealed class GridExportSettingsTests : IDisposable
     }
 
     [Fact]
+    public void PriceBasisDefaultsToFinalAndSurvivesARestart()
+    {
+        var settings = Build();
+        Assert.Equal(PriceBasis.Final, settings.PriceBasis);
+
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetPriceBasis(PriceBasis.Spot, "test"));
+
+        Assert.Equal(PriceBasis.Spot, settings.PriceBasis);
+        Assert.Equal(PriceBasis.Spot, Build().PriceBasis);
+    }
+
+    [Fact]
+    public void SpotBasisWithFixedExportIsRefused()
+    {
+        // Fixed export prices are the tariff's own: there is no spot price to go by.
+        _tariff.Settings = TariffSettings.None with { Provider = TariffProviderIds.Table, ExportPricing = GridPricing.Fixed };
+        var settings = Build();
+
+        Assert.Equal(GridExportCommandResult.RefusedSpotBasisWithFixedExport, settings.SetPriceBasis(PriceBasis.Spot, "test"));
+        Assert.Equal(PriceBasis.Final, settings.PriceBasis);
+        Assert.Equal(GridExportCommandResult.Accepted, settings.SetPriceBasis(PriceBasis.Final, "test"));
+    }
+
+    [Fact]
     public void Enable_needs_a_price_feed()
     {
         _providers.Remembered = null;

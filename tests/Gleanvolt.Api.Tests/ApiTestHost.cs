@@ -52,7 +52,7 @@ internal sealed class ApiTestHost : IAsyncDisposable
 
     internal FakeTariffEditor Tariff { get; } = new();
 
-    internal FakeLowTariffSettings LowTariff { get; } = new();
+    internal FakeChargePriceLimitSettings PriceLimits { get; } = new();
 
     internal FakeUntilFullSettings UntilFull { get; } = new();
 
@@ -129,7 +129,7 @@ internal sealed class ApiTestHost : IAsyncDisposable
         var clock = new FixedTimeProvider(Now, Zone);
         builder.Services.AddSingleton<TimeProvider>(clock);
         builder.Services.AddSingleton<ITariffEditor>(Tariff);
-        builder.Services.AddSingleton<ILowTariffSettings>(LowTariff);
+        builder.Services.AddSingleton<IChargePriceLimitSettings>(PriceLimits);
         builder.Services.AddSingleton<IUntilFullSettings>(UntilFull);
         builder.Services.AddSingleton<IForecastRuntimeSettings>(Settings);
         builder.Services.AddSingleton<ISolarGridSettings>(Settings);

@@ -125,8 +125,8 @@ public sealed class ChargingControlCoordinator
     /// modes and a fast charge asked for as Full.
     /// </param>
     /// <param name="outlook">The forecast's sun outlook for the mode, or null when the mode doesn't wait for sun.</param>
-    /// <param name="lowTariffOnly">
-    /// The tariff, when the mode has <b>low tariff only</b> set and a tariff is known (#274); null for no restriction.
+    /// <param name="priceGate">
+    /// Whether the mode's price limit lets it charge now, when the mode has a limit on; null for no restriction.
     /// </param>
     /// <param name="untilFull">Whether Forecasted is driving with <b>until full</b> on (#279).</param>
     public async Task<ChargeControlCycleResult> RunCycleAsync(
@@ -137,7 +137,7 @@ public sealed class ChargingControlCoordinator
         TargetedChargePlan? targetedPlan = null,
         FastChargeProgress? fastCharge = null,
         SolarGridOutlook? outlook = null,
-        TariffGate? lowTariffOnly = null,
+        PriceGate? priceGate = null,
         bool untilFull = false)
     {
         if (!_controllers.TryGetValue(mode, out var controller))
@@ -202,7 +202,7 @@ public sealed class ChargingControlCoordinator
                 outlook,
                 ChargedThisMode: _chargedThisMode,
                 LoanOutstandingWh: _loanedToday.OutstandingWattHours,
-                LowTariffOnly: lowTariffOnly,
+                PriceGate: priceGate,
                 EvWasDrawing: _evWasDrawing,
                 UntilFull: untilFull));
 

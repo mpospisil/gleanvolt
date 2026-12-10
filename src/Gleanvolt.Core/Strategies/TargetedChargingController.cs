@@ -101,7 +101,7 @@ public sealed class TargetedChargingController : IChargingController
         // the car waits, sun or not, and that includes a plan with no time left to be clever -- the
         // owner chose the tariff over the deadline. After the departure and the target, so both still
         // end the mode; after the ownership check, which only judges a car we are asking to charge.
-        if (TariffWait.For(input, "Targeted") is { } tariffWait)
+        if (PriceWait.For(input, "Targeted") is { } tariffWait)
         {
             return tariffWait;
         }

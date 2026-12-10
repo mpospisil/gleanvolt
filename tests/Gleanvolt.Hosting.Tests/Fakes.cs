@@ -106,7 +106,8 @@ internal static class TargetedCharge
         IOptions<ForecastChargeOptions> forecastOptions,
         ITargetedChargeSelector? selector = null,
         TargetedChargeOptions? options = null,
-        ITariffSchedule? tariff = null) =>
+        ITariffSchedule? tariff = null,
+        ITariffEditor? tariffEditor = null) =>
         new(
             selector ?? new TargetedChargeSelector(NullLogger<TargetedChargeSelector>.Instance),
             forecast,
@@ -116,7 +117,8 @@ internal static class TargetedCharge
             forecastOptions,
             Options.Create(options ?? new TargetedChargeOptions()),
             NullLogger<TargetedChargeProvider>.Instance,
-            tariff: tariff);
+            tariff: tariff,
+            tariffEditor: tariffEditor);
 }
 
 /// <summary>
@@ -182,4 +184,30 @@ internal sealed class FixedTariffSchedule(TariffTimeline? timeline) : ITariffSch
     public string? Unavailable { get; set; }
 
     public string Currency => "CZK";
+}
+
+/// <summary>
+/// Import prices read straight off a tariff schedule's windows, as the resolver does for a tariff with prices:
+/// enough for the poll loop's price limit without a price store.
+/// </summary>
+internal sealed class TariffPriceSource(ITariffSchedule tariff) : IGridPriceTimelineSource
+{
+    public static readonly TariffPrices LowHigh = new(2.10m, 4.80m, "CZK");
+
+    public Task<GridPriceTimeline> GetAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        Task.FromResult(tariff.Timeline is { } timeline
+            ? new GridPriceTimeline([.. timeline.Windows.Select(window => new ResolvedGridPrice(
+                window.Window.Start, window.Window.End, "CZK",
+                window.PricePerKwh ?? timeline.Prices?.For(window.Rate), null, null, null))]) { UsesTariffPrices = true }
+            : GridPriceTimeline.Empty);
+
+    /// <summary>The price limit settings a poll-loop test drives: on at the low tariff's price for each mode asked.</summary>
+    public static Gleanvolt.Hosting.Tariff.ChargePriceLimitSettings Limits(bool fast = false, bool solarGrid = false) => new(
+        Options.Create(new FastChargeOptions { LowTariffOnly = fast }),
+        Options.Create(new SolarGridChargeOptions { LowTariffOnly = solarGrid }),
+        new GridPriceTimelineSourceTests.Editor
+        {
+            Settings = TariffSettings.None with { Provider = TariffProviderIds.Table, LowPricePerKwh = 2.10m, HighPricePerKwh = 4.80m },
+        },
+        NullLogger<Gleanvolt.Hosting.Tariff.ChargePriceLimitSettings>.Instance);
 }

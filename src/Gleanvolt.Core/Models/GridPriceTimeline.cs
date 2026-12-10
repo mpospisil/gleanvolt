@@ -1,5 +1,15 @@
 namespace Gleanvolt.Core.Models;
 
+/// <summary>Which price a rule judges by: the final price (what is paid or earned), or the market's spot price alone.</summary>
+public enum PriceBasis
+{
+    /// <summary>The final price.</summary>
+    Final,
+
+    /// <summary>The spot price, known only for a direction priced by the grid price plugin.</summary>
+    Spot,
+}
+
 /// <summary>
 /// The import and export price over one stretch, as the owner's pricing settings make them (the grid-price design,
 /// 2026-12-10). Final prices are what a rule judges by and what the charts draw; spot prices are the market's alone.
@@ -42,21 +52,29 @@ public sealed record GridPriceTimeline(IReadOnlyList<ResolvedGridPrice> Slots)
         Slots.FirstOrDefault(slot => slot.Start <= instant && instant < slot.End);
 
     /// <summary>
-    /// The stretches with a known export price, as their export final price: what the export chart, the Energy page's
-    /// earnings and grid export control act on.
+    /// The stretches with a known export final price, as that price: what the export chart, the Energy page's earnings
+    /// and grid export control act on.
     /// </summary>
-    public IReadOnlyList<ExportPrice> ExportFinal() =>
+    public IReadOnlyList<ExportPrice> ExportFinal() => ExportPrices(PriceBasis.Final);
+
+    /// <summary>The stretches with a known export price on <paramref name="basis"/>, as that price.</summary>
+    public IReadOnlyList<ExportPrice> ExportPrices(PriceBasis basis) =>
     [
         .. Slots
-            .Where(slot => slot.ExportFinal is not null)
-            .Select(slot => new ExportPrice(slot.Start, slot.End, slot.ExportFinal!.Value, slot.Currency)),
+            .Select(slot => (slot, price: basis == PriceBasis.Spot ? slot.ExportSpot : slot.ExportFinal))
+            .Where(pair => pair.price is not null)
+            .Select(pair => new ExportPrice(pair.slot.Start, pair.slot.End, pair.price!.Value, pair.slot.Currency)),
     ];
 
     /// <summary>The stretches with a known import price, as their import final price, in the same shape as <see cref="ExportFinal"/>.</summary>
-    public IReadOnlyList<ExportPrice> ImportFinal() =>
+    public IReadOnlyList<ExportPrice> ImportFinal() => ImportPrices(PriceBasis.Final);
+
+    /// <summary>The stretches with a known import price on <paramref name="basis"/>, as that price.</summary>
+    public IReadOnlyList<ExportPrice> ImportPrices(PriceBasis basis) =>
     [
         .. Slots
-            .Where(slot => slot.ImportFinal is not null)
-            .Select(slot => new ExportPrice(slot.Start, slot.End, slot.ImportFinal!.Value, slot.Currency)),
+            .Select(slot => (slot, price: basis == PriceBasis.Spot ? slot.ImportSpot : slot.ImportFinal))
+            .Where(pair => pair.price is not null)
+            .Select(pair => new ExportPrice(pair.slot.Start, pair.slot.End, pair.price!.Value, pair.slot.Currency)),
     ];
 }

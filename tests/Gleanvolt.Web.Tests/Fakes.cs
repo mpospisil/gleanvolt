@@ -1,3 +1,4 @@
+using Gleanvolt.Core.Configuration;
 using Gleanvolt.Devices;
 using Gleanvolt.Core.Enums;
 using Gleanvolt.Core.Interfaces;
@@ -1219,26 +1220,32 @@ internal sealed class FakeTariffSchedule : ITariffSchedule
             new TariffPrices(2.10m, 4.80m, "CZK"));
 }
 
-internal sealed class FakeLowTariffSettings : ILowTariffSettings
+internal sealed class FakeChargePriceLimitSettings : IChargePriceLimitSettings
 {
-    public HashSet<ChargeControlMode> On { get; } = [];
+    public Dictionary<ChargeControlMode, ChargePriceLimit> Limits { get; } = [];
 
-    public List<(ChargeControlMode Mode, bool On, string Source)> Sets { get; } = [];
+    public List<(ChargeControlMode Mode, ChargePriceLimit Limit, string Source)> Sets { get; } = [];
 
-    public bool IsLowTariffOnly(ChargeControlMode mode) => On.Contains(mode);
+    public HashSet<ChargeControlMode> WithoutPrices { get; } = [];
 
-    public void SetLowTariffOnly(ChargeControlMode mode, bool on, string source)
+    /// <summary>Whether a tariff is selected, for the rules a set is checked against.</summary>
+    public bool HasTariff { get; set; } = true;
+
+    public ChargePriceLimit LimitFor(ChargeControlMode mode) => Limits.GetValueOrDefault(mode, ChargePriceLimit.Off);
+
+    public bool LowTariffOnlyWithoutPrices(ChargeControlMode mode) => WithoutPrices.Contains(mode);
+
+    public PriceLimitSetResult Set(ChargeControlMode mode, ChargePriceLimit limit, string source)
     {
-        Sets.Add((mode, on, source));
+        var result = Gleanvolt.Core.Configuration.ChargePriceLimitRules.Check(limit, HasTariff);
+        if (result == PriceLimitSetResult.Accepted)
+        {
+            Sets.Add((mode, limit, source));
+            Limits[mode] = limit;
+            WithoutPrices.Remove(mode);
+        }
 
-        if (on)
-        {
-            On.Add(mode);
-        }
-        else
-        {
-            On.Remove(mode);
-        }
+        return result;
     }
 }
 
@@ -1513,6 +1520,22 @@ internal sealed class FakeGridPriceStore : IGridPriceStore
 /// </summary>
 internal sealed class FakeGridExportSettings(decimal minimum = 0m) : IGridExportSettings
 {
+    public PriceBasis PriceBasis { get; set; }
+
+    /// <summary>Whether the tariff prices export itself, which refuses the spot basis.</summary>
+    public bool FixedExport { get; set; }
+
+    public GridExportCommandResult SetPriceBasis(PriceBasis basis, string source)
+    {
+        if (basis == PriceBasis.Spot && FixedExport)
+        {
+            return GridExportCommandResult.RefusedSpotBasisWithFixedExport;
+        }
+
+        PriceBasis = basis;
+        return GridExportCommandResult.Accepted;
+    }
+
     public decimal MinimumPricePerKwh { get; private set; } = minimum;
 
     public bool Enabled { get; set; }

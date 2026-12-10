@@ -43,24 +43,52 @@ public sealed record StartChargingRequest(
 public sealed record BatteryHoldRequest(bool Hold);
 
 /// <summary>
-/// Change <i>low tariff only</i> for one or both of the modes that buy from the grid (issue #274). A
-/// field left out, or null, is left as it is.
+/// Deprecated: use PUT /charging/price-limit. Change <i>low tariff only</i> for one or both of the modes that buy from
+/// the grid. True turns the mode's price limit on at the tariff's low import price; false turns it off. A field left
+/// out, or null, is left as it is.
 /// </summary>
-/// <param name="FastNoBattery">With true, <c>fastNoBattery</c> waits through high tariff and charges flat out in low.</param>
-/// <param name="SolarGrid">With true, high tariff pauses <c>solarGrid</c>, sun or not.</param>
+/// <param name="FastNoBattery">True: <c>fastNoBattery</c> charges only at or under the low tariff's price.</param>
+/// <param name="SolarGrid">True: <c>solarGrid</c> likewise.</param>
 public sealed record LowTariffOnlyRequest(bool? FastNoBattery = null, bool? SolarGrid = null);
 
-/// <summary>
-/// <i>Low tariff only</i> as the controller is using it. Takes effect on the next poll, including for a
-/// mode already running, and is kept across restarts.
-/// </summary>
-/// <param name="FastNoBattery">Whether <c>fastNoBattery</c> waits for low tariff.</param>
-/// <param name="SolarGrid">Whether <c>solarGrid</c> does.</param>
-/// <param name="TariffKnown">
-/// Whether there is a tariff to wait for. False with no tariff selected (see GET /tariff), and then a flag
-/// that is on is ignored: the mode charges whatever the hour.
-/// </param>
+/// <summary>Deprecated: read GET /charging/price-limit. Whether each mode's price limit is on.</summary>
+/// <param name="FastNoBattery">Whether <c>fastNoBattery</c>'s price limit is on.</param>
+/// <param name="SolarGrid">Whether <c>solarGrid</c>'s is.</param>
+/// <param name="TariffKnown">Whether a tariff is selected (see GET /tariff).</param>
 public sealed record LowTariffOnlyResponse(bool FastNoBattery, bool SolarGrid, bool TariffKnown);
+
+/// <summary>A price limit: charge only while the import final price is at or under <paramref name="MaxPricePerKwh"/>.</summary>
+/// <param name="Enabled">Whether the limit applies.</param>
+/// <param name="MaxPricePerKwh">
+/// The limit, in the site currency per kWh, −100 to 100. Needed to turn it on; kept while it is off.
+/// </param>
+public sealed record ChargePriceLimitBody(bool Enabled, decimal? MaxPricePerKwh = null)
+{
+    internal ChargePriceLimit ToLimit() => new(Enabled, MaxPricePerKwh);
+
+    internal static ChargePriceLimitBody From(ChargePriceLimit limit) => new(limit.Enabled, limit.MaxPerKwh);
+}
+
+/// <summary>
+/// Change the price limit of one or both of the modes that buy from the grid. A field left out, or null, is left as
+/// it is. With it on, <c>fastNoBattery</c> and <c>solarGrid</c> charge only while the import final price (the tariff's,
+/// or the grid price plugin's plus distribution) is at or under the limit, and wait otherwise, unknown prices
+/// included.
+/// </summary>
+/// <param name="FastNoBattery"><c>fastNoBattery</c>'s limit.</param>
+/// <param name="SolarGrid"><c>solarGrid</c>'s limit.</param>
+public sealed record ChargePriceLimitsRequest(ChargePriceLimitBody? FastNoBattery = null, ChargePriceLimitBody? SolarGrid = null);
+
+/// <summary>The price limits as the controller is using them. Applied from the next poll, and kept across restarts.</summary>
+/// <param name="FastNoBattery"><c>fastNoBattery</c>'s limit.</param>
+/// <param name="SolarGrid"><c>solarGrid</c>'s limit.</param>
+/// <param name="LowTariffPricePerKwh">The tariff's low import price: what low tariff only means as a limit. Null when none is entered.</param>
+/// <param name="Currency">The site currency the prices are in.</param>
+public sealed record ChargePriceLimitsResponse(
+    ChargePriceLimitBody FastNoBattery,
+    ChargePriceLimitBody SolarGrid,
+    decimal? LowTariffPricePerKwh,
+    string Currency);
 
 /// <summary>
 /// Change any of the three day-to-day numbers (issue #392). A field left out, or null, is left as it is.

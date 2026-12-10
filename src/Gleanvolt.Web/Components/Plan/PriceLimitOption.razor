@@ -1,0 +1,189 @@
+@using Gleanvolt.Core.Configuration
+@using Microsoft.Extensions.DependencyInjection
+@using System.Globalization
+@inject IServiceProvider Services
+@inject ITariffSchedule Tariff
+@inject TimeProvider Time
+
+@*
+    The price limit (it replaced "low tariff only", #274) for a mode that buys from the grid: charge only while the
+    import final price is at or under the limit. For Fast and SolarGrid it writes IChargePriceLimitSettings, the seam
+    Home Assistant and the API write too, re-read whenever a new status lands. For Targeted it edits the request being
+    composed (Value/ValueChanged), which the tab sends when the target is started.
+
+    The limit field is prefilled with the tariff's low price, so "low tariff only" is one tick. Greyed out with no
+    tariff (no import price can be known), unless already on, so the owner can turn off from here what cannot work.
+*@
+
+<div class="control price-limit-option">
+    <div class="control-head">
+        <label class="@(Usable ? null : "muted")">
+            <input type="checkbox" id="@($"price-limit-{Slug}")"
+                   checked="@_on" disabled="@(!Usable)" @onchange="OnToggled" />
+            @PlanText.PriceLimit
+        </label>
+        <input type="text" inputmode="decimal" class="price-limit-max" id="@($"price-limit-{Slug}-max")"
+               value="@_max" disabled="@(!Usable)" @onchange="OnMaxChanged" aria-label="@PlanText.PriceLimitTopic" />
+        <span class="unit">@Units.PriceUnit(Tariff.Currency)</span>
+        <InfoTip Topic="@PlanText.PriceLimitTopic">
+            <p>@Hint</p>
+        </InfoTip>
+    </div>
+    @if (DisabledHint is { } disabledHint && Disabled)
+    {
+        <span class="hint">@disabledHint</span>
+    }
+    else if (!CanTurnOn && !_on)
+    {
+        <span class="hint">@Localized.Rich(PlanText.NoTariffPrices, @<a href="/settings/forecast-prices#tariff-editor">@PlanText.NoTariffYet_0</a>)</span>
+    }
+    @if (_problem is { } problem)
+    {
+        <span class="hint warning" id="@($"price-limit-{Slug}-problem")">@problem</span>
+    }
+    @if (UpgradeNote)
+    {
+        <span class="hint warning" id="@($"price-limit-{Slug}-note")">@Localized.Rich(PlanText.LowTariffOnlyWithoutPrices, @<a href="/settings/forecast-prices#tariff-editor">@PlanText.NoTariffYet_0</a>)</span>
+    }
+    @if (Note() is { } note)
+    {
+        <span class="hint" id="@($"price-limit-{Slug}-state")">@note</span>
+    }
+</div>
+
+@code {
+    /// <summary>The mode the limit belongs to: FastNoBattery, SolarGrid or Targeted.</summary>
+    [Parameter, EditorRequired] public ChargeControlMode Mode { get; set; }
+
+    /// <summary>What the limit means for this mode, in the tip beside it.</summary>
+    [Parameter, EditorRequired] public string Hint { get; set; } = string.Empty;
+
+    /// <summary>The last poll, for whether the mode is waiting now.</summary>
+    [Parameter] public ChargeControlStatus? Status { get; set; }
+
+    /// <summary>Targeted only: the request's limit, null for none.</summary>
+    [Parameter] public ChargePriceLimit? Value { get; set; }
+
+    /// <summary>Targeted only: told of every change to <see cref="Value"/>.</summary>
+    [Parameter] public EventCallback<ChargePriceLimit?> ValueChanged { get; set; }
+
+    /// <summary>Greys the option out, e.g. while Targeted's sun only is ticked.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Said under the option while <see cref="Disabled"/>.</summary>
+    [Parameter] public string? DisabledHint { get; set; }
+
+    private bool _on;
+    private string _max = string.Empty;
+    private string? _problem;
+    private ChargeControlStatus? _seenStatus;
+    private ChargePriceLimit? _seenValue;
+
+    private IChargePriceLimitSettings? Settings => Services.GetService<IChargePriceLimitSettings>();
+
+    private bool ForRequest => Mode == ChargeControlMode.Targeted;
+
+    private bool CanTurnOn => Tariff.Timeline is not null;
+
+    // The low tariff's price as a limit, or null where it is none: one price only, or spot import, under which the
+    // tariff's prices are distribution (ChargePriceLimitRules). Without the editor, the schedule's prices.
+    private decimal? LowPrice => Services.GetService<ITariffEditor>() is { } editor
+        ? ChargePriceLimitRules.FromLowTariffOnly(editor.Read())?.MaxPerKwh
+        : Tariff.Timeline?.Prices?.LowPerKwh;
+
+    private bool Usable => !Disabled && (CanTurnOn || _on);
+
+    private bool UpgradeNote => !ForRequest && Settings?.LowTariffOnlyWithoutPrices(Mode) == true;
+
+    private string Slug => Mode switch
+    {
+        ChargeControlMode.SolarGrid => "solar-grid",
+        ChargeControlMode.Targeted => "targeted",
+        _ => "fast",
+    };
+
+    protected override void OnInitialized() => Load(Current());
+
+    protected override void OnParametersSet()
+    {
+        if (ForRequest ? _seenValue == Value : ReferenceEquals(_seenStatus, Status))
+        {
+            return;
+        }
+
+        _seenStatus = Status;
+        _seenValue = Value;
+        Load(Current());
+    }
+
+    private ChargePriceLimit Current() =>
+        (ForRequest ? Value : Settings?.LimitFor(Mode)) ?? ChargePriceLimit.Off;
+
+    private void Load(ChargePriceLimit limit)
+    {
+        _on = limit.Enabled && !Disabled;
+        var max = limit.MaxPerKwh ?? LowPrice;
+        if (_problem is null || limit.MaxPerKwh is not null)
+        {
+            _max = max is { } value ? value.ToString("0.00", CultureInfo.CurrentCulture) : _max;
+        }
+    }
+
+    private async Task OnToggled(ChangeEventArgs e) =>
+        await ApplyAsync(e.Value is true || (e.Value is string text && bool.TryParse(text, out var parsed) && parsed), _max);
+
+    private async Task OnMaxChanged(ChangeEventArgs e) => await ApplyAsync(_on, e.Value?.ToString() ?? string.Empty);
+
+    private async Task ApplyAsync(bool on, string maxText)
+    {
+        _max = maxText;
+        var max = ParsePrice(maxText);
+        if (maxText.Trim().Length > 0 && max is null)
+        {
+            _problem = PlanText.PriceLimitNotAPrice;
+            return;
+        }
+
+        var limit = new ChargePriceLimit(on, max);
+        var result = ChargePriceLimitRules.Check(limit, CanTurnOn);
+        if (result == PriceLimitSetResult.Accepted && !ForRequest && Settings is { } settings)
+        {
+            result = settings.Set(Mode, limit, "Web UI");
+        }
+
+        _problem = result switch
+        {
+            PriceLimitSetResult.Accepted => null,
+            PriceLimitSetResult.RefusedNoLimit => PlanText.PriceLimitNoLimit,
+            PriceLimitSetResult.RefusedLimitOutOfRange => PlanText.PriceLimitOutOfRange,
+            _ => PlanText.PriceLimitNoPriceSource,
+        };
+        if (_problem is not null)
+        {
+            _on = Current().Enabled && !ForRequest;
+            return;
+        }
+
+        _on = on;
+        if (ForRequest)
+        {
+            _seenValue = on ? limit : null;
+            await ValueChanged.InvokeAsync(_seenValue);
+        }
+    }
+
+    // Only while this mode is the one driving: the status's price-limit block belongs to it alone.
+    private string? Note() => Status is { } status && status.Mode == Mode && status.PriceLimit is { Waiting: true } limit
+        ? limit.Reason == PriceGateReason.NoPrice
+            ? PlanText.WaitingNoPrice
+            : limit.Until is { } until
+                ? Localized.Format(PlanText.WaitingAboveLimitUntil, Units.PricePerKwh(limit.PricePerKwh, Tariff.Currency), TimeZoneInfo.ConvertTime(until, Time.LocalTimeZone))
+                : Localized.Format(PlanText.WaitingAboveLimit, Units.PricePerKwh(limit.PricePerKwh, Tariff.Currency))
+        : null;
+
+    private static decimal? ParsePrice(string text) =>
+        decimal.TryParse(text.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
+            CultureInfo.InvariantCulture, out var value)
+            ? value
+            : null;
+}

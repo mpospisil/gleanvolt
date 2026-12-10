@@ -411,4 +411,10 @@
   <data name="UnpricedIntervals_Other" xml:space="preserve">
     <value>{0} intervalů bez ceny</value>
   </data>
+  <data name="SeriesExportSpot" xml:space="preserve">
+    <value>Spotová cena za export</value>
+  </data>
+  <data name="SeriesImportSpot" xml:space="preserve">
+    <value>Spotová cena za import</value>
+  </data>
 </root>

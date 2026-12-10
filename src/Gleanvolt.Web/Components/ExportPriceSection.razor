@@ -67,16 +67,28 @@
     /// <summary>The minimum export price to draw, or null while export control is off.</summary>
     [Parameter] public decimal? MinimumPerKwh { get; set; }
 
+    /// <summary>Which export price to draw: the one the minimum is compared with.</summary>
+    [Parameter] public PriceBasis Basis { get; set; }
+
+    private PriceBasis _loadedBasis;
+    private bool _initialized;
+
     protected override async Task OnInitializedAsync()
     {
         Providers.Changed += OnChanged;
         Tariff.Saved += OnChanged;
         _timer = Time.CreateTimer(_ => OnChanged(), null, Reread, Reread);
         await LoadAsync();
+        _initialized = true;
     }
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
+        if (_initialized && Basis != _loadedBasis)
+        {
+            await LoadAsync();
+        }
+
         if (_series is not null && MinimumPerKwh != _drawnMinimum)
         {
             _series = _series with { MinimumPerKwh = (double?)MinimumPerKwh };
@@ -100,6 +112,7 @@
         // Loads can overlap: a publish and a timer tick each start one, and the store's answer is awaited. Only
         // the latest started may land, or a slow older one would put back what a newer one replaced.
         var load = ++_loads;
+        _loadedBasis = Basis;
         // A price source: a paired plugin when export is priced by it, or fixed export prices in the tariff.
         var paired = GridPriceFeed.ExportPriceConfigured(Tariff.Read(), Providers);
         ExportPriceChartSeries? next = null;
@@ -110,7 +123,7 @@
             var (from, to) = ExportPriceChartSeries.Window(now, Time.LocalTimeZone);
             try
             {
-                var slots = (await Prices.GetAsync(from, to, CancellationToken.None)).ExportFinal();
+                var slots = (await Prices.GetAsync(from, to, CancellationToken.None)).ExportPrices(Basis);
                 next = ExportPriceChartSeries.From(slots, now, Time.LocalTimeZone, MinimumPerKwh);
             }
             catch (Exception)

@@ -20,7 +20,8 @@ public static class OverviewNarrative
     /// <summary>The headline as a short series of sentences, in the order they should be read.</summary>
     /// <param name="status">The last poll.</param>
     /// <param name="zone">The zone any time is rendered in -- the site's, never the browser's.</param>
-    public static IReadOnlyList<string> Describe(ChargeControlStatus status, TimeZoneInfo zone)
+    /// <param name="currency">The site currency, for a price in the sentence.</param>
+    public static IReadOnlyList<string> Describe(ChargeControlStatus status, TimeZoneInfo zone, string currency = "")
     {
         ArgumentNullException.ThrowIfNull(status);
         ArgumentNullException.ThrowIfNull(zone);
@@ -70,7 +71,7 @@ public static class OverviewNarrative
 
         sentences.Add(Charging(status, zone));
 
-        if (Why(status, zone) is { } why)
+        if (Why(status, zone, currency) is { } why)
         {
             sentences.Add(why);
         }
@@ -177,7 +178,7 @@ public static class OverviewNarrative
 
     // The reason, where the mode published one. Forecasted's day plan and Targeted's plan are the two
     // that carry a sentence of their own; the others are explained by their figures.
-    private static string? Why(ChargeControlStatus status, TimeZoneInfo zone)
+    private static string? Why(ChargeControlStatus status, TimeZoneInfo zone, string currency)
     {
         if (status.Mode == ChargeControlMode.Forecasted && status.Plan is { } plan)
         {
@@ -189,15 +190,14 @@ public static class OverviewNarrative
             return TargetedPlanNarrative.Describe(targeted, zone).FirstOrDefault();
         }
 
-        // Low tariff only (#274): the status carries it only for the mode driving, so this is about
-        // the mode the sentence before it named.
-        return status.LowTariff switch
+        // The price limit (once low tariff only, #274): the status carries it only for the mode driving, so this is
+        // about the mode the sentence before it named.
+        return status.PriceLimit switch
         {
-            { Waiting: true, Until: { } until } =>
-                Localized.Format(DashboardText.HighTariffUntil, TimeZoneInfo.ConvertTime(until, zone)),
-            { Waiting: true } => DashboardText.HighTariffWaiting,
-            { Ignored: true } =>
-                DashboardText.LowTariffIgnored,
+            { Waiting: true, Reason: PriceGateReason.NoPrice } => DashboardText.NoImportPriceWaiting,
+            { Waiting: true, Until: { } until } limit =>
+                Localized.Format(DashboardText.PriceAboveLimitUntil, Units.PricePerKwh(limit.PricePerKwh, currency), TimeZoneInfo.ConvertTime(until, zone)),
+            { Waiting: true } limit => Localized.Format(DashboardText.PriceAboveLimit, Units.PricePerKwh(limit.PricePerKwh, currency)),
             _ => null,
         };
     }

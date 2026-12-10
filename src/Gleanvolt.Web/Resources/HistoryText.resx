@@ -419,4 +419,10 @@
   <data name="UnpricedIntervals_Other" xml:space="preserve">
     <value>{0} intervals without a price</value>
   </data>
+  <data name="SeriesExportSpot" xml:space="preserve">
+    <value>Export spot price</value>
+  </data>
+  <data name="SeriesImportSpot" xml:space="preserve">
+    <value>Import spot price</value>
+  </data>
 </root>

@@ -39,15 +39,15 @@ public class FastNoBatteryModeTests
 
     private int? LastTarget => _writes.Count == 0 ? null : _writes[^1].Target;
 
-    // -- Low tariff only (#274)
+    // -- The price limit at the low tariff's price (once low tariff only, #274)
 
-    // High tariff until half an hour from now, low for five hours after that.
+    // High tariff (4.80) until half an hour from now, low (2.10) for five hours after that.
     private static FixedTariffSchedule LowFromHalfPast() => new(new TariffTimeline(
         [
             new TariffWindow(new TimeWindow(Now.AddHours(-1), Now.AddMinutes(30)), TariffRate.High),
             new TariffWindow(new TimeWindow(Now.AddMinutes(30), Now.AddHours(5)), TariffRate.Low),
         ],
-        Prices: null));
+        TariffPriceSource.LowHigh));
 
     [Fact]
     public async Task AHighTariffPauseThenTheLowEdgeThenTheCarDrawing_IsStillFast()
@@ -70,7 +70,8 @@ public class FastNoBatteryModeTests
 
         Assert.Equal(ChargeControlMode.FastNoBattery, _mode.Mode);
         Assert.Equal([SolaxMode.Stop, SolaxMode.Fast], _charger.ModeWrites.Select(write => write.Mode));
-        Assert.Contains("waiting for low tariff (Fast, low tariff only)", _charger.ModeWrites[0].Reason);
+        Assert.Contains("Import price 4.80 above 2.10", _charger.ModeWrites[0].Reason);
+        Assert.Contains("waiting (Fast, price limit)", _charger.ModeWrites[0].Reason);
         Assert.Equal(16, LastTarget);
     }
 
@@ -108,16 +109,19 @@ public class FastNoBatteryModeTests
         Assert.Empty(_charger.ModeWrites);
         Assert.All(_writes, write => Assert.Equal(16, write.Target));
         Assert.Null(_status.Current!.LowTariff);
+        Assert.Null(_status.Current.PriceLimit);
     }
 
     [Fact]
-    public async Task WithNoTariffTheOptionIsIgnoredAndTheStatusSaysSo()
+    public async Task WithNoPriceKnownTheCarWaitsAndTheStatusSaysSo()
     {
+        // Was "ignored, charges whatever the hour" under low tariff only: a limit with no price to compare waits.
         await RunAsync([Charging(Now), Charging(Now.AddMinutes(1))], tariff: new FixedTariffSchedule(null), lowTariffOnly: true);
 
-        Assert.Empty(_charger.ModeWrites);
-        Assert.All(_writes, write => Assert.Equal(16, write.Target));
-        Assert.Equal(new LowTariffStatus(Waiting: false, Until: null, Ignored: true), _status.Current!.LowTariff);
+        Assert.Equal(SolaxMode.Stop, Assert.Single(_charger.ModeWrites).Mode);
+        Assert.Contains("No import price known", _charger.ModeWrites[0].Reason);
+        Assert.Equal(PriceGateReason.NoPrice, _status.Current!.PriceLimit!.Reason);
+        Assert.True(_status.Current.LowTariff!.Waiting);
     }
 
     [Fact]
@@ -126,6 +130,8 @@ public class FastNoBatteryModeTests
         await RunAsync([Idle(Now.AddMinutes(5))], tariff: LowFromHalfPast(), lowTariffOnly: true);
 
         Assert.Equal(new LowTariffStatus(Waiting: true, Until: Now.AddMinutes(30), Ignored: false), _status.Current!.LowTariff);
+        var price = _status.Current.PriceLimit!;
+        Assert.Equal((true, Now.AddMinutes(30), PriceGateReason.AboveLimit, 4.80m, 2.10m), (price.Waiting, price.Until, price.Reason, price.PricePerKwh, price.LimitPerKwh));
     }
 
     [Fact]
@@ -683,10 +689,8 @@ public class FastNoBatteryModeTests
             forecastOptions,
             NullLogger<PollingService>.Instance,
             tariff: tariff,
-            lowTariff: new Gleanvolt.Hosting.Tariff.LowTariffSettings(
-                Options.Create(new FastChargeOptions { LowTariffOnly = lowTariffOnly }),
-                Options.Create(new SolarGridChargeOptions()),
-                NullLogger<Gleanvolt.Hosting.Tariff.LowTariffSettings>.Instance));
+            priceLimits: TariffPriceSource.Limits(fast: lowTariffOnly),
+            prices: tariff is null ? null : new TariffPriceSource(tariff));
 
         await service.StartAsync(CancellationToken.None);
         await reader.Exhausted.WaitAsync(TimeSpan.FromSeconds(10));

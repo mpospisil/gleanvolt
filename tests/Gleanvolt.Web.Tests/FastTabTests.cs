@@ -37,7 +37,7 @@ public class FastTabTests : PageTest
 
         Services.AddSingleton(_holder);
         Services.AddSingleton<TimeProvider>(_time);
-        Services.AddSingleton<Core.Interfaces.ILowTariffSettings>(new FakeLowTariffSettings());
+        Services.AddSingleton<Core.Interfaces.IChargePriceLimitSettings>(new FakeChargePriceLimitSettings());
         Services.AddSingleton<Core.Interfaces.ITariffSchedule>(new FakeTariffSchedule());
         Services.AddSingleton<Core.Interfaces.IChargeControlModeSelector>(_mode);
         Services.AddSingleton<Core.Interfaces.IChargeActions>(_actions);
@@ -65,14 +65,14 @@ public class FastTabTests : PageTest
         Render<ChargingPlan>(parameters => parameters.Add(p => p.Tab, "fast"));
 
     [Fact]
-    public void Offers_low_tariff_only_and_says_a_plug_in_draws_for_a_moment_first()
+    public void Offers_the_price_limit_and_says_a_plug_in_draws_for_a_moment_first()
     {
         // Greyed out here, with no tariff set up; what matters is that it is there, before the button,
         // and says what it cannot promise (#274).
         var page = RenderTab();
 
-        var option = page.Find("#low-tariff-fast").ParentElement!.ParentElement!.TextContent;
-        Assert.Contains("charges at full power once low tariff starts", option);
+        var option = page.Find("#price-limit-fast").Closest(".control")!.TextContent;
+        Assert.Contains("price falls to it", option);
         Assert.Contains("draws power briefly", option);
     }
 
@@ -459,6 +459,6 @@ public class FastTabTests : PageTest
 
         var page = PseudoLocale.Render(() => RenderTab());
 
-        PseudoLocale.AssertTranslated(page.Markup);
+        PseudoLocale.AssertTranslated(page.Markup, "CZK");
     }
 }

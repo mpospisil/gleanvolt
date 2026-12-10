@@ -599,73 +599,73 @@ public class TargetedTabTests : PageTest
         Assert.True(page.Find("#sun-only").HasAttribute("checked"));
     }
 
-    // -- Low tariff only (#382)
+    // -- The price limit (once low tariff only, #382)
 
     private void WithATariff() => _tariff.Timeline = FakeTariffSchedule.Night(new DateOnly(2026, 8, 10), Prague);
 
     [Fact]
-    public void Low_tariff_only_is_greyed_out_with_no_tariff_and_says_where_to_set_one_up()
+    public void The_price_limit_is_greyed_out_with_no_tariff_and_says_where_to_set_one_up()
     {
         var page = RenderTab();
 
-        Assert.True(page.Find("#low-tariff-targeted").HasAttribute("disabled"));
-        Assert.NotNull(page.Find(".low-tariff-option a[href='/settings/forecast-prices#tariff-editor']"));
+        Assert.True(page.Find("#price-limit-targeted").HasAttribute("disabled"));
+        Assert.NotNull(page.Find(".price-limit-option a[href='/settings/forecast-prices#tariff-editor']"));
     }
 
     [Fact]
-    public void Low_tariff_only_with_a_tariff_goes_on_the_request()
+    public void The_price_limit_with_a_tariff_goes_on_the_request_at_the_low_price()
     {
         WithATariff();
         var page = RenderTab();
 
-        Assert.False(page.Find("#low-tariff-targeted").HasAttribute("disabled"));
+        Assert.False(page.Find("#price-limit-targeted").HasAttribute("disabled"));
 
         page.Find("#target-energy").Change("22");
-        page.Find("#low-tariff-targeted").Change(true);
+        page.Find("#price-limit-targeted").Change(true);
         Activate(page);
 
         var constraints = Assert.Single(_target.Sets).Request.Constraints!;
-        Assert.True(constraints.LowTariffOnly);
+        Assert.Equal(new ChargePriceLimit(true, 2.10m), constraints.PriceLimit);
         Assert.False(constraints.IsSunOnly);
     }
 
     [Fact]
-    public void Sun_only_clears_low_tariff_only_and_greys_it_out()
+    public void Sun_only_clears_the_price_limit_and_greys_it_out()
     {
         WithATariff();
         var page = RenderTab();
-        page.Find("#low-tariff-targeted").Change(true);
+        page.Find("#price-limit-targeted").Change(true);
 
         page.Find("#sun-only").Change(true);
 
-        Assert.False(page.Find("#low-tariff-targeted").HasAttribute("checked"));
-        Assert.True(page.Find("#low-tariff-targeted").HasAttribute("disabled"));
-        Assert.Contains("Low tariff only is off while Sun only is ticked", page.Find(".low-tariff-option").TextContent);
+        Assert.False(page.Find("#price-limit-targeted").HasAttribute("checked"));
+        Assert.True(page.Find("#price-limit-targeted").HasAttribute("disabled"));
+        Assert.Contains("while Sun only is ticked", page.Find(".price-limit-option").TextContent);
 
         page.Find("#target-energy").Change("22");
         Activate(page);
 
         var constraints = Assert.Single(_target.Sets).Request.Constraints!;
         Assert.True(constraints.IsSunOnly);
-        Assert.False(constraints.LowTariffOnly);
+        Assert.Null(constraints.PriceLimit);
     }
 
     [Fact]
-    public void Shows_a_running_low_tariff_request_as_ticked_and_says_it_is_waiting()
+    public void Shows_a_running_request_with_a_limit_as_ticked_and_says_it_is_waiting()
     {
         WithATariff();
         _target.Set(
-            new TargetedChargeRequest(18_000, Now.AddHours(9), Now) { Constraints = TargetedChargeConstraints.LowTariff },
+            new TargetedChargeRequest(18_000, Now.AddHours(9), Now) { Constraints = TargetedChargeConstraints.Of(false, new ChargePriceLimit(true, 2.10m)) },
             "test");
         _holder.Set(Statuses.Sample(Now, ChargeControlMode.Targeted) with
         {
-            LowTariff = new LowTariffStatus(Waiting: true, Until: new DateTimeOffset(2026, 8, 10, 20, 0, 0, TimeSpan.Zero), Ignored: false),
+            PriceLimit = new PriceLimitStatus(true, new DateTimeOffset(2026, 8, 10, 20, 0, 0, TimeSpan.Zero), PriceGateReason.AboveLimit, 4.80m, 2.10m),
         });
 
         var page = RenderTab();
 
-        Assert.True(page.Find("#low-tariff-targeted").HasAttribute("checked"));
-        Assert.Contains("Waiting for low tariff, from 22:00", page.Find("#low-tariff-targeted-state").TextContent);
+        Assert.True(page.Find("#price-limit-targeted").HasAttribute("checked"));
+        Assert.Contains("above the limit until 22:00", page.Find("#price-limit-targeted-state").TextContent);
     }
 
     [Fact]
@@ -1063,6 +1063,6 @@ public class TargetedTabTests : PageTest
 
         var page = PseudoLocale.Render(() => RenderTab());
 
-        PseudoLocale.AssertTranslated(page.Markup);
+        PseudoLocale.AssertTranslated(page.Markup, "CZK");
     }
 }

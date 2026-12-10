@@ -58,24 +58,24 @@ public sealed class TariffRegistrationTests : IDisposable
     }
 
     [Fact]
-    public void TheLowTariffFlagsAreSeededFromTheirModesSections()
+    public void LowTariffOnlyConfiguredWithNoTariffPricesIsNotedNotTurnedOn()
     {
         using var services = Start();
-        var flags = services.GetRequiredService<ILowTariffSettings>();
+        var limits = services.GetRequiredService<IChargePriceLimitSettings>();
 
-        Assert.True(flags.IsLowTariffOnly(Gleanvolt.Core.Enums.ChargeControlMode.SolarGrid));
-        Assert.False(flags.IsLowTariffOnly(Gleanvolt.Core.Enums.ChargeControlMode.FastNoBattery));
-        Assert.False(flags.IsLowTariffOnly(Gleanvolt.Core.Enums.ChargeControlMode.Targeted));
+        Assert.False(limits.LimitFor(Gleanvolt.Core.Enums.ChargeControlMode.SolarGrid).Enabled);
+        Assert.True(limits.LowTariffOnlyWithoutPrices(Gleanvolt.Core.Enums.ChargeControlMode.SolarGrid));
+        Assert.False(limits.LowTariffOnlyWithoutPrices(Gleanvolt.Core.Enums.ChargeControlMode.FastNoBattery));
     }
 
     [Fact]
-    public void OnlyFastAndSolarGridHaveTheOption()
+    public void OnlyFastAndSolarGridHaveALimit()
     {
         using var services = Start();
-        var flags = services.GetRequiredService<ILowTariffSettings>();
+        var limits = services.GetRequiredService<IChargePriceLimitSettings>();
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            flags.SetLowTariffOnly(Gleanvolt.Core.Enums.ChargeControlMode.Targeted, true, "test"));
+            limits.Set(Gleanvolt.Core.Enums.ChargeControlMode.Targeted, new Gleanvolt.Core.Models.ChargePriceLimit(true, 2m), "test"));
     }
 
     [Fact]

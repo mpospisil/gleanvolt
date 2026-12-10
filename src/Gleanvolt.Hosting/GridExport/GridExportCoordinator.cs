@@ -71,10 +71,11 @@ public sealed class GridExportCoordinator
         var dryRun = _settings.DryRun;
         var maximum = _settings.MaximumExportWatts;
         var pending = _settings.MaximumPending;
+        var basis = GridExportSettings.IsFixedExport(_tariff.Read()) ? PriceBasis.Final : _settings.PriceBasis;
 
         if (control is null)
         {
-            return Publish(now, enabled, dryRun, supported, minimum, null, GridExportReason.Disabled, null, null, null, null, false);
+            return Publish(now, enabled, dryRun, supported, minimum, null, GridExportReason.Disabled, null, null, null, null, false, basis);
         }
 
         decimal? price = null;
@@ -92,8 +93,9 @@ public sealed class GridExportCoordinator
             // Export control on is price control: the export price as the owner's pricing makes it (a grid price
             // plugin's, or the tariff's fixed one). Unknown is no price, export off; so is a plugin that went away,
             // which leaves stored prices behind but nothing to go by any more.
+            // On the spot basis, an old slot with no spot price is no price; fixed export prices are final only.
             var slots = GridPriceFeed.ExportPriceConfigured(_tariff.Read(), _providers)
-                ? (await _prices.GetAsync(now, now + TimeSpan.FromMinutes(1), cancellationToken)).ExportFinal()
+                ? (await _prices.GetAsync(now, now + TimeSpan.FromMinutes(1), cancellationToken)).ExportPrices(basis)
                 : [];
             var decision = GridExportPriceRule.Decide(slots, now, minimum, _tariff.Currency);
             price = slots.FirstOrDefault(s => s.Start <= now && now < s.End)?.PricePerKwh;
@@ -137,7 +139,7 @@ public sealed class GridExportCoordinator
         // Not switching export while disabled: whether export is on is the inverter's business, not reported.
         var exportOn = enabled ? state.ExportOn : null;
         return Publish(now, enabled, dryRun, supported, minimum, exportOn, why, price, state.Error, state.RegisterWatts,
-            dryRun ? state.LimitWatts : null, holdsOff);
+            dryRun ? state.LimitWatts : null, holdsOff, basis);
     }
 
     // Export on: a pending save is written over whatever the limit reads; otherwise only a zero is raised.
@@ -152,7 +154,7 @@ public sealed class GridExportCoordinator
     private GridExportStatus Publish(
         DateTimeOffset now, bool enabled, bool dryRun, bool supported, decimal minimum,
         bool? exportOn, GridExportReason reason, decimal? price, string? error, int? inverterLimit, int? dryRunLimit,
-        bool holdsExportOff)
+        bool holdsExportOff, PriceBasis basis)
     {
         if (exportOn != _lastExportOn)
         {
@@ -176,7 +178,8 @@ public sealed class GridExportCoordinator
             MaximumExportWatts: _settings.MaximumExportWatts,
             InverterLimitWatts: inverterLimit,
             DryRunLimitWatts: dryRunLimit,
-            HoldsExportOff: holdsExportOff);
+            HoldsExportOff: holdsExportOff,
+            PriceBasis: basis);
         _holder.Set(status);
         return status;
     }
