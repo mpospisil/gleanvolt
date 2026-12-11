@@ -21,6 +21,10 @@ or on paper. Keep the words plain; it's written for someone who isn't technical.
   computer is back. If the containers rotate their logs (`logging: max-size` in a compose file), raise the limit
   for the loan so weeks fit. Save them when it's back (`docker logs <container> > <file>`), for Gleanvolt and the
   plugin.
+- **Round 2 with both writes:** export on a sunny midday first, the battery hold that evening or night. Keep the
+  "switch off `<other reader>`" line in each handout that writes.
+- **When the computer is back** from a round with the battery hold, set `BatteryHold__DryRun` back as the lender
+  wants it (and `BatteryHold__Enabled`): the friend can't.
 - `<date>`: not a fixed day. "When you've done both snapshots", or for round 2 "when export has switched", with
   a latest date the lender can live with.
 

@@ -44,5 +44,6 @@ The example row is a format, not a real register.
 | Timed (ends by itself, and after how long) or lasting | | |
 | The original value: where it's read from | | |
 | How it's put back | | |
+| An on/off switch the limit or hold needs (some inverters ignore an export limit unless a separate "limit enabled" register is on), and its original state | | |
 | Quirks (repeat needed, settle time, a mode to set first) | | |
 | Source | | |

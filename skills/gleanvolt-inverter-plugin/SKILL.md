@@ -269,6 +269,9 @@ Only after step 6 passed. For each write, first in code and tests:
   (Huawei's pattern, `HuaweiBatteryHold`): keep the original value in `DeviceStateStore` **before** the write (no
   write if it can't be kept); write it back on release, in `StopAsync`, in `GleanvoltWentQuietAsync` (2 minutes
   without Gleanvolt), and after a crash at the next start; never keep the hold's own value as the original.
+- **If the limit has its own on/off switch** (step 3's worksheet), the plugin switches it on to write 0, and on
+  `Release` puts both the value and the switch back as they were. With the switch off, the plugin reports no limit
+  (`ReadWatts` and `RegisterWatts` null in `InverterExportResult`), so Gleanvolt doesn't take an undefined value as the owner's maximum.
 - **Export off** follows SolaX's export control (`SetExportAsync`, targets `On`, `Off`, `Release`, `Maximum`): a
   lasting limit at 0, a note in the data directory that the zero is the plugin's own (so a restarted plugin still
   reports `HoldsExportOff`), and the maximum written back on `Release`, which Gleanvolt sends when the owner unticks
