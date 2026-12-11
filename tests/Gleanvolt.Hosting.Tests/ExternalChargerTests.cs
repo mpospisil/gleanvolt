@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -167,6 +168,48 @@ public sealed class ExternalChargerTests : IAsyncLifetime, IDisposable
         await driver.SetCurrentAsync(0, 8, "test resume");
 
         Assert.Equal(["allowed=True", "current=0", "current=8"], _charger.Commands);
+    }
+
+    // #540: SignalR closes the plugins' connections in an ApplicationStopping callback, so by the time a hosted
+    // service's StopAsync runs there is no charger plugin to pause.
+    [Fact]
+    public async Task Once_the_host_is_stopping_the_plugin_is_gone_before_any_StopAsync_runs()
+    {
+        _charger.Charging(10);
+        await StartPluginAsync();
+        var driver = Driver();
+        await driver.SetChargingAllowedAsync(true, "test start");
+
+        _app!.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
+
+        await Assert.ThrowsAsync<ChargerNotConnectedException>(() => driver.SetCurrentAsync(10, 0, "Service stopping."));
+    }
+
+    [Fact]
+    public async Task Work_registered_to_run_before_the_connections_close_still_pauses_the_charger_through_the_plugin()
+    {
+        _charger.Charging(10);
+        await StartPluginAsync();
+        var driver = Driver();
+        await driver.SetChargingAllowedAsync(true, "test start");
+        Exception? failure = null;
+
+        BeforeConnectionsClose.Register(_app!.Services.GetRequiredService<IHostApplicationLifetime>(), async () =>
+        {
+            try
+            {
+                await driver.SetCurrentAsync(10, 0, "Service stopping.");
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
+        });
+
+        await _app.StopAsync();
+
+        Assert.Null(failure);
+        Assert.Equal(["allowed=True", "current=0"], _charger.Commands);
     }
 
     [Fact]

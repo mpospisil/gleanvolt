@@ -129,6 +129,15 @@ public sealed class PollingService : BackgroundService
     // The mode the previous cycle ran under, so a selection can be noticed once instead of per poll.
     private ChargeControlMode _lastMode = ChargeControlMode.Off;
 
+    // How long the shutdown waits for the cycle in progress, and for the battery hold's release.
+    private static readonly TimeSpan LoopStopTimeout = TimeSpan.FromSeconds(10);
+
+    // Stops the control loop at shutdown before the charger is paused (#540).
+    private readonly CancellationTokenSource _loopStop = new();
+
+    // Set once the shutdown work has run, so the early run and StopAsync do it once between them.
+    private int _shutDown;
+
     public PollingService(
         IEnergyStateReader energyStateReader,
         ISolarForecastService solarForecast,
@@ -157,7 +166,8 @@ public sealed class PollingService : BackgroundService
         ChargerAvailabilityMonitor? charger = null,
         GridExportCoordinator? gridExport = null,
         Inverters.InverterAvailabilityMonitor? inverter = null,
-        IGridPriceTimelineSource? prices = null)
+        IGridPriceTimelineSource? prices = null,
+        IHostApplicationLifetime? lifetime = null)
     {
         _inverter = inverter;
         _gridExport = gridExport;
@@ -188,36 +198,96 @@ public sealed class PollingService : BackgroundService
         _logger = logger;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _pollInterval = TimeSpan.FromSeconds(controllerOptions.Value.PollIntervalSeconds);
+
+        if (lifetime is not null)
+        {
+            BeforeConnectionsClose.Register(lifetime, ShutDownAsync);
+        }
     }
 
-    // Shutdown runs with a fresh token (ExecuteAsync's is already cancelled), so the pause write can
+    // Shutdown runs with fresh deadlines (ExecuteAsync's token is already cancelled), so the pause write can
     // still reach the charger. Without this we'd leave the charger drawing at our last setpoint.
     // The battery hold too: a family whose hold is a lasting setting (Huawei, #323) would otherwise leave
     // the battery blocked while nothing runs to release it. SolaX's command lapses on its own and does nothing.
     // The pause stays although the mode is resumed on the next start (#413): it is what protects a car
     // whose Gleanvolt does not come back. The mode file is written once more first, so the next start
     // measures the absence from this moment and carries the energy of the last poll.
+    //
+    // It runs when the host starts to stop, before SignalR closes the plugins' connections (#540): in
+    // StopAsync the charger plugin was already gone and the pause always failed. The control loop is stopped
+    // first, so no cycle sets a current again after the pause. StopAsync still runs it for a host that was
+    // never started through a lifetime; it runs once either way.
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
+        await ShutDownAsync();
+        await base.StopAsync(cancellationToken);
+    }
+
+    private async Task ShutDownAsync()
+    {
+        if (Interlocked.Exchange(ref _shutDown, 1) == 1)
+        {
+            return;
+        }
+
+        await StopLoopAsync();
+
         _modeFile?.Flush(_timeProvider.GetUtcNow());
         await _chargingControl.PauseOnShutdownAsync();
 
         if (_batteryHoldOptions.Enabled)
         {
+            using var deadline = new CancellationTokenSource(LoopStopTimeout, _timeProvider);
+
             try
             {
-                await _batteryDischargeControl.ReleaseOnShutdownAsync(cancellationToken);
+                await _batteryDischargeControl.ReleaseOnShutdownAsync(deadline.Token);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Could not release the battery hold on shutdown; the next start will try again.");
             }
         }
+    }
 
-        await base.StopAsync(cancellationToken);
+    // Lets the cycle in progress finish, within a bound: a device that stopped answering must not hold up
+    // the pause behind it.
+    private async Task StopLoopAsync()
+    {
+        await _loopStop.CancelAsync();
+
+        if (ExecuteTask is not { } loop)
+        {
+            return;
+        }
+
+        try
+        {
+            await loop.WaitAsync(LoopStopTimeout, _timeProvider);
+        }
+        catch (TimeoutException)
+        {
+            _logger.LogWarning("The control loop did not stop within {Timeout}; pausing the charger anyway.", LoopStopTimeout);
+        }
+        catch (Exception)
+        {
+            // The loop's own failure is logged where it happens; the shutdown goes on.
+        }
+    }
+
+    public override void Dispose()
+    {
+        _loopStop.Dispose();
+        base.Dispose();
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken, _loopStop.Token);
+        await RunAsync(linked.Token);
+    }
+
+    private async Task RunAsync(CancellationToken stoppingToken)
     {
         _logger.LogInformation(
             "Charge control at startup: mode {Mode} ({Writes}) — the charger is left as its owner set it "
