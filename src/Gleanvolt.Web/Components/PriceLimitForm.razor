@@ -148,12 +148,10 @@
     private static string Shown(decimal? value) =>
         value is { } v ? Gleanvolt.Core.Models.PriceText.Format(v, CultureInfo.CurrentCulture) : string.Empty;
 
-    // The viewer's culture first ("3,574" in Czech), then invariant ("3.574" anywhere).
-    private static decimal? Parse(string text)
-    {
-        const NumberStyles styles = NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite;
-        return decimal.TryParse(text, styles, CultureInfo.CurrentCulture, out var local) ? local
-            : decimal.TryParse(text, styles, CultureInfo.InvariantCulture, out var invariant) ? invariant
+    // "3,574" and "3.574" alike, whatever culture the handler runs in: as the tariff form reads its prices.
+    private static decimal? Parse(string text) =>
+        decimal.TryParse(text.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
+            CultureInfo.InvariantCulture, out var value)
+            ? value
             : null;
-    }
 }

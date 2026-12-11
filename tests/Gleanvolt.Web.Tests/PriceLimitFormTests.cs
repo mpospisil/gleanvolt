@@ -64,6 +64,18 @@ public class PriceLimitFormTests : BunitContext
     }
 
     [Fact]
+    public void A_decimal_comma_is_accepted_whatever_the_culture()
+    {
+        // A live circuit's handler need not run in the viewer's culture: the comma must not depend on it.
+        var form = Render<PriceLimitForm>();
+
+        form.Find("#price-limit-value").Change("3,574");
+        form.Find("#price-limit-save").Click();
+
+        Assert.Equal(3.574m, _limits.MaxPerKwh);
+    }
+
+    [Fact]
     public void Shows_the_value_in_force_with_its_decimals()
     {
         _limits.MaxPerKwh = 3.574m;

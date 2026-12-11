@@ -123,6 +123,22 @@ public sealed class ChargePriceLimitEndpointTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ATargetedRequestWithItsLimitOffSetsNoValue()
+    {
+        var client = await _host.StartAsync();
+        _host.Status.Set(Fixtures.Status());
+
+        await client.PostAsJsonAsync("/api/v1/charging/start/targeted", new
+        {
+            energyWh = 22_000,
+            departBy = Fixtures.Now.AddHours(9).ToString("o"),
+            editable = new { priceLimit = new { enabled = false, maxPricePerKwh = 2.5m } },
+        });
+
+        Assert.Null(_host.PriceLimits.MaxPerKwh);
+    }
+
+    [Fact]
     public async Task APreviewSetsNothing()
     {
         var client = await _host.StartAsync();

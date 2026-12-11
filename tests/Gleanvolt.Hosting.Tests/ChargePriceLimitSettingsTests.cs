@@ -297,4 +297,51 @@ public sealed class ChargePriceLimitSettingsTests : IDisposable
     [Fact]
     public void NonGridModeThrows() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => Build().Set(ChargeControlMode.Forecasted, ChargePriceLimit.Off, "test"));
+
+    [Fact]
+    public void ClearingIsRefusedWhileARunningTargetHasItsLimitOn()
+    {
+        var (settings, _) = WithATarget(ChargeControlMode.Targeted, new ChargePriceLimit(true, null));
+        settings.SetMax(3m, "test");
+
+        Assert.Equal(PriceLimitSetResult.RefusedInUse, settings.SetMax(null, "test"));
+        Assert.Equal(3m, settings.MaxPerKwh);
+    }
+
+    [Fact]
+    public void AFinishedTargetsRequestDoesNotBlockClearing()
+    {
+        // The request stays set after the target ends; only a running one holds the value.
+        var (settings, _) = WithATarget(ChargeControlMode.Off, new ChargePriceLimit(true, null));
+        settings.SetMax(3m, "test");
+
+        Assert.Equal(PriceLimitSetResult.Accepted, settings.SetMax(null, "test"));
+    }
+
+    [Fact]
+    public void ARunningTargetWithItsLimitOffDoesNotBlockClearing()
+    {
+        var (settings, _) = WithATarget(ChargeControlMode.Targeted, null);
+        settings.SetMax(3m, "test");
+
+        Assert.Equal(PriceLimitSetResult.Accepted, settings.SetMax(null, "test"));
+    }
+
+    private (ChargePriceLimitSettings Settings, Gleanvolt.Hosting.Targeting.TargetedChargeSelector Target) WithATarget(
+        ChargeControlMode mode, ChargePriceLimit? limit)
+    {
+        var target = new Gleanvolt.Hosting.Targeting.TargetedChargeSelector(NullLogger<Gleanvolt.Hosting.Targeting.TargetedChargeSelector>.Instance);
+        var now = DateTimeOffset.UtcNow;
+        target.Set(new TargetedChargeRequest(18_000, now.AddHours(9), now) { Constraints = TargetedChargeConstraints.Of(false, limit) }, "test");
+        var selector = new Gleanvolt.Hosting.ChargeControlModeSelector(mode, NullLogger<Gleanvolt.Hosting.ChargeControlModeSelector>.Instance);
+        var settings = new ChargePriceLimitSettings(
+            Options.Create(new FastChargeOptions()),
+            Options.Create(new SolarGridChargeOptions()),
+            _tariff,
+            NullLogger<ChargePriceLimitSettings>.Instance,
+            File(),
+            target,
+            selector);
+        return (settings, target);
+    }
 }

@@ -27,6 +27,8 @@ public sealed class ChargePriceLimitSettings : IChargePriceLimitSettings
     private readonly Lock _gate = new();
     private readonly HashSet<ChargeControlMode> _on = [];
     private readonly HashSet<ChargeControlMode> _withoutPrices = [];
+    private readonly ITargetedChargeSelector? _targeted;
+    private readonly IChargeControlModeSelector? _mode;
     private decimal? _max;
 
     /// <param name="fast">The configured low-tariff-only flag for FastNoBattery, used until somebody sets a limit.</param>
@@ -34,13 +36,19 @@ public sealed class ChargePriceLimitSettings : IChargePriceLimitSettings
     /// <param name="tariff">The tariff: its low price is what low tariff only becomes, and it decides whether a limit can be on.</param>
     /// <param name="logger">Where changes are recorded.</param>
     /// <param name="file">Where changes are kept across restarts; null keeps them in memory only.</param>
+    /// <param name="targeted">The targeted request, whose own tick holds the value too while it runs.</param>
+    /// <param name="mode">The mode running, for whether that request is the one driving.</param>
     public ChargePriceLimitSettings(
         IOptions<FastChargeOptions> fast,
         IOptions<SolarGridChargeOptions> solarGrid,
         ITariffEditor tariff,
         ILogger<ChargePriceLimitSettings> logger,
-        ChargeSettingsFile? file = null)
+        ChargeSettingsFile? file = null,
+        ITargetedChargeSelector? targeted = null,
+        IChargeControlModeSelector? mode = null)
     {
+        _targeted = targeted;
+        _mode = mode;
         _tariff = tariff;
         _logger = logger;
         _file = file;
@@ -117,7 +125,7 @@ public sealed class ChargePriceLimitSettings : IChargePriceLimitSettings
 
         lock (_gate)
         {
-            if (maxPerKwh is null && _on.Count > 0)
+            if (maxPerKwh is null && (_on.Count > 0 || TargetHoldsTheValue))
             {
                 return PriceLimitSetResult.RefusedInUse;
             }
@@ -191,6 +199,12 @@ public sealed class ChargePriceLimitSettings : IChargePriceLimitSettings
 
         return SetEnabled(mode, limit.Enabled, source);
     }
+
+    // A running target with its tick on compares with the value at every replan: clearing it would leave the tick on
+    // with nothing behind it (the low rate at best, no limit at worst). A finished target's request stays set, so only
+    // a running one counts.
+    private bool TargetHoldsTheValue =>
+        _mode?.Mode == ChargeControlMode.Targeted && _targeted?.Request?.Constraints?.PriceLimit?.Enabled == true;
 
     private static void ThrowUnlessPriceLimitMode(ChargeControlMode mode)
     {
