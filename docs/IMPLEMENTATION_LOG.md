@@ -4,6 +4,26 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-11 — /tariff's descriptions name JSON fields, not C# members
+
+**Why.** The OpenAPI document renders a `<see cref>` in a doc comment as the member's C# type and name. Three of
+`/tariff`'s descriptions came out as "per kWh in string TariffResponse.Currency", "(the windows', decimal?
+TariffResponse.LowPricePerKwh and decimal? TariffResponse.HighPricePerKwh)" and "(see GridPricing
+TariffResponse.ImportPricing)". Two came with #553; the first dates from #265. They reached gleanvolt-mcp's
+contract copy in its #30.
+
+**How.** Those crefs in `TariffContracts.cs` became `<c>` with the JSON name (`currency`, `windows`, `now`,
+`unavailable`, `lowPricePerKwh`, `highPricePerKwh`, `importPricing`), and `Spot` became `spot`, the value as sent.
+Text only: the shape-only `OpenApiContract.json` does not change.
+
+**Left as is.** Three enum descriptions from Core still name C# members (`EvChargerStatusExtensions.IsCarKnownDisconnected`,
+`VehicleSourceState.Degraded`, `WeatherSource.External`). Their crefs serve the code they sit in, and they render
+without the type prefix.
+
+**Files.** `src/Gleanvolt.Api/Contracts/TariffContracts.cs`.
+
+---
+
 ## 2026-12-10 — The manual caught up with 1.5; Spotovky gets an install path (#541, #542, #543, #545, #546, #547, #548, #551)
 
 **Why.** Two agents compared the manual with the code deployed on the Pi (`sha-b4f0a8f`) and filed what disagreed.
