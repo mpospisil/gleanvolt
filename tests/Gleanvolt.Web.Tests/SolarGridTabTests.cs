@@ -98,7 +98,7 @@ public class SolarGridTabTests : PageTest
     public void A_new_limit_applies_to_a_limit_that_is_on()
     {
         WithATariff();
-        _limits.Limits[ChargeControlMode.SolarGrid] = new ChargePriceLimit(true, 2.10m);
+        _limits.Seed(ChargeControlMode.SolarGrid, new ChargePriceLimit(true, 2.10m));
         var page = RenderTab();
 
         page.Find("#price-limit-solar-grid-max").Change("3,25");
@@ -136,7 +136,7 @@ public class SolarGridTabTests : PageTest
     [Fact]
     public void A_limit_on_from_elsewhere_with_no_tariff_can_still_be_turned_off_here()
     {
-        _limits.Limits[ChargeControlMode.SolarGrid] = new ChargePriceLimit(true, 2.10m);
+        _limits.Seed(ChargeControlMode.SolarGrid, new ChargePriceLimit(true, 2.10m));
         var page = RenderTab();
 
         var box = page.Find("#price-limit-solar-grid");
@@ -162,7 +162,7 @@ public class SolarGridTabTests : PageTest
     public void Says_when_the_mode_is_waiting_for_the_price_to_fall()
     {
         WithATariff();
-        _limits.Limits[ChargeControlMode.SolarGrid] = new ChargePriceLimit(true, 2.10m);
+        _limits.Seed(ChargeControlMode.SolarGrid, new ChargePriceLimit(true, 2.10m));
         _holder.Set(Statuses.Sample(_time.Now, ChargeControlMode.SolarGrid) with
         {
             PriceLimit = new PriceLimitStatus(true, TenPm, PriceGateReason.AboveLimit, 4.80m, 2.10m),
@@ -177,7 +177,7 @@ public class SolarGridTabTests : PageTest
     public void Says_when_no_import_price_is_known()
     {
         WithATariff();
-        _limits.Limits[ChargeControlMode.SolarGrid] = new ChargePriceLimit(true, 2.10m);
+        _limits.Seed(ChargeControlMode.SolarGrid, new ChargePriceLimit(true, 2.10m));
         _holder.Set(Statuses.Sample(_time.Now, ChargeControlMode.SolarGrid) with
         {
             PriceLimit = new PriceLimitStatus(true, null, PriceGateReason.NoPrice, null, 2.10m),
@@ -239,7 +239,7 @@ public class SolarGridTabTests : PageTest
     public void Every_string_on_the_solar_grid_tab_comes_from_a_resource()
     {
         WithATariff();
-        _limits.Limits[ChargeControlMode.SolarGrid] = new ChargePriceLimit(true, 2.10m);
+        _limits.Seed(ChargeControlMode.SolarGrid, new ChargePriceLimit(true, 2.10m));
         _limits.WithoutPrices.Add(ChargeControlMode.SolarGrid);
         _holder.Set(Statuses.Sample(_time.Now, ChargeControlMode.SolarGrid) with
         {

@@ -94,16 +94,155 @@ public sealed class ChargePriceLimitSettingsTests : IDisposable
         _tariff.Settings = _tariff.Settings with { LowPricePerKwh = 2.10m, HighPricePerKwh = 4.80m };
         var restarted = Build();
 
-        Assert.Equal(ChargePriceLimit.Off, restarted.LimitFor(ChargeControlMode.SolarGrid));
-        Assert.Equal(ChargePriceLimit.Off, File().Saved!.SolarGridPriceLimit);
+        Assert.False(restarted.LimitFor(ChargeControlMode.SolarGrid).Enabled);
+        Assert.False(File().Saved!.SolarGridPriceLimit!.Enabled);
     }
 
     [Fact]
-    public void SavedLimitWinsOverTheSeed()
+    public void SavedTickWinsOverTheConfiguredFlag()
     {
         File().Update(saved => saved with { FastNoBatteryPriceLimit = new ChargePriceLimit(false, 3m), FastNoBatteryLowTariffOnly = false });
 
-        Assert.Equal(new ChargePriceLimit(false, 3m), Build(fastConfigured: true).LimitFor(ChargeControlMode.FastNoBattery));
+        Assert.False(Build(fastConfigured: true).LimitFor(ChargeControlMode.FastNoBattery).Enabled);
+    }
+
+    [Fact]
+    public void OneValueAppliesToBothModes()
+    {
+        var settings = Build();
+
+        Assert.Equal(PriceLimitSetResult.Accepted, settings.SetMax(3.574m, "test"));
+        Assert.Equal(PriceLimitSetResult.Accepted, settings.SetEnabled(ChargeControlMode.FastNoBattery, true, "test"));
+
+        Assert.Equal(new ChargePriceLimit(true, 3.574m), settings.LimitFor(ChargeControlMode.FastNoBattery));
+        Assert.Equal(new ChargePriceLimit(false, 3.574m), settings.LimitFor(ChargeControlMode.SolarGrid));
+    }
+
+    [Fact]
+    public void KeepsFourDecimalsAcrossARestart()
+    {
+        Build().SetMax(3.574m, "test");
+
+        Assert.Equal(3.574m, Build().MaxPerKwh);
+        Assert.Contains("\"priceLimitPerKwh\": 3.574", System.IO.File.ReadAllText(SettingsPath), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AChangedValueAppliesWithoutARestart()
+    {
+        var settings = Build();
+        var changes = 0;
+        settings.Changed += () => changes++;
+        settings.SetMax(3.0m, "test");
+        settings.SetEnabled(ChargeControlMode.FastNoBattery, true, "test");
+
+        settings.SetMax(3.6m, "test");
+
+        Assert.Equal(3.6m, settings.LimitFor(ChargeControlMode.FastNoBattery).MaxPerKwh);
+        Assert.Equal(3, changes);
+    }
+
+    [Fact]
+    public void AFreshInstallHasNoValue() => Assert.Null(Build().MaxPerKwh);
+
+    [Fact]
+    public void MigrationSeedsFromTheLowTariffPriceFirst()
+    {
+        File().Update(saved => saved with { FastNoBatteryPriceLimit = new ChargePriceLimit(true, 3.57m) });
+
+        var settings = Build();
+
+        Assert.Equal(2.10m, settings.MaxPerKwh);
+        Assert.Equal(new ChargePriceLimit(true, 2.10m), settings.LimitFor(ChargeControlMode.FastNoBattery));
+        Assert.Equal(2.10m, File().Saved!.PriceLimitPerKwh);
+    }
+
+    [Fact]
+    public void WithoutALowPriceMigrationSeedsFromFastThenSolarGrid()
+    {
+        _tariff.Settings = _tariff.Settings with { LowPricePerKwh = null, HighPricePerKwh = null };
+        File().Update(saved => saved with
+        {
+            FastNoBatteryPriceLimit = new ChargePriceLimit(true, 3.57m),
+            SolarGridPriceLimit = new ChargePriceLimit(false, 3.00m),
+        });
+
+        var settings = Build();
+
+        Assert.Equal(new ChargePriceLimit(true, 3.57m), settings.LimitFor(ChargeControlMode.FastNoBattery));
+        Assert.Equal(new ChargePriceLimit(false, 3.57m), settings.LimitFor(ChargeControlMode.SolarGrid));
+    }
+
+    [Fact]
+    public void WithOnlySolarGridSavedMigrationSeedsFromIt()
+    {
+        _tariff.Settings = _tariff.Settings with { LowPricePerKwh = null, HighPricePerKwh = null };
+        File().Update(saved => saved with { SolarGridPriceLimit = new ChargePriceLimit(true, 3.00m) });
+
+        Assert.Equal(3.00m, Build().MaxPerKwh);
+    }
+
+    [Fact]
+    public void ClearingIsRefusedWhileAModeIsOn()
+    {
+        var settings = Build();
+        settings.SetMax(3m, "test");
+        settings.SetEnabled(ChargeControlMode.SolarGrid, true, "test");
+
+        Assert.Equal(PriceLimitSetResult.RefusedInUse, settings.SetMax(null, "test"));
+        Assert.Equal(3m, settings.MaxPerKwh);
+    }
+
+    [Fact]
+    public void ClearingIsAcceptedWithEveryModeOff()
+    {
+        var settings = Build();
+        settings.SetMax(3m, "test");
+
+        Assert.Equal(PriceLimitSetResult.Accepted, settings.SetMax(null, "test"));
+        Assert.Null(Build().MaxPerKwh);
+    }
+
+    [Fact]
+    public void ATickNeedsAValue() =>
+        Assert.Equal(PriceLimitSetResult.RefusedNoLimit, Build().SetEnabled(ChargeControlMode.FastNoBattery, true, "test"));
+
+    [Fact]
+    public void AValueOutOfRangeIsRefused() =>
+        Assert.Equal(PriceLimitSetResult.RefusedLimitOutOfRange, Build().SetMax(100.5m, "test"));
+
+    [Fact]
+    public void EverySaveWritesTheValueIntoBothModeEntriesForAnOlderBuild()
+    {
+        var settings = Build();
+        settings.SetEnabled(ChargeControlMode.FastNoBattery, false, "test");
+
+        settings.SetMax(3.574m, "test");
+
+        Assert.Equal(3.574m, File().Saved!.FastNoBatteryPriceLimit!.MaxPerKwh);
+        Assert.Equal(3.574m, File().Saved!.SolarGridPriceLimit!.MaxPerKwh);
+    }
+
+    [Fact]
+    public void TheOldPerModeSetSetsTheSharedValue()
+    {
+        var settings = Build();
+
+        settings.Set(ChargeControlMode.SolarGrid, new ChargePriceLimit(true, 3.3m), "test");
+
+        Assert.Equal(new ChargePriceLimit(false, 3.3m), settings.LimitFor(ChargeControlMode.FastNoBattery));
+        Assert.Equal(new ChargePriceLimit(true, 3.3m), settings.LimitFor(ChargeControlMode.SolarGrid));
+    }
+
+    [Fact]
+    public void ARefusedOldSetWritesNothing()
+    {
+        _tariff.Settings = TariffSettings.None;
+        var settings = Build();
+
+        settings.Set(ChargeControlMode.SolarGrid, new ChargePriceLimit(true, 3m), "test");
+
+        Assert.Null(settings.MaxPerKwh);
     }
 
     [Fact]

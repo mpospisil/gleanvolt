@@ -16,6 +16,9 @@ public enum PriceLimitSetResult
 
     /// <summary>On with no tariff selected: no import price can ever be known.</summary>
     RefusedNoPriceSource,
+
+    /// <summary>The value cleared while a mode has its limit on.</summary>
+    RefusedInUse,
 }
 
 /// <summary>What a <see cref="ChargePriceLimit"/> needs, shared by the per-mode settings, Targeted requests and the

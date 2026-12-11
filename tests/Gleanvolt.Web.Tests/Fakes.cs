@@ -1222,30 +1222,77 @@ internal sealed class FakeTariffSchedule : ITariffSchedule
 
 internal sealed class FakeChargePriceLimitSettings : IChargePriceLimitSettings
 {
-    public Dictionary<ChargeControlMode, ChargePriceLimit> Limits { get; } = [];
+    public HashSet<ChargeControlMode> On { get; } = [];
 
-    public List<(ChargeControlMode Mode, ChargePriceLimit Limit, string Source)> Sets { get; } = [];
+    public List<(ChargeControlMode? Mode, ChargePriceLimit Limit, string Source)> Sets { get; } = [];
 
     public HashSet<ChargeControlMode> WithoutPrices { get; } = [];
 
     /// <summary>Whether a tariff is selected, for the rules a set is checked against.</summary>
     public bool HasTariff { get; set; } = true;
 
-    public ChargePriceLimit LimitFor(ChargeControlMode mode) => Limits.GetValueOrDefault(mode, ChargePriceLimit.Off);
+    public decimal? MaxPerKwh { get; set; }
+
+    public event Action? Changed;
+
+    public ChargePriceLimit LimitFor(ChargeControlMode mode) =>
+        Gleanvolt.Core.Interfaces.PriceLimitModes.Has(mode) ? new(On.Contains(mode), MaxPerKwh) : ChargePriceLimit.Off;
 
     public bool LowTariffOnlyWithoutPrices(ChargeControlMode mode) => WithoutPrices.Contains(mode);
 
-    public PriceLimitSetResult Set(ChargeControlMode mode, ChargePriceLimit limit, string source)
+    public PriceLimitSetResult SetMax(decimal? maxPerKwh, string source)
     {
-        var result = Gleanvolt.Core.Configuration.ChargePriceLimitRules.Check(limit, HasTariff);
+        if (maxPerKwh is { } max && Math.Abs(max) > Gleanvolt.Core.Configuration.ChargePriceLimitRules.MaxAbsolutePerKwh)
+        {
+            return PriceLimitSetResult.RefusedLimitOutOfRange;
+        }
+
+        if (maxPerKwh is null && On.Count > 0)
+        {
+            return PriceLimitSetResult.RefusedInUse;
+        }
+
+        Sets.Add((null, new ChargePriceLimit(false, maxPerKwh), source));
+        MaxPerKwh = maxPerKwh;
+        Changed?.Invoke();
+        return PriceLimitSetResult.Accepted;
+    }
+
+    public PriceLimitSetResult SetEnabled(ChargeControlMode mode, bool enabled, string source)
+    {
+        var result = Gleanvolt.Core.Configuration.ChargePriceLimitRules.Check(new ChargePriceLimit(enabled, MaxPerKwh), HasTariff);
         if (result == PriceLimitSetResult.Accepted)
         {
-            Sets.Add((mode, limit, source));
-            Limits[mode] = limit;
+            Sets.Add((mode, new ChargePriceLimit(enabled, MaxPerKwh), source));
+            _ = enabled ? On.Add(mode) : On.Remove(mode);
             WithoutPrices.Remove(mode);
+            Changed?.Invoke();
         }
 
         return result;
+    }
+
+    public PriceLimitSetResult Set(ChargeControlMode mode, ChargePriceLimit limit, string source)
+    {
+        var result = Gleanvolt.Core.Configuration.ChargePriceLimitRules.Check(new ChargePriceLimit(limit.Enabled, limit.MaxPerKwh ?? MaxPerKwh), HasTariff);
+        if (result != PriceLimitSetResult.Accepted)
+        {
+            return result;
+        }
+
+        if (limit.MaxPerKwh is { } max)
+        {
+            MaxPerKwh = max;
+        }
+
+        return SetEnabled(mode, limit.Enabled, source);
+    }
+
+    /// <summary>Sets a mode's limit directly, for a test's starting state.</summary>
+    public void Seed(ChargeControlMode mode, ChargePriceLimit limit)
+    {
+        MaxPerKwh = limit.MaxPerKwh ?? MaxPerKwh;
+        _ = limit.Enabled ? On.Add(mode) : On.Remove(mode);
     }
 }
 
