@@ -20,7 +20,8 @@ Some tabs apply a change at once. Others are read only when Gleanvolt starts:
 
 When a change needs a restart, the top of the tab says how many changes are saved but not yet running,
 with a link to **Restart** on the **System** tab. Restarting takes about half a minute. It pauses a charge
-in progress, and Gleanvolt comes back with charging **off**, so restart when the car isn't charging.
+in progress for that time, then the mode that was running carries on by itself, with its target or amount;
+see [After a restart](../../using/charging-plan/#after-a-restart).
 
 Next to each field, a small note says where its value comes from. A field you changed here has a
 **Revert** button that puts the original back.
@@ -58,7 +59,7 @@ For the small programs that run beside Gleanvolt: the inverter's and the charger
 [Plugins](../plugins/). Plugins asking to connect wait here for **Accept**. The tab holds the token
 plugins get when you accept them, Gleanvolt's address, and a row for each kind of data: its hub, whether a plugin is
 connected, and an **Open** link to the plugin's page. The kind's name leads to its section. The
-**Charger** row shows the plugin Gleanvolt remembers, with **Forget**, and why a plugin was last turned
+**Inverter**, **Charger**, **Car** and **Grid prices** rows show the plugin Gleanvolt remembers, with **Forget**, and why a plugin was last turned
 away. See the plugin steps in [Grid tariff](../grid-tariff/) and [Solar forecast](../solar-forecast/),
 [Your charger](../charger/), and the car plugin in [Your car](../car/).
 

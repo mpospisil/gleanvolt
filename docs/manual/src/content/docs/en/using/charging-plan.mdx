@@ -30,9 +30,7 @@ Not sure which to choose? See [Which mode should I choose?](../modes/choosing/).
 
 ## Things that are true for every mode
 
-- **A restart takes the running mode up again.** After a restart or an update, the mode that was running
-  carries on, with its target or amount, and the Overview says it was resumed. It doesn't when its end
-  passed while Gleanvolt was down, or after a long absence (12 hours).
+- **A restart takes the running mode up again.** See [After a restart](#after-a-restart).
 - **Every mode stops by itself** when the car is full or unplugged.
 - **Nothing starts while Gleanvolt can't control the charger**: no charger plugin connected, a plugin
   that was refused or reports a problem, or a charger that doesn't answer for 2 minutes. The mode buttons
@@ -41,3 +39,20 @@ Not sure which to choose? See [Which mode should I choose?](../modes/choosing/).
   charger is back, the mode carries on by itself. **Off** always works.
 - **Someone at the wallbox has the last word.** If the charger is changed on the wallbox or in its app
   while a mode runs, Gleanvolt leaves it alone until you start a mode again.
+
+## After a restart
+
+When Gleanvolt stops, for a restart, an update or **Stop service**, it pauses the charger first. When it
+starts again, the mode that was running carries on by itself, with its target or amount, and the Overview
+says it was resumed. Whether it does depends on the mode:
+
+- **Targeted**, **Fast** with a departure time, and **Forecasted** with **Until full** carry on however long
+  Gleanvolt was off. They end only if their departure passed meanwhile, or the amount was already delivered.
+- **Solar**, **Solar + grid**, **Forecasted** without **Until full**, and **Fast** without a departure carry on
+  only if Gleanvolt was off for less than 12 hours.
+
+A battery hold that the mode had switched on comes back as soon as the resumed mode charges. A hold you
+switched on yourself doesn't: Gleanvolt always starts with it off.
+
+The charge before the restart and the one after are two [sessions](../sessions/): the first ends with
+"The service stopped", and the second starts when the resumed mode charges.

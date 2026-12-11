@@ -17,7 +17,7 @@ průvodci provede pluginy.
 
 - Gleanvolt je nainstalovaný a běží.
 - Střídač je zapnutý a připojený k domácí síti.
-- **Modbus TCP je ve střídači zapnutý.** Přes něj s ním Gleanvolt komunikuje. Viz
+- **Modbus TCP je ve střídači zapnutý.** Přes něj s ním komunikuje plugin střídače. Viz
   [Příprava střídače a nabíječky](../../installation/preparing-devices/).
 - Plugin vašeho střídače je nainstalovaný a běží: návod k nastavení ho má jako krok.
 - Pokud **Home Assistant** čte váš střídač, vypněte tuto integraci. Některé střídače přijmou jen jedno
@@ -137,8 +137,8 @@ nic nedělají, dokud se nepřipojí.
 **Vaše nabíječka.** Gleanvolt řídí nabíječku přes plugin pro její značku, s vlastní stránkou. Spusťte
 plugin podle stránky [Vaše nabíječka](../charger/): token nepotřebuje. Objeví se tady v části **Pluginy
 žádající o připojení** a vy kliknete na **Přijmout**. Gleanvolt token vytvoří a předá ho, takže ho nikdy
-nekopírujete. Nevyžaduje to přihlášení: dokud není nastavené heslo, může plugin přijmout kdokoli, kdo
-Gleanvolt otevře, tady i v Nastavení. Pokud chcete token raději zkopírovat sami, tlačítko **Vytvořit
+nekopírujete. V tuto chvíli už jste přihlášení, protože jste na začátku nastavili heslo; viz
+[Kdo může plugin přijmout](../plugins/#přijetí-pluginu). Pokud chcete token raději zkopírovat sami, tlačítko **Vytvořit
 token** je v části **Připojit plugin ručně**. Můžete to udělat i později: plugin lze spustit kdykoli a Gleanvolt začne
 nabíječku používat, jakmile se připojí. Do té doby nelze spustit žádný režim nabíjení.
 
@@ -158,7 +158,8 @@ nastavuje: předpověď a tarif v **Nastavení → Předpověď a ceny**, auto v
 Na Raspberry Pi, počítači s Linuxem, v Dockeru nebo na NAS se Gleanvolt vrátí sám. Ve Windows ho, pokud
 se nevrátí, spusťte znovu sami.
 
-Gleanvolt se vždy spouští s vypnutým nabíjením. Nabíječky se nedotkne, dokud nezvolíte režim nabíjení.
+Nová instalace startuje s vypnutým nabíjením: Gleanvolt se nabíječky nedotkne, dokud nezvolíte režim nabíjení.
+Pozdější restarty pokračují v režimu, který běžel; viz [Po restartu](../../using/charging-plan/#po-restartu).
 
 ## Pozdější změny
 

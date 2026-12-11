@@ -5,9 +5,13 @@ description: Co je plugin, jak ho spustit a vpustit a co dělat, když se odpoj�
 
 **Plugin** je malý program, který běží vedle Gleanvoltu a dělá pro něj jednu věc:
 
+- **Střídač.** Gleanvolt čte střídač, blokuje baterii a omezuje export přes plugin pro jeho značku. Viz
+  [Váš střídač](../inverter/).
 - **Nabíječka.** Gleanvolt řídí každou nabíječku elektromobilu přes plugin pro její značku. Viz
   [Vaše nabíječka](../charger/).
-- **Ceny elektřiny.** Kolik stojí energie odebraná ze sítě a kolik dostáváte za energii poslanou do sítě, po úsecích, z pluginu, například pro spotovky.cz. Gleanvolt zatím používá cenu exportu. Viz [Cena exportu](../export-price/).
+- **Ceny elektřiny.** Kolik stojí energie odebraná ze sítě a kolik dostáváte za energii poslanou do sítě, po
+  úsecích, z pluginu, například Spotovky pro spotovky.cz. Cena exportu řídí řízení exportu; cena importu, když
+  ji tarif bere z pluginu, je to, s čím porovnává cenový limit. Viz [Ceny elektřiny](../export-price/).
 - **Počasí.** Plugin OpenWeather, který vychází z gleanvolt-feeds. Viz [Počasí](../weather/).
 - **Auto.** Pluginy pro auta od Gleanvoltu čtou Volkswagen, Škodu nebo jiné auto koncernu VW a pluginem může
   být jakýkoli program, který vaše auto umí číst. Viz [Auto](../car/).
@@ -27,8 +31,8 @@ S nasazovacími skripty nebo souborem compose se jeho verze určuje v `.env` (`O
 
 Postup závisí na pluginu a na tom, jak jste nainstalovali Gleanvolt. Napíše ho stránka pluginu v této
 příručce nebo jeho vlastní poznámky. Plugin nepotřebuje token ani adresu: najde Gleanvolt a požádá
-o vpuštění. Nezáleží na tom, co se spustí dřív. U auta, tarifu a předpovědi výroby nejdřív v jejich sekci
-vyberte **Plugin** a uložte.
+o vpuštění. Nezáleží na tom, co se spustí dřív. U tarifu a předpovědi výroby nejdřív v jejich sekci
+vyberte **Plugin** a uložte. U auta se nic nevybírá: přijatý plugin auta je jeho zdrojem.
 
 ## Přijetí pluginu
 
@@ -43,22 +47,22 @@ adresy pluginu. Klikněte na **Přijmout**, jen když kód souhlasí **a** adres
 jednou z adres na stránce pluginu. Jiný počítač ve vaší síti může žádost pluginu přeposlat i se správným
 kódem a prozradí ho jen adresa. Pokud něco nesouhlasí, klikněte na **Odmítnout**.
 
-:::caution[Přijetí nevyžaduje přihlášení]
-Čekající plugin může přijmout kdokoli, kdo otevře Gleanvolt, v **Nastavení** i v průvodci, ať je
-přihlášený, nebo ne. Díky tomu lze plugin vpustit i do Gleanvoltu bez hesla. **Nastavením hesla se to
-uzavře**: v síti, kam se k Gleanvoltu dostanou i další lidé, si heslo nastavte.
+:::caution[Kdo může plugin přijmout]
+Přijetí pluginu vyžaduje, abyste byli přihlášení, stejně jako zbytek **Nastavení** a průvodce. Jen při
+vypnutém přihlašování (`Web__RequireAuthentication=false`) může čekající plugin přijmout kdokoli, kdo otevře
+Gleanvolt: v síti, kam se k Gleanvoltu dostanou i další lidé, přihlašování nechte zapnuté.
 :::
 
 Tlačítko **Přijmout** zůstane šedé a vedle něj je důvod, když dva čekající pluginy uvádějí stejný název
 (odmítněte ten, který neznáte), když je ten druh pluginu vypnutý, nebo když Gleanvolt už používá jiný
-plugin nabíječky. Plugin, který odmítnete, se zeptá znovu za hodinu nebo po restartu. Žádost, na kterou
+plugin téhož druhu (viz [Jeden plugin od každého druhu](#jeden-plugin-od-každého-druhu)). Plugin, který odmítnete, se zeptá znovu za hodinu nebo po restartu. Žádost, na kterou
 nikdo neodpoví, zmizí po 15 minutách a plugin se zeptá znovu.
 
 ## Záložka Pluginy
 
 **Nastavení → Pluginy** má řádek pro každý druh dat: zda je plugin připojený a odkaz **Otevřít** na jeho
-stránku. Název druhu vede do sekce, kde se data používají. Řádky **Nabíječka** a **Auto** navíc ukazují plugin, který si
-Gleanvolt pamatuje, s tlačítkem **Zapomenout**, a proč byl plugin naposledy odmítnut. Každá sekce, která
+stránku. Název druhu vede do sekce, kde se data používají. Řádky **Střídač**, **Nabíječka**, **Auto** a **Ceny
+elektřiny** navíc ukazují plugin, který si Gleanvolt pamatuje, s tlačítkem **Zapomenout**, a proč byl plugin naposledy odmítnut. Každá sekce, která
 bere data z pluginu, ho ukazuje také, s jeho stránkou pod ním. Tlačítko (i) u každé věci ji vysvětlí.
 
 ## Když se plugin odpojí
@@ -75,11 +79,13 @@ nabíječky ještě nemá adresu. Plugin pak přestane zkoušet a nahlásí to. 
 pojmenuje, řekne, co plugin hlásí, a tlačítkem otevře jeho sekci v Nastavení, kde je jeho stránka. Pruh
 zmizí sám, jakmile plugin nahlásí, že je zase v pořádku.
 
-## Jen jeden plugin nabíječky
+## Jeden plugin od každého druhu
 
-Gleanvolt pustí jen první plugin nabíječky, který přijal, aby vaši nabíječku nepřevzal druhý, omylem
-spuštěný. Chcete-li plugin vyměnit, zastavte starý a v **Nastavení → Pluginy** klikněte vedle řádku
-**Nabíječka** na **Zapomenout**. Viz [Když je plugin nabíječky odmítnut](../charger-refused/).
+U střídače, nabíječky, auta a cen elektřiny Gleanvolt pustí jen první plugin, který přijal, aby vaši
+nabíječku nepřevzal nebo vaše ceny nepřepsal druhý, omylem spuštěný. Chcete-li plugin vyměnit, zastavte starý
+a v **Nastavení → Pluginy** klikněte vedle jeho řádku (**Střídač**, **Nabíječka**, **Auto** nebo **Ceny
+elektřiny**) na **Zapomenout** a pak přijměte nový. Viz také
+[Když je plugin nabíječky odmítnut](../charger-refused/).
 
 ## Token ručně
 

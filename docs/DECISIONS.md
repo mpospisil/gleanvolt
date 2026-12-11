@@ -4,6 +4,21 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-10 — A restart mid-charge stays two sessions
+
+**Found (#551).** A restart during a charge closes the open session as `ServiceStopped`, and the resumed mode's
+charge opens a new one. On the Pi on 2026-12-09 that was 28.47 kWh in one session, then the rest in the next. The
+manual said the mode "carries on" and didn't mention the split.
+
+**Decided.** Keep the split and document it: charging-plan.mdx's new *After a restart* section, and sessions.mdx.
+Merging would mean reopening a closed session across the tracker, the session store, its samples and the
+session-ended notification, which has already gone out by then. That is a feature with its own questions, not a fix.
+
+**Consequences accepted.** A charge interrupted by an update shows as two rows on Sessions. The first ends with
+"The service stopped", so the reason is visible. If one record per plug-in is wanted later, that is its own issue.
+
+---
+
 ## 2026-12-10 — Shutdown work that reaches a device runs before the plugins' connections close
 
 **Found (#540).**

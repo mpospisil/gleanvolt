@@ -59,4 +59,8 @@ For the weather, Gleanvolt gives your home's location to the weather program on 
 program decides where it goes: the OpenWeather plugin sends it, with your key, to OpenWeatherMap, at most
 once every 10 minutes while charges ask for it. The plugin keeps that key in its own folder.
 
-Nothing else is ever contacted.
+For grid prices, the Spotovky plugin, if you run one, reads the Czech spot prices from spotovky.cz
+(`api.spotovky.cz`) a few times a day. It sends nothing about you or your home: only the days it asks for.
+
+Gleanvolt itself contacts nothing else. A plugin you add from elsewhere, such as another grid price, tariff or
+forecast program, can: its own guide says what it sends and where.

@@ -70,6 +70,19 @@ Its key is kept in `plugins/openweather/` beside
 `data/`, with the token it is given. A NAS UI that ignores profiles starts it with everything else; it then
 waits to be accepted, so delete its service from the file if you don't want it.
 
+## The grid price plugin
+
+Spot prices for import and export can come from the Spotovky plugin (Czech day-ahead prices from spotovky.cz), released
+on its own from [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds). It is in the compose file under the
+`spotovky` profile:
+
+1. Add `spotovky` to `COMPOSE_PROFILES` (`openweather,spotovky`, …).
+2. The plugin asks to be paired: accept it under **Settings → Plugins**, where it is listed under **Grid prices**.
+3. Enter your supplier's import and export fees on the plugin's page, which is the NAS's port 8106 (`SPOTOVKY_PORT`).
+
+Its version is `SPOTOVKY_PLUGIN_TAG` (unset is the newest). It keeps its token and fees in `plugins/spotovky/`. It
+fetches the prices from `api.spotovky.cz`.
+
 ## The charger plugin
 
 The charger is driven through a plugin from [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers)

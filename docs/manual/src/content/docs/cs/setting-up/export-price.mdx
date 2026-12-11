@@ -1,29 +1,48 @@
 ---
-title: Cena exportu
-description: Přineste do Gleanvoltu, kolik dostáváte za energii prodanou do sítě, a podívejte se, kolik vynesla.
+title: Ceny elektřiny
+description: Přineste do Gleanvoltu, kolik stojí elektřina ze sítě a kolik dostáváte za export, a podívejte se, kolik export vynesl.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 
-Pokud přebytky ze slunce prodáváte do sítě, Gleanvolt umí ukázat cenu exportu i to, kolik vynesl export
-v každé čtvrthodině. Cenu, která se během dne mění, přináší plugin s cenami elektřiny: čte ji z nějakého
-zdroje cen, třeba ze spotovky.cz, a uplatní vaše podmínky. Pevná výkupní cena plugin nepotřebuje: zadáte ji
-u tarifu (viz [Bez pluginu](#bez-pluginu-pevná-cena-za-export)). Gleanvolt ceny uchovává, takže se na stránce
-[Energie](../../using/energy/) můžete podívat na kterýkoli den zpět.
+Gleanvolt může znát dvě ceny elektřiny: kolik stojí kWh, kterou ze sítě odeberete (import), a kolik dostanete
+za kWh poslanou do sítě (export). Cenu, která se během dne mění, přináší plugin s cenami elektřiny, například
+Spotovky pro český spotový trh: čte cenu ze svého zdroje a uplatní podmínky vašeho dodavatele. Pevná cena plugin
+nepotřebuje: zadáte ji u [tarifu](../grid-tariff/) (viz [Bez pluginu](#bez-pluginu-pevná-cena-za-export)).
+Gleanvolt ceny uchovává, takže se na stránce [Energie](../../using/energy/) můžete podívat na kterýkoli den zpět.
 
-Je to nepovinné a na samotném nabíjení to nic nemění. Bez pluginu nemá stránka Energie sloupce s cenou ani graf exportu.
+Ceny jsou nepovinné. Co mění:
 
-## Připojení pluginu s cenou exportu
+- **Cena exportu** řídí [řízení exportu](../../using/grid-export/) a výnosy z exportu na stránce Energie.
+- **Cena importu**, když ji tarif bere z pluginu (viz níže), je to, s čím porovnává **Nabíjet jen při ceně
+  nejvýše** v režimech [Fast](../../using/modes/fast/), Solar + grid a Targeted, takže může rozhodnout, kdy auto nabíjí.
+
+Bez jakékoli ceny nemá stránka Energie sloupce s cenou ani graf cen.
+
+## Připojení pluginu s cenami elektřiny
 
 <Steps>
 
-1. Spusťte plugin. Jak, říká návod ke každému pluginu.
+1. Spusťte plugin. Spotovky se spouští jako ostatní pluginy:
+   - **Raspberry Pi nebo Docker:** přidejte `spotovky` do `GLEANVOLT_PLUGINS` (nebo do `COMPOSE_PROFILES`), jako
+     v části [Docker](../../installation/docker/).
+   - **NAS:** přidejte profil `spotovky`, jako v části [NAS](../../installation/nas/).
+   - **Linux bez Dockeru:**
+     ```sh
+     curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s -- --repo mpospisil/gleanvolt-feeds --port 8106 spotovky
+     ```
+   - **Windows:** stáhněte `gleanvolt-plugin-spotovky-<verze>-win-x64.zip` z nejnovějšího vydání **spotovky**
+     na [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds/releases), rozbalte ho a spusťte, jako
+     plugin počasí v části [Windows](../../installation/windows/).
 
-2. Vpusťte ho v **Nastavení → Pluginy**, když požádá o připojení. Viz [Pluginy](../plugins/).
+   Jak spustit jiný plugin s cenami elektřiny, říká jeho vlastní návod.
+
+2. Vpusťte ho v **Nastavení → Pluginy**, když požádá o připojení. Je uvedený pod **Ceny elektřiny**. Viz
+   [Pluginy](../plugins/).
 
 3. Otevřete v menu **Export do sítě**. Objeví se, jakmile plugin vpustíte, ať umí váš střídač cokoli. V části
-   **Ceny exportu** otevřete **Nastavení pluginu** a uvidíte jeho vlastní stránku. Zadejte na ní své
-   podmínky exportu, například pevný poplatek za kWh, a uložte.
+   **Ceny exportu** otevřete **Nastavení pluginu** a uvidíte jeho vlastní stránku. Zadejte na ní podmínky
+   svého dodavatele, například poplatek za kWh u importu a u exportu, a uložte.
 
 </Steps>
 

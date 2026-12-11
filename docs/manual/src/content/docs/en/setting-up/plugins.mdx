@@ -5,9 +5,14 @@ description: What a plugin is, how to start one and let it in, and what to do wh
 
 A **plugin** is a small program that runs beside Gleanvolt and does one job for it:
 
+- **The inverter.** Gleanvolt reads the inverter, and holds the battery or limits export, through the plugin
+  for its brand. See [Your inverter](../inverter/).
 - **The charger.** Gleanvolt drives every EV charger through the plugin for its brand. See
   [Your charger](../charger/).
-- **Grid prices.** What energy bought from the grid costs and what energy sent to it earns, slot by slot, from a plugin such as one for spotovky.cz. Gleanvolt acts on the export price so far. See [Export price](../export-price/).
+- **Grid prices.** What energy bought from the grid costs and what energy sent to it earns, slot by slot, from
+  a plugin such as Spotovky for spotovky.cz. The export price drives grid export control; the import price,
+  when the tariff takes it from the plugin, is what the price limit compares with. See
+  [Grid prices](../export-price/).
 - **The weather.** The OpenWeather plugin, released from gleanvolt-feeds. See [Weather](../weather/).
 - **The car.** Gleanvolt's car plugins read a Volkswagen, a Škoda or another VW Group car, and any program
   that reads your car can be one. See [Your car](../car/).
@@ -27,8 +32,8 @@ the deploy scripts or the compose file, its version is pinned in `.env` (`OPENWE
 
 How depends on the plugin and on how you installed Gleanvolt. Each plugin's page in this manual, or its
 own notes, says how. A plugin needs no token and no address: it finds Gleanvolt, and asks to be let in. It
-doesn't matter which of the two starts first. For the car, the tariff and the solar forecast, choose
-**A plugin** in that section first, and save.
+doesn't matter which of the two starts first. For the tariff and the solar forecast, choose
+**A plugin** in that section first, and save. The car needs no choice: the car plugin you accept is the car's source.
 
 ## Accepting a plugin
 
@@ -43,22 +48,22 @@ plugin's own addresses. Press **Accept** only if the code matches **and** the ad
 one the plugin's page lists. Another computer on your network can pass a plugin's request on, with the
 right code, and only the address gives it away. If either doesn't match, press **Reject**.
 
-:::caution[Accepting needs no sign-in]
-Anyone who can open Gleanvolt can accept a waiting plugin, on **Settings** and in the wizard, with or
-without being signed in. That is so a Gleanvolt without a password can still let a plugin in. **Setting a
-password closes this**: on a network where other people can reach Gleanvolt, set one.
+:::caution[Who can accept a plugin]
+Accepting a plugin needs you to be signed in, like the rest of **Settings** and the wizard. Only with
+sign-in turned off (`Web__RequireAuthentication=false`) can anyone who opens Gleanvolt accept a waiting
+plugin: on a network where other people can reach Gleanvolt, leave sign-in on.
 :::
 
 **Accept** stays grey, with the reason beside it, when two waiting plugins claim the same name (reject
 the one you don't know), when that kind of plugin is turned off, or when Gleanvolt already uses another
-charger plugin. A plugin you reject asks again after an hour, or when it restarts. A request nobody
+plugin of that kind (see [One plugin of each kind](#one-plugin-of-each-kind)). A plugin you reject asks again after an hour, or when it restarts. A request nobody
 answers disappears after 15 minutes, and the plugin asks anew.
 
 ## The Plugins tab
 
 **Settings → Plugins** has a row for each kind of data: whether a plugin is connected, and an **Open**
-link to its page. The kind's name leads to the section where it is used. The **Charger** and **Car** rows also show
-the plugin Gleanvolt remembers, with **Forget**, and why a plugin was last turned away. Each section that
+link to its page. The kind's name leads to the section where it is used. The **Inverter**, **Charger**, **Car** and
+**Grid prices** rows also show the plugin Gleanvolt remembers, with **Forget**, and why a plugin was last turned away. Each section that
 takes its data from a plugin shows it too, with its page below. The (i) beside each explains it.
 
 ## When a plugin disconnects
@@ -75,11 +80,13 @@ charger plugin has no address yet. The plugin then stops trying and says so, and
 every page names it, with what it said and a button that opens its section on Settings, where its page is.
 The band goes away by itself once the plugin reports it is fine again.
 
-## Only one charger plugin
+## One plugin of each kind
 
-Gleanvolt lets in only the first charger plugin it accepted, so a second one started by mistake can't take
-over your charger. To change plugins, stop the old one and press **Forget** beside the **Charger** row on
-**Settings → Plugins**. See [If the charger plugin is turned away](../charger-refused/).
+For the inverter, the charger, the car and grid prices, Gleanvolt lets in only the first plugin it accepted,
+so a second one started by mistake can't take over your charger or write over your prices. To change
+plugins, stop the old one and press **Forget** beside its row (**Inverter**, **Charger**, **Car** or **Grid
+prices**) on **Settings → Plugins**, then accept the new one. See also
+[If the charger plugin is turned away](../charger-refused/).
 
 ## The token by hand
 

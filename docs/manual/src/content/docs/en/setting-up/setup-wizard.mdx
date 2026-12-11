@@ -17,7 +17,7 @@ and the extras are on **Settings**. The setup guide for your installation, such 
 
 - Gleanvolt is installed and running.
 - Your inverter is switched on and connected to your home network.
-- **Modbus TCP is turned on** in the inverter. This is how Gleanvolt talks to it. See
+- **Modbus TCP is turned on** in the inverter. This is how the inverter's plugin talks to it. See
   [Preparing your inverter and charger](../../installation/preparing-devices/).
 - Your inverter's plugin is installed and running: your setup guide has it as a step.
 - If **Home Assistant** is reading your inverter, stop that integration. Some inverters accept only one
@@ -136,8 +136,8 @@ don't act until it connects.
 **Your charger.** Gleanvolt controls the charger through a plugin for its brand, with its own page.
 Start the plugin, as in [Your charger](../charger/): it needs no token. It shows up here under **Plugins
 asking to connect**, and you press **Accept**. Gleanvolt creates the token and hands it over, so you
-never copy it. This needs no sign-in: anyone who can open Gleanvolt can accept a plugin, here and on
-Settings, until a password is set. If you would rather give a plugin the token yourself, **Make the token** is under
+never copy it. You are signed in by now, having set the password at the start; see
+[Who can accept a plugin](../plugins/#accepting-a-plugin). If you would rather give a plugin the token yourself, **Make the token** is under
 **Connect a plugin by hand**. You can also do all of this later: the plugin can be started at any time, and Gleanvolt uses
 the charger as soon as it connects. Until then, no charging mode can be started.
 
@@ -157,8 +157,9 @@ it lives: the solar forecast and the tariff on **Settings → Forecast & prices*
 On a Raspberry Pi, a Linux computer, Docker or a NAS, Gleanvolt comes back by itself. On Windows, if
 it doesn't come back, start it again yourself.
 
-Gleanvolt always starts with charging **off**. It doesn't touch the charger until you choose a
-charging mode.
+A new installation starts with charging **off**: Gleanvolt doesn't touch the charger until you choose a
+charging mode. Later restarts take up the mode that was running; see
+[After a restart](../../using/charging-plan/#after-a-restart).
 
 ## Changing something later
 

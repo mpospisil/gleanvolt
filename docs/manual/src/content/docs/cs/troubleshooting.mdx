@@ -55,7 +55,7 @@ Pak ho otevřete na novém portu, například `http://gleanvolt.local:8091`.
 Zkontrolujte, že Gleanvolt běží: viz [Běží?](#běží) níže.
 
 **Každá stránka vede do průvodce nastavením.**
-Ještě chybí něco povinného: heslo nebo střídač. Gleanvolt čeká a nic neřídí, dokud to
+Ještě chybí něco povinného, obvykle heslo. Gleanvolt čeká a nic neřídí, dokud to
 nenastavíte. Dokončete [průvodce nastavením](../setting-up/setup-wizard/) a v posledním kroku klikněte na
 **Restartovat**.
 
@@ -101,7 +101,7 @@ Kód funguje jednou, 15 minut.
 
 **Stav domácí baterie se nemění a slunce i síť ukazují 0.**
 Plugin střídače má IP adresu nabíječky. Obě odpovídají na stejném portu, takže se plugin připojí k oběma.
-Opravte ji na stránce pluginu střídače v **Nastavení → Střídač**. Adresa nabíječky patří na stránku jejího
+Opravte ji na stránce pluginu střídače v sekci **Střídač** na **Nastavení → Instalace**. Adresa nabíječky patří na stránku jejího
 vlastního pluginu.
 
 **Všechno ukazuje nulu.**
@@ -145,8 +145,9 @@ To je v pořádku: auto potřebuje na třech fázích alespoň asi 4,1 kW a Glea
 rozdíl kupoval. Viz [Jak Gleanvolt rozhoduje](../how-it-works/basics/).
 
 **Nabíjení naplánované na noc neproběhlo.**
-Gleanvolt byl vypnutý, když uplynul čas odjezdu, nebo déle než 12 hodin, takže po spuštění režim
-neobnovil. Proč, uvádí jeho log na řádku začínajícím *Not resuming after the restart*.
+Gleanvolt byl vypnutý, když uplynul čas odjezdu, nebo u režimu bez odjezdu déle než 12 hodin, takže po
+spuštění režim neobnovil. Targeted, Fast s odjezdem a Forecasted **Do plna** se obnoví, ať byl Gleanvolt
+vypnutý jakkoli dlouho; viz [Po restartu](../using/charging-plan/#po-restartu). Proč, uvádí jeho log na řádku začínajícím *Not resuming after the restart*.
 
 **Nabíjení skončilo a režim je zase Off.**
 Každý režim skončí sám, když je hotovo: auto je plné nebo odpojené, množství bylo dodané, uplynul čas

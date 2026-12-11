@@ -22,14 +22,14 @@ say() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 
 # The shipped plugins (#426): each is the compose service gleanvolt-plugin-<name> under the profile <name>,
 # with its data in plugins/<name>. GLEANVOLT_PLUGINS in the Pi's .env picks which run. Each is released on its own
-# tags, not IMAGE_TAG: openweather from gleanvolt-feeds, the charger plugins (#444) from gleanvolt-chargers (at most
+# tags, not IMAGE_TAG: openweather and spotovky (grid prices, #542) from gleanvolt-feeds, the charger plugins (#444) from gleanvolt-chargers (at most
 # one runs, and since 1.4 (#445) it is the only way the controller reaches the charger), and the car plugins (#476)
 # from gleanvolt-cars (at most one runs; accepted under Settings → Plugins, it is the car's feed), and the inverter
 # plugins from gleanvolt-inverters (at most one runs, and since 1.5 it is the only way the controller reaches the inverter).
 CHARGER_PLUGINS="solax huawei goe shelly"
 CAR_PLUGINS="volkswagen skoda vwgroup"
 INVERTER_PLUGINS="solax-inverter huawei-inverter"
-KNOWN_PLUGINS="openweather $CHARGER_PLUGINS $CAR_PLUGINS $INVERTER_PLUGINS"
+KNOWN_PLUGINS="openweather spotovky $CHARGER_PLUGINS $CAR_PLUGINS $INVERTER_PLUGINS"
 
 # env_value <name>: the value the Pi's .env gives <name> on its last line for it, without quotes or a
 # trailing comment. Empty when it is not set.

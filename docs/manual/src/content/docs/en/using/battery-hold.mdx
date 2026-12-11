@@ -18,7 +18,9 @@ the hold on, untick it to release it.
 
 :::note[You don't see the switch?]
 The hold writes to your inverter, so it is **off** when Gleanvolt is installed.
-Turning it on is an advanced setting (`BatteryHold__Enabled`), described in the repository. It has been
+Turning it on is an advanced setting (`BatteryHold__Enabled=true`), described in the repository. On its own
+that is a dry run, which only logs what it would do: add `BatteryHold__DryRun=false` for the hold to write to
+the inverter. It has been
 tested on a SolaX X3-HYB-G4 PRO; on other inverters, try it with care.
 :::
 
@@ -39,7 +41,9 @@ The hold works with any mode, and with charging **Off**:
 
 ## Good to know
 
-- **It doesn't survive a restart.** Gleanvolt always starts with the hold off.
+- **A hold you switched on doesn't survive a restart.** Gleanvolt always starts with the hold off. A hold
+  that a mode switched on comes back once the resumed mode charges; see
+  [After a restart](../charging-plan/#after-a-restart).
 - **On a SolaX inverter**, the hold lapses within a minute if Gleanvolt stops, so it can't get stuck.
 - **A small trickle remains**: about 50–65 W still leaves the battery, which is the inverter's own use.
 - **Check it on the battery's power**, not on the switch: the switch shows the last command Gleanvolt

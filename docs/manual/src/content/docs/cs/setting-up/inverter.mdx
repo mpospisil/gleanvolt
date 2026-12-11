@@ -10,8 +10,8 @@ střídače, který běží vedle Gleanvoltu. Plugin čte střídač, a když o 
 domácí baterie nebo omezí export do sítě. Plugin má vlastní stránku, kde zadáte IP adresu střídače.
 
 Krok průvodce **Střídač** plugin připojí, ale Gleanvolt ho k dokončení nastavení nepotřebuje. Než se plugin
-připojí, Gleanvolt neukazuje výkon slunce ani domácí baterii a plány nabíjení nic nedělají. Říká to pruh
-nahoře na každé stránce.
+připojí, Gleanvolt neukazuje výkon slunce ani domácí baterii a plány nabíjení nic nedělají. Říká to titulek
+Přehledu a sekce **Střídač** v **Nastavení**.
 
 ## Který plugin
 
@@ -37,7 +37,7 @@ Plugin nepotřebuje token ani adresu Gleanvoltu: najde Gleanvolt na tomto počí
 a požádá o vpuštění. Nezáleží na tom, co se spustí dřív.
 
 :::note[Raspberry Pi s nasazovacími skripty]
-Přidejte plugin do `GLEANVOLT_PLUGINS` v `/opt/gleanvolt/.env` (`GLEANVOLT_PLUGINS=solax-inverter solax`)
+Přidejte plugin do `GLEANVOLT_PLUGINS` v `/opt/gleanvolt/.env` (`GLEANVOLT_PLUGINS=solax-inverter,solax`)
 a nasaďte. `INVERTER_HOST` tam je IP adresa střídače, dokud neuložíte jinou na stránce pluginu.
 :::
 
@@ -61,6 +61,11 @@ a nasaďte. `INVERTER_HOST` tam je IP adresa střídače, dokud neuložíte jino
 
 Zda elektroměr nevidí jednu fázi, zůstává nastavením Gleanvoltu, pod **Pokročilé** v sekci **Instalace**
 v **Nastavení**: viz [neměřená fáze sítě](../../how-it-works/unmetered-phase/).
+
+## Výměna pluginu střídače
+
+Gleanvolt pustí jen první plugin střídače, který přijal. Chcete-li použít jiný, zastavte starý, v **Nastavení →
+Pluginy** klikněte vedle řádku **Střídač** na **Zapomenout** a pak spusťte a přijměte nový.
 
 ## Když Gleanvolt střídač ztratí
 

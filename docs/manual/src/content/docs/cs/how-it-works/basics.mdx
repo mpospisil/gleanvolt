@@ -6,15 +6,16 @@ description: Solární přebytek, domácí baterie, minimální proud auta a pro
 Tuto stránku k používání Gleanvoltu číst nemusíte. Vysvětluje, proč Gleanvolt dělá to, co dělá, a to se
 hodí, když vás něco překvapí.
 
-## Gleanvolt nastavuje jen jednu věc
+## Gleanvolt nastavuje jen pár věcí
 
 Odkud energie přichází a kam jde, rozhoduje střídač. Auto nabíjí nabíječka. Gleanvolt s oběma mluví přes
 domácí síť a mění jen:
 
 - **jaký proud smí nabíječka dávat autu**, chvíli po chvíli, a kdy nabíjení začne a skončí;
-- **zda se smí vybíjet domácí baterie**, pokud používáte [blokaci vybíjení baterie](../../using/battery-hold/).
+- **zda se smí vybíjet domácí baterie**, pokud používáte [blokaci vybíjení baterie](../../using/battery-hold/);
+- **limit exportu střídače**, pokud zapnete [řízení exportu](../../using/grid-export/).
 
-Vše ostatní, například kdy se nabíjí domácí baterie nebo co jde do sítě, rozhoduje střídač jako vždy.
+Vše ostatní, například kdy se nabíjí domácí baterie, rozhoduje střídač jako vždy.
 
 ## Přebytek
 
@@ -77,7 +78,7 @@ kterou si z ní během dne vzalo auto, je kWh, kterou v noci koupíte.
 
 ## Předpověď
 
-S [účtem Solcast](../../setting-up/solar-forecast/) Gleanvolt zhruba ví, kolik slunce dnes a zítra ještě
+S [předpovědí výroby](../../setting-up/solar-forecast/), z účtu Solcast nebo z pluginu, Gleanvolt zhruba ví, kolik slunce dnes a zítra ještě
 přijde. Forecasted a Targeted podle toho plánují. Předpověď se občas mýlí, proto:
 
 - Forecasted plánuje podle **opatrného** odhadu, ne podle nejpravděpodobnějšího, aby jeho slib, „domácí

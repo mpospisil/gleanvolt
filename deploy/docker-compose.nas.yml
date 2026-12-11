@@ -42,6 +42,7 @@ services:
       - ${GLEANVOLT_DIR:-.}/data:/data
       - ${GLEANVOLT_DIR:-.}/logs:/logs
       - ${GLEANVOLT_DIR:-.}/plugins/openweather:/plugins/openweather
+      - ${GLEANVOLT_DIR:-.}/plugins/spotovky:/plugins/spotovky
       - ${GLEANVOLT_DIR:-.}/plugins/solax:/plugins/solax
       - ${GLEANVOLT_DIR:-.}/plugins/huawei:/plugins/huawei
       - ${GLEANVOLT_DIR:-.}/plugins/goe:/plugins/goe
@@ -119,6 +120,35 @@ services:
     volumes:
       - ${GLEANVOLT_DIR:-.}/plugins/openweather:/data
     mem_limit: ${OPENWEATHER_MEM_LIMIT:-160m}
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+  # The Spotovky plugin (#542): grid prices from the Czech spot market (spotovky.cz), under Grid prices on
+  # Settings -> Plugins. Opt-in: it starts only with the `spotovky` profile. It asks to be paired: accept it on
+  # Settings -> Plugins. From gleanvolt-feeds, so its version is SPOTOVKY_PLUGIN_TAG, not IMAGE_TAG.
+  gleanvolt-plugin-spotovky:
+    image: ghcr.io/mpospisil/gleanvolt-plugin-spotovky:${SPOTOVKY_PLUGIN_TAG:-latest}
+    container_name: gleanvolt-plugin-spotovky
+    restart: unless-stopped
+    profiles: ["spotovky"]
+    init: true
+    network_mode: host
+    depends_on:
+      gleanvolt-init:
+        condition: service_completed_successfully
+    environment:
+      TZ: ${TZ:-Europe/Prague}
+      Urls: http://0.0.0.0:${SPOTOVKY_PORT:-8106}
+      Gleanvolt__Endpoint: http://localhost:${WEB_PORT:-8090}
+      Gleanvolt__Token: ${GLEANVOLT_PROVIDER_TOKEN:-}
+      Gleanvolt__PageUrl: http://localhost:${SPOTOVKY_PORT:-8106}/
+      Gleanvolt__BrowserUrl: ${SPOTOVKY_BROWSER_URL:-}
+    volumes:
+      - ${GLEANVOLT_DIR:-.}/plugins/spotovky:/data
+    mem_limit: ${SPOTOVKY_MEM_LIMIT:-160m}
     logging:
       driver: json-file
       options:

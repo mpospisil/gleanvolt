@@ -18,26 +18,26 @@ stránky v telefonu nebo v počítači.
 - **Ukazuje, co se děje**: kolik vyrábí slunce, kolik spotřebuje dům, kolik jde do auta, a historii
   každého nabíjení.
 - **Funguje bez internetu.** Všechno se odehrává v domácí síti. Internet se používá jen pro volitelnou
-  předpověď výroby, počasí a stav baterie auta.
+  předpověď výroby, počasí, spotové ceny elektřiny a stav baterie auta.
 
 ## Co nedělá
 
-- Nenahrazuje aplikaci střídače ani nabíječky. Nastavuje jen to, jak rychle se auto nabíjí a zda se smí
-  vybíjet domácí baterie.
+- Nenahrazuje aplikaci střídače ani nabíječky. Nastavuje jen to, jak rychle se auto nabíjí, zda se smí
+  vybíjet domácí baterie a, pokud zapnete řízení exportu, limit exportu střídače.
 - Neběží v cloudu a nemá žádný účet, do kterého byste se registrovali.
 - Nefunguje s každým střídačem a nabíječkou. Viz seznam níže.
 
 ## Co potřebujete
 
-- **Podporovaný střídač**: hybridní střídač SolaX nebo Huawei SUN2000. Fungují i některé střídače
+- **Podporovaný střídač**: hybridní střídač SolaX nebo Huawei SUN2000, každý čtený svým pluginem. Fungují i některé střídače
   prodávané pod jiným jménem (Tigo, Qcells, Dražice), které jsou uvnitř SolaX.
 - **Podporovanou nabíječku**: SolaX HAC nebo EVC, Huawei SCharger, go-e nebo
   Shelly TopAC přes svůj plugin.
 - **Počítač, který je stále zapnutý**, ve stejné domácí síti jako střídač a nabíječka: Raspberry Pi
   (64bitové), NAS, jakýkoli 64bitový počítač s Linuxem, nebo počítač s Windows.
 - **Domácí síť**, ke které jsou střídač a nabíječka připojené kabelem nebo přes Wi-Fi.
-- **Jakýkoli elektromobil** se zásuvkou Type 2. Čtení stavu baterie auta je volitelné; funguje pro auta
-  Volkswagen a Škoda a pro ostatní přes Home Assistant.
+- **Jakýkoli elektromobil** se zásuvkou Type 2. Čtení stavu baterie auta je volitelné; funguje přes plugin auta
+  pro auta Volkswagen a Škoda a pro další značky koncernu VW (Audi, SEAT, Cupra) přes plugin VW Group.
 
 ## Kde začít
 
@@ -59,6 +59,6 @@ je, bez jakékoli záruky. Prvních několik nabíjení sledujte, a kdyby vám n
 na **Off**.
 
 :::note[Pro pokročilé]
-Home Assistant, MQTT, HTTP API a databáze historie jsou popsané v
-[repozitáři Gleanvoltu na GitHubu](https://github.com/mpospisil/gleanvolt).
+Připojení Home Assistantu je na stránce [Home Assistant](setting-up/home-assistant/). MQTT, HTTP API a databáze
+historie jsou popsané v [repozitáři Gleanvoltu na GitHubu](https://github.com/mpospisil/gleanvolt).
 :::

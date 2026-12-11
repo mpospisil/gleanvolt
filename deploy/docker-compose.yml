@@ -311,6 +311,37 @@ services:
         max-size: "5m"
         max-file: "3"
 
+  # The Spotovky plugin (#542): grid prices from the Czech spot market (spotovky.cz), for the grid price kind. It is
+  # listed under Grid prices on Settings -> Plugins once accepted, and its prices drive grid export control and, with
+  # import priced "spot" on the tariff, the price limit. From gleanvolt-feeds, released on its own tags, so its version
+  # is SPOTOVKY_PLUGIN_TAG, not IMAGE_TAG. It contacts api.spotovky.cz.
+  gleanvolt-plugin-spotovky:
+    image: ghcr.io/mpospisil/gleanvolt-plugin-spotovky:${SPOTOVKY_PLUGIN_TAG:-latest}
+    container_name: gleanvolt-plugin-spotovky
+    restart: unless-stopped
+    profiles: ["spotovky"]
+    init: true
+    # The host's network, as the OpenWeather plugin, for the same reasons.
+    network_mode: host
+    environment:
+      TZ: ${TZ:-Europe/Prague}
+      Urls: http://0.0.0.0:${SPOTOVKY_PORT:-8106}
+      Gleanvolt__Endpoint: http://localhost:${WEB_PORT:-8090}
+      # Optional: the token from Settings -> Plugins. Without it the plugin asks to be paired and the owner accepts it.
+      Gleanvolt__Token: ${GLEANVOLT_PROVIDER_TOKEN:-}
+      Gleanvolt__PageUrl: http://localhost:${SPOTOVKY_PORT:-8106}/
+      Gleanvolt__FrameAncestors: ${SPOTOVKY_FRAME_ANCESTORS:-}
+      Gleanvolt__BrowserUrl: ${SPOTOVKY_BROWSER_URL:-}
+    volumes:
+      # The token it was given and the fees saved on its page. Owned by uid 1654, mode 700: the deploy scripts prepare it.
+      - ./plugins/spotovky:/data
+    mem_limit: ${SPOTOVKY_MEM_LIMIT:-160m}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   # The solax charger plugin (#443, #444): SolaX X1/X3-HAC and X1/X3-EVC, over Modbus TCP. From gleanvolt-chargers, released on its own tags,
   # so its version is SOLAX_PLUGIN_TAG, not IMAGE_TAG. At most one charger plugin runs: the deploy scripts refuse two.
   # It is how the controller reaches the charger (#445). The charger's address is EV_CHARGER_HOST; one saved on the

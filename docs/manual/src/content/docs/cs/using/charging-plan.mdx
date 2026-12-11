@@ -30,9 +30,7 @@ Nevíte, který zvolit? Viz [Jaký režim zvolit?](../modes/choosing/).
 
 ## Co platí pro všechny režimy
 
-- **Po restartu běžící režim pokračuje.** Po restartu nebo aktualizaci pokračuje režim, který běžel, i se
-  svým cílem nebo množstvím, a Přehled řekne, že byl obnoven. Neobnoví se, pokud jeho konec uplynul,
-  zatímco Gleanvolt neběžel, ani po dlouhé nepřítomnosti (12 hodin).
+- **Po restartu běžící režim pokračuje.** Viz [Po restartu](#po-restartu).
 - **Každý režim skončí sám**, když je auto plné nebo odpojené.
 - **Nic se nespustí, dokud Gleanvolt nemůže nabíječku řídit**: není připojen plugin nabíječky, plugin byl
   odmítnut nebo hlásí problém, nebo nabíječka 2 minuty neodpovídá. Tlačítka režimů jsou vypnutá a nad
@@ -41,3 +39,20 @@ Nevíte, který zvolit? Viz [Jaký režim zvolit?](../modes/choosing/).
   **Off** funguje vždy.
 - **Poslední slovo má ten, kdo stojí u nabíječky.** Pokud někdo během běhu režimu změní nabíječku na ní
   samé nebo v její aplikaci, Gleanvolt ji nechá být, dokud režim znovu nespustíte.
+
+## Po restartu
+
+Když se Gleanvolt zastavuje, kvůli restartu, aktualizaci nebo **Zastavit službu**, nejdřív pozastaví nabíječku.
+Když se znovu spustí, režim, který běžel, sám pokračuje se svým cílem nebo množstvím a Přehled řekne, že byl
+obnoven. Zda pokračuje, záleží na režimu:
+
+- **Targeted**, **Fast** s časem odjezdu a **Forecasted** s volbou **Do plna** pokračují, ať byl Gleanvolt
+  vypnutý jakkoli dlouho. Skončí, jen pokud mezitím uplynul jejich odjezd nebo už bylo dodáno požadované množství.
+- **Solar**, **Solar + grid**, **Forecasted** bez **Do plna** a **Fast** bez odjezdu pokračují, jen pokud byl
+  Gleanvolt vypnutý kratší dobu než 12 hodin.
+
+Blokace vybíjení baterie, kterou zapnul režim, se vrátí, jakmile obnovený režim nabíjí. Blokace, kterou jste
+zapnuli sami, ne: Gleanvolt vždy startuje s vypnutou blokací.
+
+Nabíjení před restartem a po něm jsou dvě [nabíjení v historii](../sessions/): první končí důvodem „Služba
+se zastavila“ a druhé začne, až obnovený režim nabíjí.

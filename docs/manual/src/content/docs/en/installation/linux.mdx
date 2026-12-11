@@ -139,6 +139,13 @@ password and turn on SSH, so you can reach the Pi from your computer.
 
    <WeatherSetup />
 
+   For Czech spot prices, install the `spotovky` plugin the same way and accept it; see
+   [Grid prices](../../setting-up/export-price/):
+
+   ```bash title="Spotovky"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s -- --repo mpospisil/gleanvolt-feeds --port 8106 spotovky
+   ```
+
 10. **Charge the car.**
 
     <FirstCharge />
@@ -170,7 +177,7 @@ journalctl -u gleanvolt-plugin-solax -n 50
 stays stopped until you start it with the command above, or restart the computer.
 
 A plugin's settings are in `/etc/gleanvolt-plugin-<name>/plugin.env`. To upgrade a plugin, type its install
-command again. Only one charger plugin and one car plugin can be installed: installing another one replaces
-the first, and the new one is accepted and set up again.
+command again. Only one inverter plugin, one charger plugin and one car plugin can be installed: installing another one of
+the same kind replaces the first, and the new one is accepted and set up again.
 
 Updating, backing up and removing Gleanvolt are on [Updating, backup and uninstalling](../updating/).

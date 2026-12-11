@@ -139,6 +139,13 @@ jméno a heslo a zapnout SSH, abyste se k Pi dostali ze svého počítače.
 
    <WeatherSetup />
 
+   Pro české spotové ceny nainstalujte stejně plugin `spotovky` a přijměte ho; viz
+   [Ceny elektřiny](../../setting-up/export-price/):
+
+   ```bash title="Spotovky"
+   curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s -- --repo mpospisil/gleanvolt-feeds --port 8106 spotovky
+   ```
+
 10. **Nabijte auto.**
 
     <FirstCharge />
@@ -170,7 +177,7 @@ Stejně fungují `stop` a `start`. Pokud Gleanvolt zastavíte tlačítkem **Zast
 Gleanvoltu, zůstane zastavený, dokud ho nespustíte příkazem výše nebo nerestartujete počítač.
 
 Nastavení pluginu je v `/etc/gleanvolt-plugin-<název>/plugin.env`. Plugin aktualizujete tak, že znovu napíšete
-jeho instalační příkaz. Nainstalovaný může být jen jeden plugin nabíječky a jeden plugin auta: instalace
-jiného nahradí ten první a nový se znovu přijme a nastaví.
+jeho instalační příkaz. Nainstalovaný může být jen jeden plugin střídače, jeden plugin nabíječky a jeden plugin auta: instalace
+jiného téhož druhu nahradí ten první a nový se znovu přijme a nastaví.
 
 Aktualizace, zálohování a odinstalace jsou v [Aktualizace, záloha a odinstalace](../updating/).

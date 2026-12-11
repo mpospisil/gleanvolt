@@ -17,8 +17,8 @@ import FirstCharge from '../../../../partials/en/first-charge.mdx';
 import NextSteps from '../../../../partials/en/next-steps.mdx';
 
 If your Raspberry Pi or home server already runs Docker, Gleanvolt and its plugins are containers started
-from one compose file. Every plugin is in that file, switched off: you name the ones to run, your charger's
-and your car's, in one line. This page takes you from nothing to the first charge. On a NAS, follow
+from one compose file. Every plugin is in that file, switched off: you name the ones to run, your inverter's,
+your charger's and your car's, in one line. This page takes you from nothing to the first charge. On a NAS, follow
 [NAS](../nas/) instead; it uses the NAS's own container app.
 
 ## What you need
@@ -53,7 +53,8 @@ and your car's, in one line. This page takes you from nothing to the first charg
 
    <CarTable />
 
-   Add `openweather` too if you want the weather recorded with each charge.
+   Add `openweather` too if you want the weather recorded with each charge, and `spotovky` for Czech spot
+   prices (see [Grid prices](../../setting-up/export-price/)).
 
 3. **Write them into `.env`.** Open it (`sudo nano .env`), set `TZ` to your time zone, and find the line
    `#COMPOSE_PROFILES=`. Remove the `#` and list your plugins, separated by commas, with no spaces:
@@ -137,7 +138,7 @@ says `Access to the path '/app/data/keys' is denied`, step 4 was missed. A plugi
 
 ## Changing a plugin
 
-To switch to another charger or car plugin, edit `COMPOSE_PROFILES` in `.env`, then stop the old one and
+To switch to another inverter, charger or car plugin, edit `COMPOSE_PROFILES` in `.env`, then stop the old one and
 start the new one. Here from `solax` to `goe`:
 
 ```bash
@@ -148,7 +149,7 @@ sudo docker compose up -d
 ```
 
 Gleanvolt lets in only the charger plugin it accepted first. Press **Forget** beside the **Charger** row on
-**Settings → Plugins**, then accept the new one. The same goes for the car.
+**Settings → Plugins**, then accept the new one. The same goes for the inverter, the car and grid prices.
 
 ## Starting and stopping
 

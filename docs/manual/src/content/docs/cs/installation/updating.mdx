@@ -74,13 +74,15 @@ Tím se aktualizují i pluginy, které provozujete. `IMAGE_TAG` a každé `<NÁZ
 
 ## Aktualizace pluginů
 
-Pluginy nabíječky, auta a počasí vycházejí samostatně, ne s Gleanvoltem, takže jejich verze nemusí odpovídat
+Pluginy střídače, nabíječky, auta, počasí a cen elektřiny vycházejí samostatně, ne s Gleanvoltem, takže jejich verze nemusí odpovídat
 verzi Gleanvoltu. Každý si při aktualizaci ponechá nastavení i spárování:
 
 - **Linux a Raspberry Pi:** spusťte znovu instalační příkaz pluginu, například
   `curl -fsSL https://github.com/mpospisil/gleanvolt-plugin-release/releases/latest/download/install.sh | sudo sh -s solax`.
+  Příkaz pro Spotovky má před názvem `-- --repo mpospisil/gleanvolt-feeds --port 8106`, jako na stránce
+  [Ceny elektřiny](../../setting-up/export-price/).
 - **Docker a NAS:** aktualizace Gleanvoltu podle postupu výše aktualizuje i je. `SOLAX_PLUGIN_TAG`,
-  `OPENWEATHER_PLUGIN_TAG` atd. v `.env` drží verzi pluginu (bez hodnoty je to nejnovější).
+  `OPENWEATHER_PLUGIN_TAG`, `SPOTOVKY_PLUGIN_TAG` atd. v `.env` drží verzi pluginu (bez hodnoty je to nejnovější).
 - **Windows:** zavřete okno pluginu, rozbalte nejnovější zip do nové složky a zkopírujte složku `data` ze
   staré složky `win-x64` do nové. Pak plugin spusťte z nové složky. Bez kopie začne bez nastavení a znovu
   požádá o přijetí.
