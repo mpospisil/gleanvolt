@@ -373,7 +373,12 @@ internal static class ControlEndpoints
                     : limits.LimitFor(mode) with { Enabled = false };
                 if (limit is null)
                 {
-                    return ApiResults.BadRequest($"{field}: the tariff has no low price, so low tariff only has no price to compare with. Enter the tariff's prices first.");
+                    // Spot import has no fixed low price to stand for low tariff only; its own prices are the
+                    // distribution. Saying "enter the prices" there sent owners to a form that was already filled (#544).
+                    var settings = editor.Read();
+                    return ApiResults.BadRequest(settings.ImportPricing == GridPricing.Spot
+                        ? $"{field}: import is priced by the grid price plugin (spot), so low tariff only has no fixed price to stand for. Set a price limit with PUT /charging/price-limit instead."
+                        : $"{field}: the tariff has no low price, so low tariff only has no price to compare with. Enter the tariff's prices first.");
                 }
 
                 if (Refusal(field, limits.Set(mode, limit, http.Source())) is { } refused)

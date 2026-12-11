@@ -268,6 +268,50 @@ public sealed class TariffEndpointTests : IAsyncDisposable
         Assert.Contains("no low price", await response.Content.ReadAsStringAsync());
     }
 
+    // #544: under spot import the tariff's prices are only the distribution, and the price now is the whole price.
+    [Fact]
+    public async Task UnderSpotImportThePriceNowIsThePluginsPricePlusDistribution()
+    {
+        var client = await _host.StartAsync();
+        await client.PutAsJsonAsync("/api/v1/tariff/settings", Night());
+        _host.Tariff.Stored = _host.Tariff.Read() with { ImportPricing = GridPricing.Spot };
+        var hour = new DateTimeOffset(_host.Now.Year, _host.Now.Month, _host.Now.Day, _host.Now.Hour, 0, 0, _host.Now.Offset);
+        _host.Prices.GridSlots.Add(new GridPrice(hour, hour.AddHours(1), _host.Tariff.Currency, new GridSlotPrice(1.50m, 1.50m), null));
+
+        var tariff = await (await client.GetAsync("/api/v1/tariff")).ReadAsync();
+
+        Assert.Equal("spot", tariff.Text("importPricing"));
+        Assert.Equal(6.30, tariff.GetProperty("now").Number("pricePerKwh"));
+        Assert.Equal(4.80, tariff.Number("highPricePerKwh"));
+    }
+
+    [Fact]
+    public async Task UnderSpotImportWithNoPluginPriceThePriceNowIsUnknown()
+    {
+        var client = await _host.StartAsync();
+        await client.PutAsJsonAsync("/api/v1/tariff/settings", Night());
+        _host.Tariff.Stored = _host.Tariff.Read() with { ImportPricing = GridPricing.Spot };
+
+        var now = (await (await client.GetAsync("/api/v1/tariff")).ReadAsync()).GetProperty("now");
+
+        Assert.Equal(JsonValueKind.Null, now.GetProperty("pricePerKwh").ValueKind);
+    }
+
+    [Fact]
+    public async Task TheOldLowTariffOnlyPutUnderSpotImportPointsToThePriceLimit()
+    {
+        var client = await _host.StartAsync();
+        await client.PutAsJsonAsync("/api/v1/tariff/settings", Night());
+        _host.Tariff.Stored = _host.Tariff.Read() with { ImportPricing = GridPricing.Spot };
+
+        var response = await client.PutAsJsonAsync("/api/v1/charging/low-tariff-only", new { fastNoBattery = true });
+        var said = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("/charging/price-limit", said);
+        Assert.DoesNotContain("Enter the tariff's prices", said);
+    }
+
     [Fact]
     public async Task TheStatusSaysWhenAModeIsWaitingAboveItsLimit()
     {

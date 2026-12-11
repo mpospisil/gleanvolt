@@ -24,9 +24,13 @@ public static class TariffNarrative
     /// True when the windows came from an external provider (#401) that has since disconnected: they
     /// still count, until the last one ends, and the line says so.
     /// </param>
+    /// <param name="importPrice">
+    /// What a grid kWh costs now, as the grid prices resolve it, or null for no price; when not given, the tariff's own
+    /// price. Under spot import the tariff's price is only the distribution, so the page passes the resolved one (#544).
+    /// </param>
     public static string? Describe(
         TariffTimeline? timeline, string? unavailable, string currency, DateTimeOffset now, TimeZoneInfo zone,
-        bool providerDisconnected = false)
+        bool providerDisconnected = false, Func<decimal?>? importPrice = null)
     {
         ArgumentNullException.ThrowIfNull(zone);
 
@@ -37,7 +41,7 @@ public static class TariffNarrative
 
         var parts = new List<string> { window.Rate == TariffRate.Low ? SharedText.LowTariff : SharedText.HighTariff };
 
-        if (timeline.PriceAt(now) is { } price)
+        if ((importPrice is null ? timeline.PriceAt(now) : importPrice()) is { } price)
         {
             parts.Add(Units.PricePerKwh(price, currency));
         }

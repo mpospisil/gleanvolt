@@ -4,6 +4,40 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-10 — Under spot import, the price now is the whole price (#544)
+
+**Why.** Under spot import the tariff's prices are only the distribution. Three places still showed
+`TariffTimeline.PriceAt()` as what a grid kWh costs: the Overview's tariff line, the MQTT `grid_price` sensor and
+`GET /tariff`'s `now.pricePerKwh`. Step 5 had moved only gleanvolt-ha to `/grid-prices/timeline`.
+
+**What changed.**
+- `GridPriceTimelineSourceExtensions.PriceAtAsync` (Core) reads one moment from `IGridPriceTimelineSource`.
+- Overview: the page reads the resolved price at most once a minute, or again when the stretch ends, and
+  `TariffNarrative.Describe` shows it in place of the tariff's own. An unknown price is left out.
+- MQTT: `HomeAssistantMqttWorker` resolves the price on each publish and passes it to `HaDiscovery.StateJson`.
+  An unknown price leaves `grid_price` absent, so Home Assistant reads it as unknown.
+- API:
+  - `GET /tariff`'s `now.pricePerKwh` is the resolved import final.
+  - A new `importPricing` field says when the tariff's own prices (windows, low and high) are distribution only.
+  - The deprecated `PUT /charging/low-tariff-only` under spot import now says to use `/charging/price-limit`. It
+    used to say "Enter the tariff's prices first" to an owner whose prices were entered.
+- Docs: HOME_ASSISTANT.md (Grid price) and HTTP_API.md (`GET /tariff`). The OpenAPI contract gained `importPricing`.
+
+**Quirks.**
+- Under fixed import the resolved price is the tariff's own, so nothing changes for the Pi, which uses fixed import.
+- The windows' prices stay the tariff's on purpose: `/tariff` describes the tariff, and the whole price per stretch
+  is on `/grid-prices/timeline`.
+- gleanvolt-mcp keeps a copy of the OpenAPI document. The new field is additive, so its copy can follow at its next
+  regeneration.
+
+**Files.** `src/Gleanvolt.Core/Interfaces/GridPriceTimelineSourceExtensions.cs`, `src/Gleanvolt.Web/Components/TariffNarrative.cs`,
+`src/Gleanvolt.Web/Components/Pages/Dashboard.razor`, `src/Gleanvolt.Hosting/HomeAssistant/HaDiscovery.cs`,
+`src/Gleanvolt.Hosting/HomeAssistant/HomeAssistantMqttWorker.cs`, `src/Gleanvolt.Api/Contracts/TariffContracts.cs`,
+`src/Gleanvolt.Api/Endpoints/TariffEndpoints.cs`, `src/Gleanvolt.Api/Endpoints/ControlEndpoints.cs`, tests, the
+OpenAPI contract, `docs/HOME_ASSISTANT.md`, `docs/HTTP_API.md`.
+
+---
+
 ## 2026-12-10 — The charger is paused on shutdown again (#540)
 
 **Why.** Every stop, restart or update during a charge left the car charging under the last setpoint. The pause on

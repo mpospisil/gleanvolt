@@ -99,7 +99,7 @@ else
 
             @* Read on every render, which is every poll: the schedule is cached until midnight or a save,
                so a tariff saved on Settings shows here by the next poll. *@
-            @if (TariffNarrative.Describe(Tariff.Timeline, Tariff.Unavailable is { } unavailable ? Localized.Say(Tariff.UnavailablePhrase, unavailable) : null, Tariff.Currency, Time.GetUtcNow(), Time.LocalTimeZone, TariffProviderGone) is { } tariff)
+            @if (TariffNarrative.Describe(Tariff.Timeline, Tariff.Unavailable is { } unavailable ? Localized.Say(Tariff.UnavailablePhrase, unavailable) : null, Tariff.Currency, Time.GetUtcNow(), Time.LocalTimeZone, TariffProviderGone, _prices is null ? null : () => _importPrice?.ImportFinal) is { } tariff)
             {
                 <p class="tariff-line @(Tariff.Timeline is null ? "warning" : "muted")" id="overview-tariff">@tariff</p>
             }
@@ -639,6 +639,10 @@ else
     private bool _chartRendered;
     private bool _chartCreated;
 
+    private IGridPriceTimelineSource? _prices;
+    private ResolvedGridPrice? _importPrice;
+    private DateTimeOffset _importPriceReadAt = DateTimeOffset.MinValue;
+
     protected override async Task OnInitializedAsync()
     {
         _status = StatusHolder.Current;
@@ -654,10 +658,33 @@ else
         // The installation's one feed, settled by the composition root (#212) -- not chosen here.
         _service = VehicleFeed.Service;
         _energy = Services.GetService<IEnergyIntervalStore>();
+        _prices = Services.GetService<IGridPriceTimelineSource>();
 
         RefreshVehicle();
         ReadDayForecasts();
         await ReadTodayAsync();
+        await ReadImportPriceAsync();
+    }
+
+    /// <summary>
+    /// The grid price now, for the tariff line (#544): under spot import the tariff's own price is only the
+    /// distribution. Read again once the stretch it covers has ended, and otherwise at most once a minute.
+    /// </summary>
+    private async Task ReadImportPriceAsync()
+    {
+        if (_prices is null)
+        {
+            return;
+        }
+
+        var now = Time.GetUtcNow();
+        if (now - _importPriceReadAt < TimeSpan.FromMinutes(1) && (_importPrice is null || now < _importPrice.End))
+        {
+            return;
+        }
+
+        _importPriceReadAt = now;
+        _importPrice = await _prices.PriceAtAsync(now, CancellationToken.None);
     }
 
     private void OnInverterChanged() => _ = InvokeAsync(StateHasChanged);
@@ -679,6 +706,7 @@ else
         InvokeAsync(_viewer.Wrap(async () =>
         {
             await ReadTodayAsync();
+            await ReadImportPriceAsync();
             StateHasChanged();
         }));
     }

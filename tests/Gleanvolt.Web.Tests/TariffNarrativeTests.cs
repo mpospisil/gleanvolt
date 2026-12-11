@@ -45,6 +45,18 @@ public class TariffNarrativeTests
         Assert.Equal("High tariff, until Monday 00:00", Describe(timeline, At(23, 15)));
     }
 
+    // #544: under spot import the page passes the resolved price, since the tariff's own is only the distribution.
+    [Fact]
+    public void AResolvedPriceIsShownInsteadOfTheTariffsAndAnUnknownOneIsLeftOut()
+    {
+        Assert.Equal(
+            "High tariff, 6.30 CZK/kWh, until 22:00",
+            TariffNarrative.Describe(Night(21), null, "CZK", At(21, 12), Prague, importPrice: () => 6.30m));
+        Assert.Equal(
+            "High tariff, until 22:00",
+            TariffNarrative.Describe(Night(21), null, "CZK", At(21, 12), Prague, importPrice: () => null));
+    }
+
     [Fact]
     public void WithoutPricesTheLineHasNone()
     {

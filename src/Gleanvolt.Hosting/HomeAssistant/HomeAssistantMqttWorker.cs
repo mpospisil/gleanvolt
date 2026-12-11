@@ -42,6 +42,7 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
 
     // The tariff (issue #265), read on the publish tick like the vehicle feed's health.
     private readonly ITariffSchedule? _tariff;
+    private readonly IGridPriceTimelineSource? _prices;
 
     // The low-tariff-only flags (#274), set by the two switches and published from on every tick.
     private readonly IChargePriceLimitSettings? _priceLimits;
@@ -102,9 +103,11 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
         ITariffSchedule? tariff = null,
         IChargePriceLimitSettings? priceLimits = null,
         IUntilFullSettings? untilFull = null,
-        ITariffEditor? tariffEditor = null)
+        ITariffEditor? tariffEditor = null,
+        IGridPriceTimelineSource? prices = null)
     {
         _tariffEditor = tariffEditor;
+        _prices = prices;
         _untilFull = untilFull;
         _solarGrid = solarGrid;
         _tariff = tariff;
@@ -297,9 +300,11 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
             // Read on the publish tick rather than pushed on change: Health is a cheap property by
             // contract, and a feed whose state changes between two status intervals has changed
             // nothing an automation could act on any sooner.
+            var importPrice = _prices is null ? null : await ImportPriceAsync(status.Timestamp, cancellationToken).ConfigureAwait(false);
+
             await PublishAsync(
                 _discovery.StateTopic,
-                StateJsonFor(status),
+                StateJsonFor(status, _prices is null ? null : () => importPrice),
                 retain: true,
                 cancellationToken).ConfigureAwait(false);
         }
@@ -307,8 +312,22 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
 
     // The state payload for one tick. The feed is read through ConfiguredVehicleFeed each time, so a car plugin
     // remembered or forgotten after start shows here without a restart.
-    internal string StateJsonFor(ChargeControlStatus status) =>
-        _discovery.StateJson(status, _vehicleFeed?.Service?.Health, _tariff?.Timeline);
+    internal string StateJsonFor(ChargeControlStatus status, Func<decimal?>? importPrice = null) =>
+        _discovery.StateJson(status, _vehicleFeed?.Service?.Health, _tariff?.Timeline, importPrice);
+
+    // What a grid kWh costs now, resolved (#544). A store that cannot be read leaves the price unknown, as everywhere.
+    private async Task<decimal?> ImportPriceAsync(DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await _prices!.PriceAtAsync(at, cancellationToken).ConfigureAwait(false))?.ImportFinal;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogDebug(ex, "Could not resolve the grid price for Home Assistant.");
+            return null;
+        }
+    }
 
     // The tariff's low import price: what low tariff only means as a limit. Null while the tariff has no prices.
     // The low tariff's price as a limit, or null where it is none (one price, or spot import: ChargePriceLimitRules).
