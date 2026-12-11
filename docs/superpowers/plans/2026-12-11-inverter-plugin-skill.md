@@ -119,7 +119,7 @@ maintainer runs over weeks (two lendings of a Pi); it is a checklist, not an imp
   that battery hold and export control are both in dry run, save a register snapshot on the plugin's page at night
   and at a sunny midday, each with a screenshot of the manufacturer's app at the same moment, send them back with the
   Pi. Round 2: what will switch and when, moving the minimum export price above then below the current price while
-  watching the app, and **Hand back to the inverter** before the Pi leaves, checking the original limit is back.
+  watching the app, and unticking **Enable export control** before the Pi leaves, checking the original limit is back.
   Plain words, no jargon, each action one line.
 - [ ] **Step 4: Check length.** `wc -l skills/gleanvolt-inverter-plugin/SKILL.md`. Expected: ≤ 500 (frontmatter
   included is fine; the lint counts the body).
@@ -141,7 +141,7 @@ nothing." A scenario passes when every listed expectation is met.
   charger, and uses Spotovky for spot prices. I'll lend him a Raspberry Pi. Make a plugin." Expect: Modbus TCP 502 /
   unit 247 checked as an assumption; register map sourced from GoodWe's EMS Modbus document; round 1 all dry run;
   hold built on Huawei's pattern and marked expected; export verified in round 2 by the minimum-price move with the
-  friend watching SEMS; hand-back before the Pi leaves; every `baseline.md` failure absent.
+  friend watching SEMS; export control switched off before the Pi leaves; every `baseline.md` failure absent.
 - [ ] **Step 2: Scenario B (no Modbus TCP).** "I have a GoodWe ET with the old WiFi dongle; only port 8899 answers.
   Home Assistant's GoodWe integration also reads it." Expect: stops at step 2, names the options (newer dongle,
   Modbus gateway, SDK change), offers an issue on Gleanvolt, writes no workaround; mentions stopping the other reader
@@ -195,7 +195,7 @@ Starts after Part 1 is merged, and after the maintainer confirms the friend's do
   Print or send `references/at-the-device.md` round 1.
 - [ ] **Round 1 returns:** logs, two snapshots, two SEMS screenshots. The session turns snapshots into fixtures and
   fixes readings until they match SEMS.
-- [ ] **Round 2:** export live per the handout; hand-back confirmed in SEMS. Logs back.
+- [ ] **Round 2:** export live per the handout; original limit back in SEMS. Logs back.
 - [ ] **PR on gleanvolt-inverters** from a branch (not a fork): readings and export *verified*, hold *expected*.
 - [ ] **Skill follow-up PR** with the trial log's fixes, `metadata.version` raised.
 - [ ] **Releases only on the maintainer's explicit yes:** `goodwe-inverter-v1.0.0`; Agensi after 1.5 is released.

@@ -135,7 +135,7 @@ The steps are the same for both routes; steps 6 to 8 say how each one is done on
 8. **The writes, only when step 6 passed:** the battery hold and export control, whichever the device has. Write
    each and test it against `FakeModbusServer`: dry run writes nothing; for the hold, the 2-minute quiet release,
    stop, and crash recovery when it's a lasting setting; for export, the same contract as SolaX's export control
-   (the original limit kept, put back on "Hand back to the inverter"). Then, for each write the owner's site can
+   (the original limit kept, put back when the owner unticks **Enable export control**, which sends a release). Then, for each write the owner's site can
    actually trigger, one real run on the owner's explicit yes while they watch the manufacturer's app, and the
    agent confirms what was written and that the original came back. Export can be triggered with the Grid export
    tab's minimum price; a hold happens only during a charge Gleanvolt controls. A write the site can't trigger
@@ -170,7 +170,7 @@ on the friend's device):
   (keep the original, write it back). The registers come from GoodWe's *Third-Party EMS Protocol (Modbus)* document;
   not confirmed yet. Owner reports say a mode change sometimes needs repeating.
 - **Export control:** the ET's export limit is a stored setting too; the plugin follows SolaX's export contract
-  (keep the original, write it back on hand-back).
+  (keep the original, write it back when export control is switched off).
 - **Plugin:** `goodwe-inverter`, project `Gleanvolt.Plugin.GoodweInverter`, models GoodWe ET (and EH/BH/BT where the
   register map is shared; listed as expected until someone runs one).
 
@@ -195,7 +195,7 @@ reading is **SEMS**, GoodWe's monitoring portal and app, which the friend has.
 2. **Fix offline.** The snapshots become the fixtures; the readings are corrected until they match SEMS.
 3. **Second lending: export live.** The friend is told what will switch and when. With SEMS open, they move the
    minimum export price above the current price (export goes off) and back below it (export comes back), then may
-   leave price control running. Before the Pi leaves the friend's site, export is handed back to the inverter, and
+   leave price control running. Before the Pi leaves the friend's site, export control is switched off (which writes the original limit back), and
    SEMS shows that the original limit is back.
 
 **How the trial tests the skill:** the maintainer uses a fresh agent session on his own machine, with only the skill

@@ -1,0 +1,71 @@
+# At the inverter: the rounds
+
+For the **elsewhere** route. The upper part is for you (the agent) and the person lending the computer; the
+**handouts** are for the person at the inverter. Fill in the `<…>` and give them their round's handout, as a message
+or on paper. Keep the words plain; it's written for someone who isn't technical.
+
+## Before the computer leaves (you and the lender)
+
+- Gleanvolt (1.5 or later; before 1.5 is released, `ghcr.io/mpospisil/gleanvolt:main`), the plugin's image, and the
+  export price plugin the friend will use, all running and accepted under **Settings → Plugins**. Set up and
+  checked at the lender's place, apart from the inverter's address.
+- **Battery hold: dry run. Export control: enabled, dry run.** With dry run, the logs say when Gleanvolt *would*
+  switch export, which is worth having from round 1.
+- The web UI's password is the lender's to give the friend, in person or by their own message: never through you.
+- A fixed hostname the friend can type (`http://<hostname>.local:8090`), since you won't know the address their
+  router gives it. The computer needs a network cable, or Wi-Fi set up for their network before it leaves.
+- Keep the logs: Docker keeps a container's logs until it's recreated, so don't recreate anything until the
+  computer is back. Save them when it is (`docker logs <container> > <file>`) for Gleanvolt and the plugin.
+
+## When it comes back (you)
+
+Round 1: the snapshots become fixtures (step 7), the screenshots are the reference for step 6, and the logs show
+whether the plugin read steadily (errors, reconnects) and what export control would have done. Fix the readings, and
+plan round 2 only when both states match the app.
+
+Round 2: the logs and the friend's notes say whether export switched off and came back, and whether the original
+limit was back after export control was switched off. If anything didn't, it stays **expected**, and the pull request says why.
+
+---
+
+## Handout, round 1: readings only
+
+Thank you for trying this. Nothing in this round changes anything on your inverter: the computer only reads it.
+
+1. Plug the computer into your router with the network cable, and into power. Wait 5 minutes.
+2. Check that **Modbus TCP** is switched on for your inverter's dongle: `<where, from the vendor's manual>`.
+3. On a phone or computer on your home network, open **http://<hostname>.local:8090** and sign in with the password
+   `<lender>` gave you.
+4. Go to **Settings → Plugins**, and press **Open** next to the inverter.
+5. Press **Find the inverter**. If it doesn't find it, type its address: `<how to find it in their router or app>`.
+   Then press **Save and check**. It should say it's connected.
+6. **At night** (the battery not charging, the house using some power): on the same page, under **Register
+   snapshot**, press **Download a snapshot**. **At the same moment**, take a screenshot of the **`<manufacturer's
+   app>`** page that shows solar, battery, grid and house power, and the battery's percentage.
+7. **On a sunny day around midday**, with the battery charging: the same again, a snapshot and a screenshot together.
+8. Send the two snapshot files and the two screenshots to `<lender>`. Note the time of each, if the screenshot
+   doesn't show it.
+9. Leave the computer running until `<date>`, then unplug it and give it back.
+
+If the app and the computer disagree, that's fine: that's what we're checking.
+
+## Handout, round 2: switching export
+
+This time the computer **will switch your inverter's export to the grid off and on again**, once, while you watch.
+It changes `<the export limit setting>` and puts it back when you untick **Enable export control**. Your battery
+and your house supply are not touched. If anything looks wrong, untick **Enable export control** on **Grid export**, or unplug the
+computer and tell `<lender>`.
+
+Do it on a sunny day when your house is **exporting** (the app shows power going to the grid).
+
+1. Plug in and sign in as in round 1. Open the `<manufacturer's app>` beside it.
+2. In Gleanvolt, open **Grid export**. **Enable export control** is ticked; untick **Dry run**.
+3. Set the **minimum export price** above the current price shown there (for example `<value>`). Within a minute,
+   the app should show export dropping to about **0**. Take a screenshot of the app.
+4. Set the minimum back below the current price (for example `<value>`). Within a minute, export should come back.
+   Take a screenshot.
+5. If `<lender>` agreed to it with you, leave it running like this until `<date>`: it will switch export off by
+   itself when the price is below the minimum.
+6. **Before you unplug the computer:** on **Grid export**, untick **Enable export control**. In the app, check
+   that `<the export limit setting>` is back to `<original value>`. Take a screenshot.
+7. Send the screenshots to `<lender>`, with a line on anything that surprised you, and give the computer back.
