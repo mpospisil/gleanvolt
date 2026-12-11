@@ -114,7 +114,18 @@ public sealed class HaDiscovery
     public const string FastEnergyNumber = "fast_energy";
     public const string FastTargetSocNumber = "fast_target_soc";
     public const string MinSolarSurplusNumber = "min_solar_surplus";
+    /// <summary>Deprecated alias of <see cref="PriceLimitNumber"/>, removed in the release after next.</summary>
     public const string TargetPriceLimitNumber = "target_price_limit_max";
+
+    /// <summary>
+    /// The <b>price limit</b>: one value for every mode (2026-12-11), per kWh in the site currency. Each mode's switch
+    /// turns it on or off; the per-mode numbers in <see cref="PriceLimitControls"/> and <see cref="TargetPriceLimitNumber"/>
+    /// are deprecated aliases that show and set this same value.
+    /// </summary>
+    public const string PriceLimitNumber = "price_limit_max";
+
+    /// <summary>A number's state: up to four decimals, so a price of 3.574 is not shown as 3.57.</summary>
+    public static string NumberState(double value) => value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>
     /// The <b>price limit</b> of each mode that buys from the grid: a switch (on or off) and a number (the limit,
@@ -130,7 +141,7 @@ public sealed class HaDiscovery
     public static readonly IReadOnlyList<string> NumberObjectIds =
         [MinBatterySocNumber, ResumeMarginNumber, TargetEnergyNumber,
          TargetRestSocNumber, FastEnergyNumber, FastTargetSocNumber, MinSolarSurplusNumber,
-         .. PriceLimitControls.Select(control => control.NumberId), TargetPriceLimitNumber];
+         PriceLimitNumber, .. PriceLimitControls.Select(control => control.NumberId), TargetPriceLimitNumber];
 
     /// <summary>
     /// The charging-priority select. Its own platform rather than a switch, because "Cheapest" and
@@ -537,7 +548,7 @@ public sealed class HaDiscovery
             ["payload_off"] = PayloadOff,
             ["icon"] = "mdi:cash-lock",
         });
-        yield return Number(TargetPriceLimitNumber, "Target price limit", min: -100, max: 100, step: 0.01, unit: $"{_tariffCurrency}/kWh", icon: "mdi:cash-lock");
+        yield return Number(TargetPriceLimitNumber, "Target price limit (deprecated)", min: -100, max: 100, step: 0.001, unit: $"{_tariffCurrency}/kWh", icon: "mdi:cash-lock");
 
         // Deprecated alias of the price limit at the low tariff's price.
         yield return Config("switch", TargetLowTariffOnlySwitch, new Dictionary<string, object?>
@@ -607,7 +618,9 @@ public sealed class HaDiscovery
         // the answer to "when will this switch itself off?" -- absent unless the mode is driving.
         yield return Number(MinSolarSurplusNumber, "Min solar surplus", min: RuntimeSettingLimits.MinSolarSurplusWattsMin, max: RuntimeSettingLimits.MinSolarSurplusWattsMax, step: 100, unit: "W", icon: "mdi:solar-power-variant");
 
-        // The price limit, beside the controls of the two modes it narrows: a switch and the limit.
+        // The price limit: one value for every mode, and beside the controls of the two modes it narrows, a switch
+        // each (and the deprecated per-mode numbers, which show and set the same value).
+        yield return Number(PriceLimitNumber, "Price limit", min: -100, max: 100, step: 0.001, unit: $"{_tariffCurrency}/kWh", icon: "mdi:cash-lock");
         foreach (var (switchId, numberId, _, name) in PriceLimitControls)
         {
             yield return Config("switch", switchId, new Dictionary<string, object?>
@@ -619,7 +632,7 @@ public sealed class HaDiscovery
                 ["payload_off"] = PayloadOff,
                 ["icon"] = "mdi:cash-lock",
             });
-            yield return Number(numberId, name, min: -100, max: 100, step: 0.01, unit: $"{_tariffCurrency}/kWh", icon: "mdi:cash-lock");
+            yield return Number(numberId, $"{name} (deprecated)", min: -100, max: 100, step: 0.001, unit: $"{_tariffCurrency}/kWh", icon: "mdi:cash-lock");
         }
 
         // Deprecated aliases (low tariff only, #274): kept for one release so automations keep working.

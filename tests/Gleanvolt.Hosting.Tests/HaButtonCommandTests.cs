@@ -152,15 +152,57 @@ public class HaButtonCommandTests
     }
 
     [Fact]
-    public async Task TheOldLowTariffSwitchStillTurnsOnALimitAtTheLowPrice()
+    public async Task TheOldLowTariffSwitchTurnsTheLimitOnAtTheSharedValue()
     {
         var worker = Worker();
         await worker.HandleCommandAsync(Discovery.NumberCommandTopic("fast_price_limit_max"), "3.25");
 
         await worker.HandleCommandAsync(Discovery.SwitchCommandTopic("fast_low_tariff_only"), HaDiscovery.PayloadOn);
 
+        Assert.Equal(new ChargePriceLimit(true, 3.25m), _priceLimits.LimitFor(ChargeControlMode.FastNoBattery));
+    }
+
+    [Fact]
+    public async Task TheOldLowTariffSwitchSeedsTheLowPriceWhenNoValueIsSet()
+    {
+        await Worker().HandleCommandAsync(Discovery.SwitchCommandTopic("fast_low_tariff_only"), HaDiscovery.PayloadOn);
+
         Assert.Equal(new ChargePriceLimit(true, 2.10m), _priceLimits.LimitFor(ChargeControlMode.FastNoBattery));
     }
+
+    [Fact]
+    public async Task ThePriceLimitNumberSetsTheOneValue_AndEveryNumberShowsIt()
+    {
+        var worker = Worker();
+
+        await worker.HandleCommandAsync(Discovery.NumberCommandTopic(HaDiscovery.PriceLimitNumber), "3.574");
+
+        Assert.Equal(3.574m, _priceLimits.MaxPerKwh);
+        var published = worker.CurrentNumberValues().ToDictionary(n => n.ObjectId, n => n.Value);
+        foreach (var id in new[] { HaDiscovery.PriceLimitNumber, "fast_price_limit_max", "solar_grid_price_limit_max", HaDiscovery.TargetPriceLimitNumber })
+        {
+            Assert.Equal(3.574, published[id], 6);
+        }
+    }
+
+    [Fact]
+    public async Task AnOldPerModeNumberSetsTheOneValue()
+    {
+        await Worker().HandleCommandAsync(Discovery.NumberCommandTopic("solar_grid_price_limit_max"), "3.6");
+
+        Assert.Equal(3.6m, _priceLimits.LimitFor(ChargeControlMode.FastNoBattery).MaxPerKwh);
+    }
+
+    [Fact]
+    public async Task TheTargetNumberSetsTheOneValueAtOnce()
+    {
+        await Worker().HandleCommandAsync(Discovery.NumberCommandTopic(HaDiscovery.TargetPriceLimitNumber), "3.3");
+
+        Assert.Equal(3.3m, _priceLimits.MaxPerKwh);
+    }
+
+    [Fact]
+    public void ANumberStateKeepsFourDecimals() => Assert.Equal("3.574", HaDiscovery.NumberState(3.574));
 
     [Fact]
     public async Task TheUntilFullSwitchSetsTheFlag_AndStartsNothing()
@@ -284,7 +326,9 @@ public class HaButtonCommandTests
 
         await worker.HandleCommandAsync(Discovery.ActivateTargetCommandTopic, HaDiscovery.PayloadPress);
 
-        Assert.Equal(new ChargePriceLimit(true, 3.25m), _target.Request!.Constraints!.PriceLimit);
+        // The request carries the on/off; the value is the one every mode shares, set by the number at once.
+        Assert.True(_target.Request!.Constraints!.PriceLimit!.Enabled);
+        Assert.Equal(3.25m, _priceLimits.MaxPerKwh);
         Assert.False(_target.Request.Constraints.IsSunOnly);
     }
 
