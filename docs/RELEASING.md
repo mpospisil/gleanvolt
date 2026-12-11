@@ -100,7 +100,7 @@ This is the half a workflow cannot do for you, and it is the half a stranger mee
 
 ## Agent skills
 
-The two skills in [`skills/`](../skills/) (#390) are listed on [Agensi](https://www.agensi.io) under the
+The skills in [`skills/`](../skills/) (#390) are listed on [Agensi](https://www.agensi.io) under the
 project's creator account. They are published by hand, and not on every release: a release that only bumps
 Gleanvolt's version needs nothing. Only when something they describe changed:
 
@@ -114,6 +114,9 @@ Then, for each skill that changed:
 
 1. Follow it once in a fresh agent session against the new release: `gleanvolt-install` on a clean VM
    or Pi, `gleanvolt-setup` up to a populated Overview.
+   `gleanvolt-inverter-plugin` up to a pull request for a real inverter; when only its wording or links
+   changed, it's enough that a fresh session, given just the skill, plans one correctly on paper (the
+   scenarios in `docs/superpowers/plans/2026-12-11-inverter-plugin-skill.md`, Task 3).
 2. Raise `metadata.version` in its `SKILL.md`, the skill's own version: minor for new or changed
    steps, patch for wording. Raise `metadata.gleanvolt-min` only if the skill no longer works with the
    older line. The manual's build lints the folder.

@@ -4,6 +4,65 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-11 — A skill for writing an inverter plugin (`gleanvolt-inverter-plugin`)
+
+**Why.** Every inverter Gleanvolt doesn't support needs a plugin, and the people who own one are mostly not
+developers. The skill lets their agent write it, prove it on the device and open a pull request on
+gleanvolt-inverters. Its first real use is a friend's GoodWe GW10K-ET, through two lendings of a Pi. Design:
+`docs/superpowers/specs/2026-12-11-inverter-plugin-skill-design.md`; plan: `docs/superpowers/plans/2026-12-11-inverter-plugin-skill.md`.
+
+**How it was tested.** A skill is tested on agents, not code. A fresh agent with no skill planned the GoodWe job
+first (the baseline), and made nine mistakes:
+- it planned its own Python probe beside the plugin;
+- it would have built on GoodWe's UDP 8899;
+- it misread what Gleanvolt does without a charger;
+- it had no dry run and no write-back of a lasting setting;
+- it would have called the hold done;
+- it guessed the page port from one repo;
+- it had no Czech text, fixtures or `plugins.json`;
+- it asked for access to the friend's network instead of planning rounds;
+- it guessed the repo layout wrong.
+
+Then four fresh agents with only the skill planned four cases:
+- GoodWe at a friend's place;
+- a dongle that only answers on UDP 8899, with Home Assistant also reading;
+- an owner pushing to turn the hold on with a wrong battery sign;
+- a SolaX X3-Hybrid G4 that's already listed.
+
+All four followed the order and avoided the baseline's mistakes. Each found gaps, which were fixed:
+- a model listed as expected gets a verify path;
+- both states are re-checked after a fix;
+- the dongle is settled before the computer leaves;
+- the export part comes from solax-inverter;
+- the search behind **Find the inverter** is adapted;
+- cross-building and `docker save`/`load` are spelled out;
+- ports are read from all four repos.
+
+A second GoodWe run found more:
+- whose consent counts at a friend's inverter;
+- the season, since winter may delay the sunny rounds for weeks;
+- Docker on the lender's machine;
+- the unit id when sources disagree;
+- that the export "maximum" is the owner's original limit and must never be a bigger one;
+- a readings re-check before round 2 switches anything;
+- logs over a long loan.
+
+**What the code showed.** The export design of 2026-12-07 had a **Hand back to the inverter** button. Today's UI has
+none: unticking **Enable export control** sends `Release`, which writes the maximum back
+(`GridExportCoordinator.cs`). The skill, the handout, the spec and the plan say that. There's no way to ask for a
+battery hold, so at a site without a charger a hold ships as *expected*.
+
+**Files.**
+- New: `skills/gleanvolt-inverter-plugin/SKILL.md` and its `references/at-the-device.md` and
+  `references/register-map.md`.
+- Changed: `skills/README.md` (the row; `references/` allowed), `docs/RELEASING.md` (how this skill is checked),
+  `docs/DECISIONS.md`.
+- The design and the plan.
+
+Not yet on Agensi: that waits for the GoodWe trial and for 1.5.
+
+---
+
 ## 2026-12-11 — /tariff's descriptions name JSON fields, not C# members
 
 **Why.** The OpenAPI document renders a `<see cref>` in a doc comment as the member's C# type and name. Three of

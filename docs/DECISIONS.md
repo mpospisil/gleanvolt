@@ -4,6 +4,35 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-11 — Inverter plugins by strangers: a published skill with a fixed order, verified only on hardware
+
+**Found.** Gleanvolt reads every inverter through a plugin, and two families exist: SolaX (verified) and Huawei
+(written from Huawei's documents, never run on a SUN2000). Every other inverter needs its owner to write one, and most
+owners aren't developers. A fresh agent asked to write a GoodWe plugin without guidance (the baseline for this
+skill) planned a second client of its own on the inverter, would have accepted GoodWe's UDP protocol, had no dry
+run, didn't write a lasting setting back, and would have called an untested hold done.
+
+**Decided.**
+- A public agent skill, `skills/gleanvolt-inverter-plugin`, for an owner who has never used .NET. It ends with a pull
+  request on gleanvolt-inverters, never with a release, and it covers inverters only.
+- **A fixed order:** reach the device → find the registers → set up → read only → compare with the manufacturer's
+  app → record → writes → the repo's standard → pull request. Nothing is written before the readings match the
+  app, and the first real write of each kind needs the owner's yes while someone watches the app.
+- **Verified means it ran on the device.** A write the site can't trigger (a battery hold where there's no
+  charger) ships with its tests passing, marked *expected*, as Huawei's is.
+- **Modbus TCP only.** A device that speaks something else stops the skill at step 2, with an issue on Gleanvolt
+  offered. No transport workarounds inside a plugin.
+- **Two routes:** the inverter on the owner's network, or elsewhere, by rounds with a lent computer and a
+  plain-language handout for the person at the inverter.
+- `references/` Markdown is allowed in a skill folder when `SKILL.md` would pass its 500-line limit.
+
+**Consequences accepted.** The skill isn't on Agensi until it has produced a real plugin (GoodWe GW10K-ET, at a
+friend's, through two lendings) and 1.5 is released. Until then only the "elsewhere" route will have been exercised
+on hardware. Gleanvolt has no "test the hold" feature, so the hold is verified only where a charge Gleanvolt
+controls happens.
+
+---
+
 ## 2026-12-10 — A restart mid-charge stays two sessions
 
 **Found (#551).** A restart during a charge closes the open session as `ServiceStopped`, and the resumed mode's
