@@ -38,7 +38,8 @@ Thank you for trying this. Nothing in this round changes anything on your invert
    `<lender>` gave you.
 4. Go to **Settings → Plugins**, and press **Open** next to the inverter.
 5. Press **Find the inverter**. If it doesn't find it, type its address: `<how to find it in their router or app>`.
-   Then press **Save and check**. It should say it's connected.
+   Then press **Save and check**. It should say it's connected. **If it doesn't**, take a screenshot of the page,
+   send it to `<lender>`, and stop here: there's no point in the next steps.
 6. **At night** (the battery not charging, the house using some power): on the same page, under **Register
    snapshot**, press **Download a snapshot**. **At the same moment**, take a screenshot of the **`<manufacturer's
    app>`** page that shows solar, battery, grid and house power, and the battery's percentage.
@@ -56,7 +57,8 @@ It changes `<the export limit setting>` and puts it back when you untick **Enabl
 and your house supply are not touched. If anything looks wrong, untick **Enable export control** on **Grid export**, or unplug the
 computer and tell `<lender>`.
 
-Do it on a sunny day when your house is **exporting** (the app shows power going to the grid).
+Do it on a sunny day when your house is **exporting** (the app shows power going to the grid). Gleanvolt's **Grid
+export** page shows the current price; if it says there's no price for now, try again later.
 
 1. Plug in and sign in as in round 1. Open the `<manufacturer's app>` beside it.
 2. In Gleanvolt, open **Grid export**. **Enable export control** is ticked; untick **Dry run**.

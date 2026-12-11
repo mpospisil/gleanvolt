@@ -62,7 +62,7 @@ are the same for everybody**: they protect someone's inverter and battery.
 
 ## Two routes: the inverter is here, or elsewhere
 
-Ask which applies.
+Ask which applies, unless the user has already said.
 
 - **Here:** this computer is on the same network as the inverter, and the user can look at the manufacturer's app
   while you work. Steps 6–8 are live: you read, they look, you compare on the spot.
@@ -71,7 +71,7 @@ Ask which applies.
   things and sends the results back. Steps 6–8 become **rounds**: build, lend, get the results back, fix, repeat.
   What the person at the inverter does each round is in
   [references/at-the-device.md](references/at-the-device.md), written for someone who isn't technical: give them
-  that page's round, filled in.
+  that page's round, filled in. The user and the lender are often the same person.
 
 ## 1. Is it supported already, or nearly?
 
@@ -82,8 +82,12 @@ and its model). Then read the [gleanvolt-inverters README](https://github.com/mp
 table, each plugin's README "Models" section, and the open pull requests
 (`gh pr list -R mpospisil/gleanvolt-inverters`).
 
-- **The model is listed:** it's supported. Point them to the manual's
+- **The model is listed as verified:** it's supported. Point them to the manual's
   [Inverter](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/inverter/) page; this skill is done.
+- **The model is listed as expected:** it should work, but nobody has run it on one. Set it up the same way, then
+  offer to verify it: steps 6 and 7 on the existing plugin (compare with the app, two snapshots), and a pull
+  request that adds the snapshots as fixtures and marks the model verified in the plugin's README. Writes (step 8)
+  only if the user wants to and the site can trigger them.
 - **The family is there but not this model** (another SolaX X3, another SUN2000): extend that plugin, in its folder,
   instead of starting a new one. Steps 3–10 still apply, to the change.
 - **Someone has an open pull request for it:** tell the user; helping test that one is faster.
@@ -101,11 +105,17 @@ Then check it, here: the address is fixed in the router, and port 502 answers (f
 `nc -zv <address> 502`, or PowerShell's `Test-NetConnection <address> -Port 502`). Elsewhere: it's checked in
 round 1.
 
-**Stop here if it doesn't speak Modbus TCP**: only a vendor protocol (GoodWe's older dongles answer only UDP port
-8899), only a cloud API, or only RS485 with no gateway. Tell the user what would make it possible:
+On the elsewhere route you can't test the port before round 1, so settle it from the documents and ask the person at
+the inverter, before the computer leaves, for the network module's exact model and whether Modbus TCP is switched on
+(a photo of its label or its settings page is enough). A wrong guess costs a whole round.
+
+**Stop here if it doesn't speak Modbus TCP**: only something else on the network (GoodWe's older dongles answer
+only UDP port 8899, Modbus frames over UDP, which the package doesn't speak), only a cloud API, or only RS485 with
+no gateway. Tell the user what would make it possible:
 
 - a newer network module that speaks Modbus TCP, if the vendor has one;
-- an RS485-to-Modbus-TCP gateway wired to the inverter's RS485 port;
+- an RS485-to-Modbus-TCP gateway wired to the inverter's RS485 port, if that port isn't already taken by its
+  smart meter or battery (check the installation manual);
 - a change to Gleanvolt's plugin package for another way of connecting. Offer to open an issue on
   `mpospisil/gleanvolt` that says what the device speaks, with links.
 
@@ -156,17 +166,22 @@ as it is. If the plugin needs something newer, ask in the pull request.
 
 *Goal: a plugin that connects, reads, and writes nothing.*
 
-Copy the folder whose writes work like your inverter's (step 3):
+Copy the folder whose battery hold works like your inverter's (step 3):
 
 | Your inverter's battery hold | Copy |
 |---|---|
 | A timed command the inverter ends by itself | `solax-inverter/` |
 | A lasting setting the plugin must write back | `huawei-inverter/` |
 
+Export control, if the inverter has it, comes from `solax-inverter/` either way (Huawei's has none): take its export
+part into your copy in step 8.
+
 Rename everything: the folder (`<brand>-inverter`), the `.slnx`, the projects and namespaces
 (`Gleanvolt.Plugin.<Brand>Inverter`, and `.Tests`), the classes, and the `PluginInfo` in `Program.cs`: provider id
 (`<brand>-inverter`), name, configuration section (`<Brand>Inverter`), the page port (step 9), and the inverter's
 default port. Remove what's the other brand's: its driver, register map, fixtures and its page texts' content.
+Adapt the search (`SolaxSearch`, `HuaweiSearch`) behind the page's **Find the inverter**: it scans the network for
+the port and recognises your family by reading the model register (step 3) at the default unit id.
 
 Write the driver for **reading only**: solar power, grid power, battery power and state of charge, and the output
 per phase if the inverter has it, with the signs Gleanvolt wants. `Features` says no battery hold and no export
@@ -189,8 +204,11 @@ docker build --platform linux/arm64 -f docker/Dockerfile \
   --build-arg PLUGIN=<Brand>Inverter --build-arg PORT=<page port> -t gleanvolt-plugin-<brand>-inverter .
 ```
 
-(`linux/amd64` for a PC). Then `docker save` it, and `docker load` it on the lent computer. Run it like the other
-plugins' README says (`--network host`, a volume for `/data`).
+(`linux/amd64` for a PC). It needs Docker's `buildx`, standard in current Docker; the Dockerfile cross-compiles,
+so a PC builds the Pi's image at full speed. Move it with
+`docker save gleanvolt-plugin-<brand>-inverter | ssh <user>@<pi> docker load`, and run it like the other plugins'
+README says (`--network host`, a volume for `/data`). The export price plugin the user will use (step 8) goes on too:
+the manual's [Export price](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/export-price/) page.
 
 The plugin is accepted in Gleanvolt under **Settings → Plugins**, and given the inverter's address on its own page
 (the [Plugins](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/plugins/) page of the manual).
@@ -203,8 +221,9 @@ Compare at least two states, each against the app **at the same moment**:
 | Sunny midday, battery charging, exporting | Solar as the app; battery **positive**; grid **negative** |
 
 and the state of charge in both. A difference of a few percent is timing; a wrong sign, a factor of 10, or a value
-that never moves is a bug in the map. Fix it and compare again. Here: you read the plugin's page and Gleanvolt's
-Overview, the user reads the app. Elsewhere: round 1 brings back logs, snapshots and screenshots.
+that never moves is a bug in the map. Fix it, then compare **both** states again: a fix for one can break the other.
+Ask for the app's actual numbers, with their signs or arrows, not "about right". Here: you read the plugin's page
+and Gleanvolt's Overview, the user reads the app. Elsewhere: round 1 brings back logs, snapshots and screenshots.
 
 **Don't go on to step 8 until both states match.**
 
@@ -245,8 +264,8 @@ watching the app:
 - **Export:** on Gleanvolt's [Grid export](https://mpospisil.github.io/gleanvolt/latest/en/using/grid-export/)
   page, with **Enable export control** ticked, untick **Dry run**. Set the **Minimum export price** above the
   current price: export goes off. Set it below: export comes back. Check each in the app, on a sunny day while the
-  house exports. At the end, untick **Enable export control** and check in the app that the original limit is
-  back. Needs an export price
+  house exports, and with a price for the current hour. At the end, untick **Enable export control** and check in
+  the app that the original limit is back. Needs an export price
   ([Export price](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/export-price/)).
 - **Battery hold:** Gleanvolt holds only during a charge it controls, with the battery hold's dry run off (see
   [Battery hold](https://mpospisil.github.io/gleanvolt/latest/en/using/battery-hold/)). That needs a supported EV
@@ -268,7 +287,9 @@ inverter doesn't have is `false` in `Features` and isn't written.
 - **The fixtures' README** (step 7).
 - **`plugins.json`:** `{ "name": "<brand>-inverter", "project": "<Brand>Inverter", "section": "<Brand>Inverter",
   "port": <port>, "kind": "inverter", "winget": false }`. The page port is the next free one across **every**
-  Gleanvolt plugin repo's `plugins.json` (inverters, chargers, cars, feeds), since they can run on one machine.
+  Gleanvolt plugin repo, since they can run on one machine: read `plugins.json` in `mpospisil/gleanvolt-inverters`,
+  `gleanvolt-chargers`, `gleanvolt-cars` and `gleanvolt-feeds`
+  (`gh api repos/mpospisil/<repo>/contents/plugins.json -H "Accept: application/vnd.github.raw"`).
 - **The repo README's table:** a row for the plugin.
 - **`THIRD-PARTY-NOTICES.md`:** the register map's sources, as for SolaX's.
 - `dotnet test Gleanvolt.Inverters.slnx` passes, the whole repo.
@@ -277,7 +298,8 @@ inverter doesn't have is `false` in `Features` and isn't written.
 
 *Goal: a pull request the maintainer can judge without asking.*
 
-Commit, push to the user's fork, and `gh pr create -R mpospisil/gleanvolt-inverters`. The description says:
+Commit (messages start with the plugin's name, `goodwe-inverter: …`, as the repo's history does), push to the
+user's fork, and `gh pr create -R mpospisil/gleanvolt-inverters`. The description says:
 
 - the make, model, firmware and network module it ran on, and the route (here or elsewhere);
 - what's **verified** on that device, and what's **expected**;
