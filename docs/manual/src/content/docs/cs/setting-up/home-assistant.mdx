@@ -89,9 +89,11 @@ Gleanvoltu a nic se nespustí.
 - Co nastavíte pro příští spuštění, drží Home Assistant a posílá to, až když se režim spouští.
 - **Blokace vybíjení baterie** a **Forecasted: do plna** mění Gleanvolt hned, stejně jako stejné ovládací
   prvky v [Plánu nabíjení](../../using/charging-plan/).
-- **Naplno: cenový limit** a **SolarGrid: cenový limit** zapínají a vypínají **Nabíjet jen při ceně nejvýše**
-  pro tyto režimy a **Naplno: max. cena** a **SolarGrid: max. cena** nastavují jeho cenu. Mění Gleanvolt hned.
-  **Cíl: cenový limit** a **Cíl: max. cena** se pošlou s příštím spuštěním Targeted. Potřebují Gleanvolt 1.5
+- **Naplno: cenový limit** a **SolarGrid: cenový limit** zapínají a vypínají **Cenový limit** pro tyto
+  režimy. Mění Gleanvolt hned. Cena je jedna hodnota pro všechny režimy, nastavená v **Nastavení →
+  Předpověď a ceny**: **Naplno: max. cena** i **SolarGrid: max. cena** ji nastavují, takže změna jedné změní
+  i druhou. **Cíl: cenový limit** se pošle s příštím spuštěním Targeted a **Cíl: max. cena** poslaná s ním
+  se také stane touto jednou hodnotou. Potřebují Gleanvolt 1.5
   a integraci 0.4.0 nebo novější. Se staršími verzemi jsou místo nich dva přepínače **jen nízký tarif**.
   **Cena ze sítě** je, kolik teď stojí kWh ze sítě včetně distribuce, a **Cena za export**, kolik vynese kWh
   poslaná do sítě.

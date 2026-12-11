@@ -60,6 +60,7 @@ public sealed class SettingsScreenshots : ScreenshotTest
         Services.AddSingleton<ISolcastAccountEditor>(_solcast);
         Services.AddSingleton<ITariffEditor>(_tariff);
         Services.AddSingleton<ITariffSchedule>(new FakeTariffSchedule());
+        Services.AddSingleton<IChargePriceLimitSettings>(new FakeChargePriceLimitSettings { MaxPerKwh = 2.10m });
         Services.AddSingleton(new TariffPanelRegistration(TariffProviderIds.Table, typeof(TariffTablePanel)));
         Services.AddSingleton(new TariffPanelRegistration(TariffProviderIds.External, typeof(ExternalTariffPanel)));
         Services.AddSingleton<IExternalProviders>(_providers);
@@ -215,6 +216,11 @@ public sealed class SettingsScreenshots : ScreenshotTest
           <div><button>Save</button></div>
         </body></html>
         """;
+
+    /// <summary>The price limit (2026-12-11): one value for every mode, first on Forecast &amp; prices.</summary>
+    [Fact]
+    public void The_price_limit() =>
+        Capture(RenderPage<ForecastPrices>("/settings/forecast-prices"), "settings-price-limit", selector: "#price-limit-editor");
 
     [Fact]
     public void The_tariff_table() =>

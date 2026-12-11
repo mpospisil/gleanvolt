@@ -4,6 +4,31 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-11 — One price limit for every mode, set on Settings
+
+**Found.** On the Pi a FastNoBattery charge waited through a whole low-tariff afternoon. The tariff's low import
+price is 3.574 CZK/kWh; the Fast tab's price limit field prefilled it formatted to two decimals, so ticking the box
+saved **3.57**, and 3.574 > 3.57 held every slot back. The status said "Import price 3.57 above 3.57, no price known
+after 16:50", which hid the rounding and read as "today at 16:50" when it meant the end of the 48-hour horizon. Behind
+the bug was three separate limits (Fast, SolarGrid, each Targeted request), each with its own field, free to disagree.
+
+**Decided.** One value, typed once at the top of Settings → Forecast & prices and kept to four decimals; each mode only
+ticks it on the Charging plan, and its label states the value. `charge-settings.json` holds `priceLimitPerKwh` and an
+on/off per mode; `LimitFor(mode)` combines them, so the price gate is unchanged. A Targeted request carries only its
+on/off and compares with the shared value at every replan. Prices are written by one formatter (`PriceText`, 2–4
+decimals) everywhere, the Home Assistant number states included. The wait message says "nothing at or under the limit
+in the next 48 h" instead of a bare time.
+
+**Consequences accepted.**
+
+- Upgrading migrates once: the value becomes the tariff's low import price, else Fast's saved value, else SolarGrid's.
+  An owner's deliberately typed per-mode value is replaced by the low rate if the tariff has one.
+- The API's per-mode `maxPricePerKwh`, the Home Assistant `*_price_limit_max` numbers and a Targeted request's value
+  are deprecated aliases for one release, each setting the one value; different values in one API request are a 400.
+- A value can't be cleared while a mode has it ticked.
+- gleanvolt-ha and gleanvolt-mcp still speak the per-mode shape until their own changes land; it keeps working
+  through the aliases.
+
 ## 2026-12-11 — Inverter plugins by strangers: a published skill with a fixed order, verified only on hardware
 
 **Found.** Gleanvolt reads every inverter through a plugin, and two families exist: SolaX (verified) and Huawei

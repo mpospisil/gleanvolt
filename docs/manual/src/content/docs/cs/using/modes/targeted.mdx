@@ -24,8 +24,8 @@ Nejlépe funguje s [předpovědí slunce](../../../setting-up/solar-forecast/).
 
 3. Zvolte **Tempo**: **Nejlevněji**, nebo **Na poslední chvíli** (viz níže).
 
-4. Zaškrtněte **Jen slunce**, pokud se nic nesmí koupit ze sítě, nebo **Nabíjet jen při ceně nejvýše**,
-   pokud se ze sítě smí kupovat jen do určité ceny (zpočátku cena vašeho nízkého tarifu).
+4. Zaškrtněte **Jen slunce**, pokud se nic nesmí koupit ze sítě, nebo **Cenový limit**, pokud se ze sítě
+   smí kupovat jen do cenového limitu nastaveného v **Nastavení → Předpověď a ceny**.
 
 5. Nastavte **Hotovo do**: kdy odjíždíte. Nejvýš 36 hodin dopředu.
 
@@ -70,15 +70,15 @@ Pokud cíl nejde splnit ani plným výkonem, náhled napíše, kolik dostanete a
 S volbou **Jen slunce** se nic nekupuje. Co slunce do odjezdu nestihne, ukáže náhled jako energii, která
 bude chybět.
 
-## Nabíjet jen do určité ceny
+## Cenový limit
 
-Se zaškrtnutou volbou **Nabíjet jen při ceně nejvýše** auto čeká, dokud je elektřina dražší než vaše
-cena, **i když svítí slunce**, stejně jako [Fast (no battery)](../fast/) se stejnou volbou. Plán počítá
+Se zaškrtnutou volbou **Cenový limit** auto čeká, dokud je elektřina dražší než cenový limit, **i když svítí slunce**, stejně jako [Fast (no battery)](../fast/) se stejnou volbou. Plán počítá
 jen s hodinami do odjezdu, kdy cena nepřesahuje tuto hodnotu; hodiny bez známé ceny se nepočítají. Co se
 do nich nevejde, ukáže náhled jako energii, která bude chybět.
 
-Potřebuje tarif nastavený v [Nastavení](../../../setting-up/grid-tariff/). S volbou **Jen slunce** ji nejde
-kombinovat: zaškrtnutím Jen slunce se vypne.
+Potřebuje tarif a cenový limit, obojí nastavené v
+[Nastavení → Předpověď a ceny](../../../setting-up/grid-tariff/#cenový-limit). Nová hodnota tam platí i pro
+nabíjení, které právě běží. S volbou **Jen slunce** ji nejde kombinovat: zaškrtnutím Jen slunce se vypne.
 
 ## Kdy skončí sám
 
