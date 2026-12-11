@@ -27,16 +27,30 @@ public static class PriceWait
         }
 
         var what = gate.PricePerKwh is { } price
-            ? $"Import price {Money(price)} above {Money(gate.LimitPerKwh)}"
+            ? $"Import price {PriceText.Format(price, CultureInfo.InvariantCulture)} above {PriceText.Format(gate.LimitPerKwh, CultureInfo.InvariantCulture)}"
             : "No import price known";
         var until = gate.NextChange is { } change
             ? $" until {change.LocalDateTime:HH:mm}"
             : gate.KnownUntil is { } end && gate.PricePerKwh is not null
-                ? $", no price known after {end.LocalDateTime:HH:mm}"
+                ? Beyond(input.State.Timestamp, end)
                 : string.Empty;
 
         return ChargerWait.For(input, gate.NextChange, $"{what}{until}; waiting ({mode}, price limit).");
     }
 
-    private static string Money(decimal value) => value.ToString("0.00", CultureInfo.InvariantCulture);
+    // Past the last allowed stretch. Prices are asked for 48 h ahead, so known prices that reach (nearly) that far mean
+    // nothing in the whole horizon passes; otherwise where they end, dated when that is not today (it read as today).
+    private static string Beyond(DateTimeOffset now, DateTimeOffset end)
+    {
+        if (end >= now.AddHours(HorizonHours - 1))
+        {
+            return $"; nothing at or under the limit in the next {HorizonHours} h";
+        }
+
+        var local = end.LocalDateTime;
+        var format = local.Date == now.LocalDateTime.Date ? "HH:mm" : "d MMM HH:mm";
+        return $", no price known after {local.ToString(format, CultureInfo.InvariantCulture)}";
+    }
+
+    private const int HorizonHours = 48;
 }
