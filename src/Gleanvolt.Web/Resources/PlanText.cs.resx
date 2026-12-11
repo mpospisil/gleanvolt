@@ -756,9 +756,6 @@
   <data name="ChargerUnavailable" xml:space="preserve">
     <value>Žádný režim nelze spustit: Gleanvolt nemůže nabíječku řídit. {0}</value>
   </data>
-  <data name="PriceLimit" xml:space="preserve">
-    <value>Nabíjet jen při ceně nejvýše</value>
-  </data>
   <data name="PriceLimitTopic" xml:space="preserve">
     <value>Cenový limit</value>
   </data>
@@ -775,7 +772,7 @@
     <value>Nejdřív nastavte tarif v sekci {0}; bez něj není cena za import známa.</value>
   </data>
   <data name="LowTariffOnlyWithoutPrices" xml:space="preserve">
-    <value>Volba Jen nízký tarif byla zapnutá. Teď je z ní cenový limit, který je vypnutý: tarif nedal cenu nízkého tarifu, kterou by šlo použít (potřebuje obě ceny a import oceněný tarifem). Zadejte je v sekci {0}, nebo limit nastavte tady.</value>
+    <value>Volba Jen nízký tarif byla zapnutá. Teď je z ní cenový limit, který je vypnutý: tarif nedal cenu nízkého tarifu, kterou by šlo použít (potřebuje obě ceny a import oceněný tarifem). Zadejte je, nebo nastavte cenový limit, v sekci {0}.</value>
   </data>
   <data name="WaitingAboveLimitUntil" xml:space="preserve">
     <value>Čeká: cena za import {0} je nad limitem do {1:HH:mm}.</value>
@@ -786,19 +783,25 @@
   <data name="WaitingNoPrice" xml:space="preserve">
     <value>Čeká: cena za import není známa.</value>
   </data>
-  <data name="PriceLimitNotAPrice" xml:space="preserve">
-    <value>Zadejte limit jako číslo, například 2,10.</value>
-  </data>
   <data name="PriceLimitNoLimit" xml:space="preserve">
-    <value>Nejdřív zadejte limit.</value>
-  </data>
-  <data name="PriceLimitOutOfRange" xml:space="preserve">
-    <value>Limit musí být mezi -100 a 100.</value>
+    <value>Nejdřív nastavte cenový limit v Nastavení.</value>
   </data>
   <data name="PriceLimitNoPriceSource" xml:space="preserve">
     <value>Nejdřív nastavte tarif: bez něj není cena za import známa.</value>
   </data>
   <data name="SunOnlyNoPriceLimit" xml:space="preserve">
     <value>Cenový limit je vypnutý, dokud je zaškrtnuto Jen slunce: Jen slunce nekupuje ze sítě nic za žádnou cenu.</value>
+  </data>
+  <data name="PriceLimitAtMost" xml:space="preserve">
+    <value>Cenový limit: nabíjet jen při ceně za import nejvýše {0}</value>
+  </data>
+  <data name="PriceLimitSetIn" xml:space="preserve">
+    <value>Nastavuje se v sekci {0}.</value>
+  </data>
+  <data name="PriceLimitNoValue" xml:space="preserve">
+    <value>Nejdřív nastavte cenový limit v sekci {0}.</value>
+  </data>
+  <data name="PriceLimitWhere_0" xml:space="preserve">
+    <value>Nastavení → Předpověď a ceny</value>
   </data>
 </root>

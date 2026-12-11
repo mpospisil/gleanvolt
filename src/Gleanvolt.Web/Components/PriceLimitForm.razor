@@ -1,0 +1,159 @@
+@using System.Globalization
+@using Gleanvolt.Core.Configuration
+@using Microsoft.Extensions.DependencyInjection
+@implements IDisposable
+@inject IOptions<WebOptions> Web
+@inject Gleanvolt.Web.Auth.WebPasswordState WebPassword
+@inject IServiceProvider Services
+
+@*
+    The price limit (2026-12-11): one value for every mode that buys from the grid, the first thing on Forecast &
+    prices. The modes only tick it, on the Charging plan. Kept as typed, to four decimals: a field that rounded to the
+    hundredth once saved 3.57 under a 3.574 low rate and held a whole low-tariff afternoon back. A save applies at
+    once, to a running mode and a running target too.
+
+    Read-only without a login, like the tariff below it: it decides when the car may buy from the grid.
+*@
+
+<section class="controls pv-editor price-limit-editor" id="price-limit-editor">
+    <div class="section-head tip-head">
+        <h2>@SettingsText.PriceLimitTitle</h2>
+        <InfoTip Topic="@SettingsText.PriceLimitTopic" Group="settings-info" Wide="true">
+            <p>@SettingsText.PriceLimitTip1</p>
+            <p>@SettingsText.PriceLimitTip2</p>
+        </InfoTip>
+    </div>
+
+    <p class="muted">@SettingsText.PriceLimitIntro</p>
+
+    <div class="control">
+        <label for="price-limit-value">@Localized.Format(SettingsText.PriceLimitValue, Units.PriceUnit(Currency))</label>
+        <input type="text" inputmode="decimal" id="price-limit-value" value="@_text" disabled="@ReadOnly"
+               @onchange="e => _text = e.Value?.ToString() ?? string.Empty" />
+        @if (LowPrice is { } low)
+        {
+            <span class="hint" id="price-limit-low-rate">@Localized.Format(SettingsText.PriceLimitLowRate, Units.PricePerKwh(low, Currency))</span>
+        }
+    </div>
+
+    @if (!ReadOnly)
+    {
+        <div class="control actions">
+            <button type="button" class="primary" id="price-limit-save" @onclick="Save">@SettingsText.SaveButton</button>
+        </div>
+    }
+
+    @if (_problem is { } problem)
+    {
+        <p class="error" id="price-limit-problem" role="alert">@problem</p>
+    }
+
+    @if (_message is { } message)
+    {
+        <p class="muted" id="price-limit-message" role="status">@message</p>
+    }
+</section>
+
+@code {
+    private string _text = string.Empty;
+    private string? _problem;
+    private string? _message;
+
+    // The viewer's culture, for the renders a change elsewhere asks for (#290).
+    private readonly ViewerCulture _viewer = new();
+
+    // Optional: a host without the settings (a test host) has nothing to set. Resolved once, in OnInitialized:
+    // Dispose runs after the prerender's request scope is disposed.
+    private IChargePriceLimitSettings? Limits { get; set; }
+
+    private ITariffEditor? Tariff { get; set; }
+
+    private string Currency => Tariff?.Currency ?? string.Empty;
+
+    // The tariff's low import price, as a hint: what "low tariff only" means as a value. Null under spot import or
+    // without both prices (ChargePriceLimitRules).
+    private decimal? LowPrice => Tariff is { } tariff ? ChargePriceLimitRules.FromLowTariffOnly(tariff.Read())?.MaxPerKwh : null;
+
+    // The password in force, not the startup one, so a password set on /setup unlocks this at once.
+    private bool ReadOnly => !Web.Value.LoginEnforced(WebPassword) || Limits is null;
+
+    protected override void OnInitialized()
+    {
+        Limits = Services.GetService<IChargePriceLimitSettings>();
+        Tariff = Services.GetService<ITariffEditor>();
+        if (Limits is { } limits)
+        {
+            limits.Changed += OnChanged;
+        }
+
+        _text = Shown(Limits?.MaxPerKwh);
+    }
+
+    public void Dispose()
+    {
+        if (Limits is { } limits)
+        {
+            limits.Changed -= OnChanged;
+        }
+    }
+
+    // Home Assistant, the API or another tab changed it: follow, unless something is being typed and not saved.
+    private void OnChanged() => _ = InvokeAsync(_viewer.Wrap(() =>
+    {
+        if (_problem is null)
+        {
+            _text = Shown(Limits?.MaxPerKwh);
+        }
+
+        StateHasChanged();
+    }));
+
+    private void Save()
+    {
+        if (ReadOnly || Limits is not { } limits)
+        {
+            return;
+        }
+
+        _message = null;
+        decimal? value = null;
+        if (_text.Trim().Length > 0)
+        {
+            if (Parse(_text) is not { } parsed)
+            {
+                _problem = SettingsText.PriceLimitNotAPrice;
+                return;
+            }
+
+            value = parsed;
+        }
+
+        _problem = limits.SetMax(value, "Web UI") switch
+        {
+            PriceLimitSetResult.Accepted => null,
+            PriceLimitSetResult.RefusedLimitOutOfRange => SettingsText.PriceLimitOutOfRange,
+            _ => SettingsText.PriceLimitInUse,
+        };
+        if (_problem is not null)
+        {
+            return;
+        }
+
+        _text = Shown(limits.MaxPerKwh);
+        _message = limits.MaxPerKwh is { } saved
+            ? Localized.Format(SettingsText.PriceLimitSaved, Units.PricePerKwh(saved, Currency))
+            : SettingsText.PriceLimitCleared;
+    }
+
+    private static string Shown(decimal? value) =>
+        value is { } v ? Gleanvolt.Core.Models.PriceText.Format(v, CultureInfo.CurrentCulture) : string.Empty;
+
+    // The viewer's culture first ("3,574" in Czech), then invariant ("3.574" anywhere).
+    private static decimal? Parse(string text)
+    {
+        const NumberStyles styles = NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite;
+        return decimal.TryParse(text, styles, CultureInfo.CurrentCulture, out var local) ? local
+            : decimal.TryParse(text, styles, CultureInfo.InvariantCulture, out var invariant) ? invariant
+            : null;
+    }
+}

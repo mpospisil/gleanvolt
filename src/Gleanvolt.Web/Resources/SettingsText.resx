@@ -1121,4 +1121,40 @@
     <value>How to add the inverter's plugin</value>
     <comment>Link to the manual page setting-up/inverter, after NoInverterPlugin (1.5).</comment>
   </data>
+  <data name="PriceLimitTitle" xml:space="preserve">
+    <value>Price limit</value>
+  </data>
+  <data name="PriceLimitTopic" xml:space="preserve">
+    <value>Price limit</value>
+  </data>
+  <data name="PriceLimitIntro" xml:space="preserve">
+    <value>Modes you tick on the Charging plan charge only while import costs at most this. One value for every mode.</value>
+  </data>
+  <data name="PriceLimitTip1" xml:space="preserve">
+    <value>Compared with the final import price: the tariff's price, or the grid price plugin's price plus distribution. An unknown price waits too.</value>
+  </data>
+  <data name="PriceLimitTip2" xml:space="preserve">
+    <value>Kept as you type it, to four decimals. To charge only in low tariff, enter the low rate exactly.</value>
+  </data>
+  <data name="PriceLimitLowRate" xml:space="preserve">
+    <value>Your tariff's low rate is {0}.</value>
+  </data>
+  <data name="PriceLimitSaved" xml:space="preserve">
+    <value>Saved: modes with the price limit ticked charge at {0} or less.</value>
+  </data>
+  <data name="PriceLimitCleared" xml:space="preserve">
+    <value>Price limit cleared.</value>
+  </data>
+  <data name="PriceLimitNotAPrice" xml:space="preserve">
+    <value>Enter the limit as a number, such as 3.574.</value>
+  </data>
+  <data name="PriceLimitOutOfRange" xml:space="preserve">
+    <value>The limit must be between -100 and 100.</value>
+  </data>
+  <data name="PriceLimitInUse" xml:space="preserve">
+    <value>A mode has the price limit ticked: untick it on the Charging plan before clearing the value.</value>
+  </data>
+  <data name="PriceLimitValue" xml:space="preserve">
+    <value>Price limit ({0})</value>
+  </data>
 </root>
