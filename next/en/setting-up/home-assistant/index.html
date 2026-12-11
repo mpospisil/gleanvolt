@@ -148,9 +148,11 @@ Gleanvolt’s reason and nothing starts.</p>
 <li>What you set for the next start is kept in Home Assistant, and sent only when a mode starts.</li>
 <li><strong>Battery discharge hold</strong> and <strong>Forecasted until full</strong> change Gleanvolt straight away, like the same
 controls on the <a href="../../using/charging-plan/">Charging plan</a>.</li>
-<li><strong>Fast price limit</strong> and <strong>SolarGrid price limit</strong> switch <strong>Charge only at or under</strong> on or off for those
-modes, and <strong>Fast max price</strong> and <strong>SolarGrid max price</strong> set its price. They change Gleanvolt straight
-away. <strong>Target price limit</strong> and <strong>Target max price</strong> are sent with the next Targeted start. These need
+<li><strong>Fast price limit</strong> and <strong>SolarGrid price limit</strong> switch the <strong>Price limit</strong> on or off for those
+modes. They change Gleanvolt straight away. The price is one value for every mode, set on
+<strong>Settings → Forecast &amp; prices</strong>: <strong>Fast max price</strong> and <strong>SolarGrid max price</strong> both set it, so changing
+one changes the other. <strong>Target price limit</strong> is sent with the next Targeted start, and a <strong>Target max
+price</strong> sent with it becomes that one value too. These need
 Gleanvolt 1.5 and the integration 0.4.0 or later. With older versions the two <strong>low tariff only</strong>
 switches stand in their place. <strong>Grid price</strong> is what a kWh from the grid costs now, distribution
 included, and <strong>Export price</strong> what a kWh exported earns.</li>
