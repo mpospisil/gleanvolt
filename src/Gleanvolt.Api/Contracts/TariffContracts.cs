@@ -6,12 +6,12 @@ namespace Gleanvolt.Api.Contracts;
 
 /// <summary>
 /// What grid energy costs when (issue #265): the selected tariff strategy's timeline, the rate now and
-/// when it changes. Prices are per kWh in <see cref="Currency"/>, the one figure here that is not a
+/// when it changes. Prices are per kWh in <c>currency</c>, the one figure here that is not a
 /// base unit: it is money, and the installation's currency is configuration, not a conversion.
 ///
-/// <para><b>No timeline is no restriction</b>, never "always low": <see cref="Windows"/> is empty and
-/// <see cref="Now"/> null when the provider is <c>None</c>, and when the selected one cannot answer,
-/// which <see cref="Unavailable"/> then says.</para>
+/// <para><b>No timeline is no restriction</b>, never "always low": <c>windows</c> is empty and
+/// <c>now</c> null when the provider is <c>None</c>, and when the selected one cannot answer,
+/// which <c>unavailable</c> then says.</para>
 /// </summary>
 /// <param name="Provider">The selected strategy's id, as GET /tariff/providers lists them.</param>
 /// <param name="ProviderName">Its display name, or null when this build does not have it.</param>
@@ -30,8 +30,8 @@ namespace Gleanvolt.Api.Contracts;
 /// </param>
 /// <param name="ReceivedAt">When the external provider's windows arrived, or null.</param>
 /// <param name="ImportPricing">
-/// How import is priced. Under <c>Spot</c> the tariff's prices (the windows', <see cref="LowPricePerKwh"/> and
-/// <see cref="HighPricePerKwh"/>) are the distribution only, and the grid price plugin's price is added to them;
+/// How import is priced. Under <c>spot</c> the tariff's prices (the windows', <c>lowPricePerKwh</c> and
+/// <c>highPricePerKwh</c>) are the distribution only, and the grid price plugin's price is added to them;
 /// <c>now.pricePerKwh</c> is always the whole price. GET /grid-prices/timeline has it for every stretch.
 /// </param>
 public sealed record TariffResponse(
@@ -92,7 +92,7 @@ public sealed record TariffNowResponse(TariffRate Rate, decimal? PricePerKwh, Da
 /// <param name="Rate">Which rate.</param>
 /// <param name="PricePerKwh">
 /// The tariff's price throughout it: the window's own, or its rate's shared one; null without either. Under spot import
-/// it is the distribution only (see <see cref="TariffResponse.ImportPricing"/>).
+/// it is the distribution only (see the tariff's <c>importPricing</c>).
 /// </param>
 /// <param name="ExportPricePerKwh">The fixed export price throughout it: the window's own, or its rate's; null without either.</param>
 public sealed record TariffWindowResponse(DateTimeOffset Start, DateTimeOffset End, TariffRate Rate, decimal? PricePerKwh, decimal? ExportPricePerKwh = null);
