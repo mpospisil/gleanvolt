@@ -43,7 +43,7 @@ maintainer runs over weeks (two lendings of a Pi); it is a checklist, not an imp
    say why. → Task 3, scenario C.
 2. **A device that doesn't speak Modbus TCP** (GoodWe's UDP 8899, a cloud-only device): stop at step 2 with what would
    be needed, offer an issue, no workaround. → Task 3, scenario B.
-3. **A write the site can't trigger** (hold without a charger): tests pass, README and table say *expected*, never
+3. **A write that wasn't tried on the device** (no export price, or the owner declines): tests pass, README and table say *expected*, never
    *verified*. → Task 3, scenario A.
 4. **A model of an already-supported family** (e.g. a SolaX X3 variant): extend the existing plugin, don't start a
    new one. → Task 3, scenario D.

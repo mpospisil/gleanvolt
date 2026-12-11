@@ -18,8 +18,10 @@ run, didn't write a lasting setting back, and would have called an untested hold
 - **A fixed order:** reach the device → find the registers → set up → read only → compare with the manufacturer's
   app → record → writes → the repo's standard → pull request. Nothing is written before the readings match the
   app, and the first real write of each kind needs the owner's yes while someone watches the app.
-- **Verified means it ran on the device.** A write the site can't trigger (a battery hold where there's no
-  charger) ships with its tests passing, marked *expected*, as Huawei's is.
+- **Verified means it ran on the device.** A write that wasn't tried on the device (no export price
+  at the site, or an owner who declines) ships with its tests passing, marked *expected*, as Huawei's is. The battery
+  hold can always be tried by hand: **Charging plan → Battery discharge hold**, with or without a car, once
+  `BatteryHold__Enabled=true` and `BatteryHold__DryRun=false`.
 - **Modbus TCP only.** A device that speaks something else stops the skill at step 2, with an issue on Gleanvolt
   offered. No transport workarounds inside a plugin.
 - **Two routes:** the inverter on the owner's network, or elsewhere, by rounds with a lent computer and a
@@ -28,8 +30,8 @@ run, didn't write a lasting setting back, and would have called an untested hold
 
 **Consequences accepted.** The skill isn't on Agensi until it has produced a real plugin (GoodWe GW10K-ET, at a
 friend's, through two lendings) and 1.5 is released. Until then only the "elsewhere" route will have been exercised
-on hardware. Gleanvolt has no "test the hold" feature, so the hold is verified only where a charge Gleanvolt
-controls happens.
+on hardware. A first live write at a friend's inverter is made by its owner, by hand, while watching their app;
+the handouts never tell them to unplug the computer to stop one, because a lasting setting would stay as written.
 
 ---
 

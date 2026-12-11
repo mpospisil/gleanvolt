@@ -155,8 +155,8 @@ export control is still useful (`Features` says what it has).
 
 1. **git**, and the **GitHub CLI** (`gh`) signed in to the user's account (`gh auth login`, which they complete in
    their browser).
-2. The **.NET SDK** whose major version matches the plugins' `TargetFramework` (read it from any plugin's `.csproj`:
-   `net10.0` is .NET 10). Install it the way Microsoft's
+2. The **.NET SDK** whose major version matches the plugins' `TargetFramework` (in the repo's
+   `Directory.Build.props`: `net10.0` is .NET 10). Install it the way Microsoft's
    [install page](https://learn.microsoft.com/dotnet/core/install/) says for this OS: on Debian, Ubuntu or Raspberry
    Pi OS, Microsoft's package or `dotnet-install`; on Windows, `winget install Microsoft.DotNet.SDK.10`; on macOS, the
    installer. Say what you'll run before any `sudo`.
@@ -190,7 +190,8 @@ Rename everything: the folder (`<brand>-inverter`), the `.slnx`, the projects an
 (`Gleanvolt.Plugin.<Brand>Inverter`, and `.Tests`), the classes, and the `PluginInfo` in `Program.cs`: provider id
 (`<brand>-inverter`), name, configuration section (`<Brand>Inverter`), the page port (step 9), and the inverter's
 default port. Remove what's the other brand's: its driver, register map, fixtures and its page texts' content.
-Adapt the search (`SolaxSearch`, `HuaweiSearch`) behind the page's **Find the inverter**: it scans the network for
+Adapt the search (`SolaxSearch`, `HuaweiSearch`) behind the page's **Find the inverter** section and its **Search**
+button: it scans the network for
 the port and recognises your family by reading the model register (step 3) at the default unit id. If the sources
 disagree on the unit id, the search tries each of them, and the page lets the owner type it.
 
@@ -207,7 +208,9 @@ Gleanvolt **1.5 or later** runs with the plugin. Before 1.5 is released, that's 
 image; installing Gleanvolt is the
 [Docker](https://mpospisil.github.io/gleanvolt/latest/en/installation/docker/) page, or the `gleanvolt-install`
 skill. **Battery hold and export control in dry run.** The plugin runs from source here
-(`dotnet run --project <brand>-inverter/src/Gleanvolt.Plugin.<Brand>Inverter -- --Gleanvolt:Endpoint=http://<gleanvolt>:8090`)
+(`dotnet run --project <brand>-inverter/src/Gleanvolt.Plugin.<Brand>Inverter -- --Gleanvolt:Endpoint=http://<gleanvolt>:8090`,
+and `--Gleanvolt:PageUrl=http://<this computer>:<page port>/` when Gleanvolt runs on another machine, so its **Open**
+link reaches the page)
 and, for a lent computer, as an image built for it:
 
 ```sh
@@ -231,7 +234,10 @@ Compare at least two states, each against the app **at the same moment**:
 | Night, battery idle or discharging, house importing | No solar; grid **positive**; battery about 0 or **negative** |
 | Sunny midday, battery charging, exporting | Solar as the app; battery **positive**; grid **negative** |
 
-and the state of charge in both. A difference of a few percent is timing; a wrong sign, a factor of 10, or a value
+and the state of charge in both. If the inverter has export control, also compare **Inverter's export limit now**
+on Gleanvolt's **Grid export** page with the export limit setting in the app: Gleanvolt takes the limit the plugin
+reads as the owner's **Maximum export power** and writes it back later, so a wrong scale here (×10, % instead of W)
+would later write a limit above the owner's. A difference of a few percent is timing; a wrong sign, a factor of 10, or a value
 that never moves is a bug in the map. Fix it, then compare **both** states again: a fix for one can break the other.
 Ask for the app's actual numbers, with their signs or arrows, not "about right". Here: you read the plugin's page
 and Gleanvolt's Overview, the user reads the app. Elsewhere: round 1 brings back logs, snapshots and screenshots.
@@ -266,9 +272,9 @@ Only after step 6 passed. For each write, first in code and tests:
 - **Export off** follows SolaX's export control (`SetExportAsync`, targets `On`, `Off`, `Release`, `Maximum`): a
   lasting limit at 0, a note in the data directory that the zero is the plugin's own (so a restarted plugin still
   reports `HoldsExportOff`), and the maximum written back on `Release`, which Gleanvolt sends when the owner unticks
-  **Enable export control**. "The maximum" is Gleanvolt's **Maximum export power**, which it takes from the
-  inverter's own limit the first time it reads one: the owner's original limit, which may be a grid operator's
-  requirement. Never write a bigger one. Going quiet leaves export as it is.
+  **Enable export control**. "The maximum" is Gleanvolt's **Maximum export power**, which it takes over from the
+  non-zero limit the plugin reads (step 6 checked that reading): the owner's own limit, which may be a grid
+  operator's requirement. Never write a bigger one. Going quiet leaves export as it is.
 - Tests against `FakeModbusServer` for each of these, plus `InverterPluginHarness` for the plugin as a whole.
 
 Then **on the device, for each write the site can actually trigger**, with the user's explicit yes and someone
@@ -280,11 +286,16 @@ watching the app:
   house exports, and with a price for the current hour. At the end, untick **Enable export control** and check in
   the app that the original limit is back. Needs an export price
   ([Export price](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/export-price/)).
-- **Battery hold:** Gleanvolt holds only during a charge it controls, with the battery hold's dry run off (see
-  [Battery hold](https://mpospisil.github.io/gleanvolt/latest/en/using/battery-hold/)). That needs a supported EV
-  charger and a car. Watch one hold and its release, and check that the original value came back.
+- **Battery hold:** Gleanvolt's **Charging plan** page has a **Battery discharge hold** checkbox that holds the
+  battery by hand, with or without a car (see
+  [Battery hold](https://mpospisil.github.io/gleanvolt/latest/en/using/battery-hold/)). It shows only with
+  `BatteryHold__Enabled=true`, and writes only with `BatteryHold__DryRun=false`: settings on Gleanvolt's container
+  (`-e`, or the compose install's `.env`), then restart Gleanvolt. At night, with the battery carrying the house,
+  tick it: the app shows the battery stop discharging. Untick it: discharging resumes, and the setting the hold
+  wrote is back to its original in the app. Then put `BatteryHold__DryRun` back as the user wants it.
 
-**A write the site can't trigger** (a hold where there's no charger) ships with all its tests passing and is marked
+**A write the site can't trigger, or the owner doesn't want tried** (export control with no export price, or
+an owner who declines) ships with all its tests passing and is marked
 **expected, not verified on hardware** in the plugin's README and the repo's table, as Huawei's is. A feature the
 inverter doesn't have is `false` in `Features` and isn't written.
 
@@ -305,6 +316,8 @@ inverter doesn't have is `false` in `Features` and isn't written.
   (`gh api repos/mpospisil/<repo>/contents/plugins.json -H "Accept: application/vnd.github.raw"`).
 - **The repo README's table:** a row for the plugin.
 - **`THIRD-PARTY-NOTICES.md`:** the register map's sources, as for SolaX's.
+- **`Gleanvolt.Inverters.slnx`** gets the plugin's two projects, and **`.github/workflows/ci.yml`** a line in both
+  matrices (`test` and `image`), like the others. Without them CI stays green without ever building the plugin.
 - `dotnet test Gleanvolt.Inverters.slnx` passes, the whole repo.
 
 ## 10. Open the pull request

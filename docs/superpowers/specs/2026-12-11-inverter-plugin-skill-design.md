@@ -64,10 +64,11 @@ first one written by the skill.
 - **The SDK version is pinned for the whole repo** (`GleanvoltSdkVersion` in `Directory.Build.props`). A new plugin
   uses the pinned version, and the skill doesn't raise it; if the plugin needs something newer, that's a question for
   the maintainer in the pull request. *(My call.)*
-- **Nothing in Gleanvolt lets anyone ask for a battery hold.** Gleanvolt holds only when its plan decides to, out of dry
-  run, during a charge it controls. Export control can be made to switch on purpose: the Grid export tab's minimum
-  price set above or below the current price, or the REST API's on/off. The skill doesn't add a "test the hold"
-  feature (the maintainer's decision).
+- **Both writes can be made on purpose.** The battery hold by hand: **Charging plan → Battery discharge hold**, with
+  or without a car, shown with `BatteryHold__Enabled=true` and writing with `BatteryHold__DryRun=false`. Export
+  control: the Grid export tab's minimum price set above or below the current price, or the REST API's on/off.
+  *(Corrected 2026-12-11 after the final review: this said no hold could be asked for, and the maintainer's choice
+  to ship GoodWe's hold as expected was made on that premise.)*
 - **Charger-style single-client trouble doesn't apply by default,** but the skill must warn: some devices serve one
   Modbus client, so anything else reading it (a home automation system, a second tool) has to be stopped while testing.
 
@@ -138,8 +139,8 @@ The steps are the same for both routes; steps 6 to 8 say how each one is done on
    (the original limit kept, put back when the owner unticks **Enable export control**, which sends a release). Then, for each write the owner's site can
    actually trigger, one real run on the owner's explicit yes while they watch the manufacturer's app, and the
    agent confirms what was written and that the original came back. Export can be triggered with the Grid export
-   tab's minimum price; a hold happens only during a charge Gleanvolt controls. A write the site can't trigger
-   (e.g. a hold without a charger) ships with its tests passing and is marked **expected** in the README and the
+   tab's minimum price; the hold with Charging plan's Battery discharge hold checkbox. A write not tried on the
+   device (no export price, or the owner declines) ships with its tests passing and is marked **expected** in the README and the
    repo's table, as Huawei's is. A feature the device doesn't have is `false` in `Features`.
 9. **Make it the repo's standard.** The page text in English and Czech, the README in Huawei's format, a fixtures
    README, `plugins.json`, the table row. Each claim in the README is either verified on this device, or marked
@@ -174,8 +175,9 @@ on the friend's device):
 - **Plugin:** `goodwe-inverter`, project `Gleanvolt.Plugin.GoodweInverter`, models GoodWe ET (and EH/BH/BT where the
   register map is shared; listed as expected until someone runs one).
 
-**The friend's site:** a GW10K-ET, **no EV charger**, and **Spotovky** for spot export prices. Gleanvolt will never
-ask for a battery hold there, but export control can run and can be switched on purpose. The reference for every
+**The friend's site:** a GW10K-ET, **no EV charger**, and **Spotovky** for spot export prices. No charge will ever ask
+for a battery hold there, but the hold can be switched by hand, and export control can run and be switched on
+purpose. The reference for every
 reading is **SEMS**, GoodWe's monitoring portal and app, which the friend has.
 
 **What gets verified, and what doesn't:**
@@ -184,7 +186,7 @@ reading is **SEMS**, GoodWe's monitoring portal and app, which the friend has.
 |---|---|---|
 | Readings (solar, grid, battery, SOC) | Snapshots + SEMS screenshots, compared | Verified |
 | Export control | Switched by hand while watching SEMS, then price control | Verified |
-| Battery hold | Can't happen without a charger | Included, tests passing, marked **expected** (the maintainer's decision) |
+| Battery hold | Possible by hand (Charging plan → Battery discharge hold), no charger needed | **To be decided again:** the choice of *expected* was made believing it couldn't be tried |
 
 **The rounds (the "elsewhere" route):**
 

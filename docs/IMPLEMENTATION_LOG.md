@@ -49,8 +49,13 @@ A second GoodWe run found more:
 
 **What the code showed.** The export design of 2026-12-07 had a **Hand back to the inverter** button. Today's UI has
 none: unticking **Enable export control** sends `Release`, which writes the maximum back
-(`GridExportCoordinator.cs`). The skill, the handout, the spec and the plan say that. There's no way to ask for a
-battery hold, so at a site without a charger a hold ships as *expected*.
+(`GridExportCoordinator.cs`). The skill, the handout, the spec and the plan say that. The plan first assumed the
+battery hold couldn't be asked for; the final review found **Charging plan → Battery discharge hold**, which holds by
+hand without a car (`PollingService.cs`, `_batteryHold.Hold || auto`). The skill now verifies the hold with it, and
+the round 2 handout has an optional hold part. The review also found: CI's matrix and the root solution must list a
+new plugin; the export limit the plugin reads must be compared with the app before Gleanvolt writes it back; the
+elsewhere route must ask what else reads the inverter; the button is **Search**; `PageUrl` for a plugin on another
+machine; and the handouts no longer say to unplug the computer to stop a write.
 
 **Files.**
 - New: `skills/gleanvolt-inverter-plugin/SKILL.md` and its `references/at-the-device.md` and
