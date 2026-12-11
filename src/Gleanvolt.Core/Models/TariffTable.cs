@@ -87,8 +87,8 @@ public sealed record TariffTable(IReadOnlyList<TariffPeriod> Weekday, IReadOnlyL
 /// pays, so the prices sit beside the selection rather than inside a section.</para>
 /// </summary>
 /// <param name="Provider">The selected strategy's id, as typed in the file; matched case-insensitively.</param>
-/// <param name="LowPricePerKwh">The low-tariff price, or null when not entered.</param>
-/// <param name="HighPricePerKwh">The high-tariff price, or null when not entered.</param>
+/// <param name="LowPricePerKwh">The low-tariff price on fixed import, or null when not entered.</param>
+/// <param name="HighPricePerKwh">The high-tariff price on fixed import, or null when not entered.</param>
 /// <param name="Sections">Each strategy's settings, keyed by <see cref="SectionKey"/>.</param>
 public sealed record TariffSettings(
     string Provider,
@@ -110,6 +110,22 @@ public sealed record TariffSettings(
 
     /// <summary>What a kWh exported in high tariff earns, for <see cref="GridPricing.Fixed"/> export; null when not entered.</summary>
     public decimal? ExportHighPricePerKwh { get; init; }
+
+    /// <summary>
+    /// The low-tariff distribution, for <see cref="GridPricing.Spot"/> import: added to the grid price plugin's price.
+    /// Kept apart from <see cref="LowPricePerKwh"/>, the whole price on fixed import, so switching between the two
+    /// never turns one into the other. Null when not entered.
+    /// </summary>
+    public decimal? DistributionLowPerKwh { get; init; }
+
+    /// <summary>The high-tariff distribution, for <see cref="GridPricing.Spot"/> import; null when not entered.</summary>
+    public decimal? DistributionHighPerKwh { get; init; }
+
+    /// <summary>The low-tariff import price the import pricing uses: the whole price on fixed, the distribution on spot.</summary>
+    public decimal? ImportLowPerKwh => ImportPricing == GridPricing.Spot ? DistributionLowPerKwh : LowPricePerKwh;
+
+    /// <summary>The high-tariff import price the import pricing uses: the whole price on fixed, the distribution on spot.</summary>
+    public decimal? ImportHighPerKwh => ImportPricing == GridPricing.Spot ? DistributionHighPerKwh : HighPricePerKwh;
 
     /// <summary>The export price entered for <paramref name="rate"/>, or null.</summary>
     public decimal? ExportPriceFor(TariffRate rate) => rate == TariffRate.Low ? ExportLowPricePerKwh : ExportHighPricePerKwh;
@@ -151,9 +167,12 @@ public sealed record TariffSettings(
         return this with { Sections = sections };
     }
 
-    /// <summary>Both prices in <paramref name="currency"/>, or null unless both were entered.</summary>
+    /// <summary>
+    /// Both import prices the import pricing uses (<see cref="ImportLowPerKwh"/>, <see cref="ImportHighPerKwh"/>) in
+    /// <paramref name="currency"/>, or null unless both were entered.
+    /// </summary>
     public TariffPrices? PricesIn(string currency) =>
-        LowPricePerKwh is { } low && HighPricePerKwh is { } high ? new TariffPrices(low, high, currency) : null;
+        ImportLowPerKwh is { } low && ImportHighPerKwh is { } high ? new TariffPrices(low, high, currency) : null;
 }
 
 /// <summary>What a <see cref="TariffProblem"/> is about, so a form can show it in place and the API can name it.</summary>
@@ -164,6 +183,12 @@ public static class TariffFields
 
     /// <summary>The low-tariff price.</summary>
     public const string LowPrice = "lowPricePerKwh";
+
+    /// <summary>The low-tariff distribution, for spot import.</summary>
+    public const string DistributionLow = "distributionLowPerKwh";
+
+    /// <summary>The high-tariff distribution, for spot import.</summary>
+    public const string DistributionHigh = "distributionHighPerKwh";
 
     /// <summary>The low-tariff export price.</summary>
     public const string ExportLowPrice = "exportLowPricePerKwh";

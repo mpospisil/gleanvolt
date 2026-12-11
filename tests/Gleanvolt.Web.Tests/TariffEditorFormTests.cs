@@ -335,16 +335,46 @@ public class TariffEditorFormTests : BunitContext
         PseudoLocale.AssertTranslated(form.Markup, "CZK");
     }
 
+    // Each import pricing keeps its own pair: the fixed price typed in is not shown as the distribution (2026-12-11).
     [Fact]
-    public void ImportSpotRelabelsPricesAsDistribution()
+    public void ImportSpotShowsItsOwnDistributionPrices()
     {
         var form = RenderTable();
-        Assert.StartsWith("Low tariff price", form.Find("label[for=tariff-low-price]").TextContent);
+        form.Find("#tariff-low-price").Input("1");
 
         form.Find("#tariff-import-pricing-spot").Change(true);
 
-        Assert.StartsWith("Distribution, low tariff", form.Find("label[for=tariff-low-price]").TextContent);
-        Assert.StartsWith("Distribution, high tariff", form.Find("label[for=tariff-high-price]").TextContent);
+        Assert.Empty(form.FindAll("#tariff-low-price"));
+        Assert.StartsWith("Distribution, low tariff", form.Find("label[for=tariff-distribution-low]").TextContent);
+        Assert.StartsWith("Distribution, high tariff", form.Find("label[for=tariff-distribution-high]").TextContent);
+        Assert.Equal(string.Empty, form.Find("#tariff-distribution-low").GetAttribute("value") ?? string.Empty);
+
+        form.Find("#tariff-distribution-low").Input("0,90");
+        form.Find("#tariff-distribution-high").Input("1.20");
+        form.Find("#tariff-import-pricing-fixed").Change(true);
+        Assert.Equal("1", form.Find("#tariff-low-price").GetAttribute("value"));
+
+        form.Find("#tariff-import-pricing-spot").Change(true);
+        Assert.Equal("0,90", form.Find("#tariff-distribution-low").GetAttribute("value"));
+        form.Find("#tariff-save").Click();
+
+        var saved = Assert.Single(_editor.Saves);
+        Assert.Equal(GridPricing.Spot, saved.ImportPricing);
+        Assert.Equal(1m, saved.LowPricePerKwh);
+        Assert.Equal(0.90m, saved.DistributionLowPerKwh);
+        Assert.Equal(1.20m, saved.DistributionHighPerKwh);
+    }
+
+    [Fact]
+    public void ADistributionThatIsNotAPriceIsShownOnItsField()
+    {
+        var form = RenderTable();
+        form.Find("#tariff-import-pricing-spot").Change(true);
+
+        form.Find("#tariff-distribution-low").Input("abc");
+
+        Assert.NotNull(form.Find("#tariff-distribution-low").ParentElement!.QuerySelector(".hint.error"));
+        Assert.True(form.Find("#tariff-save").HasAttribute("disabled"));
     }
 
     [Fact]

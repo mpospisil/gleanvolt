@@ -4,6 +4,36 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-11 — Spot import has its own distribution prices
+
+**Why.** On Settings → Forecast & prices, switching the import price from **Fixed, from the tariff** to **Spot**
+relabelled the two boxes as distribution but kept their values: one stored pair meant the whole price on Fixed and the
+distribution on Spot. A low-tariff price of 1 CZK/kWh showed up as a distribution of 1. Decision record: same date.
+
+**How.**
+- **Core.** `TariffSettings` gains `DistributionLowPerKwh`/`DistributionHighPerKwh`, and `ImportLowPerKwh`/
+  `ImportHighPerKwh`, the pair the import pricing uses. `PricesIn` answers that pair, so `TariffSchedule`,
+  `GridPriceResolver`, `ChargePriceLimitRules` and Home Assistant are unchanged. `TariffRules.CheckPrices(settings)`
+  checks only the pair in use, against `TariffFields.DistributionLow/High` on Spot.
+- **File.** `tariff.json` writes `distributionLowPerKwh`/`distributionHighPerKwh`. A file without them on Spot import
+  reads its low/high price as the distribution, and keeps it as the fixed price too.
+- **API.** `TariffSettingsRequest`/`Response` carry the distribution. A PUT takes it only with `importPricing`, as it
+  takes export prices only with `exportPricing`. `GET /tariff`'s `lowPricePerKwh`/`highPricePerKwh` are the pair in
+  use, as before. OpenAPI contract regenerated.
+- **Web.** `TariffEditorForm` shows the fixed pair on Fixed and the distribution pair (`#tariff-distribution-low/high`)
+  on Spot, each with its own text and parse check; switching shows each pricing's own values.
+
+**Not done.** The MCP server's `set_tariff` sends low/high and no `importPricing`, so on Spot import it now sets the
+fixed price, not the distribution; its tool text and contract copy need a follow-up in `gleanvolt-mcp`.
+
+**Files.** `src/Gleanvolt.Core/Models/TariffTable.cs`, `src/Gleanvolt.Core/Configuration/TariffRules.cs`,
+`src/Gleanvolt.Hosting/Tariff/TariffSettingsFile.cs`, `src/Gleanvolt.Api/Contracts/TariffContracts.cs`,
+`src/Gleanvolt.Api/Endpoints/TariffEndpoints.cs`, `src/Gleanvolt.Web/Components/TariffEditorForm.razor`, tests in Core,
+Hosting, Api and Web, `tests/Gleanvolt.Api.Tests/OpenApiContract.json`, `docs/CONFIGURATION.md`, `docs/HTTP_API.md`,
+the manual's grid-tariff and export-price pages (en, cs).
+
+---
+
 ## 2026-12-11 — One price limit for every mode, set on Settings
 
 **Why.** On the Pi a FastNoBattery charge waited through a whole low-tariff afternoon. The tariff's low import price is

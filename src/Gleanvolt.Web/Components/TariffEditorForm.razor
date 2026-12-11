@@ -76,26 +76,21 @@
 
         @PricingChoice("import", SettingsText.ImportPricing, _settings.ImportPricing, pricing => _settings = _settings with { ImportPricing = pricing }, TariffFields.ImportPricing)
 
-        <div class="pv-fields">
-            <div class="pv-field">
-                <label for="tariff-low-price">@Localized.Format(ImportSpot ? SettingsText.DistributionLow : SettingsText.LowPrice, Units.PriceUnit(Editor.Currency))</label>
-                <input id="tariff-low-price" type="text" inputmode="decimal" autocomplete="off" disabled="@ReadOnly"
-                       value="@_lowPrice" @oninput="e => Edit(() => _lowPrice = Text(e))" />
-                @if (FieldProblem(TariffFields.LowPrice) is { } low)
-                {
-                    <span class="hint @(low.IsWarning ? "warning" : "error")">@Localized.Say(low.Phrase, low.Message)</span>
-                }
+        @* Each import pricing has its own pair, so switching shows that pricing's prices, never the other's under a new label. *@
+        @if (ImportSpot)
+        {
+            <div class="pv-fields">
+                @PriceField("tariff-distribution-low", SettingsText.DistributionLow, _distributionLow, text => _distributionLow = text, TariffFields.DistributionLow)
+                @PriceField("tariff-distribution-high", SettingsText.DistributionHigh, _distributionHigh, text => _distributionHigh = text, TariffFields.DistributionHigh)
             </div>
-            <div class="pv-field">
-                <label for="tariff-high-price">@Localized.Format(ImportSpot ? SettingsText.DistributionHigh : SettingsText.HighPrice, Units.PriceUnit(Editor.Currency))</label>
-                <input id="tariff-high-price" type="text" inputmode="decimal" autocomplete="off" disabled="@ReadOnly"
-                       value="@_highPrice" @oninput="e => Edit(() => _highPrice = Text(e))" />
-                @if (FieldProblem(TariffFields.HighPrice) is { } high)
-                {
-                    <span class="hint @(high.IsWarning ? "warning" : "error")">@Localized.Say(high.Phrase, high.Message)</span>
-                }
+        }
+        else
+        {
+            <div class="pv-fields">
+                @PriceField("tariff-low-price", SettingsText.LowPrice, _lowPrice, text => _lowPrice = text, TariffFields.LowPrice)
+                @PriceField("tariff-high-price", SettingsText.HighPrice, _highPrice, text => _highPrice = text, TariffFields.HighPrice)
             </div>
-        </div>
+        }
 
         @PricingChoice("export", SettingsText.ExportPricing, _settings.ExportPricing, pricing => _settings = _settings with { ExportPricing = pricing }, TariffFields.ExportPricing)
 
@@ -147,6 +142,8 @@
     private TariffSettings _settings = TariffSettings.None;
     private string _lowPrice = string.Empty;
     private string _highPrice = string.Empty;
+    private string _distributionLow = string.Empty;
+    private string _distributionHigh = string.Empty;
     private string _exportLowPrice = string.Empty;
     private string _exportHighPrice = string.Empty;
     private IReadOnlyList<TariffProblem> _problems = [];
@@ -214,6 +211,8 @@
         _settings = Editor.Read();
         _lowPrice = Price(_settings.LowPricePerKwh);
         _highPrice = Price(_settings.HighPricePerKwh);
+        _distributionLow = Price(_settings.DistributionLowPerKwh);
+        _distributionHigh = Price(_settings.DistributionHighPerKwh);
         _exportLowPrice = Price(_settings.ExportLowPricePerKwh);
         _exportHighPrice = Price(_settings.ExportHighPricePerKwh);
         _saveErrors = [];
@@ -273,6 +272,8 @@
     {
         LowPricePerKwh = ParsePrice(_lowPrice),
         HighPricePerKwh = ParsePrice(_highPrice),
+        DistributionLowPerKwh = ParsePrice(_distributionLow),
+        DistributionHighPerKwh = ParsePrice(_distributionHigh),
         ExportLowPricePerKwh = ParsePrice(_exportLowPrice),
         ExportHighPricePerKwh = ParsePrice(_exportHighPrice),
     };
@@ -284,14 +285,19 @@
             yield break;
         }
 
-        if (_lowPrice.Trim().Length > 0 && ParsePrice(_lowPrice) is null)
+        // Only the import pair shown is checked; the other is kept, hidden and unused.
+        var (low, high, lowField, highField) = ImportSpot
+            ? (_distributionLow, _distributionHigh, TariffFields.DistributionLow, TariffFields.DistributionHigh)
+            : (_lowPrice, _highPrice, TariffFields.LowPrice, TariffFields.HighPrice);
+
+        if (low.Trim().Length > 0 && ParsePrice(low) is null)
         {
-            yield return new TariffProblem(TariffFields.LowPrice, null, SettingsText.NotAPrice);
+            yield return new TariffProblem(lowField, null, SettingsText.NotAPrice);
         }
 
-        if (_highPrice.Trim().Length > 0 && ParsePrice(_highPrice) is null)
+        if (high.Trim().Length > 0 && ParsePrice(high) is null)
         {
-            yield return new TariffProblem(TariffFields.HighPrice, null, SettingsText.NotAPrice);
+            yield return new TariffProblem(highField, null, SettingsText.NotAPrice);
         }
 
         // The export prices are shown, and checked, only on fixed export pricing.

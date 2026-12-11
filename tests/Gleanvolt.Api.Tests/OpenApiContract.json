@@ -972,6 +972,8 @@
       "windows": "array\u003C$TariffWindowResponse\u003E (required)"
     },
     "TariffSettingsRequest": {
+      "distributionHighPerKwh": "number|string(double)?",
+      "distributionLowPerKwh": "number|string(double)?",
       "exportHighPricePerKwh": "number|string(double)?",
       "exportLowPricePerKwh": "number|string(double)?",
       "exportPricing": "any",
@@ -982,6 +984,8 @@
       "settings": "object? (required)"
     },
     "TariffSettingsResponse": {
+      "distributionHighPerKwh": "number|string(double)?",
+      "distributionLowPerKwh": "number|string(double)?",
       "exportHighPricePerKwh": "number|string(double)? (required)",
       "exportLowPricePerKwh": "number|string(double)? (required)",
       "exportPricing": "$GridPricing (required)",

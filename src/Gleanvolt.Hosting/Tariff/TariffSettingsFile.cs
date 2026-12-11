@@ -84,7 +84,7 @@ public sealed class TariffSettingsFile : ITariffEditor
         }
 
         return [
-            .. TariffRules.CheckPrices(settings.LowPricePerKwh, settings.HighPricePerKwh),
+            .. TariffRules.CheckPrices(settings),
             .. TariffRules.CheckPricing(settings),
             .. provider.Check(settings.SectionFor(provider.Id)),
         ];
@@ -187,6 +187,9 @@ public sealed class TariffSettingsFile : ITariffEditor
         decimal? high = null;
         decimal? exportLow = null;
         decimal? exportHigh = null;
+        decimal? distributionLow = null;
+        decimal? distributionHigh = null;
+        var hasDistribution = false;
         var importPricing = GridPricing.Fixed;
         var exportPricing = GridPricing.Spot;
         var sections = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
@@ -203,6 +206,14 @@ public sealed class TariffSettingsFile : ITariffEditor
                     break;
                 case "highpriceperkwh":
                     high = node?.GetValue<decimal>();
+                    break;
+                case "distributionlowperkwh":
+                    distributionLow = node?.GetValue<decimal>();
+                    hasDistribution = true;
+                    break;
+                case "distributionhighperkwh":
+                    distributionHigh = node?.GetValue<decimal>();
+                    hasDistribution = true;
                     break;
                 case "exportlowpriceperkwh":
                     exportLow = node?.GetValue<decimal>();
@@ -226,9 +237,19 @@ public sealed class TariffSettingsFile : ITariffEditor
             }
         }
 
+        // A file from before the distribution had its own keys: on spot import its low/high price was the
+        // distribution, so that is what it still is. The low/high price is left in place too, so nothing is lost.
+        if (!hasDistribution && importPricing == GridPricing.Spot)
+        {
+            distributionLow = low;
+            distributionHigh = high;
+        }
+
         return new TariffSettings(provider, low, high, sections)
         {
             ImportPricing = importPricing,
+            DistributionLowPerKwh = distributionLow,
+            DistributionHighPerKwh = distributionHigh,
             ExportPricing = exportPricing,
             ExportLowPricePerKwh = exportLow,
             ExportHighPricePerKwh = exportHigh,
@@ -251,6 +272,8 @@ public sealed class TariffSettingsFile : ITariffEditor
             ["lowPricePerKwh"] = settings.LowPricePerKwh,
             ["highPricePerKwh"] = settings.HighPricePerKwh,
             ["importPricing"] = settings.ImportPricing.ToString(),
+            ["distributionLowPerKwh"] = settings.DistributionLowPerKwh,
+            ["distributionHighPerKwh"] = settings.DistributionHighPerKwh,
             ["exportPricing"] = settings.ExportPricing.ToString(),
             ["exportLowPricePerKwh"] = settings.ExportLowPricePerKwh,
             ["exportHighPricePerKwh"] = settings.ExportHighPricePerKwh,
