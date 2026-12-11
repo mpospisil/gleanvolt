@@ -4,6 +4,64 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-11 — One price limit for every mode, set on Settings
+
+**Why.** On the Pi a FastNoBattery charge waited through a whole low-tariff afternoon. The tariff's low import price is
+3.574 CZK/kWh. The Fast tab's price limit field prefilled it formatted to two decimals, so ticking the box saved 3.57,
+and the gate held every slot because 3.574 > 3.57. The status read "Import price 3.57 above 3.57, no price known after
+16:50": both numbers rounded, and the time was the end of the 48-hour horizon with no date. The owner wanted one value
+for every mode, typed once on Settings, with each mode keeping only its tick. Design:
+`docs/superpowers/specs/2026-12-11-shared-price-limit-design.md`; plan: `docs/superpowers/plans/2026-12-11-shared-price-limit.md`.
+
+**How.**
+- **Core.** `PriceText.Format` writes a price with 2–4 decimals (`0.00##`). `PriceWait` uses it, and when the known
+  prices reach the 48 h horizon with nothing under the limit it says "nothing at or under the limit in the next 48 h".
+  A horizon end on another day carries its date.
+- **Settings.** `IChargePriceLimitSettings` gains `MaxPerKwh`, `SetMax`, `SetEnabled` and `Changed`; `LimitFor(mode)` still
+  answers a `ChargePriceLimit`, so `PriceGate` and the strategies are unchanged. `charge-settings.json` gets
+  `priceLimitPerKwh`; every save also writes the value into the per-mode entries and the old flags, for an older build.
+- **Migration.** Runs only when an earlier build left something: a per-mode value, or a low-tariff flag with no limit
+  saved. The value becomes the tariff's low import price, else Fast's, else SolarGrid's. A fresh install has no value.
+  A cleared value stays cleared.
+- **Clearing** is refused (`RefusedInUse`) while Fast or SolarGrid is ticked, or while a running Targeted charge has its
+  tick on. A finished target's request stays set, so only a running one counts.
+- **Targeted.** A request carries its on/off; `TargetedChargeProvider.Resolve` compares with the shared value at every
+  replan, so a new value reaches a running target, and a request saved with its own value no longer uses it.
+- **API.** `/charging/price-limit` has a top-level `maxPricePerKwh` and `clearMaxPricePerKwh`. A per-mode value is a
+  deprecated alias that sets the one value; different values in one request are a 400. A started targeted request's
+  value, sent with the limit on, becomes the one value; a preview sets nothing.
+- **Home Assistant.** New number `price_limit_max` (step 0.001). The per-mode and target numbers are deprecated aliases
+  that show and set it; the target number now applies at once instead of being held for **Activate target**. Number
+  states keep four decimals.
+- **Web.** `PriceLimitForm` is the first section of Settings → Forecast & prices. `PriceLimitOption` on the Plan tabs
+  is a tick and a label stating the value, with a link to Settings; greyed out with no tariff or no value.
+  `Units.PricePerKwh` no longer rounds to the hundredth.
+
+**Found on the way.** The Home Assistant number states were written with `0.##`, so Home Assistant showed the same
+rounded 3.57. The first form parsed with the handler's culture, which in a live circuit need not be Czech, so "3,574"
+could be refused; it now replaces the comma, as the tariff form does.
+
+**Review.** A fresh reviewer read the whole branch. Fixed: clearing while a running target held the value, the comma,
+and a targeted request with its limit off changing every mode's value. Deferred as minor: the PUT can write part of a
+request before a 400 (a clear refused after a tick change, or no tariff); a form's unsaved typing can be replaced
+when a tick changes elsewhere; the migration log doesn't mention a dropped SolarGrid value; Home Assistant's step is
+0.001 against four kept decimals.
+
+**Not here.** gleanvolt-ha (one number entity) and gleanvolt-mcp (`gleanvolt_set_price_limit` with one value, the
+OpenAPI copy regenerated) follow in their own repos; until then they work through the aliases.
+
+**Files.**
+- Core: `Models/PriceText.cs` (new), `Strategies/PriceWait.cs`, `Interfaces/IChargePriceLimitSettings.cs`,
+  `Configuration/ChargePriceLimitRules.cs`.
+- Hosting: `Tariff/ChargePriceLimitSettings.cs`, `Resume/ChargeSettingsFile.cs`, `Targeting/TargetedChargeProvider.cs`,
+  `HomeAssistant/HaDiscovery.cs`, `HomeAssistant/HomeAssistantMqttWorker.cs`.
+- Api: `Contracts/ControlContracts.cs`, `Endpoints/ControlEndpoints.cs`, `Endpoints/PlanEndpoints.cs`.
+- Web: `Components/PriceLimitForm.razor` (new), `Components/Plan/PriceLimitOption.razor`, `Components/Pages/ForecastPrices.razor`,
+  `Components/Units.cs`, `Resources/PlanText(.cs).resx`, `Resources/SettingsText(.cs).resx`.
+- Tests across Core, Hosting, Api, Web and Screenshots; `tests/Gleanvolt.Api.Tests/OpenApiContract.json`.
+- Docs: `docs/HOME_ASSISTANT.md`, `docs/DECISIONS.md`, the manual (en, cs: grid tariff, settings, fast, solar-grid,
+  targeted, choosing, updating, home-assistant) and its screenshots, with `settings-price-limit.png` new.
+
 ## 2026-12-11 — A skill for writing an inverter plugin (`gleanvolt-inverter-plugin`)
 
 **Why.** Every inverter Gleanvolt doesn't support needs a plugin, and the people who own one are mostly not
