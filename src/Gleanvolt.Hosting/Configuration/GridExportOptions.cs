@@ -3,7 +3,7 @@ namespace Gleanvolt.Hosting.Configuration;
 /// <summary>
 /// Configuration for grid export control. Bound from the <c>"GridExport"</c> section. Like the battery hold,
 /// the feature writes to the inverter, so it is off by default and starts as a dry run. Both values only seed
-/// the runtime switches in <c>GridExportSettings</c>: once somebody changes one on the Grid export tab or
+/// the runtime switches in <c>GridExportSettings</c>: once somebody changes one on the Grid export page or
 /// through the API, the kept value wins over this.
 /// </summary>
 public sealed class GridExportOptions

@@ -30,6 +30,9 @@ public sealed class ExternalInverterDriver : IInverterDriver
         ? new InverterCapabilities(features.HasBatteryHold, features.HasPhaseOutput, features.HasExportControl)
         : new InverterCapabilities(HasBatteryHold: false, HasPhaseOutput: false, HasExportControl: false);
 
+    /// <summary>Whether a plugin has said what it can do; until then <see cref="Capabilities"/> says nothing about the inverter.</summary>
+    public bool CapabilitiesKnown => _link.Features is not null;
+
     public IBatteryDischargeControl? BatteryHold => _hold;
 
     public IExportControl? ExportControl => _export;

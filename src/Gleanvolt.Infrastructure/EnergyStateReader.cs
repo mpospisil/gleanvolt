@@ -22,6 +22,9 @@ public sealed class EnergyStateReader : IEnergyStateReader
     // rather than in each consumer: surplus, house profile, battery hold, energy intervals and Home
     // Assistant then all read the same number without knowing there was anything to correct.
     private readonly GridPhase? _unmeteredGridPhase;
+
+    // Whether the missing per-phase output has been logged, so it is said once.
+    private bool _phaseOutputMissingSaid;
     private readonly int _evPhases;
 
     // Whether the last poll reached the charger. Only used to keep the log to one line per outage
@@ -44,16 +47,6 @@ public sealed class EnergyStateReader : IEnergyStateReader
         _logger = logger;
         _unmeteredGridPhase = site?.UnmeteredGridPhase;
         _evPhases = limits?.Phases ?? 3;
-
-        // The correction needs the inverter's output per phase. Only SolaX exists today and it reports
-        // one, so this cannot fire yet; once the driver is chosen in configuration (#318), the rules
-        // refuse the combination before it gets here.
-        if (_unmeteredGridPhase is { } blind && !inverter.Capabilities.HasPhaseOutput)
-        {
-            _logger.LogWarning(
-                "The grid meter is configured as blind on {Phase}, but this inverter does not report its output per phase, so the meter is read as it is.",
-                blind);
-        }
     }
 
     public async Task<EnergyState> ReadAsync(CancellationToken cancellationToken = default)
@@ -75,9 +68,28 @@ public sealed class EnergyStateReader : IEnergyStateReader
             EvChargerReadError = evChargerError,
         };
 
-        return _unmeteredGridPhase is { } blind && inverter.InverterOutputPerPhase is { } inverterOutput
-            ? WithUnmeteredPhaseEstimated(state, inverterOutput, blind)
-            : state;
+        if (_unmeteredGridPhase is not { } blind)
+        {
+            return state;
+        }
+
+        if (inverter.InverterOutputPerPhase is { } inverterOutput)
+        {
+            return WithUnmeteredPhaseEstimated(state, inverterOutput, blind);
+        }
+
+        // The correction needs the inverter's output per phase. Said at the first reading without it, not at the
+        // start: an inverter behind a plugin says what it can do only once the plugin has connected, and a warning
+        // at the start was false for every plugin that reports it (#549).
+        if (!_phaseOutputMissingSaid)
+        {
+            _phaseOutputMissingSaid = true;
+            _logger.LogWarning(
+                "The grid meter is configured as blind on {Phase}, but this inverter does not report its output per phase, so the meter is read as it is.",
+                blind);
+        }
+
+        return state;
     }
 
     private EnergyState WithUnmeteredPhaseEstimated(EnergyState state, PhaseWatts inverterOutput, GridPhase blind)

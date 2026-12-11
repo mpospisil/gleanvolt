@@ -132,9 +132,13 @@ public sealed class SolarForecastRefreshWorker : BackgroundService
             return _refreshInterval;
         }
 
-        var sleep = untilDaylight < _options.MaxNightSleep ? untilDaylight : _options.MaxNightSleep;
+        // Capped, the refresh comes before first light, and the line must not say it comes at it (#549).
+        var capped = untilDaylight >= _options.MaxNightSleep;
+        var sleep = capped ? _options.MaxNightSleep : untilDaylight;
         _logger.LogInformation(
-            "Sun is down (forecast {ExpectedWatts:F0}W); next forecast refresh in {SleepHours:F1}h, around first light at {NextDaylight:HH:mm}.",
+            capped
+                ? "Sun is down (forecast {ExpectedWatts:F0}W); next forecast refresh in {SleepHours:F1}h, the longest night sleep; first light is at {NextDaylight:HH:mm}."
+                : "Sun is down (forecast {ExpectedWatts:F0}W); next forecast refresh in {SleepHours:F1}h, just before first light at {NextDaylight:HH:mm}.",
             expectedNow,
             sleep.TotalHours,
             nextDaylight.Value.LocalDateTime);

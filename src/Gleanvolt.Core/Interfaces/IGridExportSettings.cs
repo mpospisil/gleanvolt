@@ -3,7 +3,7 @@ using Gleanvolt.Core.Models;
 namespace Gleanvolt.Core.Interfaces;
 
 /// <summary>
-/// The runtime settings of grid export control, which the Grid export tab and the API change and the
+/// The runtime settings of grid export control, which the Grid export page and the API change and the
 /// coordinator reads. Each change names its <c>source</c> for the log.
 /// </summary>
 public interface IGridExportSettings
@@ -12,7 +12,7 @@ public interface IGridExportSettings
     /// Whether export control is on: while true Gleanvolt switches export by the export price (0 below the minimum
     /// or with no price for now, the maximum export power at or above it). While false it does not switch export, a
     /// saved maximum is written and a zero Gleanvolt set is written back to the maximum. Configuration only seeds
-    /// it; the Grid export tab and the API change it.
+    /// it; the Grid export page and the API change it.
     /// </summary>
     bool Enabled { get; }
 

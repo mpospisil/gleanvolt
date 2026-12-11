@@ -675,7 +675,7 @@ public static class GleanvoltHostingExtensions
 
         // Grid export control: switches the inverter's export limit by export spot price or on an API client's
         // command. Off by default and a dry run when on, like the hold; configuration only seeds those two
-        // switches, which the Grid export tab and the API change at runtime. One settings instance serves the
+        // switches, which the Grid export page and the API change at runtime. One settings instance serves the
         // coordinator (concrete), the inverter's write gate and the API/web (interface).
         services.Configure<GridExportOptions>(configuration.GetSection(GridExportOptions.SectionName));
         services.AddSingleton(provider => new Gleanvolt.Hosting.GridExport.GridExportSettings(

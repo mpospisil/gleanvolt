@@ -48,7 +48,11 @@ public sealed class GridExportCoordinator
     public string StartupSummary()
     {
         var supported = _driver.Capabilities.HasExportControl && _driver.ExportControl is not null;
-        var support = supported ? "the inverter supports it" : "the inverter does not support it";
+
+        // An inverter plugin says what it can do only once it has connected, which is after this line is logged (#549).
+        var support = _driver is Inverters.ExternalInverterDriver { CapabilitiesKnown: false }
+            ? "whether the inverter supports it is known once its plugin connects"
+            : supported ? "the inverter supports it" : "the inverter does not support it";
         if (!_settings.Enabled)
         {
             return $"disabled ({support})";

@@ -86,7 +86,7 @@ public class PairingRequestsListTests : PageTest
     [Theory]
     [InlineData(PairingBlock.Duplicate, "Two plugins ask with this name")]
     [InlineData(PairingBlock.KindOff, "This kind of plugin is turned off.")]
-    [InlineData(PairingBlock.AnotherProvider, "already uses another charger plugin")]
+    [InlineData(PairingBlock.AnotherProvider, "already uses another plugin of this kind")]
     public void A_blocked_request_cannot_be_accepted_and_says_why(PairingBlock block, string why)
     {
         _providers.Waiting.Add(Request(block: block));

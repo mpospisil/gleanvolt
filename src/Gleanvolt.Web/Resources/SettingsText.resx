@@ -1066,7 +1066,7 @@
     <value>This kind of plugin is turned off.</value>
   </data>
   <data name="PairingBlockAnotherProvider" xml:space="preserve">
-    <value>Gleanvolt already uses another charger plugin. Forget it first.</value>
+    <value>Gleanvolt already uses another plugin of this kind. Forget that one first.</value>
   </data>
   <data name="PairingGone" xml:space="preserve">
     <value>That plugin is no longer waiting, or can no longer be accepted.</value>
