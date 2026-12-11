@@ -403,13 +403,16 @@
       "maxPricePerKwh": "number|string(double)?"
     },
     "ChargePriceLimitsRequest": {
+      "clearMaxPricePerKwh": "boolean",
       "fastNoBattery": "any",
+      "maxPricePerKwh": "number|string(double)?",
       "solarGrid": "any"
     },
     "ChargePriceLimitsResponse": {
       "currency": "string (required)",
       "fastNoBattery": "$ChargePriceLimitBody (required)",
       "lowTariffPricePerKwh": "number|string(double)? (required)",
+      "maxPricePerKwh": "number|string(double)? (required)",
       "solarGrid": "$ChargePriceLimitBody (required)"
     },
     "ChargerAvailabilityState": "enum[available|noPlugin|needsOwner|error]",
