@@ -1,12 +1,14 @@
 # Agent skills
 
-Two [Agent Skills](https://agentskills.io) for AI agents that read `SKILL.md` (Claude Code, Codex CLI,
-Cursor, Gemini CLI and others). They are also listed on [Agensi](https://www.agensi.io) (#390).
+Three [Agent Skills](https://agentskills.io) for AI agents that read `SKILL.md` (Claude Code, Codex CLI,
+Cursor, Gemini CLI and others). The install and setup skills are also listed on [Agensi](https://www.agensi.io)
+(#390); `gleanvolt-inverter-plugin` will be once it has written its first plugin on real hardware.
 
 | Skill | What it does |
 |---|---|
 | [`gleanvolt-install`](gleanvolt-install/SKILL.md) | Picks the install path for the host (Linux package, Docker, NAS, Windows), checks the prerequisites, installs or updates Gleanvolt and the plugins for the inverter, charger, car and weather, and checks that the web UI answers on port 8090 |
 | [`gleanvolt-setup`](gleanvolt-setup/SKILL.md) | Prepares the inverter and charger, writes a setup file with the site and the car and applies it with `setup --file`, guides the user through accepting the inverter, charger, car and weather plugins, and ends with a check of the Overview. On a NAS, the browser wizard instead |
+| [`gleanvolt-inverter-plugin`](gleanvolt-inverter-plugin/SKILL.md) | Writes an inverter plugin for an inverter Gleanvolt doesn't support yet: finds the Modbus registers, reads the real inverter in dry run and compares it with the manufacturer's app, records it as tests, adds the battery hold and export control, and opens a pull request on gleanvolt-inverters. For an inverter on the user's network, or elsewhere (a friend's) through rounds with a lent computer |
 
 The [user manual](https://mpospisil.github.io/gleanvolt/latest/en/) is the source of truth. The
 skills link to it for each step and don't replace it. The agent never handles the web UI password or its
@@ -18,15 +20,16 @@ contain no scripts: every command is written out in `SKILL.md`.
 Copy the skill's folder into your agent's skills folder, e.g. for Claude Code:
 
 ```bash
-cp -r skills/gleanvolt-install skills/gleanvolt-setup ~/.claude/skills/
+cp -r skills/gleanvolt-install skills/gleanvolt-setup skills/gleanvolt-inverter-plugin ~/.claude/skills/
 ```
 
-Then ask the agent to "install Gleanvolt on this machine".
+Then ask the agent to "install Gleanvolt on this machine", or "write a Gleanvolt plugin for my inverter".
 
 ## Changing a skill
 
 - Keep each skill self-contained: one folder, `SKILL.md` at its root, no hidden files, no symlinks, no
-  scripts.
+  scripts. Plain Markdown pages in a `references/` folder are fine when `SKILL.md` would pass its 500-line
+  limit; link them from `SKILL.md`.
 - Link to the manual under `https://mpospisil.github.io/gleanvolt/latest/`, English pages.
 - `metadata.version` is the skill's own version. It changes when the skill does, not with every Gleanvolt
   release. `metadata.gleanvolt-min` is the oldest Gleanvolt line it works with (e.g. `"1.4"`).
