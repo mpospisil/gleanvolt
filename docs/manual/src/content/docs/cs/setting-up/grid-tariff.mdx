@@ -9,10 +9,37 @@ Mnoho domácností platí za elektřinu dvě ceny: **nízký tarif** v určitýc
 **vysoký tarif** po zbytek dne. V Česku ho přepíná distributor signálem **HDO**.
 
 Když zadáte hodiny a ceny nízkého tarifu, režimy nabíjení, které kupují ze sítě, umí počkat na nízkou
-cenu: **Fast (no battery)**, **Solar + grid** a **Targeted**, pokud zaškrtnete **Nabíjet jen při ceně
-nejvýše** a necháte v něm cenu nízkého tarifu (s importem oceněným pluginem cen elektřiny jsou ceny
-tarifu jen distribuce, takže pole začíná prázdné: zadejte, kolik nejvýše chcete za kWh zaplatit). Samotné
-zadání hodin na nabíjení nic nemění; **Přehled** jen ukazuje, který tarif právě platí.
+cenu: **Fast (no battery)**, **Solar + grid** a **Targeted**, jakmile nastavíte
+[cenový limit](#cenový-limit) a v režimu ho zaškrtnete. Samotné zadání hodin na nabíjení nic nemění;
+**Přehled** jen ukazuje, který tarif právě platí.
+
+## Cenový limit
+
+Cenový limit je nejvyšší cena za kWh ze sítě, za kterou se auto smí nabíjet. Je to jedna hodnota pro
+všechny režimy a najdete ji úplně nahoře v **Nastavení → Předpověď a ceny**. Každý režim v **Plánu
+nabíjení** má zaškrtávací pole **Cenový limit**, které ho pro daný režim zapíná, a jeho popisek hodnotu
+uvádí.
+
+<Steps>
+
+1. Otevřete **Nastavení → Předpověď a ceny**. **Cenový limit** je nahoře.
+
+2. Zadejte, kolik nejvýše chcete za kWh zaplatit. Chcete-li nabíjet jen v nízkém tarifu, zadejte přesně
+   cenu nízkého tarifu, například **3,574**: ukazuje ji nápověda pod polem. Hodnota se uloží tak, jak ji
+   zadáte, na čtyři desetinná místa.
+
+3. Stiskněte **Uložit**. Platí hned, i pro nabíjení, které právě běží.
+
+4. V **Plánu nabíjení** zaškrtněte **Cenový limit** u režimů, které se jím mají řídit.
+
+</Steps>
+
+![Sekce Cenový limit v Nastavení: nejvyšší cena za kWh 2,10 CZK/kWh a pod polem cena nízkého tarifu.](../../../../assets/screenshots/settings-price-limit.png)
+
+Porovnává se cena, kterou za kWh platíte: cena z tarifu, nebo s importem oceněným pluginem cen elektřiny
+cena z pluginu plus distribuce. Se spotovým importem jsou ceny tarifu jen distribuce, takže zadejte celou
+cenu, kterou jste ochotni zaplatit. Dokud žádná cena známá není, auto čeká. Hodnotu nejde smazat, dokud ji
+má některý režim zaškrtnutou.
 
 ## Kde najít hodiny nízkého tarifu
 

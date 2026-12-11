@@ -30,10 +30,13 @@ public sealed record SavedChargeSettings
     /// <summary>Low tariff only for SolarGrid, kept the same way.</summary>
     public bool? SolarGridLowTariffOnly { get; init; }
 
-    /// <summary>FastNoBattery's price limit.</summary>
+    /// <summary>The one price limit value every mode compares with, per kWh; null while none is set.</summary>
+    public decimal? PriceLimitPerKwh { get; init; }
+
+    /// <summary>FastNoBattery's price limit: its on/off, and the one value again for an older build.</summary>
     public ChargePriceLimit? FastNoBatteryPriceLimit { get; init; }
 
-    /// <summary>SolarGrid's price limit.</summary>
+    /// <summary>SolarGrid's price limit, kept the same way.</summary>
     public ChargePriceLimit? SolarGridPriceLimit { get; init; }
 
     // An earlier build also kept gridExportController and gridExportApiCommand here: who controlled grid export

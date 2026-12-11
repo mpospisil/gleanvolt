@@ -70,21 +70,32 @@ public sealed record ChargePriceLimitBody(bool Enabled, decimal? MaxPricePerKwh 
 }
 
 /// <summary>
-/// Change the price limit of one or both of the modes that buy from the grid. A field left out, or null, is left as
-/// it is. With it on, <c>fastNoBattery</c> and <c>solarGrid</c> charge only while the import final price (the tariff's,
-/// or the grid price plugin's plus distribution) is at or under the limit, and wait otherwise, unknown prices
-/// included.
+/// Change the price limit: <b>one value for every mode</b>, and whether each of <c>fastNoBattery</c> and
+/// <c>solarGrid</c> has it on. A field left out, or null, is left as it is. With it on, a mode charges only while the
+/// import final price (the tariff's, or the grid price plugin's plus distribution) is at or under the value, and waits
+/// otherwise, unknown prices included. A Targeted charge's on/off rides on its request and compares with the same value.
 /// </summary>
-/// <param name="FastNoBattery"><c>fastNoBattery</c>'s limit.</param>
-/// <param name="SolarGrid"><c>solarGrid</c>'s limit.</param>
-public sealed record ChargePriceLimitsRequest(ChargePriceLimitBody? FastNoBattery = null, ChargePriceLimitBody? SolarGrid = null);
+/// <param name="MaxPricePerKwh">The value, in the site currency per kWh, −100 to 100.</param>
+/// <param name="ClearMaxPricePerKwh">True clears the value; refused while a mode has its limit on.</param>
+/// <param name="FastNoBattery">
+/// <c>fastNoBattery</c>'s on/off. Its <c>maxPricePerKwh</c> is deprecated: it sets the one value, and must then equal
+/// every other value in the request.
+/// </param>
+/// <param name="SolarGrid"><c>solarGrid</c>'s on/off, the same way.</param>
+public sealed record ChargePriceLimitsRequest(
+    decimal? MaxPricePerKwh = null,
+    bool ClearMaxPricePerKwh = false,
+    ChargePriceLimitBody? FastNoBattery = null,
+    ChargePriceLimitBody? SolarGrid = null);
 
-/// <summary>The price limits as the controller is using them. Applied from the next poll, and kept across restarts.</summary>
-/// <param name="FastNoBattery"><c>fastNoBattery</c>'s limit.</param>
-/// <param name="SolarGrid"><c>solarGrid</c>'s limit.</param>
+/// <summary>The price limit as the controller is using it. Applied from the next poll, and kept across restarts.</summary>
+/// <param name="MaxPricePerKwh">The one value every mode compares with; null while none is set.</param>
+/// <param name="FastNoBattery"><c>fastNoBattery</c>'s on/off; its <c>maxPricePerKwh</c> is the one value (deprecated).</param>
+/// <param name="SolarGrid"><c>solarGrid</c>'s, the same way.</param>
 /// <param name="LowTariffPricePerKwh">The tariff's low import price: what low tariff only means as a limit. Null when none is entered.</param>
 /// <param name="Currency">The site currency the prices are in.</param>
 public sealed record ChargePriceLimitsResponse(
+    decimal? MaxPricePerKwh,
     ChargePriceLimitBody FastNoBattery,
     ChargePriceLimitBody SolarGrid,
     decimal? LowTariffPricePerKwh,

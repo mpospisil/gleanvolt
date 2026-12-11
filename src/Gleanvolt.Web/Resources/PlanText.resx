@@ -774,9 +774,6 @@
   <data name="ChargerUnavailable" xml:space="preserve">
     <value>No mode can start: Gleanvolt can't control the charger. {0}</value>
   </data>
-  <data name="PriceLimit" xml:space="preserve">
-    <value>Charge only at or under</value>
-  </data>
   <data name="PriceLimitTopic" xml:space="preserve">
     <value>Price limit</value>
   </data>
@@ -793,7 +790,7 @@
     <value>Set up a tariff in {0} first; without one no import price is known.</value>
   </data>
   <data name="LowTariffOnlyWithoutPrices" xml:space="preserve">
-    <value>Low tariff only was on. It is now a price limit, which is off: the tariff gave no low price to use (it needs both prices, with import priced by the tariff). Enter them in {0}, or set a limit here.</value>
+    <value>Low tariff only was on. It is now a price limit, which is off: the tariff gave no low price to use (it needs both prices, with import priced by the tariff). Enter them, or set a price limit, in {0}.</value>
   </data>
   <data name="WaitingAboveLimitUntil" xml:space="preserve">
     <value>Waiting: the import price {0} is above the limit until {1:HH:mm}.</value>
@@ -804,19 +801,25 @@
   <data name="WaitingNoPrice" xml:space="preserve">
     <value>Waiting: no import price is known.</value>
   </data>
-  <data name="PriceLimitNotAPrice" xml:space="preserve">
-    <value>Enter the limit as a number, such as 2.10.</value>
-  </data>
   <data name="PriceLimitNoLimit" xml:space="preserve">
-    <value>Enter a limit first.</value>
-  </data>
-  <data name="PriceLimitOutOfRange" xml:space="preserve">
-    <value>The limit must be between -100 and 100.</value>
+    <value>Set a price limit in Settings first.</value>
   </data>
   <data name="PriceLimitNoPriceSource" xml:space="preserve">
     <value>Set up a tariff first: without one no import price is known.</value>
   </data>
   <data name="SunOnlyNoPriceLimit" xml:space="preserve">
     <value>The price limit is off while Sun only is ticked: sun only buys nothing from the grid at any price.</value>
+  </data>
+  <data name="PriceLimitAtMost" xml:space="preserve">
+    <value>Price limit: charge only while import costs at most {0}</value>
+  </data>
+  <data name="PriceLimitSetIn" xml:space="preserve">
+    <value>Set in {0}.</value>
+  </data>
+  <data name="PriceLimitNoValue" xml:space="preserve">
+    <value>Set a price limit in {0} first.</value>
+  </data>
+  <data name="PriceLimitWhere_0" xml:space="preserve">
+    <value>Settings → Forecast &amp; prices</value>
   </data>
 </root>

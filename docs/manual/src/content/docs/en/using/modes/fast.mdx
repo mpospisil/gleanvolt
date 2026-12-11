@@ -52,13 +52,14 @@ keeps it at 100 % for minutes, not all night.
 - If there isn't enough time, it starts at once and tells you how much it will fall short.
 - If you plug in after the planned start, it starts at once.
 
-## Charge only at or under a price
+## Price limit
 
-If you have set up a [grid tariff](../../../setting-up/grid-tariff/), tick **Charge only at or under**
-and enter a price per kWh. The car then waits while electricity costs more and charges at full power
-once the price falls to it. The box starts at your low tariff's price, so ticking it as it is charges
-only in the low tariff. The battery hold is off while it waits, so the house isn't run from the grid at
-the high price.
+If you have set up a [grid tariff](../../../setting-up/grid-tariff/) and a
+[price limit](../../../setting-up/grid-tariff/#price-limit), tick **Price limit**. Its label says the
+value, which is set on **Settings → Forecast & prices** and is the same for every mode. The car then
+waits while electricity costs more and charges at full power once the price falls to it. Set to your low
+tariff's price, it charges only in the low tariff. The battery hold is off while it waits, so the house
+isn't run from the grid at the high price.
 
 The price compared is what you pay for a kWh: your tariff's price, or, with a grid price plugin, the
 plugin's price plus your distribution. While no price is known, the car waits too.

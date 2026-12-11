@@ -77,6 +77,18 @@ internal static class PlanEndpoints
 /// </summary>
 internal static class TargetedRequests
 {
+    /// <summary>
+    /// A started request's price limit value (deprecated in a request), sent with the limit on, becomes the one every mode shares: a request
+    /// carries only its on/off now. Called only once the charge has started, so a preview or a refusal sets nothing.
+    /// </summary>
+    internal static void AdoptPriceLimitValue(TargetedChargeRequestBody body, IChargePriceLimitSettings limits, string source)
+    {
+        if (body.Editable?.PriceLimit is { Enabled: true, MaxPricePerKwh: { } value })
+        {
+            limits.SetMax(value, source);
+        }
+    }
+
     internal static bool TryCompose(
         TargetedChargeRequestBody body,
         IVehicleTelemetry vehicle,

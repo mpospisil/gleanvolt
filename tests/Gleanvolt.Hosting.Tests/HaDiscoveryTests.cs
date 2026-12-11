@@ -725,4 +725,19 @@ public class HaDiscoveryTests
         Assert.Equal("solax_controller", Discovery.DeviceId);
         Assert.Equal(Sites.Home.Id, new HaDiscovery(new HomeAssistantOptions(), Sites.Home).DeviceId);
     }
+
+    [Fact]
+    public void ThePriceLimitIsOneNumber_AndThePerModeOnesAreMarkedDeprecated()
+    {
+        var messages = Discovery.DiscoveryMessages().ToList();
+
+        var shared = Assert.Single(messages, m => m.Topic == $"homeassistant/number/solax_controller/{HaDiscovery.PriceLimitNumber}/config");
+        Assert.Contains("\"name\":\"Price limit\"", shared.Payload, StringComparison.Ordinal);
+        Assert.Contains("\"step\":0.001", shared.Payload, StringComparison.Ordinal);
+        foreach (var id in new[] { "fast_price_limit_max", "solar_grid_price_limit_max", HaDiscovery.TargetPriceLimitNumber })
+        {
+            var old = Assert.Single(messages, m => m.Topic == $"homeassistant/number/solax_controller/{id}/config");
+            Assert.Contains("(deprecated)", old.Payload, StringComparison.Ordinal);
+        }
+    }
 }

@@ -88,7 +88,7 @@ public class HaTariffEntityTests
         var limit = Config("number", objectId + "_max");
         Assert.Equal(-100, limit.GetProperty("min").GetDouble());
         Assert.Equal(100, limit.GetProperty("max").GetDouble());
-        Assert.Equal(0.01, limit.GetProperty("step").GetDouble());
+        Assert.Equal(0.001, limit.GetProperty("step").GetDouble());
         Assert.Equal("EUR/kWh", limit.GetProperty("unit_of_measurement").GetString());
     }
 

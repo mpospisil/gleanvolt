@@ -207,7 +207,9 @@ public sealed class TariffEndpointTests : IAsyncDisposable
         Assert.True(first.GetProperty("solarGrid").GetProperty("enabled").GetBoolean());
         Assert.Equal(3.25m, first.GetProperty("solarGrid").GetProperty("maxPricePerKwh").GetDecimal());
         Assert.False(first.GetProperty("fastNoBattery").GetProperty("enabled").GetBoolean());
-        var (mode, limit, source) = Assert.Single(_host.PriceLimits.Sets);
+        // The value (one for every mode), then the mode it was sent with turned on.
+        Assert.Equal(2, _host.PriceLimits.Sets.Count);
+        var (mode, limit, source) = _host.PriceLimits.Sets[^1];
         Assert.Equal(Gleanvolt.Core.Enums.ChargeControlMode.SolarGrid, mode);
         Assert.Equal(new Gleanvolt.Core.Models.ChargePriceLimit(true, 3.25m), limit);
         Assert.Equal($"API ({ApiTestHost.KeyName})", source);

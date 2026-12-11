@@ -74,6 +74,7 @@ public class FastTabTests : PageTest
         var option = page.Find("#price-limit-fast").Closest(".control")!.TextContent;
         Assert.Contains("price falls to it", option);
         Assert.Contains("draws power briefly", option);
+        Assert.Empty(page.FindAll(".price-limit-max"));
     }
 
     [Fact]

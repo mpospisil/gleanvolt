@@ -5,19 +5,36 @@ using Gleanvolt.Core.Models;
 namespace Gleanvolt.Core.Interfaces;
 
 /// <summary>
-/// The owner's <b>price limit</b> for the modes that buy from the grid (it replaced low tariff only, #274): with it on,
-/// <see cref="ChargeControlMode.FastNoBattery"/> and <see cref="ChargeControlMode.SolarGrid"/> charge only while the
-/// import final price is at or under the limit, and wait otherwise. Seeded from the configured low-tariff-only flags,
-/// settable at runtime from the web UI, Home Assistant and the API, and kept across a restart.
+/// The owner's <b>price limit</b> (it replaced low tariff only, #274): <b>one value</b> for every mode that buys from
+/// the grid, set on Settings, and an on/off per mode. With a mode's limit on, <see cref="ChargeControlMode.FastNoBattery"/>
+/// and <see cref="ChargeControlMode.SolarGrid"/> charge only while the import final price is at or under the value,
+/// and wait otherwise; a Targeted request carries only its on/off and compares with the same value. One value because
+/// three could disagree, and did (2026-12-11). Settable at runtime from the web UI, Home Assistant and the API, and kept
+/// across a restart.
 /// </summary>
 public interface IChargePriceLimitSettings
 {
-    /// <summary>The limit for <paramref name="mode"/>; <see cref="ChargePriceLimit.Off"/> for a mode without one.</summary>
+    /// <summary>The value, per kWh in the site currency; null while none is set.</summary>
+    decimal? MaxPerKwh { get; }
+
+    /// <summary>Raised after any accepted change, of the value or of a mode's on/off.</summary>
+    event Action? Changed;
+
+    /// <summary>The limit for <paramref name="mode"/>: its on/off with the one value; <see cref="ChargePriceLimit.Off"/> for a mode without one.</summary>
     ChargePriceLimit LimitFor(ChargeControlMode mode);
 
     /// <summary>
-    /// Sets the limit for <paramref name="mode"/>, one of <see cref="PriceLimitModes.All"/>, after
-    /// <see cref="ChargePriceLimitRules.Check"/>. <paramref name="source"/> names who changed it, for logging.
+    /// Sets the value. Null clears it, refused (<see cref="PriceLimitSetResult.RefusedInUse"/>) while any mode has its
+    /// limit on, so no limit is ever on with no value behind it. <paramref name="source"/> names who changed it, for logging.
+    /// </summary>
+    PriceLimitSetResult SetMax(decimal? maxPerKwh, string source);
+
+    /// <summary>Turns <paramref name="mode"/>'s limit on or off; on needs a value and a tariff.</summary>
+    PriceLimitSetResult SetEnabled(ChargeControlMode mode, bool enabled, string source);
+
+    /// <summary>
+    /// The per-mode form older callers use: a <paramref name="limit"/> with a value sets the one value, then its on/off
+    /// is <paramref name="mode"/>'s. Checked whole first, so a refusal writes nothing.
     /// </summary>
     PriceLimitSetResult Set(ChargeControlMode mode, ChargePriceLimit limit, string source);
 

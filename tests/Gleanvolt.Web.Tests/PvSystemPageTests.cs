@@ -196,6 +196,8 @@ public class PvSystemPageTests : BunitContext
         Assert.NotEmpty(page.FindAll("#solcast-editor"));
         Assert.NotEmpty(page.FindAll("#weather-editor"));
         Assert.NotEmpty(page.FindAll("#tariff-editor"));
+        // The price limit first, the highest priority on the page (2026-12-11).
+        Assert.InRange(page.Markup.IndexOf("id=\"price-limit-editor\"", StringComparison.Ordinal), 0, page.Markup.IndexOf("id=\"solcast-editor\"", StringComparison.Ordinal));
         // The export price moved on to Grid export (2026-12-09).
         Assert.Empty(page.FindAll("#export-price-editor"));
         Assert.Empty(page.FindAll("#export-price"));

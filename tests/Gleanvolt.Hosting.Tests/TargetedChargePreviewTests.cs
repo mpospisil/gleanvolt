@@ -1,3 +1,4 @@
+using Gleanvolt.Hosting.Tariff;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Gleanvolt.Core.Enums;
@@ -77,6 +78,51 @@ public class TargetedChargePreviewTests
         var resolved = provider.Resolve(new ChargePriceLimit(true, null));
 
         Assert.Equal(expected is { } low ? new ChargePriceLimit(true, (decimal)low) : null, resolved);
+    }
+
+    [Fact]
+    public void ARunningTargetComparesWithTheSharedValue()
+    {
+        var (provider, limits) = WithSharedLimit(3.574m);
+
+        Assert.Equal(new ChargePriceLimit(true, 3.574m), provider.Resolve(new ChargePriceLimit(true, 2.50m)));
+        Assert.Null(provider.Resolve(null));
+        Assert.Equal(new ChargePriceLimit(false, 2.50m), provider.Resolve(new ChargePriceLimit(false, 2.50m)));
+        _ = limits;
+    }
+
+    [Fact]
+    public void ANewSharedValueReachesARunningTarget()
+    {
+        var (provider, limits) = WithSharedLimit(3.0m);
+
+        limits.SetMax(3.6m, "test");
+
+        Assert.Equal(3.6m, provider.Resolve(new ChargePriceLimit(true, 2.50m))!.MaxPerKwh);
+    }
+
+    // A provider over a real price limit holding value, as the host wires it.
+    private static (TargetedChargeProvider Provider, ChargePriceLimitSettings Limits) WithSharedLimit(decimal value)
+    {
+        var chargeControl = new ChargeControlOptions { Phases = 3, MaxChargingCurrentAmps = 16 };
+        var forecast = new NoForecastService();
+        var power = new ChargePowerConverter(chargeControl.NominalVoltage, chargeControl.Phases);
+        var forecastOptions = Options.Create(new ForecastChargeOptions { BatteryCapacityKWh = 9.0 });
+        var editor = new GridPriceTimelineSourceTests.Editor
+        {
+            Settings = TariffSettings.None with { Provider = TariffProviderIds.Table, LowPricePerKwh = 2.10m, HighPricePerKwh = 4.80m },
+        };
+        var limits = new ChargePriceLimitSettings(
+            Options.Create(new FastChargeOptions()), Options.Create(new SolarGridChargeOptions()), editor,
+            NullLogger<ChargePriceLimitSettings>.Instance);
+        limits.SetMax(value, "test");
+        var provider = TargetedCharge.Provider(
+            forecast,
+            new DayPlanProvider(forecast, forecastOptions, Options.Create(chargeControl), power, NullLogger<DayPlanProvider>.Instance),
+            power, chargeControl, forecastOptions,
+            tariffEditor: editor,
+            priceLimits: limits);
+        return (provider, limits);
     }
 
     [Fact]

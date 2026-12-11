@@ -107,7 +107,8 @@ internal static class TargetedCharge
         ITargetedChargeSelector? selector = null,
         TargetedChargeOptions? options = null,
         ITariffSchedule? tariff = null,
-        ITariffEditor? tariffEditor = null) =>
+        ITariffEditor? tariffEditor = null,
+        IChargePriceLimitSettings? priceLimits = null) =>
         new(
             selector ?? new TargetedChargeSelector(NullLogger<TargetedChargeSelector>.Instance),
             forecast,
@@ -118,7 +119,8 @@ internal static class TargetedCharge
             Options.Create(options ?? new TargetedChargeOptions()),
             NullLogger<TargetedChargeProvider>.Instance,
             tariff: tariff,
-            tariffEditor: tariffEditor);
+            tariffEditor: tariffEditor,
+            priceLimits: priceLimits);
 }
 
 /// <summary>

@@ -9,11 +9,36 @@ Many homes pay two prices for electricity: a **low tariff** at certain hours, of
 **high tariff** the rest of the time. In the Czech Republic this is the distributor's **HDO**.
 
 If you enter your low-tariff hours and prices, the charging modes that buy from the grid can wait for a
-low price: **Fast (no battery)**, **Solar + grid** and **Targeted**, when you tick **Charge only at or
-under** and leave it at your low tariff's price. Entering the hours on their own changes nothing about
-charging; the Overview just shows which tariff applies now. With import priced by a grid price plugin,
-your tariff's prices are only distribution, so the box starts empty: enter the most you want to pay per
-kWh.
+low price: **Fast (no battery)**, **Solar + grid** and **Targeted**, once you set a
+[price limit](#price-limit) and tick it in the mode. Entering the hours on their own changes nothing about
+charging; the Overview just shows which tariff applies now.
+
+## Price limit
+
+The price limit is the most a kWh from the grid may cost while the car charges. It is one value for every
+mode, and the first thing under **Settings → Forecast & prices**. Each mode on the **Charging plan** has a
+**Price limit** tick that turns it on for that mode, and its label says the value.
+
+<Steps>
+
+1. Open **Settings → Forecast & prices**. **Price limit** is at the top.
+
+2. Enter the most you want to pay per kWh. To charge only in the low tariff, enter your low tariff's
+   price exactly, such as **3.574**: the hint under the box shows it. The value is kept as you type it,
+   to four decimals.
+
+3. Press **Save**. It applies straight away, also to a charge that is running.
+
+4. On the **Charging plan**, tick **Price limit** in the modes that should keep to it.
+
+</Steps>
+
+![The price limit section on Settings: the most a kWh may cost, 2.10 CZK/kWh, with the tariff's low rate shown under the box.](../../../../assets/screenshots/settings-price-limit.png)
+
+The price compared is what you pay for a kWh: your tariff's price, or, with import priced by a grid
+price plugin, the plugin's price plus your distribution. With spot import, your tariff's prices are only
+distribution, so enter the whole price you are willing to pay. While no price is known, the car waits.
+The value can't be cleared while a mode has it ticked.
 
 ## Find your low-tariff hours
 

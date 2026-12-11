@@ -30,6 +30,7 @@ internal static class ControlEndpoints
             TargetedChargeRequestLimits limits,
             TimeProvider time,
             ApiHostInfo host,
+            IChargePriceLimitSettings priceLimits,
             CancellationToken cancellationToken) =>
         {
             var source = http.Source();
@@ -126,6 +127,10 @@ internal static class ControlEndpoints
                 // set with nothing driving it -- a promise nobody is keeping.
                 target.Clear(source);
             }
+            else
+            {
+                TargetedRequests.AdoptPriceLimitValue(body.Target, priceLimits, source);
+            }
 
             return Respond(result, target, holder, fast);
         })
@@ -170,6 +175,7 @@ internal static class ControlEndpoints
             TargetedChargeRequestLimits limits,
             TimeProvider time,
             ApiHostInfo host,
+            IChargePriceLimitSettings priceLimits,
             CancellationToken cancellationToken) =>
         {
             var source = http.Source();
@@ -200,6 +206,10 @@ internal static class ControlEndpoints
             if (!result.Succeeded)
             {
                 target.Clear(source);
+            }
+            else
+            {
+                TargetedRequests.AdoptPriceLimitValue(body, priceLimits, source);
             }
 
             return Respond(result, target, holder, fast, Moved(body.Editable?.PlanId, quoted));
@@ -301,10 +311,11 @@ internal static class ControlEndpoints
         api.MapGet("/charging/price-limit", (IChargePriceLimitSettings limits, ITariffEditor tariff) =>
                 Results.Ok(PriceLimits(limits, tariff)))
             .WithName("getChargePriceLimits")
-            .WithSummary("The price limits of fastNoBattery and solarGrid")
+            .WithSummary("The price limit: one value, and whether fastNoBattery and solarGrid have it on")
             .WithDescription(
-                "Each mode that buys from the grid can charge only while the import final price is at or under a limit. "
-                + "lowTariffPricePerKwh is the tariff's low price: the limit that means 'low tariff only'.")
+                "Each mode that buys from the grid can charge only while the import final price is at or under the price "
+                + "limit, one value for every mode (maxPricePerKwh, null while none is set). The per-mode maxPricePerKwh "
+                + "repeats it (deprecated). lowTariffPricePerKwh is the tariff's low price: the value that means 'low tariff only'.")
             .Produces<ChargePriceLimitsResponse>();
 
         api.MapPut("/charging/price-limit", (
@@ -313,28 +324,70 @@ internal static class ControlEndpoints
             IChargePriceLimitSettings limits,
             ITariffEditor tariff) =>
         {
-            // In order, each refusal naming its field; a field applied before a refused one is kept, as grid export's PUT does.
-            foreach (var (field, mode, limit) in new[]
+            var modes = new[]
             {
                 ("fastNoBattery", ChargeControlMode.FastNoBattery, body.FastNoBattery),
                 ("solarGrid", ChargeControlMode.SolarGrid, body.SolarGrid),
-            })
+            };
+
+            // Checked whole before anything is written: one value for every mode, in range, and every mode turned on
+            // with a value behind it. Whether a tariff is selected the settings decide as they turn a mode on, so with
+            // none the value is kept and the mode refused.
+            var values = modes.Select(mode => mode.Item3?.MaxPricePerKwh).Prepend(body.MaxPricePerKwh)
+                .OfType<decimal>().Distinct().ToList();
+            if (values.Count > 1)
             {
-                if (limit is not null && Refusal(field, limits.Set(mode, limit.ToLimit(), http.Source())) is { } refused)
+                return ApiResults.BadRequest(
+                    "maxPricePerKwh: the price limit is one value for every mode; the request gives different values.");
+            }
+
+            if (body.ClearMaxPricePerKwh && values.Count > 0)
+            {
+                return ApiResults.BadRequest("clearMaxPricePerKwh: cannot clear the value and set one in the same request.");
+            }
+
+            var value = body.ClearMaxPricePerKwh ? null : values.Count == 1 ? values[0] : limits.MaxPerKwh;
+            foreach (var (field, _, limit) in modes)
+            {
+                if (limit is not null
+                    && Refusal(field, ChargePriceLimitRules.Check(new ChargePriceLimit(limit.Enabled, value), hasTariff: true)) is { } refused)
                 {
                     return refused;
                 }
             }
 
+            var source = http.Source();
+            if (values.Count == 1 && Refusal("maxPricePerKwh", limits.SetMax(values[0], source)) is { } refusedValue)
+            {
+                return refusedValue;
+            }
+
+            foreach (var (field, mode, limit) in modes)
+            {
+                if (limit is not null && Refusal(field, limits.SetEnabled(mode, limit.Enabled, source)) is { } refused)
+                {
+                    return refused;
+                }
+            }
+
+            // Last, so a request that turns every mode off may clear the value too.
+            if (body.ClearMaxPricePerKwh && Refusal("maxPricePerKwh", limits.SetMax(null, source)) is { } refusedClear)
+            {
+                return refusedClear;
+            }
+
             return Results.Ok(PriceLimits(limits, tariff));
         })
             .WithName("setChargePriceLimits")
-            .WithSummary("Set the price limit of fastNoBattery or solarGrid")
+            .WithSummary("Set the price limit: one value, and on or off for fastNoBattery and solarGrid")
             .WithDescription(
-                "With a limit on, fastNoBattery and solarGrid charge only while the import final price is at or under it, "
+                "The price limit is one value for every mode (maxPricePerKwh, -100 to 100); each mode turns it on or off. "
+                + "With it on, fastNoBattery and solarGrid charge only while the import final price is at or under it, "
                 + "sun or not, and wait otherwise; an unknown price waits too. A wait is never read as a full car. "
-                + "Turning it on needs a limit (-100 to 100) and a tariff (400 otherwise). Applies from the next poll, "
-                + "to a running mode too, and is kept across restarts.")
+                + "Turning a mode on needs a value and a tariff (400 otherwise); clearMaxPricePerKwh clears the value, "
+                + "refused while a mode has it on. A per-mode maxPricePerKwh is deprecated: it sets the one value, and "
+                + "different values in one request are a 400. The whole request is checked before anything is written. "
+                + "Applies from the next poll, to a running mode and a running targeted charge too, and is kept across restarts.")
             .Produces<ChargePriceLimitsResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
@@ -368,9 +421,12 @@ internal static class ControlEndpoints
                     continue;
                 }
 
-                var limit = wanted
-                    ? ChargePriceLimitRules.FromLowTariffOnly(editor.Read())
-                    : limits.LimitFor(mode) with { Enabled = false };
+                // On keeps a value already set (it is every mode's), and takes the low price only when there is none.
+                var limit = !wanted
+                    ? limits.LimitFor(mode) with { Enabled = false }
+                    : limits.MaxPerKwh is { } shared
+                        ? new ChargePriceLimit(true, shared)
+                        : ChargePriceLimitRules.FromLowTariffOnly(editor.Read());
                 if (limit is null)
                 {
                     // Spot import has no fixed low price to stand for low tariff only; its own prices are the
@@ -521,6 +577,7 @@ internal static class ControlEndpoints
         TariffKnown: tariff.Timeline is not null);
 
     private static ChargePriceLimitsResponse PriceLimits(IChargePriceLimitSettings limits, ITariffEditor tariff) => new(
+        limits.MaxPerKwh,
         ChargePriceLimitBody.From(limits.LimitFor(ChargeControlMode.FastNoBattery)),
         ChargePriceLimitBody.From(limits.LimitFor(ChargeControlMode.SolarGrid)),
         ChargePriceLimitRules.FromLowTariffOnly(tariff.Read())?.MaxPerKwh,
@@ -531,6 +588,7 @@ internal static class ControlEndpoints
         PriceLimitSetResult.Accepted => null,
         PriceLimitSetResult.RefusedNoLimit => ApiResults.BadRequest($"{field}: a price limit needs maxPricePerKwh to be turned on."),
         PriceLimitSetResult.RefusedLimitOutOfRange => ApiResults.BadRequest($"{field}: maxPricePerKwh must be within -100 to 100."),
+        PriceLimitSetResult.RefusedInUse => ApiResults.BadRequest($"{field}: cannot be cleared while a mode has its price limit on."),
         _ => ApiResults.BadRequest($"{field}: a price limit needs a tariff: with none selected no import price is known."),
     };
 

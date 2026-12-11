@@ -160,12 +160,14 @@ internal static class Units
     // ---- Money (base: Tariff:Currency) ----
 
     /// <summary>
-    /// A grid price per kWh, to the hundredth: "2.10 CZK/kWh". The currency is the installation's
-    /// configured code, so it is passed rather than assumed.
+    /// A grid price per kWh, to at least the hundredth and at most four decimals: "2.10 CZK/kWh", "3.574 CZK/kWh"
+    /// (<see cref="Gleanvolt.Core.Models.PriceText"/>). Never rounded to the hundredth: a 3.574 low rate shown as 3.57
+    /// is a different price (2026-12-11). The currency is the installation's configured code, so it is passed rather
+    /// than assumed.
     /// </summary>
     public static string PricePerKwh(decimal? price, string currency) =>
         price is { } value
-            ? $"{Math.Round(value, 2, MidpointRounding.AwayFromZero).ToString("N2", CultureInfo.CurrentCulture)} {currency}/kWh"
+            ? $"{Gleanvolt.Core.Models.PriceText.Format(value, CultureInfo.CurrentCulture)} {currency}/kWh"
             : Missing;
 
     /// <summary>The unit a price is typed in, for a field's label: "CZK/kWh".</summary>

@@ -1081,4 +1081,40 @@
   <data name="InverterManual" xml:space="preserve">
     <value>Jak přidat plugin střídače</value>
   </data>
+  <data name="PriceLimitTitle" xml:space="preserve">
+    <value>Cenový limit</value>
+  </data>
+  <data name="PriceLimitTopic" xml:space="preserve">
+    <value>Cenový limit</value>
+  </data>
+  <data name="PriceLimitIntro" xml:space="preserve">
+    <value>Režimy, u kterých ho v plánu nabíjení zaškrtnete, nabíjejí jen při ceně za import nejvýše této. Jedna hodnota pro všechny režimy.</value>
+  </data>
+  <data name="PriceLimitTip1" xml:space="preserve">
+    <value>Porovnává se s konečnou cenou za import: cenou tarifu, nebo cenou pluginu cen elektřiny včetně distribuce. Při neznámé ceně se také čeká.</value>
+  </data>
+  <data name="PriceLimitTip2" xml:space="preserve">
+    <value>Uloží se tak, jak ji zadáte, na čtyři desetinná místa. Chcete-li nabíjet jen v nízkém tarifu, zadejte přesně cenu nízkého tarifu.</value>
+  </data>
+  <data name="PriceLimitLowRate" xml:space="preserve">
+    <value>Cena vašeho nízkého tarifu je {0}.</value>
+  </data>
+  <data name="PriceLimitSaved" xml:space="preserve">
+    <value>Uloženo: režimy se zaškrtnutým cenovým limitem nabíjejí při ceně {0} nebo nižší.</value>
+  </data>
+  <data name="PriceLimitCleared" xml:space="preserve">
+    <value>Cenový limit smazán.</value>
+  </data>
+  <data name="PriceLimitNotAPrice" xml:space="preserve">
+    <value>Zadejte limit jako číslo, například 3,574.</value>
+  </data>
+  <data name="PriceLimitOutOfRange" xml:space="preserve">
+    <value>Limit musí být mezi -100 a 100.</value>
+  </data>
+  <data name="PriceLimitInUse" xml:space="preserve">
+    <value>Některý režim má cenový limit zaškrtnutý: před smazáním hodnoty ho v plánu nabíjení odškrtněte.</value>
+  </data>
+  <data name="PriceLimitValue" xml:space="preserve">
+    <value>Cenový limit ({0})</value>
+  </data>
 </root>

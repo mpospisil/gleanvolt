@@ -59,17 +59,25 @@ public class SolarGridTabTests : PageTest
 
         var box = page.Find("#price-limit-solar-grid");
         Assert.True(box.HasAttribute("disabled"));
-        Assert.True(page.Find("#price-limit-solar-grid-max").HasAttribute("disabled"));
         Assert.Contains("Set up a tariff in Settings", box.Closest(".control")!.TextContent);
     }
 
     [Fact]
-    public void Ticking_it_takes_the_low_tariffs_price_and_writes_through_the_settings()
+    public void There_is_no_value_to_type_here_any_more()
     {
         WithATariff();
+        _limits.MaxPerKwh = 2.10m;
+
+        Assert.Empty(RenderTab().FindAll(".price-limit-max"));
+    }
+
+    [Fact]
+    public void Ticking_it_turns_the_one_value_on_for_this_mode()
+    {
+        WithATariff();
+        _limits.MaxPerKwh = 2.10m;
         var page = RenderTab();
 
-        Assert.Equal(2.10m.ToString("0.00", System.Globalization.CultureInfo.CurrentCulture), page.Find("#price-limit-solar-grid-max").GetAttribute("value"));
         Assert.Contains("sun or not", page.Find("#price-limit-solar-grid").Closest(".control")!.TextContent);
 
         page.Find("#price-limit-solar-grid").Change(true);
@@ -78,65 +86,31 @@ public class SolarGridTabTests : PageTest
     }
 
     [Fact]
-    public void Under_spot_import_the_box_is_not_prefilled_with_the_distribution_price()
+    public void The_label_says_the_value_with_its_decimals_and_where_it_is_set()
     {
         WithATariff();
-        Services.AddSingleton<ITariffEditor>(new FakeTariffEditor
-        {
-            Stored = TariffSettings.None with
-            {
-                Provider = TariffProviderIds.Table, LowPricePerKwh = 2.10m, HighPricePerKwh = 4.80m, ImportPricing = GridPricing.Spot,
-            },
-        });
-
+        _limits.MaxPerKwh = 3.574m;
         var page = RenderTab();
 
-        Assert.Equal(string.Empty, page.Find("#price-limit-solar-grid-max").GetAttribute("value") ?? string.Empty);
+        Assert.Contains("3.574 CZK/kWh", page.Find("#price-limit-solar-grid-label").TextContent);
+        Assert.NotNull(page.Find(".price-limit-option a[href='/settings/forecast-prices#price-limit-editor']"));
     }
 
     [Fact]
-    public void A_new_limit_applies_to_a_limit_that_is_on()
-    {
-        WithATariff();
-        _limits.Limits[ChargeControlMode.SolarGrid] = new ChargePriceLimit(true, 2.10m);
-        var page = RenderTab();
-
-        page.Find("#price-limit-solar-grid-max").Change("3,25");
-
-        Assert.Equal(new ChargePriceLimit(true, 3.25m), _limits.LimitFor(ChargeControlMode.SolarGrid));
-    }
-
-    [Fact]
-    public void A_limit_that_is_not_a_number_is_refused_and_said()
+    public void With_no_value_set_the_tick_is_greyed_out_and_sends_to_settings()
     {
         WithATariff();
         var page = RenderTab();
 
-        page.Find("#price-limit-solar-grid-max").Change("cheap");
-        page.Find("#price-limit-solar-grid").Change(true);
-
-        Assert.Empty(_limits.Sets);
-        Assert.Contains("as a number", page.Find("#price-limit-solar-grid-problem").TextContent);
-        Assert.False(page.Find("#price-limit-solar-grid").HasAttribute("checked"));
-    }
-
-    [Fact]
-    public void A_limit_out_of_range_is_refused_and_said()
-    {
-        WithATariff();
-        var page = RenderTab();
-
-        page.Find("#price-limit-solar-grid-max").Change("150");
-        page.Find("#price-limit-solar-grid").Change(true);
-
-        Assert.Empty(_limits.Sets);
-        Assert.Contains("-100 and 100", page.Find("#price-limit-solar-grid-problem").TextContent);
+        Assert.True(page.Find("#price-limit-solar-grid").HasAttribute("disabled"));
+        Assert.Contains("Set a price limit in", page.Find(".price-limit-option").TextContent);
+        Assert.NotNull(page.Find(".price-limit-option a[href='/settings/forecast-prices#price-limit-editor']"));
     }
 
     [Fact]
     public void A_limit_on_from_elsewhere_with_no_tariff_can_still_be_turned_off_here()
     {
-        _limits.Limits[ChargeControlMode.SolarGrid] = new ChargePriceLimit(true, 2.10m);
+        _limits.Seed(ChargeControlMode.SolarGrid, new ChargePriceLimit(true, 2.10m));
         var page = RenderTab();
 
         var box = page.Find("#price-limit-solar-grid");
@@ -162,7 +136,7 @@ public class SolarGridTabTests : PageTest
     public void Says_when_the_mode_is_waiting_for_the_price_to_fall()
     {
         WithATariff();
-        _limits.Limits[ChargeControlMode.SolarGrid] = new ChargePriceLimit(true, 2.10m);
+        _limits.Seed(ChargeControlMode.SolarGrid, new ChargePriceLimit(true, 2.10m));
         _holder.Set(Statuses.Sample(_time.Now, ChargeControlMode.SolarGrid) with
         {
             PriceLimit = new PriceLimitStatus(true, TenPm, PriceGateReason.AboveLimit, 4.80m, 2.10m),
@@ -177,7 +151,7 @@ public class SolarGridTabTests : PageTest
     public void Says_when_no_import_price_is_known()
     {
         WithATariff();
-        _limits.Limits[ChargeControlMode.SolarGrid] = new ChargePriceLimit(true, 2.10m);
+        _limits.Seed(ChargeControlMode.SolarGrid, new ChargePriceLimit(true, 2.10m));
         _holder.Set(Statuses.Sample(_time.Now, ChargeControlMode.SolarGrid) with
         {
             PriceLimit = new PriceLimitStatus(true, null, PriceGateReason.NoPrice, null, 2.10m),
@@ -239,7 +213,7 @@ public class SolarGridTabTests : PageTest
     public void Every_string_on_the_solar_grid_tab_comes_from_a_resource()
     {
         WithATariff();
-        _limits.Limits[ChargeControlMode.SolarGrid] = new ChargePriceLimit(true, 2.10m);
+        _limits.Seed(ChargeControlMode.SolarGrid, new ChargePriceLimit(true, 2.10m));
         _limits.WithoutPrices.Add(ChargeControlMode.SolarGrid);
         _holder.Set(Statuses.Sample(_time.Now, ChargeControlMode.SolarGrid) with
         {

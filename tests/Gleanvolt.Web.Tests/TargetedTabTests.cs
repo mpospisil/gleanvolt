@@ -38,6 +38,7 @@ public class TargetedTabTests : PageTest
     private readonly FakeForecastRuntimeSettings _forecast = new();
     private readonly FakeTargetedChargePreview _preview = new(TestTargetedPlans.SolarPlusGrid(Now));
     private readonly FakeTariffSchedule _tariff = new();
+    private readonly FakeChargePriceLimitSettings _limits = new();
 
     // Registered empty, as an install with Vehicle:Enabled=false is: the cases below that want a car
     // set one, and everything else asserts the tab a car-less install actually sees.
@@ -53,6 +54,7 @@ public class TargetedTabTests : PageTest
         Services.AddSingleton<Core.Interfaces.IChargeActions>(_actions);
         Services.AddSingleton<Core.Interfaces.ITargetedChargeSelector>(_target);
         Services.AddSingleton<Core.Interfaces.ITariffSchedule>(_tariff);
+        Services.AddSingleton<Core.Interfaces.IChargePriceLimitSettings>(_limits);
         Services.AddSingleton<Core.Interfaces.IBatteryHoldSelector>(_batteryHold);
         Services.AddSingleton<Core.Interfaces.IForecastRuntimeSettings>(_forecast);
         Services.AddSingleton<Core.Interfaces.ITargetedChargePreview>(_preview);
@@ -601,7 +603,11 @@ public class TargetedTabTests : PageTest
 
     // -- The price limit (once low tariff only, #382)
 
-    private void WithATariff() => _tariff.Timeline = FakeTariffSchedule.Night(new DateOnly(2026, 8, 10), Prague);
+    private void WithATariff()
+    {
+        _tariff.Timeline = FakeTariffSchedule.Night(new DateOnly(2026, 8, 10), Prague);
+        _limits.MaxPerKwh = 2.10m;
+    }
 
     [Fact]
     public void The_price_limit_is_greyed_out_with_no_tariff_and_says_where_to_set_one_up()
@@ -613,7 +619,7 @@ public class TargetedTabTests : PageTest
     }
 
     [Fact]
-    public void The_price_limit_with_a_tariff_goes_on_the_request_at_the_low_price()
+    public void The_price_limit_goes_on_the_request_as_an_on_off_only()
     {
         WithATariff();
         var page = RenderTab();
@@ -624,9 +630,11 @@ public class TargetedTabTests : PageTest
         page.Find("#price-limit-targeted").Change(true);
         Activate(page);
 
+        // The value is the one every mode shares, read when the plan is built.
         var constraints = Assert.Single(_target.Sets).Request.Constraints!;
-        Assert.Equal(new ChargePriceLimit(true, 2.10m), constraints.PriceLimit);
+        Assert.Equal(new ChargePriceLimit(true, null), constraints.PriceLimit);
         Assert.False(constraints.IsSunOnly);
+        Assert.Contains("2.10 CZK/kWh", page.Find("#price-limit-targeted-label").TextContent);
     }
 
     [Fact]

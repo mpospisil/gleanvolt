@@ -53,4 +53,28 @@ public sealed class PriceWaitTests
             $"Import price 4.80 above 2.10, no price known after {end.LocalDateTime:HH:mm}; waiting (Fast, price limit).",
             PriceWait.For(Input(new PriceGate(false, null, PriceGateReason.AboveLimit, 4.80m, 2.10m, end)), "Fast")!.Reason);
     }
+    [Fact]
+    public void ShowsTheExactPriceAndLimit() =>
+        Assert.StartsWith(
+            "Import price 3.574 above 3.57",
+            PriceWait.For(Input(new PriceGate(false, null, PriceGateReason.AboveLimit, 3.574m, 3.57m, Now.AddHours(2))), "Fast")!.Reason);
+
+    [Fact]
+    public void SaysNothingPassesWhenTheKnownPricesReach48Hours()
+    {
+        var reason = PriceWait.For(Input(new PriceGate(false, null, PriceGateReason.AboveLimit, 3.574m, 3.57m, Now.AddHours(48))), "Fast")!.Reason;
+
+        Assert.StartsWith("Import price 3.574 above 3.57; nothing at or under the limit in the next 48 h; waiting (Fast, price limit).", reason);
+        Assert.DoesNotContain("no price known after", reason);
+    }
+
+    [Fact]
+    public void DatesTheEndOfKnownPricesOnAnotherDay()
+    {
+        var end = Now.AddHours(28);
+
+        Assert.Contains(
+            $"no price known after {end.LocalDateTime.ToString("d MMM HH:mm", System.Globalization.CultureInfo.InvariantCulture)};",
+            PriceWait.For(Input(new PriceGate(false, null, PriceGateReason.AboveLimit, 4.80m, 2.10m, end)), "Fast")!.Reason);
+    }
 }

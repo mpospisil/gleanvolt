@@ -66,7 +66,6 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
     private double _pendingRestSocPercent;
     private bool _pendingSunOnly;
     private ChargePriceLimit? _pendingPriceLimit;
-    private decimal? _pendingPriceLimitMax;
 
     // The same arrangement for the fast charge's amount (#119). Full is the default, so a dashboard
     // nobody has touched presses the button and gets what the button has always done.
@@ -405,7 +404,7 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
         {
             await PublishAsync(
                 _discovery.NumberStateTopic(objectId),
-                value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture),
+                HaDiscovery.NumberState(value),
                 retain: true,
                 cancellationToken).ConfigureAwait(false);
         }
@@ -431,21 +430,16 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
             yield return (HaDiscovery.MinSolarSurplusNumber, _solarGrid.MinSurplusWatts);
         }
 
-        // The limits, or the low tariff's price where none is set yet: what turning the switch on would use.
-        if (_priceLimits is not null)
+        // The one value, or the low tariff's price where none is set yet: what turning a switch on would use. The
+        // per-mode and target numbers are deprecated aliases showing the same.
+        if ((_priceLimits?.MaxPerKwh ?? LowPrice) is { } shown)
         {
-            foreach (var (_, numberId, mode, _) in HaDiscovery.PriceLimitControls)
+            yield return (HaDiscovery.PriceLimitNumber, (double)shown);
+            foreach (var (_, numberId, _, _) in HaDiscovery.PriceLimitControls)
             {
-                if ((_priceLimits.LimitFor(mode).MaxPerKwh ?? LowPrice) is { } max)
-                {
-                    yield return (numberId, (double)max);
-                }
+                yield return (numberId, (double)shown);
             }
-        }
 
-        var targetMax = (_target.Request?.Constraints?.PriceLimit is { } running ? running.MaxPerKwh : _pendingPriceLimitMax) ?? LowPrice;
-        if (targetMax is { } shown)
-        {
             yield return (HaDiscovery.TargetPriceLimitNumber, (double)shown);
         }
     }
@@ -717,8 +711,7 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
             _discovery.BatteryHoldStateTopic, HaDiscovery.SwitchState(_batteryHold.Hold), retain: true, CancellationToken.None);
     }
 
-    // On keeps the limit last set (or the low tariff's price); the deprecated alias always takes the low tariff's price.
-    // A refusal (no tariff, no price) is logged and the switch springs back to what the controller uses.
+    // The deprecated low-tariff-only alias means the same now. A refusal (no tariff, no price) is logged and the switch springs back to what the controller uses.
     private Task OnPriceLimitCommandAsync(string objectId, ChargeControlMode mode, string? payload, bool lowTariffAlias)
     {
         if (_priceLimits is null)
@@ -728,11 +721,10 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
 
         if (HaDiscovery.TryParseSwitch(payload, out var on))
         {
-            var current = _priceLimits.LimitFor(mode);
-            var limit = on
-                ? new ChargePriceLimit(true, lowTariffAlias ? LowPrice : current.MaxPerKwh ?? LowPrice)
-                : current with { Enabled = false };
-            var result = _priceLimits.Set(mode, limit, "Home Assistant");
+            // On uses the one value; with none set yet it takes the low tariff's price, which then becomes it.
+            var result = !on || _priceLimits.MaxPerKwh is not null
+                ? _priceLimits.SetEnabled(mode, on, "Home Assistant")
+                : _priceLimits.Set(mode, new ChargePriceLimit(true, LowPrice), "Home Assistant");
             if (result != PriceLimitSetResult.Accepted)
             {
                 _logger.LogWarning("Home Assistant's {ObjectId} could not be turned on: {Result}.", objectId, result);
@@ -782,13 +774,13 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
         return PublishSunOnlyStateAsync(CancellationToken.None);
     }
 
-    // Held until the button, like sun only (#382). On with no limit typed is the low tariff's price, read when the
-    // plan is built; the deprecated alias always means that.
+    // Held until the button, like sun only (#382). The deprecated alias means the same.
     private Task OnTargetPriceLimitCommandAsync(string objectId, string? payload, bool lowTariffAlias)
     {
         if (HaDiscovery.TryParseSwitch(payload, out var on))
         {
-            _pendingPriceLimit = on ? new ChargePriceLimit(true, lowTariffAlias ? null : _pendingPriceLimitMax) : null;
+            // Only the on/off: the value is the one every mode shares, read when the plan is built.
+            _pendingPriceLimit = on ? new ChargePriceLimit(true, null) : null;
         }
         else
         {
@@ -829,18 +821,12 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
             case HaDiscovery.FastTargetSocNumber:
                 _pendingFastSocPercent = Math.Clamp(value, 0, 100);
                 break;
-            case HaDiscovery.TargetPriceLimitNumber:
-                // Held like the energy: a limit typed is part of a request only once the button is pressed.
-                _pendingPriceLimitMax = (decimal)value;
-                if (_pendingPriceLimit is { Enabled: true })
-                {
-                    _pendingPriceLimit = new ChargePriceLimit(true, _pendingPriceLimitMax);
-                }
-
-                break;
-            case var id when _priceLimits is not null && HaDiscovery.PriceLimitControls.FirstOrDefault(control => control.NumberId == id) is { NumberId: not null } control:
-                // Applied at once: it steers a running mode. Out of range is refused, and the echo below shows so.
-                _priceLimits.Set(control.Mode, _priceLimits.LimitFor(control.Mode) with { MaxPerKwh = (decimal)value }, "Home Assistant");
+            case var id when _priceLimits is not null
+                && (id == HaDiscovery.PriceLimitNumber || id == HaDiscovery.TargetPriceLimitNumber
+                    || HaDiscovery.PriceLimitControls.Any(control => control.NumberId == id)):
+                // Applied at once, whichever of the numbers: one value for every mode, and it steers a running one.
+                // Out of range is refused, and the echo below shows so.
+                _priceLimits.SetMax((decimal)value, "Home Assistant");
                 break;
             case HaDiscovery.MinSolarSurplusNumber when _solarGrid is not null:
                 // Applied at once, like the forecast numbers: it steers a running mode, and there is no
