@@ -54,6 +54,9 @@ public sealed class TargetedChargeProvider : ITargetedChargePreview
     private volatile EnergyState? _lastState;
 
     // The prices of the last poll, for the price limit's forbidden stretches; replaced wholesale like the state.
+    // The one price limit value; null in tests that do not wire it.
+    private readonly IChargePriceLimitSettings? _priceLimits;
+
     private volatile GridPriceTimeline _lastPrices = GridPriceTimeline.Empty;
 
     private string? _lastSignature;
@@ -72,9 +75,11 @@ public sealed class TargetedChargeProvider : ITargetedChargePreview
         IForecastRuntimeSettings? runtime = null,
         TimeProvider? timeProvider = null,
         ITariffSchedule? tariff = null,
-        ITariffEditor? tariffEditor = null)
+        ITariffEditor? tariffEditor = null,
+        IChargePriceLimitSettings? priceLimits = null)
     {
         _tariffEditor = tariffEditor;
+        _priceLimits = priceLimits;
         _selector = selector;
         _forecast = forecast;
         _dayPlan = dayPlan;
@@ -95,13 +100,17 @@ public sealed class TargetedChargeProvider : ITargetedChargePreview
     public ChargePriceLimit? PriceLimit => Resolve(_selector.Request?.Constraints?.PriceLimit);
 
     /// <summary>
-    /// A request's limit as it applies now. On with no limit is what <i>low tariff only</i> asks for (from an older
-    /// API client, Home Assistant's old switch, or a request saved by an older build): the tariff's low price, read
-    /// when used, or no limit at all while the tariff has no prices, as low tariff only was ignored without a tariff.
+    /// A request's limit as it applies now. A request carries only its on/off: while it is on, the value is the one
+    /// every mode shares (Settings), read when used, so a new value reaches a running target and a value saved in a
+    /// request by an older build is no longer what it compares with. With no shared value set, on with no limit is
+    /// what <i>low tariff only</i> asks for: the tariff's low price, or no limit at all while the tariff has no prices.
     /// </summary>
-    public ChargePriceLimit? Resolve(ChargePriceLimit? limit) => limit is { Enabled: true, MaxPerKwh: null }
-        ? LowTariffLimit()
-        : limit;
+    public ChargePriceLimit? Resolve(ChargePriceLimit? limit) => limit switch
+    {
+        { Enabled: true } when _priceLimits?.MaxPerKwh is { } shared => new ChargePriceLimit(true, shared),
+        { Enabled: true, MaxPerKwh: null } => LowTariffLimit(),
+        _ => limit,
+    };
 
     // The tariff's settings say whether its prices are import prices (ChargePriceLimitRules); without the editor (some
     // tests), the schedule's prices.

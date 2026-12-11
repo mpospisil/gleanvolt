@@ -183,6 +183,17 @@ public sealed class ChargeSettingsPersistenceTests : IDisposable
         return path;
     }
 
+    [Fact]
+    public async Task TheHostsTargetedProviderComparesWithTheSharedValue()
+    {
+        await using var host = Build();
+        host.GetRequiredService<IChargePriceLimitSettings>().SetMax(3.574m, "test");
+
+        var targeted = host.GetRequiredService<Gleanvolt.Hosting.Targeting.TargetedChargeProvider>();
+
+        Assert.Equal(new ChargePriceLimit(true, 3.574m), targeted.Resolve(new ChargePriceLimit(true, 2.50m)));
+    }
+
     private ServiceProvider Build(params (string Key, string? Value)[] settings)
     {
         var builder = WebApplication.CreateSlimBuilder();
