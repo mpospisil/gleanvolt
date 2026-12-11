@@ -186,7 +186,7 @@ reading is **SEMS**, GoodWe's monitoring portal and app, which the friend has.
 |---|---|---|
 | Readings (solar, grid, battery, SOC) | Snapshots + SEMS screenshots, compared | Verified |
 | Export control | Switched by hand while watching SEMS, then price control | Verified |
-| Battery hold | Possible by hand (Charging plan → Battery discharge hold), no charger needed | **To be decided again:** the choice of *expected* was made believing it couldn't be tried |
+| Battery hold | Possible by hand (Charging plan → Battery discharge hold), but not tried at the friend's | Included, tests passing, marked **expected** (the maintainer's decision, confirmed knowing it could be tried) |
 
 **The rounds (the "elsewhere" route):**
 
