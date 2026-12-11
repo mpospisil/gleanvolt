@@ -15,7 +15,11 @@ or on paper. Keep the words plain; it's written for someone who isn't technical.
 - A fixed hostname the friend can type (`http://<hostname>.local:8090`), since you won't know the address their
   router gives it. The computer needs a network cable, or Wi-Fi set up for their network before it leaves.
 - Keep the logs: Docker keeps a container's logs until it's recreated, so don't recreate anything until the
-  computer is back. Save them when it is (`docker logs <container> > <file>`) for Gleanvolt and the plugin.
+  computer is back. If the containers rotate their logs (`logging: max-size` in a compose file), raise the limit
+  for the loan so weeks fit. Save them when it's back (`docker logs <container> > <file>`), for Gleanvolt and the
+  plugin.
+- `<date>`: not a fixed day. "When you've done both snapshots", or for round 2 "when export has switched", with
+  a latest date the lender can live with.
 
 ## When it comes back (you)
 
@@ -56,6 +60,10 @@ This time the computer **will switch your inverter's export to the grid off and 
 It changes `<the export limit setting>` and puts it back when you untick **Enable export control**. Your battery
 and your house supply are not touched. If anything looks wrong, untick **Enable export control** on **Grid export**, or unplug the
 computer and tell `<lender>`.
+
+**If the plugin's readings changed since round 1,** first do round 1's step 6 or 7 again (a snapshot and a
+screenshot together) and send them, before anything below: the readings are checked again before anything is
+switched.
 
 Do it on a sunny day when your house is **exporting** (the app shows power going to the grid). Gleanvolt's **Grid
 export** page shows the current price; if it says there's no price for now, try again later.

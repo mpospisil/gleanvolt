@@ -45,7 +45,9 @@ are the same for everybody**: they protect someone's inverter and battery.
   numbers later"), say no, explain that a hold built on wrong readings can drain or block their battery without
   anyone noticing, and offer the quickest way to readings that match.
 - **The first real write of each kind (battery hold, export) needs the user's explicit yes**, given while someone
-  watches the manufacturer's app. A "yes" earlier in the conversation doesn't cover a later write.
+  watches the manufacturer's app. A "yes" earlier in the conversation doesn't cover a later write. On the
+  elsewhere route the inverter isn't the user's: its owner agrees before the round (the handout says what will
+  switch), and makes the switch themselves, watching their app.
 - **What the plugin holds must end on its own if Gleanvolt goes away**, and a command in **dry run writes nothing**.
   These are the package's rules; step 8 says how.
 - **Never call something verified that didn't run on the device.** A write the user's site can't trigger ships with
@@ -71,7 +73,9 @@ Ask which applies, unless the user has already said.
   things and sends the results back. Steps 6–8 become **rounds**: build, lend, get the results back, fix, repeat.
   What the person at the inverter does each round is in
   [references/at-the-device.md](references/at-the-device.md), written for someone who isn't technical: give them
-  that page's round, filled in. The user and the lender are often the same person.
+  that page's round, filled in. The user and the lender are often the same person. **Mind the season:** each round
+  needs a sunny midday with the battery charging and the house exporting. In winter that can take weeks, so lend
+  the computer until it has happened, not for a fixed number of days.
 
 ## 1. Is it supported already, or nearly?
 
@@ -105,7 +109,9 @@ Then check it, here: the address is fixed in the router, and port 502 answers (f
 `nc -zv <address> 502`, or PowerShell's `Test-NetConnection <address> -Port 502`). Elsewhere: it's checked in
 round 1.
 
-On the elsewhere route you can't test the port before round 1, so settle it from the documents and ask the person at
+Network modules differ even within one brand, so check the exact one: for example, owners report GoodWe's
+WiFi/LAN Kit-20 answering Modbus TCP on 502 with unit id 247, while GoodWe's older WiFi-only dongles answer only
+UDP 8899. On the elsewhere route you can't test the port before round 1, so settle it from the documents and ask the person at
 the inverter, before the computer leaves, for the network module's exact model and whether Modbus TCP is switched on
 (a photo of its label or its settings page is enough). A wrong guess costs a whole round.
 
@@ -156,7 +162,11 @@ export control is still useful (`Features` says what it has).
    installer. Say what you'll run before any `sudo`.
 3. **Fork and clone**: `gh repo fork mpospisil/gleanvolt-inverters --clone`, then a branch named for the plugin,
    for example `git switch -c goodwe-inverter`.
-4. **Prove the machine works:** `dotnet test Gleanvolt.Inverters.slnx` from the repo root. Every test passes. If not,
+4. **Elsewhere route:** Docker on this computer (with `buildx`, standard in current Docker), to build the plugin's
+   image for the lent computer; and Gleanvolt on the lent computer, installed as the manual's
+   [Docker](https://mpospisil.github.io/gleanvolt/latest/en/installation/docker/) page or the `gleanvolt-install`
+   skill says.
+5. **Prove the machine works:** `dotnet test Gleanvolt.Inverters.slnx` from the repo root. Every test passes. If not,
    fix the setup now: nothing you write later can be judged on a machine where the existing tests fail.
 
 The SDK packages' version is pinned for the whole repo (`GleanvoltSdkVersion` in `Directory.Build.props`). Use it
@@ -181,7 +191,8 @@ Rename everything: the folder (`<brand>-inverter`), the `.slnx`, the projects an
 (`<brand>-inverter`), name, configuration section (`<Brand>Inverter`), the page port (step 9), and the inverter's
 default port. Remove what's the other brand's: its driver, register map, fixtures and its page texts' content.
 Adapt the search (`SolaxSearch`, `HuaweiSearch`) behind the page's **Find the inverter**: it scans the network for
-the port and recognises your family by reading the model register (step 3) at the default unit id.
+the port and recognises your family by reading the model register (step 3) at the default unit id. If the sources
+disagree on the unit id, the search tries each of them, and the page lets the owner type it.
 
 Write the driver for **reading only**: solar power, grid power, battery power and state of charge, and the output
 per phase if the inverter has it, with the signs Gleanvolt wants. `Features` says no battery hold and no export
@@ -255,7 +266,9 @@ Only after step 6 passed. For each write, first in code and tests:
 - **Export off** follows SolaX's export control (`SetExportAsync`, targets `On`, `Off`, `Release`, `Maximum`): a
   lasting limit at 0, a note in the data directory that the zero is the plugin's own (so a restarted plugin still
   reports `HoldsExportOff`), and the maximum written back on `Release`, which Gleanvolt sends when the owner unticks
-  **Enable export control**. Going quiet leaves export as it is.
+  **Enable export control**. "The maximum" is Gleanvolt's **Maximum export power**, which it takes from the
+  inverter's own limit the first time it reads one: the owner's original limit, which may be a grid operator's
+  requirement. Never write a bigger one. Going quiet leaves export as it is.
 - Tests against `FakeModbusServer` for each of these, plus `InverterPluginHarness` for the plugin as a whole.
 
 Then **on the device, for each write the site can actually trigger**, with the user's explicit yes and someone
