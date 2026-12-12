@@ -44,17 +44,17 @@
   `grep -rn "grid-tariff/#price-limit\|grid-tariff/#cenový-limit" src` should print 8 lines (settings, fast, solar-grid, targeted × 2 languages).
 
 - [ ] **Step 2: Write `en/setting-up/price-limit.mdx`.** Frontmatter `title: Price limit`, `description: The most a kWh from the grid may cost while the car charges, one value for every mode.` Sections, in order:
-  1. Intro (2–3 sentences): what it is; one value for every mode; each mode turns it on with its **Price limit** tick; it needs a [tariff](../grid-tariff/).
+  1. Intro (2–3 sentences): what it is; one value for every mode; each mode turns it on with its **Price limit** tick; it needs a `[tariff](../grid-tariff/)`.
   2. `## Set it`: the four `<Steps>` moved from grid-tariff, with the `settings-price-limit.png` image and its alt text unchanged (path `../../../../assets/screenshots/settings-price-limit.png`).
   3. `## Charge only in the low tariff`: enter the low tariff's price exactly (example **3.574**, shown in the hint under the box).
-  4. `## What is compared`: with a fixed import price, the tariff's price; with import from the grid price plugin (spot), the plugin's price plus the distribution you enter on [Prices](../export-price/#import-price), so enter the **whole** price you are willing to pay, not only the distribution. While no price is known the car waits. The value can't be cleared while a mode has it ticked.
+  4. `## What is compared`: with a fixed import price, the tariff's price; with import from the grid price plugin (spot), the plugin's price plus the distribution you enter on `[Prices](../export-price/#import-price)`, so enter the **whole** price you are willing to pay, not only the distribution. While no price is known the car waits. The value can't be cleared while a mode has it ticked.
   5. `## In each mode`: one line each for **Fast (no battery)** (waits, then full power; battery hold off while waiting), **Solar + grid** (above the limit the car gets nothing, the sun goes to the battery or the grid), **Targeted** (plans only on hours at or under it before departure), each linking to its mode page's `#price-limit`.
 
 - [ ] **Step 3: Write `cs/setting-up/price-limit.mdx`** with the same sections: `title: Cenový limit`; headings `## Nastavení`, `## Nabíjení jen v nízkém tarifu`, `## Co se porovnává`, `## V jednotlivých režimech`; the example is **3,574**; link `../export-price/#cena-za-import`.
 
-- [ ] **Step 4: Remove the price-limit section from both grid-tariff pages**, and change the intro's sentence "once you set a [price limit](#price-limit) and tick it in the mode" to link `../price-limit/` (CS likewise).
+- [ ] **Step 4: Remove the price-limit section from both grid-tariff pages**, and change the intro's sentence "once you set a `[price limit](#price-limit)` and tick it in the mode" to link `../price-limit/` (CS likewise).
 
-- [ ] **Step 5: Shorten the three mode pages' `## Price limit` sections** in both languages to: when ticked, what this mode does (keep the mode-specific sentences) + "The value and what is compared: [Price limit](../../../setting-up/price-limit/)." Delete the "price compared is…" paragraph from Fast (its "with a grid price plugin" wording was wrong: it applies only with spot import). Point `settings.mdx` to `../price-limit/`.
+- [ ] **Step 5: Shorten the three mode pages' `## Price limit` sections** in both languages to: when ticked, what this mode does (keep the mode-specific sentences) + "The value and what is compared: `[Price limit](../../../setting-up/price-limit/)`." Delete the "price compared is…" paragraph from Fast (its "with a grid price plugin" wording was wrong: it applies only with spot import). Point `settings.mdx` to `../price-limit/`.
 
 - [ ] **Step 6: Add `{ slug: 'setting-up/price-limit' }` to the sidebar** right after `setting-up/grid-tariff` (the export-price swap is Task 2).
 
@@ -76,16 +76,16 @@
 - Produces: anchors EN `export-price/#import-price`, `#export-price`; CS `#cena-za-import`, `#cena-za-export`.
 
 - [ ] **Step 1: Rewrite `en/setting-up/export-price.mdx`** as **Prices**: `title: Prices`, description about what grid energy costs and what export earns. Sections:
-  1. Intro: Gleanvolt can know two prices, the import price and the export price; each is fixed (from the tariff) or from a grid price plugin such as Spotovky; both are optional; what each changes (the export price drives grid export control and Energy's earnings; the import price is what the [price limit](../price-limit/) compares and what Energy's costs use).
+  1. Intro: Gleanvolt can know two prices, the import price and the export price; each is fixed (from the tariff) or from a grid price plugin such as Spotovky; both are optional; what each changes (the export price drives grid export control and Energy's earnings; the import price is what the `[price limit](../price-limit/)` compares and what Energy's costs use).
   2. `## Import price`: the import bullet moved from grid-tariff `## Prices` (fixed from the tariff, the default; or spot + **Distribution, low tariff** / **Distribution, high tariff**; each choice keeps its own prices). It needs a tariff for the low/high times.
   3. `## Export price`: the export bullet (plugin, the default; or fixed in low and high), plus the current "Without a plugin" steps folded in.
   4. `## Connect a grid price plugin`: kept as is, minus the last paragraph, which moves into Import price.
   5. `## What Gleanvolt does with the prices`: kept, plus the sentence about a plugin choice with no plugin paired (price unknown), and "if your price is the same at every hour, use a Table with no periods".
-  Replace "**Charge only at or under**" with the link to [Price limit](../price-limit/).
+  Replace "**Charge only at or under**" with the link to `[Price limit](../price-limit/)`.
 
-- [ ] **Step 2: Rewrite `cs/setting-up/export-price.mdx` the same way**, keeping `title: Ceny elektřiny`; headings `## Cena za import`, `## Cena za export`, `## Připojení pluginu s cenami elektřiny`, `## Co Gleanvolt s cenami dělá`. Replace "**Nabíjet jen při ceně nejvýše**" with the link to [Cenový limit](../price-limit/).
+- [ ] **Step 2: Rewrite `cs/setting-up/export-price.mdx` the same way**, keeping `title: Ceny elektřiny`; headings `## Cena za import`, `## Cena za export`, `## Připojení pluginu s cenami elektřiny`, `## Co Gleanvolt s cenami dělá`. Replace "**Nabíjet jen při ceně nejvýše**" with the link to `[Cenový limit](../price-limit/)`.
 
-- [ ] **Step 3: Trim both grid-tariff pages** to: intro (hours only; prices are on [Prices](../export-price/), the limit on [Price limit](../price-limit/)), Find your low-tariff hours, Enter them (step 4 links to `../export-price/#import-price` / `#cena-za-import`), Rules for the periods, Or let another program supply it. Delete `## Prices` / `## Ceny`. In the plugin section, drop "such as day-ahead spot prices" and "Gleanvolt does not come with one"; say that spot prices come through a grid price plugin such as Spotovky ([Prices](../export-price/)), and that a tariff plugin supplies only the low/high hours.
+- [ ] **Step 3: Trim both grid-tariff pages** to: intro (hours only; prices are on `[Prices](../export-price/)`, the limit on `[Price limit](../price-limit/)`), Find your low-tariff hours, Enter them (step 4 links to `../export-price/#import-price` / `#cena-za-import`), Rules for the periods, Or let another program supply it. Delete `## Prices` / `## Ceny`. In the plugin section, drop "such as day-ahead spot prices" and "Gleanvolt does not come with one"; say that spot prices come through a grid price plugin such as Spotovky (`[Prices](../export-price/)`), and that a tariff plugin supplies only the low/high hours.
 
 - [ ] **Step 4: Point `using/energy.mdx`** (both) at `../../setting-up/export-price/#import-price` / `#cena-za-import`, and fix any link text that says "Grid prices".
 
@@ -123,7 +123,7 @@
 
 - [ ] **Step 3: Write `cs/setting-up/assist-mcp.mdx`** with the same sections and the same commands, `title: Assist (MCP)`. HA's UI labels stay in English unless HA's Czech UI is confirmed; put the English label in bold.
 
-- [ ] **Step 4: Sidebar and link:** `{ slug: 'setting-up/assist-mcp' }` after `setting-up/home-assistant`; at the end of both home-assistant pages, one sentence: to talk to Gleanvolt through Assist, see [Assist (MCP)](../assist-mcp/).
+- [ ] **Step 4: Sidebar and link:** `{ slug: 'setting-up/assist-mcp' }` after `setting-up/home-assistant`; at the end of both home-assistant pages, one sentence: to talk to Gleanvolt through Assist, see `[Assist (MCP)](../assist-mcp/)`.
 
 - [ ] **Step 5: Verify.** From `docs/manual`:
   - `grep -c "docker rm -f gleanvolt-mcp" src/content/docs/{en,cs}/setting-up/assist-mcp.mdx` ≥ 1 each.
@@ -140,7 +140,7 @@
 
 - [ ] **Step 1: Add `## Where to get plugins` / `## Kde pluginy najdete`** to both plugins pages, after the paragraph "Each plugin is released on its own…". A table, `| Repository | What's in it | Releases |`, rows in this order: gleanvolt-chargers (charger plugins), gleanvolt-inverters (inverter plugins), gleanvolt-cars (car plugins), gleanvolt-feeds (weather, Spotovky, samples), gleanvolt-mcp (the MCP server for Assist; link to `../assist-mcp/`). Each repo name links to `https://github.com/mpospisil/<repo>`, each Releases cell to `https://github.com/mpospisil/<repo>/releases`.
 
-- [ ] **Step 2: On charger, inverter and car pages** (both languages), next to the existing repo link, add "([releases](https://github.com/mpospisil/<repo>/releases))" / "([vydání](…))".
+- [ ] **Step 2: On charger, inverter and car pages** (both languages), next to the existing repo link, add "([releases](https://github.com/mpospisil/<repo>/releases))" / "(`[vydání](…)`)".
 
 - [ ] **Step 3: Verify.** `grep -c "/releases" src/content/docs/en/setting-up/plugins.mdx` ≥ 5, likewise cs; `grep -l "gleanvolt-chargers/releases" src/content/docs/*/setting-up/charger.mdx` lists both; `npm run build` passes.
 
