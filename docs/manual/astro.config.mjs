@@ -55,6 +55,7 @@ export default defineConfig({
             { slug: 'setting-up/car' },
             { slug: 'setting-up/settings' },
             { slug: 'setting-up/home-assistant' },
+            { slug: 'setting-up/assist-mcp' },
           ],
         },
         {

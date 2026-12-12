@@ -1,0 +1,136 @@
+---
+title: Assist (MCP)
+description: Ptejte se Assistu v Home Assistantu na Gleanvolt a nechte ho spouštět a zastavovat nabíjení.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+S **MCP serverem Gleanvoltu** může Assist v Home Assistantu mluvit s Gleanvoltem. Napíšete nebo řeknete
+třeba:
+
+- „Kolik se dnes nabilo do auta?“
+- „Kolik stojí elektřina dnes v noci?“
+- „Nabij auto na 80 % do sedmi.“
+- „Zastav nabíjení.“
+
+Assist odpovídá z toho, co Gleanvolt ví, a s nastavením níže umí i spustit a zastavit nabíjení, spočítat
+a spustit nabíjení Targeted, nastavit cenový limit a blokovat domácí baterii: totéž, co tlačítka ve
+webovém rozhraní.
+
+Server je malý program, [gleanvolt-mcp](https://github.com/mpospisil/gleanvolt-mcp), který běží v Dockeru
+vedle Gleanvoltu a předává požadavky Assistu do API Gleanvoltu.
+
+## Co potřebujete
+
+- **Gleanvolt** se zapnutým API (níže).
+- **Docker** na počítači v domácí síti, který stále běží, třeba na tom, kde běží Gleanvolt.
+- **Home Assistant 2025.2** nebo novější.
+- **Konverzačního agenta v Assistu, který používá AI**, například OpenAI, Anthropic, Google Gemini nebo
+  Ollama. Vestavěný agent Assistu server používat neumí: umí to jen konverzační agent s AI.
+
+## Klíč
+
+Vytvořte v Gleanvoltu klíč k API s názvem `mcp`, jako v části
+[Klíč pro Home Assistant](../home-assistant/#klíč-pro-home-assistant), jen do pole **Nový klíč pro**
+napište `mcp`. Co Assist spustí, pak protokol Gleanvoltu a historie nabíjení uvádějí pod názvem `mcp`.
+Klíč si zkopírujte pro další krok.
+
+## Spuštění serveru
+
+Na počítači s Dockerem spusťte:
+
+```sh
+docker run -d --name gleanvolt-mcp --restart unless-stopped -p 8091:8091 \
+  -e GLEANVOLT_URL=http://<adresa Gleanvoltu>:8090 \
+  -e GLEANVOLT_API_KEY=<klíč> \
+  -e GLEANVOLT_MCP_ALLOW_WRITES=true \
+  ghcr.io/mpospisil/gleanvolt-mcp:latest
+```
+
+- `<adresa Gleanvoltu>` je adresa, na které Gleanvolt otevíráte, například `gleanvolt.local` nebo
+  `192.168.1.20`. Pokud z toho počítače `gleanvolt.local` nefunguje, použijte IP adresu.
+- `<klíč>` je klíč, který jste vytvořili výše.
+- `GLEANVOLT_MCP_ALLOW_WRITES=true` dovolí Assistu Gleanvolt ovládat. Bez tohoto řádku se Assist může jen
+  ptát.
+
+Stejný obraz běží na Raspberry Pi, na PC i na NAS. Po restartu počítače se spustí sám.
+
+## Kontrola
+
+```sh
+docker logs gleanvolt-mcp | head -2
+```
+
+První řádek má končit **18 tools** a **writes are ENABLED**, například:
+
+```
+Gleanvolt MCP 1.0.0 (31bf347) serving http://gleanvolt.local:8090/ as 18 tools at http://0.0.0.0:8091/mcp; writes are ENABLED.
+```
+
+**12 tools** a **writes are disabled** znamená, že server umí jen číst. Chcete-li to nebo cokoli jiného
+v příkazu změnit, kontejner odstraňte a příkaz spusťte znovu:
+
+```sh
+docker rm -f gleanvolt-mcp
+```
+
+`docker restart` nestačí: ponechá staré nastavení.
+
+## Přidání do Home Assistantu
+
+<Steps>
+
+1. V Home Assistantu otevřete **Settings → Devices & services → Add integration** a zvolte **Model
+   Context Protocol Client**. (Ne **Model Context Protocol**, která funguje opačným směrem.)
+
+2. Zadejte adresu serveru, s adresou počítače, na kterém běží Docker:
+
+   ```
+   http://<adresa toho počítače>:8091/mcp
+   ```
+
+   Home Assistant se připojí hned po odeslání, takže špatná adresa selže už tam.
+
+3. Otevřete integraci svého konverzačního agenta s AI, například OpenAI, a klikněte na ozubené kolo vedle
+   konverzačního agenta.
+
+4. V části **AI tools** vyberte nástroje serveru Gleanvolt. **Device control** může zůstat vybrané také.
+   Klikněte na **Submit**.
+
+</Steps>
+
+Popisky Home Assistantu jsou uvedené anglicky; v češtině je najdete na stejném místě.
+
+## Vyzkoušení
+
+Otevřete Assist a zeptejte se „Co teď dělá Gleanvolt?“. Měl by popsat nabíječku, baterii a slunce. Potom
+ho požádejte, ať spustí nebo zastaví nabíjení, a podívejte se na **Přehled** v Gleanvoltu.
+
+Pokud Assist odpoví, aniž by se Gleanvoltu zeptal, zkontrolujte, že konverzační agent používá AI a že jsou
+nástroje Gleanvoltu vybrané v **AI tools**. Pokud řekne, že nabíjení ovládat neumí, server jen čte: viz
+[Kontrola](#kontrola). Home Assistant načítá seznam nástrojů znovu jen každých 30 minut: po novém spuštění
+serveru integraci **Model Context Protocol Client** znovu načtěte.
+
+:::caution[Než se na to spolehnete]
+- **Může ho použít kdokoli ve vaší síti.** Home Assistant serveru neumí poslat heslo, takže server žádné
+  nemá. Kdo se dostane na port 8091, může spustit a zastavit nabíječku a blokovat baterii. Provozujte ho
+  jen v domácí síti, které věříte.
+- **Assist dělá, čemu porozuměl.** Nikdo příkaz před provedením nepotvrzuje, takže špatně pochopená věta
+  může nabíjení spustit nebo zastavit. Výsledek si ověřte na **Přehledu**.
+- **Home Assistant čeká na odpověď 10 sekund.** Spočítání nabíjení Targeted může na Raspberry Pi trvat
+  déle. Assist pak ohlásí vypršení času, i když Gleanvolt požadavek dokončí.
+
+Pro server, který umí jen odpovídat na otázky, vynechte řádek `GLEANVOLT_MCP_ALLOW_WRITES=true`.
+:::
+
+## Aktualizace
+
+```sh
+docker pull ghcr.io/mpospisil/gleanvolt-mcp:latest
+docker rm -f gleanvolt-mcp
+```
+
+Potom znovu spusťte příkaz `docker run`. Nové verze jsou na
+[stránce vydání](https://github.com/mpospisil/gleanvolt-mcp/releases). Jak server používat z jiných
+programů, například z Claude Code, popisuje
+[README gleanvolt-mcp](https://github.com/mpospisil/gleanvolt-mcp#readme) (anglicky).
