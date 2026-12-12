@@ -81,7 +81,8 @@ The **price limit** (once **Low tariff only**, #382) is the Fast (no battery) op
 Assistant, `maxPricePerKwh` on `/charging/price-limit`); a targeted request carries only its on/off: the
 **Price limit** tick on the *Targeted* tab under Sun only, the **Target price limit** switch in Home
 Assistant, `editable.priceLimit.enabled` through the API. The request compares with the current value at every replan, so a new value reaches a running target. A
-started request sent with its own `maxPricePerKwh` sets the one value. Through every stretch whose final
+started request sent with its own `maxPricePerKwh` sets the one value, and a preview sent with one plans
+with it and sets nothing (#561). Through every stretch whose final
 import price is above the limit, or unknown, the charger waits, **sun or not**, exactly as Fast does. That
 includes a plan with no time left: the price wins over the deadline. The plan knows it: those stretches
 up to the departure are forbidden windows, rebuilt each poll from the current prices (read for the next

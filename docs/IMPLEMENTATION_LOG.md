@@ -11,7 +11,7 @@ Assistant **Target price limit** number), left out of #558 and noted in the manu
 
 **How.** The price limit paragraph now says what `TargetedChargeProvider.Resolve` does: a request carries only its
 on/off, the value is the one set on Settings (`price_limit_max`, `maxPricePerKwh`), read at every replan; a started
-request with its own value sets the one value; with no value set, on means the tariff's low price, or no limit while
+request with its own value sets the one value, and a preview with one plans with it (#561); with no value set, on means the tariff's low price, or no limit while
 the tariff has no import prices.
 
 **Files.** `docs/MODE_TARGETED.md`.
