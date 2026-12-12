@@ -8,10 +8,10 @@ import { Steps } from '@astrojs/starlight/components';
 Mnoho domácností platí za elektřinu dvě ceny: **nízký tarif** v určitých hodinách, často v noci, a
 **vysoký tarif** po zbytek dne. V Česku ho přepíná distributor signálem **HDO**.
 
-Když zadáte hodiny a ceny nízkého tarifu, režimy nabíjení, které kupují ze sítě, umí počkat na nízkou
-cenu: **Fast (no battery)**, **Solar + grid** a **Targeted**, jakmile nastavíte
-[cenový limit](../price-limit/) a v režimu ho zaškrtnete. Samotné zadání hodin na nabíjení nic nemění;
-**Přehled** jen ukazuje, který tarif právě platí.
+Tato stránka je o hodinách. Kolik stojí každá kWh, najdete v části [Ceny elektřiny](../export-price/)
+a kolik nejvýše smí auto zaplatit, v části [Cenový limit](../price-limit/). S hodinami, cenami a cenovým
+limitem umí režimy nabíjení, které kupují ze sítě, počkat na nízkou cenu. Samotné zadání hodin na nabíjení
+nic nemění; **Přehled** jen ukazuje, který tarif právě platí.
 
 ## Kde najít hodiny nízkého tarifu
 
@@ -30,7 +30,7 @@ Distributor je zveřejňuje pro váš **kód HDO**. Kód je na přijímači HDO 
 3. V části **Pracovní dny** zadejte období nízkého tarifu pro pondělí až pátek. Pro každé klikněte na
    **Přidat období**. Potom totéž v části **Víkend**. Státní svátky se řídí pracovními dny.
 
-4. Pokud chcete, zadejte **ceny** za kWh. Bez nich se tarif ukazuje bez ceny. Viz [Ceny](#ceny) níže.
+4. Pokud chcete, zadejte **ceny** za kWh. Bez nich se tarif ukazuje bez ceny. Viz [Cena za import](../export-price/#cena-za-import).
 
 5. Zkontrolujte pruhy **Dnes a zítra**: vybarvené části jsou nízký tarif. Potom klikněte na **Uložit**.
 
@@ -40,25 +40,6 @@ Distributor je zveřejňuje pro váš **kód HDO**. Kód je na přijímači HDO 
 
 Platí to hned; restart není potřeba.
 
-
-## Ceny
-
-V části **Ceny** dvě volby říkají, odkud Gleanvolt bere cenu každé kWh, kterou kupujete a prodáváte.
-
-- **Cena za import.** **Pevná, z tarifu** (výchozí): platíte ceny nízkého a vysokého tarifu.
-  **Z pluginu s cenami elektřiny (spot)**: platíte spotovou cenu a [plugin s cenami elektřiny](../export-price/),
-  například Spotovky, ji posílá i s poplatkem dodavatele. Místo cen se pak ukážou jiná dvě pole,
-  **Distribuce v nízkém tarifu** a **Distribuce ve vysokém tarifu**: zadejte vše, co za kWh platíte navíc
-  k ceně z pluginu, tedy distribuci a další poplatky za kWh. Každá volba si drží vlastní ceny, takže po
-  přepnutí zpět na pevnou cenu uvidíte zase pevné ceny.
-- **Cena za export.** **Z pluginu s cenami elektřiny (spot)** (výchozí): cena exportu z pluginu.
-  **Pevná, z tarifu**: zadejte, kolik vynese kWh exportovaná v nízkém a ve vysokém tarifu, pro pevnou
-  výkupní cenu. Řídí se stejnými časy nízkého a vysokého tarifu jako import.
-
-Volba, která používá plugin, když žádný není spárovaný, na to upozorní: cena je neznámá, dokud ho
-nespárujete. Pevná cena za export i import oceněný pluginem potřebují tarif, protože z něj jsou časy nízkého
-a vysokého tarifu. Je-li vaše cena stejná v každou hodinu, použijte **Tabulku** bez období a stejnou cenu
-pro oba tarify.
 
 ## Pravidla pro období
 
@@ -72,9 +53,9 @@ pro oba tarify.
 
 ## Nebo ho nechte dodávat jiný program
 
-Pokud se váš tarif mění tak, že se nevejde do tabulky, například podle spotových cen na další den,
-může ho místo tabulky dodávat program mimo Gleanvolt. Je to zdroj **Plugin**. Takový program musí
-někdo napsat nebo nainstalovat; Gleanvolt žádný nemá. Vývojáři najdou postup v
+Pokud se vaše hodiny nízkého tarifu mění tak, že se nevejdou do tabulky, může je místo tabulky dodávat
+program mimo Gleanvolt. Je to zdroj **Plugin**. Spotové ceny takto nepřicházejí: přináší je plugin
+s cenami elektřiny, například Spotovky, viz [Ceny elektřiny](../export-price/). Vývojáři najdou postup v
 [příručce pro zdroje dat](https://github.com/mpospisil/gleanvolt/blob/main/docs/PROVIDERS.md) (anglicky).
 
 <Steps>

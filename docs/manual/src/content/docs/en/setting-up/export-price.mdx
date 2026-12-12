@@ -1,25 +1,56 @@
 ---
-title: Grid prices
-description: Bring in what grid energy costs and what you are paid for export, and see what it earned.
+title: Prices
+description: What a kWh from the grid costs, what a kWh you export earns, and where Gleanvolt gets both.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 
-Gleanvolt can know two grid prices: what a kWh you import costs, and what a kWh you export pays. A price that
-changes through the day comes from a grid price plugin, such as Spotovky for the Czech spot market: it reads
-the price from its source and applies your supplier's terms. A fixed price needs no plugin: enter it on the
-[tariff](../grid-tariff/) (see [Without a plugin](#without-a-plugin-a-fixed-export-price)). Gleanvolt keeps
-the prices, so you can look back at any day on the [Energy](../../using/energy/) page.
+Gleanvolt can know two grid prices: the **import price**, what a kWh you buy costs, and the **export
+price**, what a kWh you send to the grid earns. Each is either fixed, entered on the
+[tariff](../grid-tariff/), or comes from a **grid price plugin**, such as Spotovky for the Czech spot market.
+Gleanvolt keeps the prices, so you can look back at any day on the [Energy](../../using/energy/) page.
 
-The prices are optional. What they change:
+Both are optional. What they change:
 
-- **The export price** drives [grid export control](../../using/grid-export/) and the export earnings on the
-  Energy page.
-- **The import price**, when the tariff takes it from the plugin (see below), is what **Charge only at or
-  under** compares with in [Fast](../../using/modes/fast/), Solar + grid and Targeted, so it can decide when
-  the car charges.
+- **The import price** is what the [price limit](../price-limit/) is compared with, and it is drawn on
+  the Energy page.
+- **The export price** drives [grid export control](../../using/grid-export/) and the export earnings on
+  the Energy page.
 
-Without any price, the Energy page has no price columns and no price chart.
+Without any price, the Energy page has no price columns and no price chart. Both choices are under
+**Prices** in the tariff section of **Settings → Forecast & prices**.
+
+## Import price
+
+- **Fixed, from the tariff** (the default): you pay the low and high tariff prices you enter there.
+- **From the grid price plugin (spot)**: you pay the spot price, which the plugin sends with your
+  supplier's fee. Two other boxes take the prices' place, **Distribution, low tariff** and
+  **Distribution, high tariff**: enter everything you pay per kWh on top of the plugin's price, such as
+  distribution and other per-kWh charges. Gleanvolt adds them to the plugin's price.
+
+Each choice keeps its own prices, so switching back to fixed shows the fixed prices again. Both need a
+tariff, because the low and high times come from it. If your price is the same at every hour, use a
+**Table** with no periods and the same price for both rates.
+
+## Export price
+
+- **From the grid price plugin (spot)** (the default): the plugin's export price. See
+  [Connect a grid price plugin](#connect-a-grid-price-plugin).
+- **Fixed, from the tariff**: for a fixed buy-back price. It follows the same low and high times as import.
+
+<Steps>
+
+1. Open **Settings → Forecast & prices**, and find **Tariff**. A tariff has to be selected, such as a
+   **Table**.
+
+2. Under **Export price**, choose **Fixed, from the tariff**, and enter what a kWh exported in low and in
+   high tariff earns. Press **Save**.
+
+</Steps>
+
+**Grid export** then shows those prices, and [grid export control](../../using/grid-export/) can use
+them. A day before today on the Energy page is priced at today's fixed prices, which the page notes
+under its chart.
 
 ## Connect a grid price plugin
 
@@ -46,41 +77,25 @@ Without any price, the Energy page has no price columns and no price chart.
    do. Under **Export prices**, open **Plugin settings** to see the plugin's own page. Enter your
    supplier's terms on it, such as the fee per kWh on import and on export, and save.
 
+4. To use its import prices too, choose **From the grid price plugin (spot)** under
+   [Import price](#import-price) and enter your distribution.
+
 </Steps>
 
 **Export prices** then shows today's and tomorrow's prices as a chart, with a line at the time now.
 Tomorrow's prices usually come in the early afternoon; until then that half of the chart is empty. While
 [grid export control](../../using/grid-export/) is on, your minimum export price is drawn as a dashed line.
 
-Gleanvolt uses only the first grid price plugin you accepted, so two can't write over each other's prices. To use another,
-**Forget** the first on **Settings → Plugins**.
-
-A grid price plugin can send import prices too. Spotovky does: the spot price plus your supplier's fee.
-To use them, choose **From the grid price plugin (spot)** for the import price on the
-[tariff](../grid-tariff/#prices); Gleanvolt then adds the distribution you enter there.
-
-## Without a plugin: a fixed export price
-
-<Steps>
-
-1. Open **Settings → Forecast & prices**, and find **Tariff**. A tariff has to be selected, such as a
-   **Table**.
-
-2. Under **Export price**, choose **Fixed, from the tariff**, and enter the export price in low and in
-   high tariff. Press **Save**.
-
-</Steps>
-
-**Grid export** then shows those prices, and [grid export control](../../using/grid-export/) can use
-them. A day before today on the Energy page is priced at today's fixed prices, which the page notes
-under its chart.
+Gleanvolt uses only the first grid price plugin you accepted, so two can't write over each other's
+prices. To use another, **Forget** the first on **Settings → Plugins**.
 
 ## What Gleanvolt does with the prices
 
+- A choice that uses the plugin while none is paired says so: the price is unknown until one is.
 - Prices are asked for when the plugin connects and then every hour, and the plugin also sends them
   whenever they change.
-- A price that has already ended is never changed afterwards. If you change your export terms, the new
-  terms apply from now on, and earlier quarter hours keep the price they had.
+- A price that has already ended is never changed afterwards. If you change your export terms, the new terms
+  apply from now on, and earlier quarter hours keep the price they had.
 - If the plugin is stopped, the prices already received stay. Quarter hours the plugin sent no price for
   show a dash, never a zero.
 
