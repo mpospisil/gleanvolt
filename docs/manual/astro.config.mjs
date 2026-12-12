@@ -51,6 +51,7 @@ export default defineConfig({
             { slug: 'setting-up/weather' },
             { slug: 'setting-up/export-price' },
             { slug: 'setting-up/grid-tariff' },
+            { slug: 'setting-up/price-limit' },
             { slug: 'setting-up/car' },
             { slug: 'setting-up/settings' },
             { slug: 'setting-up/home-assistant' },
