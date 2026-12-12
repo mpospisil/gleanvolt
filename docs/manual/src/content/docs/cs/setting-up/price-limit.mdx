@@ -1,0 +1,61 @@
+---
+title: Cenový limit
+description: Nejvyšší cena za kWh ze sítě, za kterou se auto smí nabíjet, jedna hodnota pro všechny režimy.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Cenový limit je nejvyšší cena za kWh ze sítě, za kterou se auto smí nabíjet. Je to jedna hodnota pro
+všechny režimy. Každý režim, který kupuje ze sítě, tedy **Fast (no battery)**, **Solar + grid** a
+**Targeted**, má v **Plánu nabíjení** zaškrtávací pole **Cenový limit**, které ho pro daný režim zapíná,
+a jeho popisek hodnotu uvádí.
+
+Potřebuje [tarif](../grid-tariff/) se zadanými oběma cenami, se spotovým importem s oběma distribucemi.
+Jinak žádná cena známá není a auto čeká. Pokud platíte v každou hodinu stejně, použijte **Tabulku** bez
+období a dvakrát stejnou cenu; viz [Ceny elektřiny](../export-price/#cena-za-import).
+
+## Nastavení
+
+<Steps>
+
+1. Otevřete **Nastavení → Předpověď a ceny**. **Cenový limit** je nahoře.
+
+2. Zadejte, kolik nejvýše chcete za kWh zaplatit. Hodnota se uloží tak, jak ji zadáte, na čtyři desetinná
+   místa.
+
+3. Stiskněte **Uložit**. Platí hned, i pro nabíjení, které právě běží.
+
+4. V **Plánu nabíjení** zaškrtněte **Cenový limit** u režimů, které se jím mají řídit.
+
+</Steps>
+
+![Sekce Cenový limit v Nastavení: nejvyšší cena za kWh 2,10 CZK/kWh a pod polem cena nízkého tarifu.](../../../../assets/screenshots/settings-price-limit.png)
+
+Hodnotu nejde smazat, dokud ji má některý režim zaškrtnutou.
+
+## Co se porovnává
+
+Limit se porovnává s tím, co za kWh platíte:
+
+- **Při pevné ceně za import:** cena nízkého nebo vysokého tarifu.
+- **Při ceně za import z pluginu s cenami elektřiny (spot):** cena z pluginu plus distribuce, kterou
+  zadáte v části [Ceny elektřiny](../export-price/#cena-za-import). Zadejte celou cenu, kterou jste ochotni zaplatit,
+  ne jen distribuci.
+
+Dokud žádná cena známá není, auto čeká.
+
+## Nabíjení jen v nízkém tarifu (pevná cena za import)
+
+Zadejte přesně cenu nízkého tarifu, například **3,574**. Ukazuje ji nápověda pod polem. Auto se pak nabíjí
+jen v době nízkého tarifu.
+
+Se spotovým importem žádná jediná nízká cena není: zadejte, kolik nejvýše zaplatíte celkem.
+
+## V jednotlivých režimech
+
+- **Fast (no battery)** čeká, dokud je cena nad limitem, a pak nabíjí plným výkonem. Během čekání je
+  blokace baterie vypnutá. Viz [Fast](../../using/modes/fast/#cenový-limit).
+- **Solar + grid** autu nad limitem nedá nic, ani za slunečného odpoledne; slunce jde do domácí baterie
+  nebo do sítě. Viz [Solar + grid](../../using/modes/solar-grid/#cenový-limit).
+- **Targeted** plánuje jen s hodinami do odjezdu, kdy cena limit nepřesahuje, i když svítí slunce. Viz
+  [Targeted](../../using/modes/targeted/#cenový-limit).

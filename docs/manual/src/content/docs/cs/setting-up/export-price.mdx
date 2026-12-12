@@ -1,23 +1,55 @@
 ---
 title: Ceny elektřiny
-description: Přineste do Gleanvoltu, kolik stojí elektřina ze sítě a kolik dostáváte za export, a podívejte se, kolik export vynesl.
+description: Kolik stojí kWh ze sítě, kolik vynese kWh poslaná do sítě a odkud Gleanvolt obě ceny bere.
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 
-Gleanvolt může znát dvě ceny elektřiny: kolik stojí kWh, kterou ze sítě odeberete (import), a kolik dostanete
-za kWh poslanou do sítě (export). Cenu, která se během dne mění, přináší plugin s cenami elektřiny, například
-Spotovky pro český spotový trh: čte cenu ze svého zdroje a uplatní podmínky vašeho dodavatele. Pevná cena plugin
-nepotřebuje: zadáte ji u [tarifu](../grid-tariff/) (viz [Bez pluginu](#bez-pluginu-pevná-cena-za-export)).
-Gleanvolt ceny uchovává, takže se na stránce [Energie](../../using/energy/) můžete podívat na kterýkoli den zpět.
+Gleanvolt může znát dvě ceny elektřiny: **cenu za import**, tedy kolik stojí kWh, kterou ze sítě
+odeberete, a **cenu za export**, tedy kolik dostanete za kWh poslanou do sítě. Každá je buď pevná,
+zadaná u [tarifu](../grid-tariff/), nebo ji přináší **plugin s cenami elektřiny**, například Spotovky pro
+český spotový trh. Gleanvolt ceny uchovává, takže se na stránce [Energie](../../using/energy/) můžete
+podívat na kterýkoli den zpět.
 
-Ceny jsou nepovinné. Co mění:
+Obě jsou nepovinné. Co mění:
 
-- **Cena exportu** řídí [řízení exportu](../../using/grid-export/) a výnosy z exportu na stránce Energie.
-- **Cena importu**, když ji tarif bere z pluginu (viz níže), je to, s čím porovnává **Nabíjet jen při ceně
-  nejvýše** v režimech [Fast](../../using/modes/fast/), Solar + grid a Targeted, takže může rozhodnout, kdy auto nabíjí.
+- **Cena za import** je to, s čím se porovnává [cenový limit](../price-limit/), a ukazuje ji graf na stránce
+  Energie.
+- **Cena za export** řídí [řízení exportu](../../using/grid-export/) a výnosy z exportu na stránce Energie.
 
-Bez jakékoli ceny nemá stránka Energie sloupce s cenou ani graf cen.
+Bez jakékoli ceny nemá stránka Energie sloupce s cenou ani graf cen. Obě volby najdete v části **Ceny**
+v sekci tarifu v **Nastavení → Předpověď a ceny**.
+
+## Cena za import
+
+- **Pevná, z tarifu** (výchozí): platíte ceny nízkého a vysokého tarifu, které tam zadáte.
+- **Z pluginu s cenami elektřiny (spot)**: platíte spotovou cenu, kterou plugin posílá i s poplatkem
+  dodavatele. Místo cen se pak ukážou jiná dvě pole, **Distribuce v nízkém tarifu** a **Distribuce ve
+  vysokém tarifu**: zadejte vše, co za kWh platíte navíc k ceně z pluginu, tedy distribuci a další
+  poplatky za kWh. Gleanvolt je k ceně z pluginu přičte.
+
+Každá volba si drží vlastní ceny, takže po přepnutí zpět na pevnou cenu uvidíte zase pevné ceny. Obě
+potřebují tarif, protože z něj jsou časy nízkého a vysokého tarifu. Je-li vaše cena stejná v každou
+hodinu, použijte **Tabulku** bez období a stejnou cenu pro oba tarify.
+
+## Cena za export
+
+- **Z pluginu s cenami elektřiny (spot)** (výchozí): cena za export z pluginu. Viz
+  [Připojení pluginu s cenami elektřiny](#připojení-pluginu-s-cenami-elektřiny).
+- **Pevná, z tarifu**: pro pevnou výkupní cenu. Řídí se stejnými časy nízkého a vysokého tarifu jako import.
+
+<Steps>
+
+1. Otevřete **Nastavení → Předpověď a ceny** a najděte **Tarif**. Tarif musí být zvolený, například
+   **Tabulka**.
+
+2. U **Cena za export** zvolte **Pevná, z tarifu** a zadejte, kolik vynese kWh exportovaná v nízkém a ve
+   vysokém tarifu. Klikněte na **Uložit**.
+
+</Steps>
+
+**Export do sítě** pak ukazuje tyto ceny a [řízení exportu](../../using/grid-export/) je může použít.
+Dny před dneškem jsou na stránce Energie oceněné dnešními pevnými cenami, což stránka pod grafem uvádí.
 
 ## Připojení pluginu s cenami elektřiny
 
@@ -44,39 +76,25 @@ Bez jakékoli ceny nemá stránka Energie sloupce s cenou ani graf cen.
    **Ceny exportu** otevřete **Nastavení pluginu** a uvidíte jeho vlastní stránku. Zadejte na ní podmínky
    svého dodavatele, například poplatek za kWh u importu a u exportu, a uložte.
 
+4. Chcete-li používat i jeho ceny za import, zvolte u [ceny za import](#cena-za-import) **Z pluginu
+   s cenami elektřiny (spot)** a zadejte distribuci.
+
 </Steps>
 
 **Ceny exportu** pak ukazují dnešní a zítřejší ceny v grafu, s čárou v místě nynějšího času. Ceny na zítřek
 obvykle přicházejí brzy odpoledne; do té doby je ta polovina grafu prázdná. Dokud je zapnuté
 [řízení exportu](../../using/grid-export/), je vaše minimální cena exportu nakreslená přerušovanou čarou.
 
-Gleanvolt používá jen první plugin s cenami elektřiny, který jste vpustili, aby si dva nepřepisovaly ceny. Chcete-li použít jiný, první **Zapomeňte** v
-**Nastavení → Pluginy**.
-
-Plugin s cenami elektřiny může posílat i ceny za import. Spotovky to dělá: spotovou cenu plus poplatek
-dodavatele. Chcete-li je použít, zvolte u ceny za import na [tarifu](../grid-tariff/#ceny) **Z pluginu
-s cenami elektřiny (spot)**; Gleanvolt pak přičte distribuci, kterou tam zadáte.
-
-## Bez pluginu: pevná cena za export
-
-<Steps>
-
-1. Otevřete **Nastavení → Předpověď a ceny** a najděte **Tarif**. Tarif musí být zvolený, například
-   **Tabulka**.
-
-2. U **Cena za export** zvolte **Pevná, z tarifu** a zadejte cenu za export v nízkém a ve vysokém tarifu.
-   Klikněte na **Uložit**.
-
-</Steps>
-
-**Export do sítě** pak ukazuje tyto ceny a [řízení exportu](../../using/grid-export/) je může použít.
-Dny před dneškem jsou na stránce Energie oceněné dnešními pevnými cenami, což stránka pod grafem uvádí.
+Gleanvolt používá jen první plugin s cenami elektřiny, který jste vpustili, aby si dva nepřepisovaly ceny.
+Chcete-li použít jiný, první **Zapomeňte** v **Nastavení → Pluginy**.
 
 ## Co Gleanvolt s cenami dělá
 
+- Volba, která používá plugin, když žádný není spárovaný, na to upozorní: cena je neznámá, dokud ho
+  nespárujete.
 - O ceny se žádá při připojení pluginu a pak každou hodinu a plugin je posílá i sám, kdykoli se změní.
-- Cena, jejíž čtvrthodina už skončila, se později nemění. Změníte-li podmínky exportu, platí nové od této
-  chvíle a dřívější čtvrthodiny si ponechají cenu, kterou měly.
+- Cena, jejíž čtvrthodina už skončila, se později nemění. Změníte-li podmínky exportu, platí nové od této chvíle
+  a dřívější čtvrthodiny si ponechají cenu, kterou měly.
 - Když se plugin zastaví, už přijaté ceny zůstanou. Čtvrthodiny, pro které plugin cenu neposlal, mají
   pomlčku, nikdy nulu.
 

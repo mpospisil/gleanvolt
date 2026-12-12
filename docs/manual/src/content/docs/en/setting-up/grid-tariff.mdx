@@ -8,37 +8,10 @@ import { Steps } from '@astrojs/starlight/components';
 Many homes pay two prices for electricity: a **low tariff** at certain hours, often at night, and a
 **high tariff** the rest of the time. In the Czech Republic this is the distributor's **HDO**.
 
-If you enter your low-tariff hours and prices, the charging modes that buy from the grid can wait for a
-low price: **Fast (no battery)**, **Solar + grid** and **Targeted**, once you set a
-[price limit](#price-limit) and tick it in the mode. Entering the hours on their own changes nothing about
+This page is about the hours. What each kWh costs is on [Prices](../export-price/), and the most the car
+may pay on [Price limit](../price-limit/). With the hours, prices and a price limit, the charging modes
+that buy from the grid can wait for a low price. Entering the hours on their own changes nothing about
 charging; the Overview just shows which tariff applies now.
-
-## Price limit
-
-The price limit is the most a kWh from the grid may cost while the car charges. It is one value for every
-mode, and the first thing under **Settings → Forecast & prices**. Each mode on the **Charging plan** has a
-**Price limit** tick that turns it on for that mode, and its label says the value.
-
-<Steps>
-
-1. Open **Settings → Forecast & prices**. **Price limit** is at the top.
-
-2. Enter the most you want to pay per kWh. To charge only in the low tariff, enter your low tariff's
-   price exactly, such as **3.574**: the hint under the box shows it. The value is kept as you type it,
-   to four decimals.
-
-3. Press **Save**. It applies straight away, also to a charge that is running.
-
-4. On the **Charging plan**, tick **Price limit** in the modes that should keep to it.
-
-</Steps>
-
-![The price limit section on Settings: the most a kWh may cost, 2.10 CZK/kWh, with the tariff's low rate shown under the box.](../../../../assets/screenshots/settings-price-limit.png)
-
-The price compared is what you pay for a kWh: your tariff's price, or, with import priced by a grid
-price plugin, the plugin's price plus your distribution. With spot import, your tariff's prices are only
-distribution, so enter the whole price you are willing to pay. While no price is known, the car waits.
-The value can't be cleared while a mode has it ticked.
 
 ## Find your low-tariff hours
 
@@ -52,14 +25,14 @@ electricity meter, and in your contract. ČEZ Distribuce, EG.D and PREdistribuce
 
 1. Open **Settings → Forecast & prices**, and find **Tariff**.
 
-2. Under **Provider**, choose **Table**. (**None** means no tariff: grid power costs the same at every hour,
-   and nothing waits for a cheaper time. **A plugin** takes the hours from a program, as below.)
+2. Under **Provider**, choose **Table**. (**None** means no tariff: no low and high times, no prices, and no
+   [price limit](../price-limit/). If you pay the same at every hour, choose **Table** anyway and add no periods. **A plugin** takes the hours from a program, as below.)
 
 3. Under **Weekdays**, enter the low-tariff periods for Monday to Friday. Press **Add period** for each
    one. Then do the same under **Weekend**. Public holidays follow the weekday list.
 
-4. Optionally, enter the **prices** per kWh. Without them, the tariff is shown without a price. See
-   [Prices](#prices) below.
+4. Optionally, enter the **prices** per kWh. Without them, the tariff is shown without a price, and a
+   [price limit](../price-limit/) can't work. See [Import price](../export-price/#import-price).
 
 5. Check the **Today and tomorrow** bars: the shaded parts are low tariff. Then press **Save**.
 
@@ -68,24 +41,6 @@ electricity meter, and in your contract. ČEZ Distribuce, EG.D and PREdistribuce
 ![The tariff section: weekday low tariff from 00:00 to 06:00 and 22:00 to 24:00, weekend from 00:00 to 08:00, 13:00 to 15:00 and 22:00 to 24:00, with bars for today and tomorrow and the two prices.](../../../../assets/screenshots/settings-tariff.png)
 
 It applies straight away; there is no need to restart.
-
-## Prices
-
-Under **Prices**, two choices say where Gleanvolt gets the price of each kWh you buy and sell.
-
-- **Import price.** **Fixed, from the tariff** (the default): the low and high tariff prices are what you
-  pay. **From the grid price plugin (spot)**: you pay the spot price, and a
-  [grid price plugin](../export-price/) such as Spotovky sends it with your supplier's fee. Two other
-  boxes take the prices' place, **Distribution, low tariff** and **Distribution, high tariff**: enter
-  everything you pay per kWh on top of the plugin's price, such as distribution and other per-kWh charges.
-  Each choice keeps its own prices, so switching back to fixed shows the fixed prices again.
-- **Export price.** **From the grid price plugin (spot)** (the default): the plugin's export price.
-  **Fixed, from the tariff**: enter what a kWh exported in low and in high tariff earns, for a fixed
-  buy-back price. It follows the same low and high times as import.
-
-A choice that uses the plugin while none is paired says so: the price is unknown until one is. A fixed
-export price, or import priced by the plugin, needs a tariff, because the low and high times come from it.
-If your price is the same at every hour, use a **Table** with no periods and the same price for both rates.
 
 ## Rules for the periods
 
@@ -99,9 +54,9 @@ If your price is the same at every hour, use a **Table** with no periods and the
 
 ## Or let another program supply it
 
-If your tariff changes in ways a table cannot hold, such as day-ahead spot prices, a program outside
-Gleanvolt can supply it instead. On **Settings** this is **A plugin**. Somebody has to write or install
-that program; Gleanvolt does not come with one. Developers can find how to write one in
+If your low-tariff hours change in ways a table cannot hold, a program outside Gleanvolt can supply them
+instead. On **Settings** this is **A plugin**. Spot prices don't come this way: they come from a grid
+price plugin such as Spotovky, see [Prices](../export-price/). Developers can find how to write one in
 [the provider guide](https://github.com/mpospisil/gleanvolt/blob/main/docs/PROVIDERS.md).
 
 <Steps>

@@ -1,0 +1,60 @@
+---
+title: Price limit
+description: The most a kWh from the grid may cost while the car charges, one value for every mode.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+The price limit is the most a kWh from the grid may cost while the car charges. It is one value for every
+mode. Each mode that buys from the grid, **Fast (no battery)**, **Solar + grid** and **Targeted**, has a
+**Price limit** tick on the **Charging plan** that turns it on for that mode, and the tick's label says
+the value.
+
+It needs a [grid tariff](../grid-tariff/) with both prices entered, or both distributions with spot import.
+Otherwise no price is known, and the car waits. If you pay the same at every hour, use a **Table** with no
+periods and the same price twice; see [Prices](../export-price/#import-price).
+
+## Set it
+
+<Steps>
+
+1. Open **Settings → Forecast & prices**. **Price limit** is at the top.
+
+2. Enter the most you want to pay per kWh. The value is kept as you type it, to four decimals.
+
+3. Press **Save**. It applies straight away, also to a charge that is running.
+
+4. On the **Charging plan**, tick **Price limit** in the modes that should keep to it.
+
+</Steps>
+
+![The price limit section on Settings: the most a kWh may cost, 2.10 CZK/kWh, with the tariff's low rate shown under the box.](../../../../assets/screenshots/settings-price-limit.png)
+
+The value can't be cleared while a mode has it ticked.
+
+## What is compared
+
+The limit is compared with what you pay for a kWh:
+
+- **With a fixed import price**, your tariff's low or high price.
+- **With import from the grid price plugin (spot)**, the plugin's price plus the distribution you enter
+  on [Prices](../export-price/#import-price). Enter the whole price you are willing to pay, not only the
+  distribution.
+
+While no price is known, the car waits.
+
+## Charge only in the low tariff (fixed import price)
+
+Enter your low tariff's price exactly, such as **3.574**. The hint under the box shows it. The car then
+charges only while the low tariff applies.
+
+With spot import there is no single low price: enter the most you will pay in total.
+
+## In each mode
+
+- **Fast (no battery)** waits while the price is above the limit, then charges at full power. The battery
+  hold is off while it waits. See [Fast](../../using/modes/fast/#price-limit).
+- **Solar + grid** gives the car nothing while the price is above the limit, even on a sunny afternoon;
+  the sun goes to the home battery or the grid. See [Solar + grid](../../using/modes/solar-grid/#price-limit).
+- **Targeted** plans only on the hours before you leave that are at or under the limit, even when the sun
+  is shining. See [Targeted](../../using/modes/targeted/#price-limit).

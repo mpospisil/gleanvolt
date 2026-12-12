@@ -1,0 +1,136 @@
+---
+title: Assist (MCP)
+description: Ask Home Assistant's Assist about Gleanvolt, and let it start and stop charging.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+With the **Gleanvolt MCP server**, Home Assistant's Assist can talk to Gleanvolt. You type or say things
+like:
+
+- "How much did the car charge today?"
+- "What does electricity cost tonight?"
+- "Charge the car to 80% by 7:00."
+- "Stop charging."
+
+Assist answers from what Gleanvolt knows, and with the setup below it can also start and stop charging,
+quote and start a targeted charge, set the price limit and hold the home battery: the same things the
+web UI's buttons do.
+
+The server is a small program, [gleanvolt-mcp](https://github.com/mpospisil/gleanvolt-mcp), that runs in
+Docker next to Gleanvolt and passes Assist's requests to Gleanvolt's API.
+
+## What you need
+
+- **Gleanvolt** with the API turned on (below).
+- **Docker** on a computer in your home network that is always on, such as the one Gleanvolt runs on.
+- **Home Assistant 2025.2** or later.
+- **A conversation agent in Assist that uses AI**, such as OpenAI, Anthropic, Google Gemini or Ollama.
+  Assist's own built-in agent can't use the server: only an AI conversation agent can. If you don't have
+  one, set it up in Home Assistant first, with a cloud account such as OpenAI or with Ollama on your own
+  computer. The [Home Assistant integration](../home-assistant/) works without one.
+
+## Make a key
+
+Make an API key named `mcp` in Gleanvolt, as in
+[Make a key for Home Assistant](../home-assistant/#make-a-key-for-home-assistant), but type `mcp` in
+**New key for**. Anything Assist starts then shows in Gleanvolt's log and each charge's history as coming
+from `mcp`. Copy the key for the next step.
+
+## Start the server
+
+On the computer with Docker, run:
+
+```sh
+docker run -d --name gleanvolt-mcp --restart unless-stopped -p 8091:8091 \
+  -e GLEANVOLT_URL=http://<Gleanvolt's address>:8090 \
+  -e GLEANVOLT_API_KEY=<the key> \
+  -e GLEANVOLT_MCP_ALLOW_WRITES=true \
+  ghcr.io/mpospisil/gleanvolt-mcp:latest
+```
+
+- `<Gleanvolt's address>` is the address you open Gleanvolt at, such as `gleanvolt.local` or
+  `192.168.1.20`. If `gleanvolt.local` doesn't work from that computer, use the IP address.
+- `<the key>` is the key you made above.
+- `GLEANVOLT_MCP_ALLOW_WRITES=true` lets Assist control Gleanvolt. Without that line, Assist can only ask.
+
+The same image runs on a Raspberry Pi, a PC or a NAS. It restarts by itself after a reboot.
+
+## Check it
+
+```sh
+docker logs gleanvolt-mcp 2>&1 | head -2
+```
+
+The second line should say **18 tools** and **writes are ENABLED**, for example:
+
+```
+info: Gleanvolt.Mcp[0]
+      Gleanvolt MCP 1.0.0 (31bf347) serving http://gleanvolt.local:8090/ as 18 tools at http://0.0.0.0:8091/mcp; writes are ENABLED.
+```
+
+**12 tools** and **writes are disabled** means the server can only read. To change that, or anything
+else in the command, remove the container and run the command again:
+
+```sh
+docker rm -f gleanvolt-mcp
+```
+
+`docker restart` isn't enough: it keeps the old settings.
+
+## Add it to Home Assistant
+
+<Steps>
+
+1. In Home Assistant, open **Settings → Devices & services → Add integration**, and choose **Model
+   Context Protocol Client**. (Not **Model Context Protocol**, which works the other way round.)
+
+2. Enter the server's address, with the address of the computer running Docker:
+
+   ```
+   http://<that computer's address>:8091/mcp
+   ```
+
+   Home Assistant connects when you submit, so a wrong address fails right there.
+
+3. Open your AI conversation agent's integration, such as OpenAI, and press the cogwheel next to the
+   conversation agent.
+
+4. Under **AI tools**, select the Gleanvolt server's tools. You can keep **Device control** selected too.
+   Press **Submit**.
+
+</Steps>
+
+## Try it
+
+Open Assist and ask "What is Gleanvolt doing right now?". It should describe the charger, the battery and
+the sun. Then ask it to start or stop charging, and check the **Overview** in Gleanvolt.
+
+If Assist answers without asking Gleanvolt, check that the conversation agent is an AI one and that the
+Gleanvolt tools are selected under **AI tools**. If it says it can't control charging, the server is
+read-only: see [Check it](#check-it). Home Assistant reads the list of tools again only every 30 minutes:
+after you recreate the server, reload the **Model Context Protocol Client** integration.
+
+:::caution[Before you rely on it]
+- **Anyone on your network can use it.** Home Assistant can't send a password to the server, so the
+  server has none. Anyone who can reach port 8091 can start and stop the charger and hold the battery.
+  Run it only on a home network you trust.
+- **Assist acts on what it understood.** Nobody confirms a command before it runs, so a misheard sentence
+  can start or stop a charge. Check the result on the **Overview**.
+- **Home Assistant waits 10 seconds for an answer.** Quoting a targeted charge can take longer on a
+  Raspberry Pi. Assist then reports a timeout, although Gleanvolt finishes the request.
+
+For a server that can only answer questions, leave out the `GLEANVOLT_MCP_ALLOW_WRITES=true` line.
+:::
+
+## Updating
+
+```sh
+docker pull ghcr.io/mpospisil/gleanvolt-mcp:latest
+docker rm -f gleanvolt-mcp
+```
+
+Then run the `docker run` command again. New versions are on the
+[releases page](https://github.com/mpospisil/gleanvolt-mcp/releases). Using the server from other
+programs, such as Claude Code, is described in the
+[gleanvolt-mcp README](https://github.com/mpospisil/gleanvolt-mcp#readme).
