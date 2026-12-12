@@ -174,9 +174,12 @@ is yours; what happens inside it is the forecast's to decide.
   already does. `maxGridEnergyWh: 0` is a real value and means *sun only* — the request is met from the
   roof or not at all, and the rest is reported rather than quietly imported.
 - **`priceLimit`** waits through every stretch whose final import price is above `maxPricePerKwh`, or
-  unknown, as `fastNoBattery` does with its limit, and the plan counts only on stretches under it. On
-  with no `maxPricePerKwh` is the tariff's low price, read when the plan is built. A limit outside -100
-  to 100 is a 400. Sent with `maxGridEnergyWh: 0`, sun only wins and this comes back `null`. The older
+  unknown, as `fastNoBattery` does with its limit, and the plan counts only on stretches under it. The
+  limit is one value for every mode (`/charging/price-limit`): a running request carries only its
+  `enabled` and compares with that value at every replan. A start sent with its own `maxPricePerKwh` makes
+  it that value, and a preview sent with one plans with it and sets nothing, so the quote is what the start
+  does (#561). On with no value anywhere is the tariff's low price, read when the plan is built. A limit
+  outside -100 to 100 is a 400. Sent with `maxGridEnergyWh: 0`, sun only wins and this comes back `null`. The older
   `lowTariffOnly: true` is deprecated: it means `priceLimit` on at the tariff's low price, and is
   ignored when `priceLimit` is sent.
 - **Only the impossible is refused.** Limits leaving the charger no time at all to run are a 400 with

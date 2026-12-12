@@ -104,6 +104,7 @@ public sealed class TargetedChargeProvider : ITargetedChargePreview
     /// every mode shares (Settings), read when used, so a new value reaches a running target and a value saved in a
     /// request by an older build is no longer what it compares with. With no shared value set, on with no limit is
     /// what <i>low tariff only</i> asks for: the tariff's low price, or no limit at all while the tariff has no prices.
+    /// A quote carrying its own value plans with that value instead (#561).
     /// </summary>
     public ChargePriceLimit? Resolve(ChargePriceLimit? limit) => limit switch
     {
@@ -201,16 +202,23 @@ public sealed class TargetedChargeProvider : ITargetedChargePreview
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return _lastState is { } state ? BuildPlan(state, request, deliveredWh: 0) : null;
+        return _lastState is { } state ? BuildPlan(state, request, deliveredWh: 0, quoting: true) : null;
     }
 
-    private TargetedChargePlan BuildPlan(EnergyState state, TargetedChargeRequest request, double deliveredWh)
+    // A quote carrying its own value plans with it (#561): starting that request makes it the shared value
+    // (TargetedRequests.AdoptPriceLimitValue), so the quote has to show what the start will do. It sets nothing.
+    private ChargePriceLimit? ResolveQuote(ChargePriceLimit? limit) =>
+        limit is { Enabled: true, MaxPerKwh: not null } ? limit : Resolve(limit);
+
+    private TargetedChargePlan BuildPlan(
+        EnergyState state, TargetedChargeRequest request, double deliveredWh, bool quoting = false)
     {
         // The price limit becomes forbidden windows here, every poll, from the prices as they are now: the request
         // stores the limit, not the hours, so new prices or a tariff edited on Settings move the plan with them. The
         // planner then counts only on stretches under the limit and reports the rest as shortfall; past the known
         // prices nothing is counted on.
-        if (request.Constraints is { } constraints && Resolve(constraints.PriceLimit) is { Applies: true } limit)
+        if (request.Constraints is { } constraints
+            && (quoting ? ResolveQuote(constraints.PriceLimit) : Resolve(constraints.PriceLimit)) is { Applies: true } limit)
         {
             request = request with
             {

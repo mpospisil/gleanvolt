@@ -4,6 +4,28 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-12 — A quote with its own price limit plans with it (#561)
+
+**Why.** Since #558 the price limit is one value for every mode and a running targeted request carries only its on/off.
+A started request sent with its own `maxPricePerKwh` makes that the shared value (`TargetedRequests.AdoptPriceLimitValue`)
+and plans with it, but a preview with the same value planned with the stored one: `Resolve` returns the shared value
+whenever one is set. With 4.80 stored, a quote under 2.10 promised every hour and the start then kept to the low one.
+
+**How.** `TargetedChargeProvider.Preview` builds the plan with `ResolveQuote`: a limit that is on and carries a value
+plans with that value; anything else goes through `Resolve` as before. Nothing is stored by a preview. A running
+request still follows the shared value at every replan, so a new value on Settings reaches it.
+
+**Docs.** `docs/HTTP_API.md`'s `priceLimit` bullet described the pre-#558 behaviour; it now says how a request relates
+to the one value, and what a preview and a start do with their own.
+
+**Not here.** gleanvolt-mcp#35 tells the model a quote's `maxPricePerKwh` is ignored while a value is set; true until
+this ships, and its recommended route (set the value, then quote with the limit on) works either way.
+
+**Files.** `src/Gleanvolt.Hosting/Targeting/TargetedChargeProvider.cs`,
+`tests/Gleanvolt.Hosting.Tests/TargetedChargePreviewTests.cs`, `docs/HTTP_API.md`.
+
+---
+
 ## 2026-12-12 — Manual: price pages re-split, Assist (MCP), plugin release links
 
 **Why.** #536–#559 changed how prices work, and the manual's price text was patched along the way: the price limit
