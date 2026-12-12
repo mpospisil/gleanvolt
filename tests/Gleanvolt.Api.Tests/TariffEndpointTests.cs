@@ -276,7 +276,7 @@ public sealed class TariffEndpointTests : IAsyncDisposable
     {
         var client = await _host.StartAsync();
         await client.PutAsJsonAsync("/api/v1/tariff/settings", Night());
-        _host.Tariff.Stored = _host.Tariff.Read() with { ImportPricing = GridPricing.Spot };
+        _host.Tariff.Stored = _host.Tariff.Read() with { ImportPricing = GridPricing.Spot, DistributionLowPerKwh = 2.10m, DistributionHighPerKwh = 4.80m };
         var hour = new DateTimeOffset(_host.Now.Year, _host.Now.Month, _host.Now.Day, _host.Now.Hour, 0, 0, _host.Now.Offset);
         _host.Prices.GridSlots.Add(new GridPrice(hour, hour.AddHours(1), _host.Tariff.Currency, new GridSlotPrice(1.50m, 1.50m), null));
 
@@ -373,6 +373,8 @@ public sealed class TariffEndpointTests : IAsyncDisposable
             ExportPricing = GridPricing.Fixed,
             ExportLowPricePerKwh = 0.9m,
             ExportHighPricePerKwh = 1.1m,
+            DistributionLowPerKwh = 0.5m,
+            DistributionHighPerKwh = 0.7m,
         };
 
         var response = await client.PutAsJsonAsync("/api/v1/tariff/settings", Night());
@@ -383,6 +385,30 @@ public sealed class TariffEndpointTests : IAsyncDisposable
         Assert.Equal(GridPricing.Fixed, stored.ExportPricing);
         Assert.Equal(0.9m, stored.ExportLowPricePerKwh);
         Assert.Equal(1.1m, stored.ExportHighPricePerKwh);
+        Assert.Equal(0.5m, stored.DistributionLowPerKwh);
+        Assert.Equal(2.10m, stored.LowPricePerKwh);
+    }
+
+    [Fact]
+    public async Task APutWithImportPricingTakesTheDistributionAsSent()
+    {
+        var client = await _host.StartAsync();
+
+        var response = await client.PutAsJsonAsync("/api/v1/tariff/settings", new
+        {
+            provider = "Table",
+            lowPricePerKwh = 2.10m,
+            highPricePerKwh = 4.80m,
+            importPricing = "spot",
+            distributionLowPerKwh = 0.90m,
+            distributionHighPerKwh = 1.20m,
+        });
+        var body = await response.ReadAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(0.9, body.Number("distributionLowPerKwh"));
+        Assert.Equal(2.1, body.Number("lowPricePerKwh"));
+        Assert.Equal(1.20m, _host.Tariff.Read().DistributionHighPerKwh);
     }
 
     [Fact]

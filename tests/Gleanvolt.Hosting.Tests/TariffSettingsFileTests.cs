@@ -272,6 +272,38 @@ public sealed class TariffSettingsFileTests : IDisposable
     }
 
     [Fact]
+    public void RoundTripsTheDistributionApartFromTheFixedPrices()
+    {
+        Assert.True(Open().Save(Night() with { ImportPricing = GridPricing.Spot, DistributionLowPerKwh = 0.9m, DistributionHighPerKwh = 1.2m }).Saved);
+
+        var reopened = Open().Read();
+
+        Assert.Equal(2.10m, reopened.LowPricePerKwh);
+        Assert.Equal(0.9m, reopened.DistributionLowPerKwh);
+        Assert.Equal(1.2m, reopened.DistributionHighPerKwh);
+    }
+
+    // Before the distribution had its own keys, a spot-import file's low/high price was the distribution.
+    [Fact]
+    public void AnOlderSpotImportFileReadsItsPricesAsTheDistribution()
+    {
+        WriteRaw("""{ "provider": "Table", "lowPricePerKwh": 0.9, "highPricePerKwh": 1.2, "importPricing": "Spot" }""");
+
+        var settings = Open().Read();
+
+        Assert.Equal(0.9m, settings.DistributionLowPerKwh);
+        Assert.Equal(1.2m, settings.DistributionHighPerKwh);
+    }
+
+    [Fact]
+    public void AnOlderFixedImportFileHasNoDistribution()
+    {
+        WriteRaw("""{ "provider": "Table", "lowPricePerKwh": 2.1, "highPricePerKwh": 4.8 }""");
+
+        Assert.Null(Open().Read().DistributionLowPerKwh);
+    }
+
+    [Fact]
     public void ASavedFileAlwaysNamesBothPricings()
     {
         Open().Save(Night());

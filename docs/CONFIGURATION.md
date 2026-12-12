@@ -299,7 +299,8 @@ beside the meter, and in your contract): EG.D, ČEZ Distribuce and PREdistribuce
 shown, without a price. Each direction has a pricing kind:
 
 - **Import — Fixed** (the default): the rate's price is what import costs. **Spot**: a grid price plugin
-  supplies the energy price, and the rate's price is the distribution added to it.
+  supplies the energy price, and the rate's distribution, entered separately, is added to it. Each
+  pricing keeps its own pair, so switching between them loses neither.
 - **Export — Spot** (the default): the export price comes from a paired grid price plugin. **Fixed**: an
   export price per rate, entered here; grid export control then works without a plugin.
 
@@ -311,9 +312,11 @@ it; if you do:
 ```jsonc
 {
   "provider": "Table",              // "None", "Table" or "External"
-  "lowPricePerKwh": 2.10,           // optional
+  "lowPricePerKwh": 2.10,           // optional, used when importPricing is "Fixed"
   "highPricePerKwh": 4.80,
-  "importPricing": "Fixed",         // "Fixed" or "Spot" (the rate's price is then distribution)
+  "importPricing": "Fixed",         // "Fixed" or "Spot" (a plugin's price plus the distribution below)
+  "distributionLowPerKwh": 0.90,    // optional, used when importPricing is "Spot"
+  "distributionHighPerKwh": 1.20,
   "exportPricing": "Spot",          // "Spot" (a plugin) or "Fixed" (the two prices below)
   "exportLowPricePerKwh": 0.90,     // optional, used when exportPricing is "Fixed"
   "exportHighPricePerKwh": 1.20,

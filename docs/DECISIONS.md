@@ -4,6 +4,27 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-11 — Spot import has its own distribution prices
+
+**Found.** On Settings → Forecast & prices the owner set Fixed import with a low-tariff price of 1 CZK/kWh, then
+switched import to Spot. The boxes were relabelled **Distribution, low/high tariff** but still showed 1: the grid-price
+design (2026-12-10) stored one low/high pair and read it as the whole price on Fixed and as the distribution on Spot.
+The two are different numbers (a whole price is several times the distribution), so a switch silently turned one into
+the other, and a switch back lost the distribution.
+
+**Decided.** The tariff stores the distribution apart: `distributionLowPerKwh` and `distributionHighPerKwh` in
+`tariff.json`, beside `lowPricePerKwh`/`highPricePerKwh`. `TariffSettings.PricesIn` answers the pair the import
+pricing uses, so the schedule, the resolver, `GET /tariff` and the price limit see what they saw before. Only the pair
+in use is shown and checked; the other is kept, as the export prices are under spot export. A file written before has
+no distribution keys; on Spot import its low/high pair is read as the distribution. `PUT /tariff/settings` takes the
+distribution only when `importPricing` is sent, so a client that sends none (the MCP server) keeps it.
+
+**Consequences.** A client that set the distribution by sending `lowPricePerKwh` under Spot now sets the fixed price
+instead; it has to send `importPricing` and the distribution fields. A migrated file keeps its old low/high values as
+the fixed prices too, so a switch back to Fixed shows the distribution until the owner types the fixed prices.
+
+---
+
 ## 2026-12-11 — One price limit for every mode, set on Settings
 
 **Found.** On the Pi a FastNoBattery charge waited through a whole low-tariff afternoon. The tariff's low import

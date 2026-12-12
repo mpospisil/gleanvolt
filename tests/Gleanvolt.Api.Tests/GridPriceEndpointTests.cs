@@ -127,8 +127,8 @@ public sealed class GridPriceEndpointTests : IAsyncDisposable
         _host.Tariff.Stored = TariffSettings.None with
         {
             Provider = TariffProviderIds.Table,
-            LowPricePerKwh = 2.10m,
-            HighPricePerKwh = 4.80m,
+            DistributionLowPerKwh = 2.10m,
+            DistributionHighPerKwh = 4.80m,
             ImportPricing = GridPricing.Spot,
         };
         var start = Fixtures.Now;

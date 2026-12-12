@@ -41,26 +41,40 @@ public static class TariffRules
     public static string FormatMinutes(int minutes) =>
         string.Create(CultureInfo.InvariantCulture, $"{minutes / 60:00}:{minutes % 60:00}");
 
-    /// <summary>The shared prices' problems, which apply whichever strategy is selected; empty when there are none.</summary>
-    public static IReadOnlyList<TariffProblem> CheckPrices(decimal? low, decimal? high)
+    /// <summary>
+    /// The problems of the import prices <paramref name="settings"/> use, whichever strategy is selected: the fixed
+    /// low/high price on fixed import, the distribution on spot. The pair not in use is kept, hidden and unchecked,
+    /// as the export prices are under spot export.
+    /// </summary>
+    public static IReadOnlyList<TariffProblem> CheckPrices(TariffSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return settings.ImportPricing == GridPricing.Spot
+            ? CheckPrices(settings.DistributionLowPerKwh, settings.DistributionHighPerKwh, TariffFields.DistributionLow, TariffFields.DistributionHigh)
+            : CheckPrices(settings.LowPricePerKwh, settings.HighPricePerKwh);
+    }
+
+    /// <summary>One low/high pair's problems, reported against <paramref name="lowField"/> and <paramref name="highField"/>; empty when there are none.</summary>
+    public static IReadOnlyList<TariffProblem> CheckPrices(
+        decimal? low, decimal? high, string lowField = TariffFields.LowPrice, string highField = TariffFields.HighPrice)
     {
         var problems = new List<TariffProblem>();
 
         if (low < 0)
         {
-            problems.Add(new TariffProblem(TariffFields.LowPrice, null, "A price can't be negative.", Phrase: Phrase.Of("Tariff.NegativePrice")));
+            problems.Add(new TariffProblem(lowField, null, "A price can't be negative.", Phrase: Phrase.Of("Tariff.NegativePrice")));
         }
 
         if (high < 0)
         {
-            problems.Add(new TariffProblem(TariffFields.HighPrice, null, "A price can't be negative.", Phrase: Phrase.Of("Tariff.NegativePrice")));
+            problems.Add(new TariffProblem(highField, null, "A price can't be negative.", Phrase: Phrase.Of("Tariff.NegativePrice")));
         }
 
         // A warning, not a block: nothing in the controller acts on the prices yet, the times are what
         // matter, and a tariff this odd could exist. Wrong prices cost a wrong-looking figure.
         if (low is { } l && high is { } h && l >= 0 && l > h)
         {
-            problems.Add(new TariffProblem(TariffFields.LowPrice, null, "Low tariff costs more than high.", IsWarning: true, Phrase: Phrase.Of("Tariff.LowAboveHigh")));
+            problems.Add(new TariffProblem(lowField, null, "Low tariff costs more than high.", IsWarning: true, Phrase: Phrase.Of("Tariff.LowAboveHigh")));
         }
 
         return problems;

@@ -22,8 +22,8 @@ namespace Gleanvolt.Api.Contracts;
 /// Alternating low and high stretches, half-open, tiling the timeline without a gap: for the
 /// <c>Table</c> strategy, from the start of today to the end of tomorrow in local time.
 /// </param>
-/// <param name="LowPricePerKwh">The shared low-tariff price, or null when not entered.</param>
-/// <param name="HighPricePerKwh">The shared high-tariff price, or null when not entered.</param>
+/// <param name="LowPricePerKwh">The low-tariff import price in use, or null when not entered: the fixed price, or under spot import the distribution.</param>
+/// <param name="HighPricePerKwh">The high-tariff import price in use, or null when not entered: the fixed price, or under spot import the distribution.</param>
 /// <param name="Origin">
 /// The external provider the windows came from, by its name, for the <c>External</c> strategy; null
 /// for a strategy that makes its own.
@@ -68,8 +68,8 @@ public sealed record TariffResponse(
                     window.Window.Start, window.Window.End, window.Rate, timeline!.PriceAt(window.Window.Start),
                     window.ExportPricePerKwh ?? settings.ExportPriceFor(window.Rate))),
             ],
-            settings.LowPricePerKwh,
-            settings.HighPricePerKwh,
+            settings.ImportLowPerKwh,
+            settings.ImportHighPerKwh,
             timeline?.Origin?.Name,
             timeline?.Origin?.ReceivedAt,
             settings.ImportPricing);
@@ -108,8 +108,8 @@ public sealed record TariffProviderResponse(string Id, string Name, bool Selecte
 /// and strategies' own settings under their keys. Applied at once, with no restart.
 /// </summary>
 /// <param name="Provider">The strategy to select, by id: <c>None</c> for no tariff.</param>
-/// <param name="LowPricePerKwh">The low-tariff price per kWh, or null for none.</param>
-/// <param name="HighPricePerKwh">The high-tariff price per kWh, or null for none.</param>
+/// <param name="LowPricePerKwh">The low-tariff price per kWh on fixed import, or null for none.</param>
+/// <param name="HighPricePerKwh">The high-tariff price per kWh on fixed import, or null for none.</param>
 /// <param name="Settings">
 /// Strategies' own settings by key (<c>table</c> for <c>Table</c>: <c>weekday</c> and <c>weekend</c>
 /// lists of <c>{ "start": "HH:mm", "end": "HH:mm" }</c>, with an end of <c>24:00</c> allowed). A key
@@ -118,7 +118,8 @@ public sealed record TariffProviderResponse(string Id, string Name, bool Selecte
 /// </param>
 /// <param name="ImportPricing">
 /// How import is priced: <c>fixed</c> (the low and high prices are the whole price) or <c>spot</c> (the grid-price
-/// provider's price, with the low and high prices added as distribution). Left out, the stored one is kept.
+/// provider's price, with the distribution below added). Left out, the stored import pricing and distribution are
+/// both kept; given, the distribution is taken as sent, a null clearing one.
 /// </param>
 /// <param name="ExportPricing">
 /// How export is priced: <c>fixed</c> (the export prices below) or <c>spot</c> (the grid-price provider's). Left out,
@@ -127,6 +128,8 @@ public sealed record TariffProviderResponse(string Id, string Name, bool Selecte
 /// </param>
 /// <param name="ExportLowPricePerKwh">What a kWh exported in low tariff earns, for fixed export.</param>
 /// <param name="ExportHighPricePerKwh">What a kWh exported in high tariff earns, for fixed export.</param>
+/// <param name="DistributionLowPerKwh">The low-tariff distribution per kWh, for spot import.</param>
+/// <param name="DistributionHighPerKwh">The high-tariff distribution per kWh, for spot import.</param>
 public sealed record TariffSettingsRequest(
     string Provider,
     decimal? LowPricePerKwh,
@@ -135,7 +138,9 @@ public sealed record TariffSettingsRequest(
     GridPricing? ImportPricing = null,
     GridPricing? ExportPricing = null,
     decimal? ExportLowPricePerKwh = null,
-    decimal? ExportHighPricePerKwh = null);
+    decimal? ExportHighPricePerKwh = null,
+    decimal? DistributionLowPerKwh = null,
+    decimal? DistributionHighPerKwh = null);
 
 /// <summary>The tariff settings as stored.</summary>
 /// <param name="Provider">The selected strategy's id.</param>
@@ -147,6 +152,8 @@ public sealed record TariffSettingsRequest(
 /// <param name="ExportPricing">How export is priced: <c>fixed</c> or <c>spot</c>.</param>
 /// <param name="ExportLowPricePerKwh">The low-tariff export price per kWh, or null.</param>
 /// <param name="ExportHighPricePerKwh">The high-tariff export price per kWh, or null.</param>
+/// <param name="DistributionLowPerKwh">The low-tariff distribution per kWh, for spot import, or null.</param>
+/// <param name="DistributionHighPerKwh">The high-tariff distribution per kWh, for spot import, or null.</param>
 public sealed record TariffSettingsResponse(
     string Provider,
     decimal? LowPricePerKwh,
@@ -156,7 +163,9 @@ public sealed record TariffSettingsResponse(
     GridPricing ImportPricing,
     GridPricing ExportPricing,
     decimal? ExportLowPricePerKwh,
-    decimal? ExportHighPricePerKwh)
+    decimal? ExportHighPricePerKwh,
+    decimal? DistributionLowPerKwh = null,
+    decimal? DistributionHighPerKwh = null)
 {
     internal static TariffSettingsResponse From(TariffSettings settings, IEnumerable<TariffProblem>? warnings = null) => new(
         settings.Provider,
@@ -167,7 +176,9 @@ public sealed record TariffSettingsResponse(
         settings.ImportPricing,
         settings.ExportPricing,
         settings.ExportLowPricePerKwh,
-        settings.ExportHighPricePerKwh);
+        settings.ExportHighPricePerKwh,
+        settings.DistributionLowPerKwh,
+        settings.DistributionHighPerKwh);
 }
 
 /// <summary>One thing wrong with tariff settings, where it is, and whether it stopped the save.</summary>

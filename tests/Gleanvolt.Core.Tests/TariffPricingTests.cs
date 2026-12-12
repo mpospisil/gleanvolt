@@ -30,4 +30,32 @@ public sealed class TariffPricingTests
         Assert.DoesNotContain(TariffRules.CheckPricing(spot), problem => !problem.IsWarning);
         Assert.Contains(TariffRules.CheckPricing(spot with { ExportPricing = GridPricing.Fixed }), problem => !problem.IsWarning);
     }
+
+    [Fact]
+    public void TheImportPricesFollowTheImportPricing()
+    {
+        var settings = TariffSettings.None with
+        {
+            LowPricePerKwh = 2.1m,
+            HighPricePerKwh = 4.8m,
+            DistributionLowPerKwh = 0.9m,
+            DistributionHighPerKwh = 1.2m,
+        };
+
+        Assert.Equal(new TariffPrices(2.1m, 4.8m, "CZK"), settings.PricesIn("CZK"));
+        Assert.Equal(new TariffPrices(0.9m, 1.2m, "CZK"), (settings with { ImportPricing = GridPricing.Spot }).PricesIn("CZK"));
+        Assert.Null((settings with { ImportPricing = GridPricing.Spot, DistributionHighPerKwh = null }).PricesIn("CZK"));
+    }
+
+    [Fact]
+    public void OnlyTheImportPairInUseIsChecked()
+    {
+        var settings = TariffSettings.None with { LowPricePerKwh = -1m, DistributionLowPerKwh = 1m };
+
+        Assert.Contains(TariffRules.CheckPrices(settings), problem => problem.Field == TariffFields.LowPrice);
+        Assert.Empty(TariffRules.CheckPrices(settings with { ImportPricing = GridPricing.Spot }));
+        Assert.Contains(
+            TariffRules.CheckPrices(settings with { ImportPricing = GridPricing.Spot, DistributionHighPerKwh = -1m }),
+            problem => problem.Field == TariffFields.DistributionHigh);
+    }
 }

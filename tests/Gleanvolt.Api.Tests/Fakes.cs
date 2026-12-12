@@ -383,7 +383,7 @@ internal sealed class FakeTariffEditor : ITariffEditor
 
         return
         [
-            .. Gleanvolt.Core.Configuration.TariffRules.CheckPrices(settings.LowPricePerKwh, settings.HighPricePerKwh),
+            .. Gleanvolt.Core.Configuration.TariffRules.CheckPrices(settings),
             .. selected.Check(settings.SectionFor(selected.Id)),
         ];
     }
