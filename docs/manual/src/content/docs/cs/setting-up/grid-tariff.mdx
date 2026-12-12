@@ -24,13 +24,15 @@ Distributor je zveřejňuje pro váš **kód HDO**. Kód je na přijímači HDO 
 
 1. Otevřete **Nastavení → Předpověď a ceny** a najděte **Tarif**.
 
-2. U **Zdroj tarifu** zvolte **Tabulka**. (**Žádný** znamená bez tarifu: elektřina ze sítě stojí v každou
-   hodinu stejně a nic nečeká na levnější dobu. **Plugin** bere hodiny z programu, jako níže.)
+2. U **Zdroj tarifu** zvolte **Tabulka**. (**Žádný** znamená bez tarifu: bez časů nízkého a vysokého tarifu,
+   bez cen a bez [cenového limitu](../price-limit/). Pokud platíte v každou hodinu stejně, zvolte přesto
+   **Tabulku** a žádná období nepřidávejte. **Plugin** bere hodiny z programu, jako níže.)
 
 3. V části **Pracovní dny** zadejte období nízkého tarifu pro pondělí až pátek. Pro každé klikněte na
    **Přidat období**. Potom totéž v části **Víkend**. Státní svátky se řídí pracovními dny.
 
-4. Pokud chcete, zadejte **ceny** za kWh. Bez nich se tarif ukazuje bez ceny. Viz [Cena za import](../export-price/#cena-za-import).
+4. Pokud chcete, zadejte **ceny** za kWh. Bez nich se tarif ukazuje bez ceny a
+   [cenový limit](../price-limit/) nemůže fungovat. Viz [Cena za import](../export-price/#cena-za-import).
 
 5. Zkontrolujte pruhy **Dnes a zítra**: vybarvené části jsou nízký tarif. Potom klikněte na **Uložit**.
 
@@ -39,7 +41,6 @@ Distributor je zveřejňuje pro váš **kód HDO**. Kód je na přijímači HDO 
 ![Sekce tarifu: nízký tarif v pracovní dny od 00:00 do 06:00 a od 22:00 do 24:00, o víkendu od 00:00 do 08:00, od 13:00 do 15:00 a od 22:00 do 24:00, s pruhy pro dnešek a zítřek a oběma cenami.](../../../../assets/screenshots/settings-tariff.png)
 
 Platí to hned; restart není potřeba.
-
 
 ## Pravidla pro období
 

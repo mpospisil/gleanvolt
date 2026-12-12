@@ -25,14 +25,14 @@ electricity meter, and in your contract. ČEZ Distribuce, EG.D and PREdistribuce
 
 1. Open **Settings → Forecast & prices**, and find **Tariff**.
 
-2. Under **Provider**, choose **Table**. (**None** means no tariff: grid power costs the same at every hour,
-   and nothing waits for a cheaper time. **A plugin** takes the hours from a program, as below.)
+2. Under **Provider**, choose **Table**. (**None** means no tariff: no low and high times, no prices, and no
+   [price limit](../price-limit/). If you pay the same at every hour, choose **Table** anyway and add no periods. **A plugin** takes the hours from a program, as below.)
 
 3. Under **Weekdays**, enter the low-tariff periods for Monday to Friday. Press **Add period** for each
    one. Then do the same under **Weekend**. Public holidays follow the weekday list.
 
-4. Optionally, enter the **prices** per kWh. Without them, the tariff is shown without a price. See
-   [Import price](../export-price/#import-price).
+4. Optionally, enter the **prices** per kWh. Without them, the tariff is shown without a price, and a
+   [price limit](../price-limit/) can't work. See [Import price](../export-price/#import-price).
 
 5. Check the **Today and tomorrow** bars: the shaded parts are low tariff. Then press **Save**.
 

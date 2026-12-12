@@ -10,7 +10,9 @@ všechny režimy. Každý režim, který kupuje ze sítě, tedy **Fast (no batte
 **Targeted**, má v **Plánu nabíjení** zaškrtávací pole **Cenový limit**, které ho pro daný režim zapíná,
 a jeho popisek hodnotu uvádí.
 
-Potřebuje [tarif](../grid-tariff/): bez něj Gleanvolt nezná žádnou cenu, se kterou by porovnával.
+Potřebuje [tarif](../grid-tariff/) se zadanými oběma cenami, se spotovým importem s oběma distribucemi.
+Jinak žádná cena známá není a auto čeká. Pokud platíte v každou hodinu stejně, použijte **Tabulku** bez
+období a dvakrát stejnou cenu; viz [Ceny elektřiny](../export-price/#cena-za-import).
 
 ## Nastavení
 
@@ -31,21 +33,23 @@ Potřebuje [tarif](../grid-tariff/): bez něj Gleanvolt nezná žádnou cenu, se
 
 Hodnotu nejde smazat, dokud ji má některý režim zaškrtnutou.
 
-## Nabíjení jen v nízkém tarifu
-
-Zadejte přesně cenu nízkého tarifu, například **3,574**. Ukazuje ji nápověda pod polem. Auto se pak nabíjí
-jen v době nízkého tarifu.
-
 ## Co se porovnává
 
 Limit se porovnává s tím, co za kWh platíte:
 
-- **S pevnou cenou za import** s cenou nízkého nebo vysokého tarifu.
-- **S cenou za import z pluginu s cenami elektřiny (spot)** s cenou z pluginu plus distribucí, kterou
-  zadáte v části [Ceny](../export-price/#cena-za-import). Zadejte celou cenu, kterou jste ochotni zaplatit,
+- **Při pevné ceně za import:** cena nízkého nebo vysokého tarifu.
+- **Při ceně za import z pluginu s cenami elektřiny (spot):** cena z pluginu plus distribuce, kterou
+  zadáte v části [Ceny elektřiny](../export-price/#cena-za-import). Zadejte celou cenu, kterou jste ochotni zaplatit,
   ne jen distribuci.
 
 Dokud žádná cena známá není, auto čeká.
+
+## Nabíjení jen v nízkém tarifu (pevná cena za import)
+
+Zadejte přesně cenu nízkého tarifu, například **3,574**. Ukazuje ji nápověda pod polem. Auto se pak nabíjí
+jen v době nízkého tarifu.
+
+Se spotovým importem žádná jediná nízká cena není: zadejte, kolik nejvýše zaplatíte celkem.
 
 ## V jednotlivých režimech
 

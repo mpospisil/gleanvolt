@@ -26,7 +26,9 @@ Docker next to Gleanvolt and passes Assist's requests to Gleanvolt's API.
 - **Docker** on a computer in your home network that is always on, such as the one Gleanvolt runs on.
 - **Home Assistant 2025.2** or later.
 - **A conversation agent in Assist that uses AI**, such as OpenAI, Anthropic, Google Gemini or Ollama.
-  Assist's own built-in agent can't use the server: only an AI conversation agent can.
+  Assist's own built-in agent can't use the server: only an AI conversation agent can. If you don't have
+  one, set it up in Home Assistant first, with a cloud account such as OpenAI or with Ollama on your own
+  computer. The [Home Assistant integration](../home-assistant/) works without one.
 
 ## Make a key
 
@@ -57,13 +59,14 @@ The same image runs on a Raspberry Pi, a PC or a NAS. It restarts by itself afte
 ## Check it
 
 ```sh
-docker logs gleanvolt-mcp | head -2
+docker logs gleanvolt-mcp 2>&1 | head -2
 ```
 
-The first line should end with **18 tools** and **writes are ENABLED**, for example:
+The second line should say **18 tools** and **writes are ENABLED**, for example:
 
 ```
-Gleanvolt MCP 1.0.0 (31bf347) serving http://gleanvolt.local:8090/ as 18 tools at http://0.0.0.0:8091/mcp; writes are ENABLED.
+info: Gleanvolt.Mcp[0]
+      Gleanvolt MCP 1.0.0 (31bf347) serving http://gleanvolt.local:8090/ as 18 tools at http://0.0.0.0:8091/mcp; writes are ENABLED.
 ```
 
 **12 tools** and **writes are disabled** means the server can only read. To change that, or anything

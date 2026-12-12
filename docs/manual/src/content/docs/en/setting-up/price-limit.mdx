@@ -10,7 +10,9 @@ mode. Each mode that buys from the grid, **Fast (no battery)**, **Solar + grid**
 **Price limit** tick on the **Charging plan** that turns it on for that mode, and the tick's label says
 the value.
 
-It needs a [grid tariff](../grid-tariff/): without one, Gleanvolt knows no price to compare.
+It needs a [grid tariff](../grid-tariff/) with both prices entered, or both distributions with spot import.
+Otherwise no price is known, and the car waits. If you pay the same at every hour, use a **Table** with no
+periods and the same price twice; see [Prices](../export-price/#import-price).
 
 ## Set it
 
@@ -30,11 +32,6 @@ It needs a [grid tariff](../grid-tariff/): without one, Gleanvolt knows no price
 
 The value can't be cleared while a mode has it ticked.
 
-## Charge only in the low tariff
-
-Enter your low tariff's price exactly, such as **3.574**. The hint under the box shows it. The car then
-charges only while the low tariff applies.
-
 ## What is compared
 
 The limit is compared with what you pay for a kWh:
@@ -45,6 +42,13 @@ The limit is compared with what you pay for a kWh:
   distribution.
 
 While no price is known, the car waits.
+
+## Charge only in the low tariff (fixed import price)
+
+Enter your low tariff's price exactly, such as **3.574**. The hint under the box shows it. The car then
+charges only while the low tariff applies.
+
+With spot import there is no single low price: enter the most you will pay in total.
 
 ## In each mode
 
