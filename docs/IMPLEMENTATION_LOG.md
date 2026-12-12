@@ -4,6 +4,42 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-12 — Manual: price pages re-split, Assist (MCP), plugin release links
+
+**Why.** #536–#559 changed how prices work, and the manual's price text was patched along the way: the price limit
+and the import/export choices sat in **Grid tariff**, the **Grid prices** page came before it in the menu, and some
+wording was out of date. The MCP server (gleanvolt-mcp 1.0.0) lets Home Assistant's Assist control Gleanvolt, and the
+manual didn't mention it. Plugin pages linked to repos but rarely to their releases. Design:
+`docs/superpowers/specs/2026-12-12-manual-prices-mcp-releases-design.md`.
+
+**How.**
+- **Prices, three pages in setup order** (en, cs): **Grid tariff** holds only the low/high hours and the tariff
+  plugin; **Prices** (slug `setting-up/export-price` kept, so links don't break) holds the import price (fixed, or spot
+  plus distribution) and the export price (plugin, or fixed) and connecting Spotovky; **Price limit** (new,
+  `setting-up/price-limit`) holds what it is, how to set it, what is compared and how each mode uses it. The Fast,
+  Solar + grid and Targeted pages keep only their mode's behaviour and link to it.
+- **Wording fixed.** "Charge only at or under" / "Nabíjet jen při ceně nejvýše" → **Price limit**; Fast said the
+  plugin's price plus distribution applies "with a grid price plugin", which is only true with spot import; the tariff
+  plugin section no longer offers spot prices as its example (they come from a grid price plugin).
+- **Assist (MCP)** (new, `setting-up/assist-mcp`, en, cs): a separate `docker run` with writes on, chosen over an `mcp`
+  compose profile (a compose/script change that NAS and Windows wouldn't get) and over host networking with loopback
+  trust (only works when Home Assistant runs in Docker on the same host). Checked against Home Assistant's MCP page:
+  the integration is **Model Context Protocol Client** (2025.2+), the agent option is **AI tools**, and it re-reads
+  the tool list every 30 minutes, so the page says to reload the integration after recreating the server. A caution
+  box says Home Assistant can't send a token, so anyone on the network can use the server.
+- **Releases.** **Plugins** gets a "Where to get plugins" table (chargers, inverters, cars, feeds, mcp); charger,
+  inverter and car pages link to their repo's releases.
+
+**Not done.** `docs/MODE_TARGETED.md:80` still says "Charge only at or under"; the gleanvolt-mcp README's tool table
+describes per-mode price limits (out of date since #558).
+
+**Files.** `docs/manual/astro.config.mjs`; under `docs/manual/src/content/docs/{en,cs}/`: `setting-up/price-limit.mdx`
+and `setting-up/assist-mcp.mdx` (new), `setting-up/{grid-tariff,export-price,settings,plugins,charger,inverter,car,home-assistant}.mdx`,
+`using/modes/{fast,solar-grid,targeted}.mdx`, `using/energy.mdx`; link text in `using/grid-export.mdx` and
+`installation/{docker,nas,linux,windows,updating}.mdx` (en).
+
+---
+
 ## 2026-12-11 — Spot import has its own distribution prices
 
 **Why.** On Settings → Forecast & prices, switching the import price from **Fixed, from the tariff** to **Spot**
