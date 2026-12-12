@@ -148,12 +148,13 @@ Gleanvoltu a nic se nespustí.</p>
 <li>Co nastavíte pro příští spuštění, drží Home Assistant a posílá to, až když se režim spouští.</li>
 <li><strong>Blokace vybíjení baterie</strong> a <strong>Forecasted: do plna</strong> mění Gleanvolt hned, stejně jako stejné ovládací
 prvky v <a href="../../using/charging-plan/">Plánu nabíjení</a>.</li>
-<li><strong>Naplno: cenový limit</strong> a <strong>SolarGrid: cenový limit</strong> zapínají a vypínají <strong>Cenový limit</strong> pro tyto
-režimy. Mění Gleanvolt hned. Cena je jedna hodnota pro všechny režimy, nastavená v <strong>Nastavení →
-Předpověď a ceny</strong>: <strong>Naplno: max. cena</strong> i <strong>SolarGrid: max. cena</strong> ji nastavují, takže změna jedné změní
-i druhou. <strong>Cíl: cenový limit</strong> se pošle s příštím spuštěním Targeted a <strong>Cíl: max. cena</strong> poslaná s ním
-se také stane touto jednou hodnotou. Potřebují Gleanvolt 1.5
-a integraci 0.4.0 nebo novější. Se staršími verzemi jsou místo nich dva přepínače <strong>jen nízký tarif</strong>.
+<li><strong>Cenový limit</strong> je jedna hodnota pro všechny režimy, stejná jako v <strong>Nastavení → Předpověď a ceny</strong>.
+Mění Gleanvolt hned. <strong>Naplno: cenový limit</strong> a <strong>SolarGrid: cenový limit</strong> ho pro tyto režimy zapínají
+a vypínají, také hned. <strong>Cíl: cenový limit</strong> se pošle s příštím spuštěním Targeted. Viz
+<a href="../price-limit/">Cenový limit</a>. Potřebují Gleanvolt 1.5 a integraci 0.5.0 nebo novější. Do verze 0.4.0
+měl každý režim vlastní max. cenu (<strong>Naplno: max. cena</strong>, <strong>SolarGrid: max. cena</strong>, <strong>Cíl: max. cena</strong>).
+Verze 0.5.0 je odstraní, takže automatizace nebo nástěnka, která je používala, potřebuje místo nich
+<strong>Cenový limit</strong>. Se staršími verzemi jsou místo nich dva přepínače <strong>jen nízký tarif</strong>.
 <strong>Cena ze sítě</strong> je, kolik teď stojí kWh ze sítě včetně distribuce, a <strong>Cena za export</strong>, kolik vynese kWh
 poslaná do sítě.</li>
 <li><strong>Minimální SOC baterie</strong>, <strong>Rezerva SOC pro obnovení</strong> a <strong>Minimální solární přebytek</strong> také mění
