@@ -149,7 +149,7 @@ comes in those 7 days, restart the window on nuget.org.
 
 ## Plugins
 
-Plugins are not released here. Each is released from its own repository (gleanvolt-chargers, gleanvolt-cars,
+Plugins are not released here. Each is released from its own repository (gleanvolt-inverters, gleanvolt-chargers, gleanvolt-cars,
 gleanvolt-feeds) on a tag `<name>-v<version>`, through the shared workflow in
 [gleanvolt-plugin-release](https://github.com/mpospisil/gleanvolt-plugin-release): the image, the zips, a `.deb` for
 amd64 and arm64, and a winget package. A packaging fix is made once, in that repo, and released as a new `v1.x`.
