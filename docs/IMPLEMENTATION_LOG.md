@@ -4,6 +4,19 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-12 — Manual: the HA integration's one Price limit (gleanvolt-ha 0.5.0)
+
+**Why.** gleanvolt-ha 0.5.0 (gleanvolt-ha #11) replaces Fast, SolarGrid and Target max price with one **Price limit**
+number, following #558, and removes the three from the registry. The manual's Home Assistant page still named them.
+
+**How.** The page's price limit bullet (en, cs) now names **Price limit** / **Cenový limit** as the one value, the
+mode switches as its on/off, links the Price limit page, needs integration 0.5.0, and says the three old numbers are
+gone, so automations and dashboards that used them need the new one.
+
+**Files.** `docs/manual/src/content/docs/{en,cs}/setting-up/home-assistant.mdx`.
+
+---
+
 ## 2026-12-12 — MODE_TARGETED: the price limit is one value
 
 **Why.** `docs/MODE_TARGETED.md` still described #382's per-request price limit ("Charge only at or under", a Home
