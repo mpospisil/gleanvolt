@@ -4,6 +4,20 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-12 — MODE_TARGETED: the price limit is one value
+
+**Why.** `docs/MODE_TARGETED.md` still described #382's per-request price limit ("Charge only at or under", a Home
+Assistant **Target price limit** number), left out of #558 and noted in the manual PR #560.
+
+**How.** The price limit paragraph now says what `TargetedChargeProvider.Resolve` does: a request carries only its
+on/off, the value is the one set on Settings (`price_limit_max`, `maxPricePerKwh`), read at every replan; a started
+request with its own value sets the one value, and a preview with one plans with it (#561); with no value set, on means the tariff's low price, or no limit while
+the tariff has no import prices.
+
+**Files.** `docs/MODE_TARGETED.md`.
+
+---
+
 ## 2026-12-12 — A quote with its own price limit plans with it (#561)
 
 **Why.** Since #558 the price limit is one value for every mode and a running targeted request carries only its on/off.
