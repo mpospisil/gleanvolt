@@ -275,6 +275,54 @@ public class TargetedChargePreviewTests
         Assert.Equal(20_000, unknown.ShortfallWh, 0);
     }
 
+    [Fact]
+    public async Task AQuoteWithItsOwnValuePlansWithItAndSetsNothing()
+    {
+        // #561: starting a request with its own value makes that the shared value and plans with it, so the quote has
+        // to plan with it too, or the quote is not the promise. Shared 4.80 lets every hour in; the request's own 2.10
+        // only the low hour, 00:00-01:00. A request that is only on keeps comparing with the shared value.
+        var midnight = Now.AddHours(2);
+        var tariff = new FixedTariffSchedule(new TariffTimeline(
+        [
+            new(new TimeWindow(Now.AddHours(-22), midnight), TariffRate.High),
+            new(new TimeWindow(midnight, midnight.AddHours(1)), TariffRate.Low),
+            new(new TimeWindow(midnight.AddHours(1), midnight.AddDays(1)), TariffRate.High),
+        ], TariffPriceSource.LowHigh));
+
+        var chargeControl = new ChargeControlOptions { Phases = 3, MaxChargingCurrentAmps = 16 };
+        var forecast = new NoForecastService();
+        var power = new ChargePowerConverter(chargeControl.NominalVoltage, chargeControl.Phases);
+        var forecastOptions = Options.Create(new ForecastChargeOptions { BatteryCapacityKWh = 9.0 });
+        var editor = new GridPriceTimelineSourceTests.Editor
+        {
+            Settings = TariffSettings.None with { Provider = TariffProviderIds.Table, LowPricePerKwh = 2.10m, HighPricePerKwh = 4.80m },
+        };
+        var limits = new ChargePriceLimitSettings(
+            Options.Create(new FastChargeOptions()), Options.Create(new SolarGridChargeOptions()), editor,
+            NullLogger<ChargePriceLimitSettings>.Instance);
+        limits.SetMax(4.80m, "test");
+        var provider = TargetedCharge.Provider(
+            forecast,
+            new DayPlanProvider(forecast, forecastOptions, Options.Create(chargeControl), power, NullLogger<DayPlanProvider>.Instance),
+            power,
+            chargeControl,
+            forecastOptions,
+            options: new TargetedChargeOptions { SafetyMargin = TimeSpan.Zero },
+            tariff: tariff,
+            tariffEditor: editor,
+            priceLimits: limits);
+        var prices = await new TariffPriceSource(tariff).GetAsync(Now, Now.AddDays(2), CancellationToken.None);
+        provider.Update(Idle(Now), prices);
+
+        var request = new TargetedChargeRequest(20_000, midnight.AddHours(1), Now);
+        var ownValue = provider.Preview(request with { Constraints = TargetedChargeConstraints.Of(false, new ChargePriceLimit(true, 2.10m)) })!;
+        var onlyOn = provider.Preview(request with { Constraints = TargetedChargeConstraints.Of(false, new ChargePriceLimit(true, null)) })!;
+
+        Assert.Equal(20_000 - MaxPowerWatts, ownValue.ShortfallWh, 0);
+        Assert.Equal(0, onlyOn.ShortfallWh, 0);
+        Assert.Equal(4.80m, limits.MaxPerKwh);
+    }
+
     private TargetedChargePlan? Preview(double energyWh, DateTimeOffset departBy) =>
         ((ITargetedChargePreview)_provider).Preview(new TargetedChargeRequest(energyWh, departBy, Now));
 
