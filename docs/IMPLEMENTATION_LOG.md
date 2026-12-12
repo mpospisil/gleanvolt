@@ -4,6 +4,22 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-12 — Release notes for 1.5
+
+**Why.** Before cutting 1.5.0: the notes `release.yml` writes still described 1.4. They named only the charger
+plugins, called the 1.4 charger removal the breaking change, and said nothing about #532, which removes the built-in
+inverter drivers.
+
+**How.** The notes' Plugins section lists every plugin family by its `GLEANVOLT_PLUGINS` name and repository
+(inverters, chargers, cars, feeds). It states 1.5's breaking change: the old `Pv:Inverter` device keys are ignored with
+a startup warning, the deploy scripts move a Pi onto the plugin, and the search and snapshot moved to each plugin's
+page. It also gives a one-line list of 1.5's other changes. No winget claim, because some plugin winget packages are
+still in review. `RELEASING.md`'s list of plugin repositories gains gleanvolt-inverters.
+
+**Files.** `.github/workflows/release.yml`, `docs/RELEASING.md`, `docs/IMPLEMENTATION_LOG.md`.
+
+---
+
 ## 2026-12-12 — Manual: the HA integration's one Price limit (gleanvolt-ha 0.5.0)
 
 **Why.** gleanvolt-ha 0.5.0 (gleanvolt-ha #11) replaces Fast, SolarGrid and Target max price with one **Price limit**
