@@ -3,7 +3,7 @@ name: gleanvolt-setup
 description: Configure a freshly installed Gleanvolt solar EV-charging controller. Prepares the inverter and charger, writes a setup file with the site's and the car's details and applies it with Gleanvolt's command line, then guides the user through accepting the inverter, charger, car and weather plugins and checks the readings. Falls back to the browser setup wizard on a NAS. Use when the user has installed Gleanvolt and asks to set it up or configure it, to connect its charger or car, or when the readings are zero, frozen or missing after setup.
 compatibility: Best with a shell on the machine Gleanvolt runs on (Linux package, Docker or Windows). Without one, the user clicks through the browser wizard.
 metadata:
-  version: "1.5.0"
+  version: "1.5.1"
   gleanvolt-min: "1.5"
   homepage: https://github.com/mpospisil/gleanvolt
   manual: https://mpospisil.github.io/gleanvolt/latest/en/
@@ -15,8 +15,8 @@ Gleanvolt is installed and its web UI answers on port 8090. If it isn't installe
 `gleanvolt-install` skill first, or the manual's
 [Installation](https://mpospisil.github.io/gleanvolt/latest/en/installation/choosing/) chapter.
 
-Gleanvolt talks to no device itself. The inverter, the charger, the car and the weather each come
-through a **plugin**, a small program beside Gleanvolt that the install put in place. So setting up has
+Gleanvolt talks to no device itself. The inverter, the charger, the car, the weather and spot prices each
+come through a **plugin**, a small program beside Gleanvolt that the install put in place. So setting up has
 two halves:
 
 1. **Gleanvolt itself.** You collect what it needs, write it all into one **setup
@@ -111,11 +111,13 @@ Ask in one go, and explain why each is needed:
 |---|---|---|
 | **Latitude, longitude** | weather, sunrise and sunset, the forecast | Right-click the house in an online map. Two decimals are enough. Don't ask for the street address. |
 | **Time zone** | when each day starts | Offer the host's: `timedatectl show -p Timezone --value`. If that is UTC, ask. |
+| **Currency** | labels every price | An ISO code such as `CZK` or `EUR`. Gleanvolt never converts it. Left out, Gleanvolt suggests the time zone's. |
 | **Usable capacity of the home battery (kWh)** | the forecast-based modes plan with it | from the data sheet or the inverter app |
 | **A name for the site** (optional) | shown in the UI | e.g. "Home" |
 | **The car** (recommended) | its **phases** and **usable battery (kWh)** make every power figure and plan right; also its minimum and maximum current (A) | Phases is how many the **car** charges on: many cars charge on 1 even from a 3-phase wallbox. Usable is a bit below the brochure figure. |
 | **Solcast** (optional) | the solar forecast the forecast-based modes plan with | Does the user have a free [Solcast](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/solar-forecast/) account? Its **API key** and **Rooftop site resource id**, if they agree to give them to you (Rules). |
 | **Weather** (optional) | records the weather during each charge | Only whether they want it. It comes from the OpenWeather plugin, which takes its own key on its own page. See [Weather](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/weather/). |
+| **Prices** (optional) | the price limit, and what grid import costs and export earns | Not in the file: a [grid tariff](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/grid-tariff/) on **Settings**, or, on the Czech spot market, the Spotovky plugin (section 7). |
 
 ## 3. The inverter
 
@@ -142,6 +144,7 @@ cat > ~/gleanvolt-site.json <<'EOF'
     "Longitude": 14.44
   },
   "Controller": { "TimeZone": "Europe/Prague" },
+  "Tariff": { "Currency": "CZK" },
   "ChargeControl": { "Forecast": { "BatteryCapacityKWh": 9 } },
   "Ev": { "Vehicles": [ { "Name": "Car", "Phases": 3, "BatteryCapacityKWh": 77,
                           "MinChargingCurrentAmps": 6, "MaxChargingCurrentAmps": 16 } ] },
@@ -266,6 +269,11 @@ The user opens `http://gleanvolt.local:8090`, or `http://<this machine's address
    - **The OpenWeather plugin**, under **Weather** on **Settings**: a free OpenWeatherMap key, then
      **Save and check**. A new key can take a couple of hours to work. Manual:
      [Weather](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/weather/).
+   - **The Spotovky plugin** is listed under **Grid prices** once accepted, and its export price is used
+     from then on. For the import price too, choose it under **Prices** in the tariff section of
+     **Settings → Forecast & prices** and enter the distribution prices paid on top. That needs a tariff
+     selected, for its low and high times. Manual:
+     [Prices](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/export-price/).
 3. **Any Solcast key** the user kept to themselves goes on **Settings**, under the solar forecast.
 
 **If the charger plugin is turned away** (only one charger plugin is let in, and Gleanvolt remembers the
@@ -290,7 +298,7 @@ manual page beside you for the current button names:
 2. **Inverter.** Under **Plugins asking to connect**, **Accept** the inverter's plugin; its page opens in
    the step: the inverter's IP address (or its search), then save there. No plugin yet: **Next** anyway,
    and accept it later on **Settings**. In a NAS container, the network must be **host**.
-3. **Site.** Latitude, longitude, time zone and the home battery's usable kWh.
+3. **Site.** Latitude, longitude, time zone, currency and the home battery's usable kWh.
 4. **Finish.** **Restart**. The Overview opens after about half a minute.
 
 **Each step needs Save.** Next only moves on. Then continue with section 7, and put the car's details
@@ -329,6 +337,8 @@ Everything else: [Troubleshooting](https://mpospisil.github.io/gleanvolt/latest/
 - which plugins are accepted, and what each still needs (the charger's address, the car's sign-in, the
   weather key), or that none is missing;
 - what was set, and what is left for the browser (any keys not given, the
-  [grid tariff](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/grid-tariff/) if wanted);
+  [grid tariff](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/grid-tariff/) or spot
+  [prices](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/export-price/), and the
+  [price limit](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/price-limit/), if wanted);
 - that charging is **Off** until the user chooses a mode on **Charging plan**. See
   [Which charging mode?](https://mpospisil.github.io/gleanvolt/latest/en/using/modes/choosing/).

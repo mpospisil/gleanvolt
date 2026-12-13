@@ -4,6 +4,37 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-12 — Skills: gleanvolt-install and gleanvolt-setup 1.5.1
+
+**Why.** #532 moved both skills to 1.5 for the inverter plugins. What 1.5 added afterwards was missing:
+Spotovky (spot import and export prices, gleanvolt-feeds), the site's currency (#524), and the price pages
+(#558, #560). The install skill's examples also still named 1.4.0 releases, and two lines still put the
+device search in the wizard.
+
+**How.**
+- **gleanvolt-install:**
+  - offers `spotovky` beside `openweather`, with its repository (gleanvolt-feeds), its port (8106) and its
+    Windows program, and hands over to the Prices page;
+  - the examples name 1.5.0 releases;
+  - "the setup wizard can't find the inverter" and "the wizard's device search" now say the plugins.
+- **gleanvolt-setup:**
+  - asks for the currency, written to the setup file as `Tariff:Currency`; the example passes
+    `setup --validate` on 1.5.0;
+  - points prices to the tariff or to Spotovky, which are not in the file;
+  - adds Spotovky to the plugins section, with the import-price choice and its distribution prices as the
+    Prices page describes them;
+  - adds the currency to the wizard's Site step;
+  - links the price limit and the prices in the closing report.
+- Both skills go to `metadata.version` 1.5.1. `gleanvolt-min` stays 1.5.
+
+**Verified.** `node scripts/check-skills.mjs` (frontmatter, limits, every manual link). The setup file example
+was validated with the 1.5.0 `setup --validate`. A fresh agent session on the skill test Pi was not run (see
+RELEASING.md, "Agent skills"); that is the step before uploading to Agensi.
+
+**Files.** `skills/gleanvolt-install/SKILL.md`, `skills/gleanvolt-setup/SKILL.md`, `docs/IMPLEMENTATION_LOG.md`.
+
+---
+
 ## 2026-12-12 — Release notes for 1.5
 
 **Why.** Before cutting 1.5.0: the notes `release.yml` writes still described 1.4. They named only the charger
