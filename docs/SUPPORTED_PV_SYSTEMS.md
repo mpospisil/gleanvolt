@@ -42,7 +42,8 @@ every charger (the safeguards, the limits, availability) is on [Your charger](CH
 ## Help the list grow
 
 If you run Gleanvolt on anything other than a verified device, an issue on the plugin's repository with the model, the
-firmware, which readings match the device's own display, and whether the battery hold did what its dry-run log said,
+**first few characters** of its serial number (never the whole serial), the firmware versions (DSP and ARM where the
+device has both), which readings match the device's own display, and whether the battery hold did what its dry-run log said,
 turns *Expected* into *Verified*. Each plugin's page records what it reads (a register snapshot or a recording) for
 that: the plugin's README says when to take one.
 

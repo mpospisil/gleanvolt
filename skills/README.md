@@ -10,9 +10,9 @@ Cursor, Gemini CLI and others). The install and setup skills are also listed on 
 | [`gleanvolt-setup`](gleanvolt-setup/SKILL.md) | Prepares the inverter and charger, writes a setup file with the site and the car and applies it with `setup --file`, guides the user through accepting the inverter, charger, car and weather plugins, and ends with a check of the Overview. On a NAS, the browser wizard instead |
 | [`gleanvolt-inverter-plugin`](gleanvolt-inverter-plugin/SKILL.md) | Writes an inverter plugin for an inverter Gleanvolt doesn't support yet: finds the Modbus registers, reads the real inverter in dry run and compares it with the manufacturer's app, records it as tests, adds the battery hold and export control, and opens a pull request on gleanvolt-inverters. For an inverter on the user's network, or elsewhere (a friend's) through rounds with a lent computer |
 
-The plugin skills write a plugin for a device Gleanvolt doesn't support yet and hand it in as a pull request; skills
-for chargers and cars will follow. The manual's
-[Add your own device](https://mpospisil.github.io/gleanvolt/latest/en/devices/add-your-own/) is where people find them.
+The plugin skill (inverters today) writes a plugin for a device Gleanvolt doesn't support yet and hands it in as a pull
+request; skills for chargers and cars will follow. The manual's
+[Add your own device](https://mpospisil.github.io/gleanvolt/latest/en/devices/add-your-own/) is where people find it.
 
 The [user manual](https://mpospisil.github.io/gleanvolt/latest/en/) is the source of truth. The
 skills link to it for each step and don't replace it. The agent never handles the web UI password or its
