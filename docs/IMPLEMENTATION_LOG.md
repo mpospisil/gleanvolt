@@ -4,6 +4,42 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-13 — Documentation: plugins first
+
+**Why.** The documentation read as a SolaX controller. Since 1.5 every device connects through a plugin, which is the
+main benefit: anybody can connect their own inverter, charger or car. The docs now say so first, and lead builders
+(a .NET developer, or anyone with an AI agent and Gleanvolt's skills) and owners to the right page. Design:
+`docs/superpowers/specs/2026-12-13-plugin-first-docs-design.md`; decision: DECISIONS.md, 2026-12-13.
+
+**How.**
+- **Manual (en + cs):** a new sidebar group *Devices and plugins* after Welcome, with
+  `devices/how-it-connects`, `devices/find-your-device` (one row per kind, linking each plugin repository's list) and
+  `devices/add-your-own` (with an AI agent, in .NET, test on the real device, hand it in). Welcome leads with
+  plugins and drops the brand lists; preparing-devices keeps its one-line-per-brand table, alphabetical, each row
+  linking the plugin's page, and loses the brand sections (moved to the plugin READMEs); the inverter, charger and
+  car pages' *Which plugin* tables become a link to Find your device; Plugins links Add your own device; the glossary
+  gains *Plugin*.
+- **README:** a new opening paragraph on plugins, an *Add your own device* section, and *Devices with a plugin
+  today* (one line per kind, linking its repository) in place of the copied hardware tables.
+- **Reference pages:** `SUPPORTED_INVERTERS.md`, `SUPPORTED_CHARGERS.md`, `HUAWEI_SETUP.md` point to the plugin
+  repositories; `SUPPORTED_PV_SYSTEMS.md` keeps the status meanings, what Gleanvolt needs, connecting, helping and
+  the sources; `SUPPORTED_EVS.md` part 2 points to gleanvolt-cars and keeps the credential rule; `CHARGER_SETUP.md`
+  gains the safeguards bullet; `BATTERY_HOLD.md` links the Huawei plugin's page.
+- **Removed:** `tests/Gleanvolt.Hosting.Tests/DocIncludeTests.cs` and `scripts/sync-doc-includes.sh`; no page has
+  include blocks any more.
+- **skills/README.md:** a line on what the plugin skills are for, linking Add your own device.
+- **Plugin repositories** (separate pull requests, merged first): gleanvolt-inverters#3, gleanvolt-chargers#15,
+  gleanvolt-cars#10, gleanvolt-feeds#13 restructure each README (the plugins, other authors, your device isn't
+  here?) and take the device setup that left Gleanvolt's docs.
+
+**Quirks.** The manual publishes `main` to `/next/` and a release to `/latest/`; the plugin READMEs and the README link
+`/latest/.../devices/add-your-own/`, which answers from the next release on. The wiki change waits for that release.
+
+**Verified.** `npm run build` in `docs/manual` (every link in 90 pages, the skills' manual links);
+`npm run screenshots:check` (unchanged); `dotnet test -c Release` (DocLinkTests cover the shrunk pages).
+
+---
+
 ## 2026-12-12 — Skills: gleanvolt-install and gleanvolt-setup 1.5.1
 
 **Why.** #532 moved both skills to 1.5 for the inverter plugins. What 1.5 added afterwards was missing:

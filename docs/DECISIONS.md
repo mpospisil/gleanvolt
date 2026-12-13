@@ -4,6 +4,32 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-13 — Documentation: plugins first; each device's setup is written once, in its plugin's README
+
+**Found.** Since 1.5 every inverter, charger, car and data source reaches Gleanvolt through a plugin, but the
+documentation still read as a SolaX controller with a few other brands: SolaX first in every list, "Verified"
+defined by the SolaX reference install, and plugins mentioned inside the hardware table. A device's setup was
+written in up to five places (the manual's preparing-devices page, `SUPPORTED_*.md`, `HUAWEI_SETUP.md`, the plugin
+folder README, and the README's copied tables), so every new plugin meant several edits and a Gleanvolt release.
+
+**Decided.**
+- The documentation leads with the plugin architecture: anybody who can write a simple .NET application, or who uses
+  an AI agent with Gleanvolt's skills, can add a device. Builders are asked to hand a plugin in as a pull request to
+  the plugin repository for its kind; a plugin in its author's own repository is listed after an issue.
+- **The manual explains, the plugin repositories list.** The manual's *Devices and plugins* section has three stable
+  pages (how it connects, find your device, add your own). Each plugin repository's README lists its plugins, plugins
+  by other authors, and "your device isn't here?". **Each plugin folder's README is the one setup page** for its
+  device.
+- Gleanvolt's `SUPPORTED_INVERTERS.md`, `SUPPORTED_CHARGERS.md` and `HUAWEI_SETUP.md` become pointers;
+  `SUPPORTED_PV_SYSTEMS.md` keeps only what is device-neutral; brand lists are alphabetical.
+
+**Consequences accepted.**
+- The device lists are in English only; the Czech manual links to them.
+- An owner clicks once more to reach their device's setup.
+- A new plugin appears in its repository's list with the pull request that adds it, without a Gleanvolt release.
+- The README's include blocks are gone, and with them `DocIncludeTests` and `scripts/sync-doc-includes.sh`.
+- The per-register tables left the docs: the plugin code is their source.
+
 ## 2026-12-11 — Spot import has its own distribution prices
 
 **Found.** On Settings → Forecast & prices the owner set Fixed import with a low-tariff price of 1 CZK/kWh, then
