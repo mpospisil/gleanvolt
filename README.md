@@ -3,10 +3,14 @@
 [![CI](https://github.com/mpospisil/gleanvolt/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mpospisil/gleanvolt/actions/workflows/ci.yml?query=branch%3Amain)
 [![Publish image](https://github.com/mpospisil/gleanvolt/actions/workflows/publish-image.yml/badge.svg?branch=main)](https://github.com/mpospisil/gleanvolt/actions/workflows/publish-image.yml?query=branch%3Amain)
 
-**Gleanvolt charges your electric car from your own solar power.** It talks directly to your hybrid
-inverter and your EV charger on your home network, decides how much current the car should take from
-moment to moment, and keeps the home battery out of it when you want it to. No cloud account, no
-vendor app, nothing leaving your network.
+**Gleanvolt charges your electric car from your own solar power.** It decides how much current the car
+should take from moment to moment, and keeps the home battery out of it when you want it to. No cloud
+account, no vendor app, nothing leaving your network.
+
+**It works with your devices through plugins.** A plugin is a small program for one inverter, charger, car
+or data source. Gleanvolt does the planning; the plugin talks to the device. Any device with a plugin works,
+and anybody who can write a simple .NET application, or who uses an AI agent such as Claude Code with
+Gleanvolt's skills, can [add a plugin for a device that has none](#add-your-own-device).
 
 It runs on a Raspberry Pi, a NAS, any 64-bit Linux machine or Windows, and you use it from its own
 web UI. An HTTP API and Home Assistant integration are there if you want them.
@@ -46,45 +50,17 @@ Every mode stops by itself when the car is full or unplugged. The service always
 - **Local** — it keeps working through an internet outage. The only outside services are the
   optional solar forecast (Solcast), weather and the car's manufacturer.
 
-## Supported hardware
+## Add your own device
 
-**Inverters** — over Modbus TCP:
+Your inverter, charger or car isn't listed? You can add it:
 
-<!-- include: docs/SUPPORTED_INVERTERS.md#inverters-at-a-glance -->
-| Manufacturer | Models | Driver | Tier |
-|---|---|---|---|
-| [SolaX](https://github.com/mpospisil/gleanvolt/blob/main/docs/SUPPORTED_INVERTERS.md#solax-inverters) | **X3-HYB-G4 PRO**; X3/X1-Hybrid G4, X1/X3-IES, X3-Ultra, X3-Aelio, X1-VAST; G2/G3 hybrids | `solax` | **Verified** (G4 PRO); Expected; readings and charging only (G2/G3) |
-| [Huawei](https://github.com/mpospisil/gleanvolt/blob/main/docs/SUPPORTED_INVERTERS.md#huawei-sun2000) | SUN2000 KTL-M1, K-MAP0, KTL-L1, K-LC0, also behind an EMMA | `huawei` | Expected — not yet run on a device |
-| [Tigo](https://github.com/mpospisil/gleanvolt/blob/main/docs/SUPPORTED_INVERTERS.md#tigo), [Qcells](https://github.com/mpospisil/gleanvolt/blob/main/docs/SUPPORTED_INVERTERS.md#qcells) | TSI X3, Q.VOLT HYB-G3-3P — SolaX inside | `solax` | Expected |
-| [Dražice](https://github.com/mpospisil/gleanvolt/blob/main/docs/SUPPORTED_INVERTERS.md#dražice-dz-dražice) | IN.HYBRID COMPACT, COMPACT PRO, COMPACT S, COMPACT M — SolaX models by datasheet | `solax` | Expected, if the unit is SolaX hardware |
-| Others | — | — | Not supported yet (GoodWe is planned) |
-<!-- end include -->
+- **With an AI agent** such as Claude Code: the [gleanvolt-inverter-plugin](skills/gleanvolt-inverter-plugin/SKILL.md)
+  skill writes an inverter plugin with you and tests it on your device. Skills for chargers and cars are coming.
+- **In .NET:** copy the nearest plugin and build on the SDK, which is on nuget.org under the MIT licence.
 
-**EV chargers** — each through its plugin, from [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers):
-
-<!-- include: docs/SUPPORTED_CHARGERS.md#chargers-at-a-glance -->
-| Manufacturer | Models | Plugin | Tier |
-|---|---|---|---|
-| [SolaX](https://github.com/mpospisil/gleanvolt-chargers/tree/main/solax) | **X1/X3-HAC**; the other HAC variants; X1/X3-EVC | `solax` | **Verified** (X1/X3-HAC); Expected |
-| [Huawei](https://github.com/mpospisil/gleanvolt-chargers/tree/main/huawei) | SCharger-7KS-S0, SCharger-22KT-S0 | `huawei` | Expected |
-| [go-e](https://github.com/mpospisil/gleanvolt-chargers/tree/main/goe) | Gemini, Gemini flex, HOMEfix, HOME+ (hardware V3 or later) | `goe` | Expected |
-| [Shelly](https://github.com/mpospisil/gleanvolt-chargers/tree/main/shelly) | TopAC Portable EV Charger (EVE01-11R) | `shelly` | Expected |
-| Others | — | a plugin someone writes | Not supported yet |
-
-The plugin's name is its compose profile, its name in `GLEANVOLT_PLUGINS` and its image,
-`ghcr.io/mpospisil/gleanvolt-plugin-<name>`. Each README in gleanvolt-chargers has the models, the setup and the
-hardware's caveats.
-<!-- end include -->
-
-**Verified** means run on the reference installation (SolaX X3-HYB-G4 PRO, SolaX X1/X3-HAC, VW ID.4);
-**Expected** means the same registers per the manufacturer's or the community's documentation, not yet
-run. Every model, its caveats and the tiers are in
-**[Supported PV systems](docs/SUPPORTED_PV_SYSTEMS.md)**.
-
-- **Home battery** — whatever your inverter manages; Gleanvolt reaches it through the inverter.
-- **Car** — any car with a Type 2 AC inlet. See [Supported electric vehicles](docs/SUPPORTED_EVS.md).
-- **Host** — any 64-bit Linux (x86-64 or arm64), a Raspberry Pi with Raspberry Pi OS 64-bit, a
-  64-bit NAS, or Windows. **Not 32-bit ARM.**
+Then hand it in as a pull request to the plugin repository for its kind, or keep it in your own repository and ask
+to have it listed. The manual's [Add your own device](https://mpospisil.github.io/gleanvolt/latest/en/devices/add-your-own/)
+has the steps.
 
 ## Get started
 
@@ -93,6 +69,7 @@ run. Every model, its caveats and the tiers are in
 Install Gleanvolt **on the machine that will run it**, then finish in the browser (step 2). The manual's
 [Installation](https://mpospisil.github.io/gleanvolt/latest/en/installation/choosing/) chapter has each of these step by step, including how to
 [prepare your inverter and charger](https://mpospisil.github.io/gleanvolt/latest/en/installation/preparing-devices/).
+First check your devices have a plugin: [Find your device](https://mpospisil.github.io/gleanvolt/latest/en/devices/find-your-device/).
 
 **Raspberry Pi, Debian or Ubuntu (64-bit) — recommended.** On the device itself, one command installs
 Gleanvolt as a system service, with no Docker and no .NET to install:
@@ -141,7 +118,7 @@ can run Home Assistant and an MQTT broker beside it. See
 
 Open **`http://gleanvolt.local:8090`** from any device on the same network, or
 `http://<the machine's address>:8090` where `.local` names don't work. Choose a password, then the
-**setup wizard** searches your network for the inverter and asks for the site. The charger is a plugin,
+**setup wizard** asks for the site and connects the inverter's plugin. The charger's plugin is
 started whenever you like and accepted on the wizard's last step or on Settings; the solar forecast, the car and the grid
 tariff are on Settings. See
 [The setup wizard](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/setup-wizard/) in the manual. Prefer a terminal? The `setup` command
@@ -153,6 +130,28 @@ Gleanvolt now reads the devices and shows them on the **Overview**, but writes n
 **off** and the battery hold is disabled. Check the figures against your inverter's and charger's own
 displays first. Then pick a mode on **Charging plan**: see
 [Which mode should I choose?](https://mpospisil.github.io/gleanvolt/latest/en/using/modes/choosing/).
+
+## Devices with a plugin today
+
+Each list below has the plugins, the models, and a setup page for each device.
+
+- **Inverters** — Huawei SUN2000 and SolaX hybrids (also sold as Tigo, Qcells and Dražice):
+  [gleanvolt-inverters](https://github.com/mpospisil/gleanvolt-inverters#the-plugins).
+- **EV chargers** — go-e, Huawei SCharger, Shelly TopAC and SolaX HAC/EVC:
+  [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers#the-plugins).
+- **The car's battery level** (optional) — Volkswagen, Škoda and the other VW Group brands:
+  [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars#the-plugins).
+- **Grid prices and the weather** (optional) — Spotovky and OpenWeather:
+  [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds#the-plugins).
+
+**Verified** on a plugin means it has run on a real installation; **expected** means it follows the manufacturer's
+documentation and nobody has run it yet. Gleanvolt also needs:
+
+- **Home battery** — whatever your inverter manages; Gleanvolt reaches it through the inverter plugin.
+- **Car** — any car with a Type 2 AC inlet charges, with or without a car plugin. See
+  [Supported electric vehicles](docs/SUPPORTED_EVS.md).
+- **Host** — any 64-bit Linux (x86-64 or arm64), a Raspberry Pi with Raspberry Pi OS 64-bit, a
+  64-bit NAS, or Windows. **Not 32-bit ARM.**
 
 ## Use at your own risk
 
@@ -181,6 +180,7 @@ modes, and the integrations the manual leaves out.
 |---|---|
 | [Web UI](docs/WEB_UI.md) | Every page, the password, setup mode and the setup wizard |
 | [Configuration](docs/CONFIGURATION.md) | Where settings live, secrets, the PV system, the solar forecast, weather, the grid tariff |
+| [Writing a plugin](docs/PROVIDERS.md) | The contract every plugin follows, kind by kind; start from the manual's [Add your own device](https://mpospisil.github.io/gleanvolt/latest/en/devices/add-your-own/) |
 | [Finding your devices](docs/DISCOVERY.md) | Each plugin's search for its device |
 | [EV charge control](docs/CHARGE_CONTROL.md) | How the charger is driven: surplus, smoothing, the 6 A floor, how modes end |
 | [`Forecasted`](docs/MODE_FORECASTED.md), [`Solar + grid`](docs/MODE_SOLAR_GRID.md), [`Fast`](docs/MODE_FAST_NO_BATTERY.md), [`Targeted`](docs/MODE_TARGETED.md) | One page per charge mode |
@@ -193,7 +193,7 @@ modes, and the integrations the manual leaves out.
 | [Running in Docker](docs/DOCKER.md) | One container on any Docker host |
 | [Running on a NAS](docs/NAS.md) | Synology, QNAP, Unraid, TrueNAS SCALE and OpenMediaVault |
 | [Deploying to a Raspberry Pi from your computer](deploy/README.md) | Advanced: Docker on a Pi, managed over ssh; updates, logs, backup, troubleshooting |
-| [Supported PV systems](docs/SUPPORTED_PV_SYSTEMS.md), [electric vehicles](docs/SUPPORTED_EVS.md) | Every model, how well it is supported, and what Gleanvolt needs from it |
+| [Supported electric vehicles](docs/SUPPORTED_EVS.md) | Which cars charge, and what to check on yours |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | Symptoms, their causes and the fixes |
 | [Privacy](docs/PRIVACY.md) | What leaves your network, and when |
 

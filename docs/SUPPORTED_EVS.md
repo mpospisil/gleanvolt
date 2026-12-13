@@ -16,7 +16,7 @@ the answer to the first does not depend on the second.
 | **Volkswagen, Audi, Škoda, SEAT, Cupra, Bentley** | Yes | **The vwgroup plugin**: the VW Group EU Data Act portal | VW ID.4 Pro (as a built-in feed) |
 | **Volkswagen** (a car in myVolkswagen) | Yes | **The volkswagen plugin**: volkswagen.de, live while charging | VW ID.4 Pro |
 | **Škoda** (a car in MySkoda) | Yes | **The skoda plugin**: the MyŠkoda Public API, live | **Not yet** — built from the published spec |
-| **Any other brand** | Yes | Through a [car plugin of your own](#route-d--write-a-provider); otherwise targets are given in kWh instead of % | — |
+| **Any other brand** | Yes | Through a [car plugin of your own](https://mpospisil.github.io/gleanvolt/latest/en/devices/add-your-own/); otherwise targets are given in kWh instead of % | — |
 
 The reference installation charges a **VW ID.4 Pro** (77 kWh usable, three-phase, 16 A). It is the
 only car Gleanvolt has been run against. Everything else below is what the design and the charging
@@ -71,136 +71,17 @@ next owner of the same car finds out.
 
 ## Part 2 — Reading the car: optional
 
-Reading the car adds three things and removes none:
+A car plugin adds a **battery target as a percentage**, the car's own range and charge state on the dashboard, and a
+state-of-charge curve for each session. **No charging decision depends on it**: without one, every kWh target, every
+solar mode and every fast charge works unchanged.
 
-- a **battery target as a percentage** ("80% by seven") instead of only kilowatt-hours;
-- the car's own **range** and **charge state** on the dashboard;
-- a **state-of-charge curve** recorded against each charging session.
+The car plugins, which to take for your car, and a setup page for each are in
+**[gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars#the-plugins)**, with plugins by other authors. Another
+car can have one: see [Add your own device](https://mpospisil.github.io/gleanvolt/latest/en/devices/add-your-own/).
 
-**No charging decision depends on it.** A reading shapes what you *ask* for; it never steers how the
-charger delivers it. Without a feed, every kWh target, every solar mode and every fast charge works
-unchanged.
-
-Gleanvolt reads no car itself: each route is a car plugin from
-[gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars), run beside it and accepted under **Settings → Plugins**. Until
-#477 the first three were built into Gleanvolt; the plugins carry over what those feeds learnt. There are three of
-ours, and a fourth for any other car: a provider of your own.
-
-### Route A — VW Group EU Data Act portal (the `vwgroup` plugin)
-
-The EU Data Act obliges the manufacturer to hand the owner their car's data, free. The plugin signs in
-to VW Group's statutory portal as the owner and reads it every fifteen minutes.
-
-| | |
-|---|---|
-| **Brands** | Volkswagen (passenger cars and commercial vehicles), Audi, Škoda, SEAT, Cupra, Bentley |
-| **Cars** | Any connected car the portal lists for your account. For Gleanvolt that means EVs and plug-in hybrids: a combustion car has no battery to report |
-| **Reads** | State of charge, range, charge state, charge time remaining, the car's own target SOC |
-| **Does not read** | Plug state — never, on 568 of 568 reads on the reference car |
-| **Freshness** | **Hours behind the car**: 1 h 48 m to 7 h 16 m measured. Good for planning, too late to follow a charge |
-| **Needs you** | A one-off consent in a browser, and a continuous data request set up in the portal |
-| **Tested** | As the built-in feed, on a VW ID.4 Pro only; the plugin is a port, not yet tried on a car. Field names come from a real ID.4 (MEB) download; the flat layout older plug-in hybrids use is from a description, not a capture |
-| **Setup** | Run the [vwgroup plugin](https://github.com/mpospisil/gleanvolt-cars/tree/main/vwgroup); its page takes the brand, the account and the VIN, and its README has the browser steps the portal needs first |
-
-A brand missing from the plugin's table, or one whose sign-in id has changed, can still be used with a client
-id; the plugin's README says how. If battery or range comes back blank on a model other than an ID.4, the
-plugin's own check lists the field names it did not recognise.
-
-### Route B — volkswagen.de (the `volkswagen` plugin)
-
-The live source, as the portal is the batch one. It reads the charging status the myVolkswagen pages
-on volkswagen.de show, and it asks **only while a charging session is open**.
-
-| | |
-|---|---|
-| **Brands** | Volkswagen only |
-| **Cars** | A car linked to your Volkswagen ID in myVolkswagen, with you as primary user. Verified on an ID.4; other VW EVs and plug-in hybrids that show a charging status there should work, and are not tested |
-| **Account** | A Czech Volkswagen ID works on volkswagen.de; other countries' accounts are expected to, and are not tested |
-| **Reads** | State of charge, range, charge state, charging power, **plug state** |
-| **Freshness** | About 20 seconds behind the car |
-| **Needs you** | An email one-time code on every cold sign-in, entered on the plugin's page. The remembered session survives restarts |
-| **Setup** | Run the [volkswagen plugin](https://github.com/mpospisil/gleanvolt-cars/tree/main/volkswagen); its page takes the VW ID, the password and the VIN |
-
-Routes A and B complemented each other as built-in feeds on the reference install. As plugins they don't run
-together: one car plugin reads the car, and the volkswagen plugin is the better one for a Volkswagen.
-
-> **This is not the app API that closed.** In May 2026 VW shut third-party access to its "Brand App
-> Interface" for the ID. family across VW, Audi, Cupra and Škoda
-> ([electrive](https://www.electrive.com/2026/06/01/vw-locks-api-for-external-charging-control/)),
-> which is what broke most third-party VW tools. Route B uses the website's own sign-in
-> instead. It is still undocumented, so VW can change it without notice; when it does, Route A is the
-> fallback and nothing about charging is affected.
-
-### Route C — MyŠkoda Public API (the `skoda` plugin, not yet verified on a car)
-
-The live source for a Škoda, in Route B's place. Škoda published a documented REST API for owners on
-2026-08-31 (MySkoda app 8.16): an [OpenAPI spec](https://public.api.connect.skoda-auto.cz/v3/api-docs),
-typed problem responses and rate-limit headers.
-
-| | |
-|---|---|
-| **Brands** | Škoda only. Nothing says the other VW Group brands will follow |
-| **Cars** | A connected Škoda EV or plug-in hybrid in your MySkoda account |
-| **Reads** | State of charge, range, charge state, charge time remaining, **plug state** (derived: `CONNECT_CABLE` means unplugged) |
-| **Freshness** | As fresh as Škoda's cloud: every 15 minutes idle, every 5 while charging. How often the car itself reports while charging is not yet known |
-| **Needs you** | An API key created in the MySkoda app, pasted once on the plugin's page. It expires; renewing is pasting a new one |
-| **Quota** | 20 requests an hour per VIN |
-| **Tested** | **No.** Built from the published spec with spec-built fixtures; nobody has run it against a Škoda yet. Reports in [issue #193](https://github.com/mpospisil/gleanvolt/issues/193) are very welcome |
-| **Setup** | Run the [skoda plugin](https://github.com/mpospisil/gleanvolt-cars/tree/main/skoda); its page takes the VIN and the key |
-
-One car plugin reads the car, so Routes A, B and C never run together. The key Route C uses
-is scoped to the cars it names, expires, and is revocable in the app — a much smaller secret than a
-brand password — and it clears Gleanvolt's bar below more comfortably than Route B: a documented
-interface the manufacturer published for exactly this use.
-
-**Prefer the weakest credential that does the job, because whichever one you choose ends up on the
-Pi.** All three routes leave something bearer-equivalent in the plugin's data directory — Route C an expiring,
-revocable, VIN-scoped key; Route B a live volkswagen.de session; Route A the portal credentials — and
-what protects it there is a file mode on Linux and DPAPI on a Windows install, never encryption the
-controller could claim with a straight face. That is the whole argument for the ranking above.
-
-### Why only VW Group has plugins of ours
-
-Gleanvolt's rule is that a manufacturer earns a plugin of ours only through a **documented statutory
-interface**: the owner's own data by law, free, and publicly accountable when it breaks. An
-undocumented app API can disappear in a release note, as VW's did.
-
-Most manufacturers' EU Data Act offerings do not yet meet that bar. What owners reported by late 2025
-([evcc discussion #23684](https://github.com/evcc-io/evcc/discussions/23684)):
-
-| Manufacturer | Data Act access for owners | Usable as a feed? |
-|---|---|---|
-| VW Group | Portal, scheduled JSON/CSV deliveries | **Yes — Route A** |
-| Škoda (beyond the Data Act) | A documented owner API with keys, since 2026-08 | **Yes — Route C** |
-| BMW, MINI | CarData: API and a real-time MQTT stream, free | **Yes** — the strongest candidate for the next car plugin |
-| Tesla | The existing Fleet API, with a free tier | Possibly, but it wakes the car |
-| Hyundai, Kia, Genesis | A file sent by email on request | No |
-| Stellantis (Peugeot, Citroën, Opel, Fiat, Jeep, DS) | A ticket in a privacy portal | No |
-| Renault | A paid commercial data service | No |
-| Porsche, Volvo, Mazda | Manual download requests | No |
-
-Until one of those becomes a continuous feed, those cars are charged but not read by a plugin of ours.
-Route D below reads them anyway, from outside.
-
-### Route D — write a provider
-
-Any car can be read without new code in Gleanvolt: a program outside it reads the car however it can
-and publishes what the car says over Gleanvolt's [external provider](PROVIDERS.md#the-vehicle-kind)
-contract. A Tesla over Bluetooth ([issue #194](https://github.com/mpospisil/gleanvolt/issues/194)), a
-Hyundai or Kia cloud, an OBD dongle, a community scraper: each is a provider, not a change to Gleanvolt.
-The same route lets a Škoda ([issue #193](https://github.com/mpospisil/gleanvolt/issues/193)) be read
-some other way than Route C, if MyŠkoda's API doesn't suit.
-
-| | |
-|---|---|
-| **Choose it** | Accept it under **Settings → Plugins**; Gleanvolt remembers it |
-| **Connects with** | The token under **Settings → Plugins**, at `/providers/vehicle` |
-| **Freshness** | Whatever the provider publishes; Gleanvolt doesn't poll it |
-| **Gives** | Whatever the provider sends: SOC, range, time to full, charge state, plug state |
-| **Owner action** | The provider reports an expired login as *needs owner*, and the Overview asks you to act |
-| **Write one** | `Gleanvolt.Cars.Hosting` (MIT) in .NET, or any SignalR client; start from the [sample in gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars/tree/main/sample) |
-
-Gleanvolt sends no commands to the car through it, and a provider that stops only lets the reading age.
+**Prefer the weakest credential that does the job.** Every car plugin keeps something that signs in as you (an API
+key, a session, a password) in its data directory, protected by a file mode on Linux and DPAPI on Windows, not by
+encryption. A revocable, car-scoped key is better than a brand password.
 
 ---
 

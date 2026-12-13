@@ -44,7 +44,7 @@ in its own data directory:
   stores the original value and writes it back on release, after 2 minutes without a word from Gleanvolt,
   when it stops, and at its next start after a crash. If Gleanvolt is gone for good while a
   hold is on, set the maximum discharging power back in the FusionSolar app. See
-  [Huawei SUN2000](SUPPORTED_INVERTERS.md#huawei-sun2000).
+  [the huawei-inverter plugin](https://github.com/mpospisil/gleanvolt-inverters/tree/main/huawei-inverter#what-it-does-to-the-inverter).
 
 Turning the switch off releases the hold at once.
 

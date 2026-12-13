@@ -31,6 +31,9 @@ have sent. Leave it on until the charger's status and power on the dashboard mat
 
 ## What Gleanvolt checks
 
+- **The safeguards.** The setpoint goes to the plugin only when it moved by
+  `ChargeControl:CurrentChangeThresholdAmps`, never above what the charger says it takes, and in
+  `ChargeControl:DryRun` nothing goes to the plugin at all.
 - **The limits.** At its hello, a plugin says its charger's lowest and highest current and its phases. Gleanvolt
   refuses it while `ChargeControl:MinChargingCurrentAmps`, `MaxChargingCurrentAmps` or `Phases` ask for something
   outside that; Settings says which.
