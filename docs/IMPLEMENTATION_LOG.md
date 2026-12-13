@@ -4,6 +4,19 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-13 — Documentation: plugins first, the review's minors
+
+**Why.** The whole-change review of the plugin-first documentation left minor findings.
+
+**How.** The manual says *accept* (not "let it in") and "small programs, one for each device" (en + cs); the Czech
+*Add your own device* names PROVIDERS.md "příručka pro psaní pluginů"; `skills/README.md` says one plugin skill
+exists; `docs/SUPPORTED_PV_SYSTEMS.md` asks again for only the serial's first characters and the DSP/ARM firmware.
+In the plugin repositories: the EMMA deploy setting (gleanvolt-inverters#3), a blank line (gleanvolt-chargers#16).
+
+**Verified.** Manual build (links, skills), screenshots check, `DocLinkTests`.
+
+---
+
 ## 2026-12-13 — Documentation: plugins first
 
 **Why.** The documentation read as a SolaX controller. Since 1.5 every device connects through a plugin, which is the
