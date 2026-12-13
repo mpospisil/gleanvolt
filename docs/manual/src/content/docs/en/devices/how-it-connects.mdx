@@ -1,0 +1,30 @@
+---
+title: How Gleanvolt connects to your devices
+description: Gleanvolt plans the charge; a plugin for each device does the talking. Anybody can add one.
+---
+
+**Gleanvolt is the part that decides.** It watches the sun, the house, the home battery and the car, and works out
+how fast the car should charge. It doesn't talk to any device itself: a **plugin** does that for it.
+
+A plugin is a small program for one kind of device or one data source. It runs beside Gleanvolt, on the same computer
+or another one in your home network, and has its own page for its settings, such as the device's address.
+
+| Plugin for | What it does for Gleanvolt |
+|---|---|
+| **Your inverter** | Reads the sun, the grid and the home battery. Holds the battery or limits export when Gleanvolt asks. |
+| **Your charger** | Starts, stops and sets the charging current. |
+| **Your car** (optional) | Reads the car's battery level, so you can set a target in percent. |
+| **Grid prices** (optional) | What electricity costs and earns, hour by hour. |
+| **The weather** (optional) | Clouds and temperature, for the forecast. |
+| **A tariff or a solar forecast** (optional) | In place of Gleanvolt's own source. |
+
+What this means for you:
+
+- **Your device's brand doesn't decide whether Gleanvolt works.** A plugin does. See
+  [Find your device](../find-your-device/).
+- **A fix for a device doesn't wait for a new Gleanvolt.** Each plugin is released on its own.
+- **Anybody can add a device.** A plugin is a small program: someone who can write a simple .NET application, or
+  who uses an AI agent such as Claude Code with Gleanvolt's skills, can write one. See
+  [Add your own device](../add-your-own/).
+
+How to start a plugin and let it in is on [Plugins](../../setting-up/plugins/).

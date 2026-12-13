@@ -41,17 +41,10 @@ Gleanvolt doesn't read a car itself. A car plugin does. The car plugin you accep
 Plugins** is the car's battery-level source, and there is nothing else to choose. **Battery level** on
 **Settings → Car** shows how the plugin is doing.
 
-A plugin is a small program beside Gleanvolt that reads the car. Gleanvolt's own car plugins are in
-[gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars) ([releases](https://github.com/mpospisil/gleanvolt-cars/releases)):
-
-| Plugin | For | Reads |
-|---|---|---|
-| `volkswagen` | a Volkswagen ID., with your VW ID | live from volkswagen.de |
-| `skoda` | a Škoda, with an API key from the MySkoda app | through Škoda's official API, every 5 to 15 minutes |
-| `vwgroup` | Audi, SEAT, Cupra, Bentley, VW commercial, or any Group brand | from the VW Group EU Data Act portal, usually 2 to 4 hours behind |
-
-Any other program can be one too: developers can find how to write one in
-[the provider guide](https://github.com/mpospisil/gleanvolt/blob/main/docs/PROVIDERS.md#the-vehicle-kind).
+A plugin is a small program beside Gleanvolt that reads the car. Gleanvolt's own car plugins, and which to take for
+your car, are in [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars#the-plugins): today for Volkswagen,
+Škoda and the other VW Group brands. Another car can have one too: see
+[Add your own device](../../devices/add-your-own/).
 
 <Steps>
 

@@ -1,0 +1,30 @@
+---
+title: Jak se Gleanvolt připojuje k zařízením
+description: Gleanvolt plánuje nabíjení; s každým zařízením mluví jeho plugin. Přidat ho může kdokoli.
+---
+
+**Gleanvolt je ta část, která rozhoduje.** Sleduje slunce, dům, domácí baterii a auto a počítá, jak rychle má auto
+nabíjet. Sám s žádným zařízením nemluví: dělá to za něj **plugin**.
+
+Plugin je malý program pro jeden druh zařízení nebo jeden zdroj dat. Běží vedle Gleanvoltu, na stejném počítači nebo
+na jiném v domácí síti, a má vlastní stránku pro své nastavení, například adresu zařízení.
+
+| Plugin pro | Co pro Gleanvolt dělá |
+|---|---|
+| **Váš střídač** | Čte slunce, síť a domácí baterii. Na pokyn Gleanvoltu drží baterii nebo omezí export. |
+| **Vaši nabíječku** | Spouští a zastavuje nabíjení a nastavuje proud. |
+| **Vaše auto** (volitelně) | Čte stav baterie auta, takže cíl můžete zadat v procentech. |
+| **Ceny elektřiny** (volitelně) | Kolik elektřina stojí a kolik vynese, hodinu po hodině. |
+| **Počasí** (volitelně) | Oblačnost a teplota pro předpověď. |
+| **Tarif nebo předpověď výroby** (volitelně) | Místo vlastního zdroje Gleanvoltu. |
+
+Co to pro vás znamená:
+
+- **Značka zařízení nerozhoduje, jestli Gleanvolt bude fungovat.** Rozhoduje plugin. Viz
+  [Najděte své zařízení](../find-your-device/).
+- **Oprava pro zařízení nečeká na nový Gleanvolt.** Každý plugin se vydává samostatně.
+- **Zařízení může přidat kdokoli.** Plugin je malý program: napíše ho každý, kdo zvládne jednoduchou aplikaci
+  v .NET, nebo kdo používá AI agenta, například Claude Code, s dovednostmi (skills) Gleanvoltu. Viz
+  [Přidejte vlastní zařízení](../add-your-own/).
+
+Jak plugin spustit a pustit dovnitř, popisuje stránka [Pluginy](../../setting-up/plugins/).

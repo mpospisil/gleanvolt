@@ -1,0 +1,25 @@
+---
+title: Find your device
+description: Where the plugin for your inverter, charger or car is listed, with its setup page.
+---
+
+Each kind of device has its plugins listed in one place. Open the list for your device, find your brand, and follow
+that plugin's page: it says which models it supports, what to switch on in the device, and how to start the plugin.
+
+| Your device | What its plugin does | The plugins |
+|---|---|---|
+| **Inverter** | Reads the sun, the grid and the home battery; holds the battery or limits export | [gleanvolt-inverters](https://github.com/mpospisil/gleanvolt-inverters#the-plugins) |
+| **EV charger** | Starts, stops and sets the current | [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers#the-plugins) |
+| **Car** (optional) | Reads the car's battery level | [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars#the-plugins) |
+| **Grid prices, weather** (optional) | Brings in prices or the weather | [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds#the-plugins) |
+
+You need one inverter plugin and one charger plugin. Any car with a Type 2 socket charges without a car plugin.
+
+Each list also has plugins written by other people, in their own repositories.
+
+**What to switch on first** (Modbus TCP and the like) is summed up on
+[Preparing your inverter and charger](../../installation/preparing-devices/).
+
+## Not listed?
+
+Then nobody has written its plugin yet. You can: see [Add your own device](../add-your-own/).

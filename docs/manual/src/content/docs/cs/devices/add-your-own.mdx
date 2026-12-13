@@ -1,0 +1,56 @@
+---
+title: Přidejte vlastní zařízení
+description: Napište plugin pro střídač, nabíječku, auto nebo zdroj dat, který Gleanvolt zatím nepodporuje, s AI agentem nebo v .NET, a odevzdejte ho.
+---
+
+Gleanvolt funguje s každým zařízením, které má plugin. Pokud ho to vaše ještě nemá, můžete ho napsat. Plugin je malý
+program a nemusíte znát vnitřek Gleanvoltu.
+
+## Pro koho to je
+
+- **Pro každého, kdo používá AI agenta**, například Claude Code, Codex CLI nebo Cursor. Nemusíte být programátor:
+  kód píše agent a vy mu dáte to, co umíte jen vy, například hodnoty ze svého zařízení.
+- **Pro každého, kdo zvládne jednoduchou aplikaci v .NET.**
+
+Potřebujete samotné zařízení, ve své síti nebo tam, kam se dostanete s počítačem.
+
+## S AI agentem
+
+Gleanvolt má **dovednosti** (skills): návody, které agenta krok za krokem naučí plugin napsat a otestovat.
+
+1. Zkopírujte dovednost do složky dovedností svého agenta, jak ukazuje
+   [README dovedností](https://github.com/mpospisil/gleanvolt/blob/main/skills/README.md) (anglicky).
+2. Požádejte agenta: *„Napiš plugin Gleanvoltu pro můj střídač.“*
+3. Agent se zeptá na značku, model a adresu zařízení. Později bude chtít hodnoty z aplikace výrobce, aby ověřil, že
+   plugin čte totéž, a jasné **ano**, než plugin poprvé do zařízení zapíše.
+
+Dnes je k dispozici dovednost pro **střídače**
+([gleanvolt-inverter-plugin](https://github.com/mpospisil/gleanvolt/blob/main/skills/gleanvolt-inverter-plugin/SKILL.md)).
+Dovednosti pro nabíječky a auta se připravují. Do té doby s vámi agent může projít postup v .NET níže.
+
+## V .NET
+
+1. **Zkopírujte nejbližší plugin.** Každý seznam na stránce [Najděte své zařízení](../find-your-device/) odkazuje na
+   zdrojový kód svých pluginů. Pro auto nebo zdroj dat jsou připravené vzory ke zkopírování:
+   [vzor auta](https://github.com/mpospisil/gleanvolt-cars/tree/main/sample),
+   [vzor předpovědi výroby](https://github.com/mpospisil/gleanvolt-feeds/tree/main/solar-sample) a
+   [vzor tarifu](https://github.com/mpospisil/gleanvolt-feeds/tree/main/tariff-sample).
+2. **Stavte na SDK Gleanvoltu.** Jeho balíčky jsou na nuget.org pod licencí MIT, takže váš plugin může mít jakoukoli
+   licenci. Každý druh má README svého balíčku, odkazované ze seznamu, kam patří.
+3. **Pravidla**, která musí plugin každého druhu dodržet, jsou v
+   [příručce pro zdroje dat](https://github.com/mpospisil/gleanvolt/blob/main/docs/PROVIDERS.md) (anglicky).
+
+## Vyzkoušejte ho na skutečném zařízení
+
+:::caution
+Plugin může změnit chování střídače, baterie nebo nabíječky. Začněte ve **zkušebním režimu** (dry run), kdy se nic
+nezapisuje. Porovnejte, co plugin čte, s aplikací výrobce. První skutečné zápisy sledujte s otevřenou aplikací výrobce.
+:::
+
+## Odevzdejte ho
+
+**Otevřete pull request** v repozitáři pro jeho druh: gleanvolt-inverters, gleanvolt-chargers, gleanvolt-cars nebo
+gleanvolt-feeds. Projde kontrolou a vyjde spolu s ostatními, takže ho může použít každý majitel takového zařízení.
+
+Plugin si také můžete **nechat ve vlastním repozitáři**. Pak otevřete issue v repozitáři pro jeho druh a plugin se
+objeví mezi *Plugins by other authors*.

@@ -4,9 +4,12 @@ description: What Gleanvolt does, what it doesn't, and what you need to use it.
 ---
 
 **Gleanvolt charges your electric car from your own solar panels.** It runs on a small computer in
-your home, such as a Raspberry Pi, a NAS or a Windows PC. From there it talks to your inverter and your
-car charger over your home network, and decides, moment by moment, how fast the car should charge.
-You use it from a web page, on your phone or your computer.
+your home, such as a Raspberry Pi, a NAS or a Windows PC, and decides, moment by moment, how fast the car
+should charge. You use it from a web page, on your phone or your computer.
+
+Gleanvolt talks to your inverter, your charger and your car through **plugins**: a small program for each
+device. Any device with a plugin works, and anybody can write a plugin for a device that has none yet. See
+[How Gleanvolt connects to your devices](devices/how-it-connects/).
 
 ## What it does
 
@@ -25,27 +28,25 @@ You use it from a web page, on your phone or your computer.
 - It doesn't replace your inverter's or your charger's own app. It only sets how fast the car charges,
   whether the home battery may discharge, and, if you turn on grid export control, the inverter's export limit.
 - It doesn't run in the cloud, and it has no account to sign up for.
-- It doesn't work with every inverter and charger. See the list below.
+- It doesn't work with an inverter or a charger that has no plugin yet. See [Find your device](devices/find-your-device/).
 
 ## What you need
 
-- **A supported inverter**: a SolaX hybrid inverter, or a Huawei SUN2000, each read through its plugin. Some
-  inverters sold under other names (Tigo, Qcells, Dražice) are SolaX inside and work too.
-- **A supported car charger**: a SolaX HAC or EVC, a Huawei SCharger, a go-e, or a
-  Shelly TopAC through its plugin.
+- **An inverter and an EV charger that have a plugin.** See [Find your device](devices/find-your-device/), or
+  [add your own](devices/add-your-own/).
 - **A computer that stays on**, in the same home network as the inverter and the charger: a Raspberry
   Pi (64-bit), a NAS, any 64-bit Linux machine, or a Windows PC.
 - **A home network** that the inverter and the charger are connected to, by cable or Wi-Fi.
-- **Any electric car** with a Type 2 charging socket. Reading the car's battery level is optional;
-  it works through a car plugin for Volkswagen and Škoda cars, and for other VW Group brands (Audi, SEAT,
-  Cupra) through the VW Group plugin.
+- **Any electric car** with a Type 2 charging socket. Reading the car's battery level is optional, through
+  a car plugin.
 
 ## Where to start
 
-1. [Which computer should I use?](installation/choosing/), then install Gleanvolt on it.
-2. [Prepare your inverter and charger](installation/preparing-devices/).
-3. Follow [the setup wizard](setting-up/setup-wizard/).
-4. [Choose a charging mode](using/modes/choosing/), and charge.
+1. [Find your device](devices/find-your-device/): check your inverter and charger have a plugin.
+2. [Which computer should I use?](installation/choosing/), then install Gleanvolt on it.
+3. [Prepare your inverter and charger](installation/preparing-devices/).
+4. Follow [the setup wizard](setting-up/setup-wizard/).
+5. [Choose a charging mode](using/modes/choosing/), and charge.
 
 Something not working? See [Troubleshooting and FAQ](troubleshooting/). Words you don't know are in the
 [Glossary](glossary/).

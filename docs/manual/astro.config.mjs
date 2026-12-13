@@ -25,6 +25,15 @@ export default defineConfig({
       sidebar: [
         { label: 'Welcome', translations: { cs: 'Vítejte' }, slug: 'index' },
         {
+          label: 'Devices and plugins',
+          translations: { cs: 'Zařízení a pluginy' },
+          items: [
+            { slug: 'devices/how-it-connects' },
+            { slug: 'devices/find-your-device' },
+            { slug: 'devices/add-your-own' },
+          ],
+        },
+        {
           label: 'Installation',
           translations: { cs: 'Instalace' },
           items: [

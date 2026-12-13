@@ -4,9 +4,12 @@ description: Co Gleanvolt dělá, co nedělá a co k němu potřebujete.
 ---
 
 **Gleanvolt nabíjí váš elektromobil z vašich vlastních solárních panelů.** Běží na malém počítači
-u vás doma, například na Raspberry Pi, NAS nebo počítači s Windows. Odtud komunikuje se střídačem
-a nabíječkou přes domácí síť a průběžně rozhoduje, jak rychle má auto nabíjet. Ovládáte ho z webové
-stránky v telefonu nebo v počítači.
+u vás doma, například na Raspberry Pi, NAS nebo počítači s Windows, a průběžně rozhoduje, jak rychle má
+auto nabíjet. Ovládáte ho z webové stránky v telefonu nebo v počítači.
+
+Se střídačem, nabíječkou a autem Gleanvolt mluví přes **pluginy**: malý program pro každé zařízení.
+Funguje každé zařízení, které má plugin, a plugin pro zařízení, které ho ještě nemá, může napsat kdokoli.
+Viz [Jak se Gleanvolt připojuje k zařízením](devices/how-it-connects/).
 
 ## Co dělá
 
@@ -25,26 +28,24 @@ stránky v telefonu nebo v počítači.
 - Nenahrazuje aplikaci střídače ani nabíječky. Nastavuje jen to, jak rychle se auto nabíjí, zda se smí
   vybíjet domácí baterie a, pokud zapnete řízení exportu, limit exportu střídače.
 - Neběží v cloudu a nemá žádný účet, do kterého byste se registrovali.
-- Nefunguje s každým střídačem a nabíječkou. Viz seznam níže.
+- Nefunguje se střídačem ani nabíječkou, pro které zatím není plugin. Viz [Najděte své zařízení](devices/find-your-device/).
 
 ## Co potřebujete
 
-- **Podporovaný střídač**: hybridní střídač SolaX nebo Huawei SUN2000, každý čtený svým pluginem. Fungují i některé střídače
-  prodávané pod jiným jménem (Tigo, Qcells, Dražice), které jsou uvnitř SolaX.
-- **Podporovanou nabíječku**: SolaX HAC nebo EVC, Huawei SCharger, go-e nebo
-  Shelly TopAC přes svůj plugin.
+- **Střídač a nabíječku, které mají plugin.** Viz [Najděte své zařízení](devices/find-your-device/), nebo
+  [přidejte vlastní](devices/add-your-own/).
 - **Počítač, který je stále zapnutý**, ve stejné domácí síti jako střídač a nabíječka: Raspberry Pi
   (64bitové), NAS, jakýkoli 64bitový počítač s Linuxem, nebo počítač s Windows.
 - **Domácí síť**, ke které jsou střídač a nabíječka připojené kabelem nebo přes Wi-Fi.
-- **Jakýkoli elektromobil** se zásuvkou Type 2. Čtení stavu baterie auta je volitelné; funguje přes plugin auta
-  pro auta Volkswagen a Škoda a pro další značky koncernu VW (Audi, SEAT, Cupra) přes plugin VW Group.
+- **Jakýkoli elektromobil** se zásuvkou Type 2. Čtení stavu baterie auta je volitelné, přes plugin auta.
 
 ## Kde začít
 
-1. [Jaký počítač použít?](installation/choosing/) Potom na něj Gleanvolt nainstalujte.
-2. [Připravte střídač a nabíječku](installation/preparing-devices/).
-3. Projděte [průvodce nastavením](setting-up/setup-wizard/).
-4. [Vyberte režim nabíjení](using/modes/choosing/) a nabíjejte.
+1. [Najděte své zařízení](devices/find-your-device/): ověřte, že střídač a nabíječka mají plugin.
+2. [Jaký počítač použít?](installation/choosing/) Potom na něj Gleanvolt nainstalujte.
+3. [Připravte střídač a nabíječku](installation/preparing-devices/).
+4. Projděte [průvodce nastavením](setting-up/setup-wizard/).
+5. [Vyberte režim nabíjení](using/modes/choosing/) a nabíjejte.
 
 Něco nefunguje? Podívejte se do [Řešení potíží](troubleshooting/). Neznámá slova najdete ve
 [Slovníčku](glossary/).

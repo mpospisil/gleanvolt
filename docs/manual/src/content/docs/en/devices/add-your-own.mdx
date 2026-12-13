@@ -1,0 +1,57 @@
+---
+title: Add your own device
+description: Write a plugin for an inverter, charger, car or data source Gleanvolt doesn't support yet, with an AI agent or in .NET, and hand it in.
+---
+
+Gleanvolt works with any device that has a plugin. If yours has none yet, you can write one. A plugin is a small
+program, and you don't need to know Gleanvolt's insides.
+
+## Who this is for
+
+- **Someone who uses an AI agent** such as Claude Code, Codex CLI or Cursor. You don't need to be a programmer: the
+  agent writes the code, and you give it what only you can, such as readings from your device.
+- **Someone who can write a simple .NET application.**
+
+You need the device itself, on your network or somewhere you can reach it with a computer.
+
+## With an AI agent
+
+Gleanvolt comes with **skills**: instructions that teach an agent how to write and test a plugin, step by step.
+
+1. Copy the skill into your agent's skills folder, as the
+   [skills README](https://github.com/mpospisil/gleanvolt/blob/main/skills/README.md) shows.
+2. Ask the agent: *"Write a Gleanvolt plugin for my inverter."*
+3. The agent asks you for the device's make and model and its address. Later it asks for numbers from the maker's
+   app, to check the plugin reads the same, and for a clear **yes** before the plugin writes to the device for the
+   first time.
+
+Today there is a skill for **inverters**
+([gleanvolt-inverter-plugin](https://github.com/mpospisil/gleanvolt/blob/main/skills/gleanvolt-inverter-plugin/SKILL.md)).
+Skills for chargers and cars are coming. Until then, an agent can follow the .NET steps below with you.
+
+## In .NET
+
+1. **Copy the nearest plugin.** Each list on [Find your device](../find-your-device/) links its plugins' source. For a
+   car or a data source, there are samples made to be copied: the
+   [car sample](https://github.com/mpospisil/gleanvolt-cars/tree/main/sample), the
+   [solar forecast sample](https://github.com/mpospisil/gleanvolt-feeds/tree/main/solar-sample) and the
+   [tariff sample](https://github.com/mpospisil/gleanvolt-feeds/tree/main/tariff-sample).
+2. **Build on Gleanvolt's SDK.** Its packages are on nuget.org, under the MIT licence, so your plugin can be under any
+   licence you choose. Each kind has a README for its package, linked from the list it belongs to.
+3. **The rules** a plugin of each kind must follow are in
+   [the provider guide](https://github.com/mpospisil/gleanvolt/blob/main/docs/PROVIDERS.md).
+
+## Test it on the real device
+
+:::caution
+A plugin can change how your inverter, battery or charger behaves. Start in **dry run**, where nothing is written.
+Compare what the plugin reads with the maker's own app. Watch the first real writes, with the maker's app open.
+:::
+
+## Hand it in
+
+**Open a pull request** on the repository for its kind: gleanvolt-inverters, gleanvolt-chargers, gleanvolt-cars or
+gleanvolt-feeds. It is reviewed, then released with the others, so every Gleanvolt owner with that device can use it.
+
+You can also **keep it in your own repository**. Then open an issue on the repository for its kind, and it is listed
+under *Plugins by other authors*.

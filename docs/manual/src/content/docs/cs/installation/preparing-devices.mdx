@@ -3,101 +3,24 @@ title: Příprava střídače a nabíječky
 description: Zapněte spojení, přes které Gleanvolt se střídačem a nabíječkou komunikuje.
 ---
 
-import { Steps } from '@astrojs/starlight/components';
-
 Gleanvolt komunikuje se střídačem a nabíječkou přes domácí síť. Většina zařízení má tuto možnost
 z výroby **vypnutou**, takže ji před instalací zkontrolujte.
 
-Co zkontrolovat, záleží na značce:
+Co zkontrolovat, záleží na značce. Název zařízení vede na stránku jeho pluginu s postupem (anglicky):
 
 | Zařízení | Co zapnout | Kde |
 |---|---|---|
-| Střídač SolaX | Modbus TCP | V nastavení střídače |
-| Nabíječka SolaX (HAC, EVC) | Modbus TCP | V nastavení nabíječky |
-| Střídač Huawei SUN2000 | Modbus TCP, **Enable (Unrestricted)** | Aplikace FusionSolar, jako instalační technik |
-| Huawei SCharger | Modbus TCP | Aplikace FusionSolar |
-| Nabíječka go-e | **Local HTTP API v2** | Aplikace go-e |
-| Shelly TopAC Portable | Pevná IP adresa; heslo, pokud je zapnuté ověřování | Router; aplikace Shelly |
+| [Nabíječka go-e](https://github.com/mpospisil/gleanvolt-chargers/tree/main/goe) | **Local HTTP API v2** | Aplikace go-e |
+| [Huawei SCharger](https://github.com/mpospisil/gleanvolt-chargers/tree/main/huawei) | Modbus TCP | Aplikace FusionSolar |
+| [Střídač Huawei SUN2000](https://github.com/mpospisil/gleanvolt-inverters/tree/main/huawei-inverter) | Modbus TCP, **Enable (Unrestricted)** | Aplikace FusionSolar, jako instalační technik |
+| [Shelly TopAC Portable](https://github.com/mpospisil/gleanvolt-chargers/tree/main/shelly) | Pevná IP adresa; heslo, pokud je zapnuté ověřování | Router; aplikace Shelly |
+| [Nabíječka SolaX (HAC, EVC)](https://github.com/mpospisil/gleanvolt-chargers/tree/main/solax) | Modbus TCP | V nastavení nabíječky |
+| [Střídač SolaX](https://github.com/mpospisil/gleanvolt-inverters/tree/main/solax-inverter) | Modbus TCP | V nastavení střídače |
+
+Jiné zařízení: najděte jeho plugin na stránce [Najděte své zařízení](../../devices/find-your-device/); jeho stránka
+říká, co zapnout.
 
 Obě zařízení musí být také **připojená k domácí síti**, kabelem nebo přes Wi-Fi, a zapnutá.
-
-## Střídač a nabíječka SolaX
-
-Zapněte **Modbus TCP** v nastavení střídače a znovu v nastavení nabíječky. Kde přesně nastavení je,
-záleží na modelu a firmwaru. Pokud ho nenajdete, zeptejte se instalačního technika: může být chráněné
-servisním heslem.
-
-:::note
-Pokud je nabíječka propojená se střídačem kvůli vlastním režimům SolaX „Green“ nebo „ECO“, propojení
-zrušte. Její plugin potřebuje s nabíječkou mluvit napřímo.
-:::
-
-## Střídač Huawei SUN2000
-
-Potřebujete **účet instalačního technika** do aplikace FusionSolar. Pokud ho nemáte, požádejte o něj
-instalačního technika.
-
-<Steps>
-
-1. V aplikaci FusionSolar otevřete u střídače **Device commissioning** a přihlaste se jako instalační
-   technik.
-
-2. Pokud je střídač připojený přes **SDongle**: otevřete **Settings → Communication configuration →
-   Dongle parameter settings → Modbus TCP** a zvolte **Enable (Unrestricted)**.
-
-   Pokud je připojený přes **EMMA**: otevřete místo toho stránku uvedení EMMA do provozu a zapněte
-   Modbus TCP v **Commission device → Communication settings → Modbus TCP**.
-
-</Steps>
-
-Potřebujete také **chytrý elektroměr Huawei** v místě připojení k síti (DTSU666-H nebo DDSU666-H), nebo
-EMMA, která ho má vestavěný. Bez něj Gleanvolt nevidí, kolik energie jde do sítě a ze sítě.
-
-Pokud používáte EMMA a chcete, aby Gleanvolt držel domácí baterii, vypněte v EMMA **AI energy
-optimisation** a nastavte **maximum self-consumption**. Baterii smí řídit jen jeden systém.
-
-## Huawei SCharger
-
-V aplikaci FusionSolar otevřete stránku uvedení nabíječky do provozu a zapněte Modbus TCP
-v **Settings → Communication configuration**.
-
-Pokud nabíječku řídí EMMA, nechte ji zatím EMMA: Gleanvolt ji může číst, ale neměl by ji řídit.
-
-## Nabíječka go-e
-
-<Steps>
-
-1. V aplikaci go-e otevřete svou nabíječku a potom **Internet → Advanced settings**.
-
-2. Zapněte **Local HTTP API v2**.
-
-3. Pokud používáte vlastní solární nabíjení aplikace (režim „Eco“), vypněte ho. Tuto práci teď dělá
-   Gleanvolt.
-
-</Steps>
-
-Potřebujete go-e s hardwarem verze 3 nebo novější: Gemini, Gemini flex, HOMEfix nebo HOME+ V3 či V4.
-
-## Nabíječka Shelly TopAC Portable
-
-TopAC se řídí přes **plugin**, malý program, který běží vedle Gleanvoltu a s nabíječkou mluví za něj.
-Gleanvolt sám IP adresu nabíječky nepotřebuje: zadáte ji pluginu.
-
-<Steps>
-
-1. Přidělte nabíječce v routeru **pevnou IP adresu**, aby ji plugin vždy našel.
-
-2. Pokud je v aplikaci Shelly zapnuté **ověřování**, mějte po ruce jeho heslo: zadáte ho na stránce
-   pluginu.
-
-3. Pokud používáte **Auto balance** (řízení zátěže přes Shelly EM), vypněte ho. Samo snižuje proud a jde
-   proti Gleanvoltu; plugin na to upozorňuje, dokud je zapnuté.
-
-</Steps>
-
-Jak plugin spustit, popisuje jeho
-[README](https://github.com/mpospisil/gleanvolt-chargers/blob/main/src/Gleanvolt.Plugin.Shelly/README.md)
-(anglicky). Viz také [Vaše nabíječka](../../setting-up/charger/).
 
 ## Vždy jen jeden řídicí systém
 
