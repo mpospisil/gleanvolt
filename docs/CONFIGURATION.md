@@ -299,8 +299,9 @@ beside the meter, and in your contract): EG.D, ČEZ Distribuce and PREdistribuce
 shown, without a price. Each direction has a pricing kind:
 
 - **Import — Fixed** (the default): the rate's price is what import costs. **Spot**: a grid price plugin
-  supplies the energy price, and the rate's distribution, entered separately, is added to it. Each
-  pricing keeps its own pair, so switching between them loses neither.
+  supplies the energy price, and the rate's distribution, entered separately, is added to it. A plugin
+  whose price already includes distribution (Spain's PVPC) says so on its page; its distribution is then
+  entered as 0. Each pricing keeps its own pair, so switching between them loses neither.
 - **Export — Spot** (the default): the export price comes from a paired grid price plugin. **Fixed**: an
   export price per rate, entered here; grid export control then works without a plugin.
 

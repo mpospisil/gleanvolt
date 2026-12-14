@@ -4,6 +4,53 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-14 — The grid price plugin skill, and the whole-price pattern (#572)
+
+**Why.** A grid price plugin for Spain's PVPC, to be released before the spring solar season, written by a fresh agent
+session that follows a new skill, the way the inverter skill was planned. This change is the skill and the
+documentation it relies on; the plugin comes from the trial, as a pull request on gleanvolt-feeds that stays unmerged
+until the maintainer decides.
+
+**Found.**
+- PVPC is published with the network tolls and charges already in it (ESIOS archive 70, `TEUPCB`). Gleanvolt's spot
+  import adds the tariff's distribution, so PVPC fits only with distribution set to 0. It is valid today:
+  `TariffRules.CheckPrices` rejects only negative prices, so no code change is needed.
+- REE's open API (`apidatos.ree.es`) serves the hourly PVPC price and the 15-minute spot price without a token.
+- The export price for simplified compensation (ESIOS indicator 1739) needs a free ESIOS token. It is published daily
+  at 20:20 Madrid time for the next day: one national hourly series, which can be slightly negative. So export control
+  can act on it.
+- PVPC has five zones (Península, Canarias, Baleares, Ceuta, Melilla); the Canary Islands are an hour behind.
+
+**Decided.** A second import pattern for grid price plugins: the whole energy price, with the owner's distribution at 0.
+Each plugin's README says which pattern it follows. Recorded in DECISIONS.md.
+
+**The skill.** Nine fixed steps:
+1. Covered already?
+2. The owner's contract: the import pattern and the real export rule, checked against a bill.
+3. The price source, on a worksheet; it stops if the export price is known only after the fact.
+4. Set up.
+5. Start from Spotovky.
+6. Check slot by slot against the official publication on a **separate local Gleanvolt** in Docker (never the
+   owner's: Gleanvolt takes one grid price plugin and never rewrites a recorded price), and then the resolved prices on
+   `/api/v1/grid-prices/timeline`: distribution not counted twice, and the export sign kept. Export control's dry run
+   can't be checked there: with no inverter plugin it decides nothing.
+7. Fixtures for clock changes, negative prices, a missing tomorrow and errors.
+8. The repo's standard.
+9. The pull request.
+
+Its rules forbid invented prices and keep the export sign. The owner types tokens only on the plugin's page.
+
+**Files.**
+- `skills/gleanvolt-grid-price-plugin/SKILL.md` and `references/price-source.md`
+- `skills/README.md`
+- `docs/PROVIDERS.md`
+- `docs/CONFIGURATION.md`
+- `docs/DECISIONS.md`
+- the manual's Prices and Add your own device pages (en, cs)
+- the design and the plan in `docs/superpowers/`
+
+---
+
 ## 2026-12-14 — DECISIONS: the plugin-first docs' reference corrected
 
 **Why.** The 2026-12-14 decision cited #563–#567 for the plugin-first documentation; #563–#566 are unrelated (the docs

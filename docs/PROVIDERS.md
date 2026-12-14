@@ -634,6 +634,10 @@ lists every problem in English.
 - **Import final is before distribution.** Gleanvolt keeps the low/high tariff times, and for a spot customer
   it adds the tariff's price as distribution. So a plugin sends spot plus the supplier's fee, never the HDO
   times or the distribution charge.
+- **Or the whole energy price, with distribution 0.** Where the market publishes the price with the network
+  tolls and charges already in it (Spain's PVPC), the plugin sends that price as import final, still without
+  taxes, and its README tells the owner to set distribution to 0 for both low and high. Gleanvolt then adds
+  nothing. Every plugin's README says which of the two its import final is.
 - **Export final is what the owner is paid**, for example spot − fee. It is also zero in negative-price hours
   wherever the owner's terms say so.
 - `inReplyTo` quotes the request this answers, or is `null` when sent unprompted.
