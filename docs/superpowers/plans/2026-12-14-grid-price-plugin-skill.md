@@ -196,7 +196,7 @@ The design's one open risk. Nothing else starts until this is settled.
   gleanvolt-feeds. Also add it to the `cp -r` example, and update the sentence about which plugin skills exist
   (inverters and grid prices).
 - [ ] **Step 2: Manual, English.** In add-your-own.mdx: "Today there are skills for **inverters**
-  ([gleanvolt-inverter-plugin](…)) and **grid prices**
+  (`gleanvolt-inverter-plugin`, as now) and **grid prices**
   ([gleanvolt-grid-price-plugin](https://github.com/mpospisil/gleanvolt/blob/main/skills/gleanvolt-grid-price-plugin/SKILL.md))."
   Keep the sentence about chargers and cars.
 - [ ] **Step 3: Manual, Czech.** The same in `cs/devices/add-your-own.mdx`, for example "dovednosti pro **střídače** (…)
