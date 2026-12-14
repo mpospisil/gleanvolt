@@ -31,8 +31,9 @@ Each plugin's README says which pattern it follows. Recorded in DECISIONS.md.
 4. Set up.
 5. Start from Spotovky.
 6. Check slot by slot against the official publication on a **separate local Gleanvolt** in Docker (never the
-   owner's: Gleanvolt takes one grid price plugin and never rewrites a recorded price), plus export control in dry
-   run.
+   owner's: Gleanvolt takes one grid price plugin and never rewrites a recorded price), and then the resolved prices on
+   `/api/v1/grid-prices/timeline`: distribution not counted twice, and the export sign kept. Export control's dry run
+   can't be checked there: with no inverter plugin it decides nothing.
 7. Fixtures for clock changes, negative prices, a missing tomorrow and errors.
 8. The repo's standard.
 9. The pull request.

@@ -221,11 +221,18 @@ dearest. The three places to compare, at the same slot:
 They match to the published precision. A factor of 1000, a price one hour off (time zone, or summer time), or a
 sign flipped is a bug: fix it and compare again, every slot.
 
-**Then check export control in dry run**, on Gleanvolt's
-[Grid export](https://mpospisil.github.io/gleanvolt/latest/en/using/grid-export/) page: tick **Enable export
-control**, keep **Dry run** ticked, and set the **Minimum export price** first above and then below the current
-slot's export price. The page says export would go off, then on. No inverter is needed: in dry run nothing is
-written.
+**Then check what Gleanvolt makes of them**, at
+`GET http://localhost:8190/api/v1/grid-prices/timeline`: the prices as the owner's settings resolve them, which
+are what the price limit and export control act on. For the same slots:
+
+- `importFinalPerKwh` is the plugin's import price **plus the distribution** entered in Gleanvolt. With the
+  whole-price pattern (distribution 0) the two are equal; if they differ by the distribution, it is counted twice.
+- `exportFinalPerKwh` is the plugin's export price, **with its sign**. A negative slot stays negative here: that is
+  the price export control compares with the owner's minimum, which is 0 by default, so export goes off.
+- A slot the source hasn't published has no price at all, never zero.
+
+The local Gleanvolt has no inverter, so its Grid export page makes no decision. Its export control is the owner's
+inverter plugin's business, and acts on exactly these prices.
 
 **Don't go on to step 7 until every compared slot matches.**
 
