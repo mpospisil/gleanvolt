@@ -4,6 +4,26 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-14 — Grid price plugins may send the whole energy price, with distribution set to 0
+
+**Found.** The grid price kind said import final is before distribution: spot plus the supplier's fee, with
+Gleanvolt adding the tariff's low/high distribution. Spain's PVPC, the first market after the Czech one, is
+published with the network tolls and charges already in it (ESIOS archive 70 lists them, `TEUPCB`), and its
+2.0TD tariff has three periods (P1, P2, P3) where Gleanvolt's tariff has two.
+
+**Decided.** A second pattern, with no code change: a plugin may send the whole energy price as import final
+(still without taxes), and its README tells the owner to set distribution to 0 for both low and high.
+`TariffRules.CheckPrices` already accepts 0 (it rejects only negative prices), and the resolver then adds
+nothing. Every grid price plugin's README states which pattern its import final follows. Recorded in
+PROVIDERS.md, CONFIGURATION.md and the manual's Prices page (#572).
+
+**Consequences.** The owner's setting lives in the plugin's README and page, not in Gleanvolt. The low/high
+windows of such a market only label the display: P1 and P2 both show as high, and a weekly table shows a
+national holiday as a weekday. Charging decisions don't depend on them, because the price limit compares
+each slot's price.
+
+---
+
 ## 2026-12-14 — Documentation written after a release republishes that release's manual, without a release
 
 **Found.** The plugin-first documentation (its commits of 2026-12-13 and #567) was merged a day after 1.5.0. It changed only documentation;
