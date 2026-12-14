@@ -4,6 +4,13 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-14 — DECISIONS: the plugin-first docs' reference corrected
+
+**Why.** The 2026-12-14 decision cited #563–#567 for the plugin-first documentation; #563–#566 are unrelated (the docs
+went to main as direct commits). **Files.** `docs/DECISIONS.md`, `docs/IMPLEMENTATION_LOG.md`.
+
+---
+
 ## 2026-12-14 — The manual: publish documentation written after a release as that release's
 
 **Why.** The plugin-first documentation landed after 1.5.0, but `/v1.5/` and `/latest/` are built from the tag, so

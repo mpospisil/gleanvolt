@@ -6,7 +6,7 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ## 2026-12-14 — Documentation written after a release republishes that release's manual, without a release
 
-**Found.** The plugin-first documentation (#563–#567) was merged a day after 1.5.0. It changed only documentation;
+**Found.** The plugin-first documentation (its commits of 2026-12-13 and #567) was merged a day after 1.5.0. It changed only documentation;
 the UI, screenshots and behaviour are those 1.5.0 ships. But `/v1.5/` and `/latest/` are built from the tag, so they
 kept the old pages, and the links the new docs and skills give to `/latest/en/devices/add-your-own/` led nowhere.
 
