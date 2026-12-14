@@ -4,6 +4,23 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-14 — Documentation written after a release republishes that release's manual, without a release
+
+**Found.** The plugin-first documentation (#563–#567) was merged a day after 1.5.0. It changed only documentation;
+the UI, screenshots and behaviour are those 1.5.0 ships. But `/v1.5/` and `/latest/` are built from the tag, so they
+kept the old pages, and the links the new docs and skills give to `/latest/en/devices/add-your-own/` led nowhere.
+
+**Decided.** The manual workflow's manual run takes an optional `ref` beside the tag: it builds that commit (e.g. main)
+and publishes it as the tag's version and `latest`. It refuses when anything under `src/`, `deploy/`,
+`tests/Gleanvolt.Web.Screenshots/` or `tests/Gleanvolt.Web.Tests/` changed between the tag and the commit, or when the
+tag isn't an ancestor of it: a released manual never describes UI the release doesn't have. A patch release just for
+docs was rejected: it would publish NuGet packages, a winget version (with another Defender report) and an image for
+no change in the product.
+
+**Consequences.** Once main changes the product, the guard refuses and documentation fixes for the released line need
+a `release/X.Y` branch to build from (not created until then). A tag rebuild with `ref` replaces the release's
+manual with the later text; the tag no longer reproduces what `/vX.Y/` shows, the commit in the gh-pages message does.
+
 ## 2026-12-13 — Documentation: plugins first; each device's setup is written once, in its plugin's README
 
 **Found.** Since 1.5 every inverter, charger, car and data source reaches Gleanvolt through a plugin, but the

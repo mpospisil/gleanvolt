@@ -4,7 +4,9 @@
 #                  build also lints the agent skills in skills/ (#390) and their links into the manual
 #   push to main   publish to /next/, to review changes on the live site before a release
 #   tag v*         publish to /vX.Y/ and to /latest/, which the README and the web UI link to
-#   by hand        rebuild a tag's manual
+#   by hand        rebuild a tag's manual; with `ref`, publish a later commit's manual as that release's
+#                  (docs written after the release, e.g. main), refused if anything the manual describes or
+#                  pictures changed between the tag and that commit
 #
 # Separate from ci.yml so the .NET build doesn't need Node. Every version is a folder on the gh-pages
 # branch: actions/deploy-pages replaces the whole site on every deploy and could keep only one.
@@ -37,6 +39,10 @@ on:
       tag:
         description: 'The release tag whose manual to rebuild, e.g. v1.4.0'
         required: true
+      ref:
+        description: 'Optional: build from this branch or commit instead of the tag, e.g. main. Only documentation may differ from the tag.'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -50,7 +56,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ inputs.ref || inputs.tag || github.ref }}
+          # The guard below compares the tag with the commit, so it needs both.
+          fetch-depth: ${{ inputs.ref && '0' || '1' }}
+
+      # A released manual describes that release. A later commit may replace it only when the product it
+      # describes is the same: nothing the manual pictures or documents changed, only the documentation.
+      - name: Check that only documentation changed since the tag
+        if: inputs.ref
+        working-directory: .
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -eu
+          git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null || { echo "::error::No tag $TAG."; exit 1; }
+          git merge-base --is-ancestor "$TAG" HEAD || { echo "::error::$TAG is not an ancestor of the commit."; exit 1; }
+          # The code, the shipped compose files (the NAS page shows one) and what the screenshots render.
+          changed=$(git diff --name-only "$TAG" HEAD -- src deploy tests/Gleanvolt.Web.Screenshots tests/Gleanvolt.Web.Tests)
+          if [ -n "$changed" ]; then
+            echo "::error::Changed since $TAG, so this manual would describe something $TAG doesn't ship:"
+            echo "$changed"
+            exit 1
+          fi
+          echo "Only documentation changed since $TAG:"
+          git diff --stat "$TAG" HEAD | tail -1
 
       - uses: actions/setup-node@v4
         with:
@@ -103,7 +132,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ inputs.ref || inputs.tag || github.ref }}
           fetch-depth: 0
 
       - uses: actions/setup-node@v4
@@ -177,5 +206,5 @@ jobs:
             echo "Nothing changed."
             exit 0
           fi
-          git commit -m "Manual: $FOLDERS from ${GITHUB_SHA::7}"
+          git commit -m "Manual: $FOLDERS from $(git -C "$GITHUB_WORKSPACE" rev-parse --short HEAD)"
           git push origin gh-pages

@@ -4,6 +4,24 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-14 — The manual: publish documentation written after a release as that release's
+
+**Why.** The plugin-first documentation landed after 1.5.0, but `/v1.5/` and `/latest/` are built from the tag, so
+readers of the released manual didn't see it and the new `/latest/…/devices/add-your-own/` links were dead. Decision:
+DECISIONS.md, 2026-12-14.
+
+**How.** `.github/workflows/docs.yml`: the manual run has a `ref` input. With it, both jobs check out that commit
+instead of the tag, and the build job first checks the tag exists, is an ancestor, and that nothing under `src/`,
+`deploy/`, `tests/Gleanvolt.Web.Screenshots/` or `tests/Gleanvolt.Web.Tests/` changed since it. The gh-pages commit
+message now names the commit built (it named the dispatching commit, also wrong for a plain tag rebuild).
+
+**Verified.** actionlint; the guard's diff run locally: main vs v1.5.0 passes (only docs, scripts and one test
+removed), main vs v1.4.0 is refused (274 files under `src/`). After merge: run *Manual* with tag `v1.5.0`, ref `main`.
+
+**Files.** `.github/workflows/docs.yml`, `docs/DECISIONS.md`, `docs/IMPLEMENTATION_LOG.md`.
+
+---
+
 ## 2026-12-13 — Documentation: plugins first, the review's minors
 
 **Why.** The whole-change review of the plugin-first documentation left minor findings.
