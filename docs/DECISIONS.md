@@ -4,6 +4,36 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-16 — Charger plugins by strangers: a skill with a documentation-only route, and a stop held while Gleanvolt asks
+
+**Found.** Two chargers considered first can't be driven: the **A-Z Charger Crystal** speaks only 433 MHz radio to
+its A-Z Router Smart, whose local API is undocumented, sets power per phase and runs its own surplus control; the
+**Tesla Wall Connector Gen 3**'s documented local API only reads. The **Alfen Eve** has a documented Modbus TCP
+interface (behind a paid Active Load Balancing licence and Alfen's ACE Service Installer), but nobody here has one.
+It also falls back on its own: without a fresh setpoint within its validity time it charges at its "safe current".
+Gleanvolt reads the charger every poll (5 s), mode or not, as long as the inverter reads too, and sends a stop once.
+
+**Decided** (user).
+- A skill, `gleanvolt-charger-plugin`, with the inverter skill's fixed order and a third route, **documentation
+  only**, which skips the live reads and commands and always ends **expected**. Tried first on the Alfen Eve, built
+  by a fresh session that the maintainer runs; its fixes come in a later pull request.
+- A plugin refreshes what it holds **only on Gleanvolt's reads**, never from a timer of its own, and never in dry run,
+  so a charger with a fallback falls back when Gleanvolt is gone.
+- For the Eve (option a of two): **a stop or a pause is held at 0 A for as long as Gleanvolt keeps asking.** The
+  plugin can't tell Gleanvolt's Off from a stop in a Targeted wait, so it holds every stop. Before Gleanvolt's first
+  command after the plugin starts, it writes nothing.
+
+**Consequences accepted.** With such a charger, Off is a real stop while Gleanvolt runs: plugging in doesn't start a
+charge by itself; the owner picks Fast or stops Gleanvolt. That differs from the SolaX, where Off writes a stop once
+and leaves the wallbox to the owner. The charger's own fallback settings stay the owner's; the plugin's README says
+what to set. The here and elsewhere routes are untested until a real owner uses them.
+
+A Gleanvolt reads the charger only when the inverter reads too, so a test Gleanvolt borrows the owner's own
+inverter plugin, stopped on their real Gleanvolt for the test (user, option A of three; a simulated inverter plugin
+is gleanvolt-inverters#4, and Gleanvolt reading the charger without an inverter was declined as a product change).
+
+---
+
 ## 2026-12-16 — Plugin skills test against a separate Gleanvolt from the release zip
 
 **Found.** In the PVPC trial of `gleanvolt-grid-price-plugin` (#572), a fresh session followed the skill. The skill

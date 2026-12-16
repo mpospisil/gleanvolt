@@ -4,6 +4,63 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-16 — A skill for writing a charger plugin (gleanvolt-charger-plugin)
+
+**Why.** Every charger is behind a plugin since 1.4, and the chargers README promised a skill like the inverter one.
+Spec: `docs/superpowers/specs/2026-12-16-charger-plugin-skill-design.md`; plan:
+`docs/superpowers/plans/2026-12-16-charger-plugin-skill.md`.
+
+**Built.** `skills/gleanvolt-charger-plugin/`: `SKILL.md` (11 steps, three routes: here, elsewhere, documentation
+only) and two references: `charger-interface.md` (which interfaces are usable and where each starts, the A-Z Crystal
+and Tesla Gen 3 as dated dead ends, the status map to OCPP, the map and command worksheets) and `at-the-device.md`
+(two rounds for a person at the charger, with a car).
+
+**Charger quirks the skill teaches.**
+- A charger that falls back on its own (Alfen's validity time and safe current) needs its state rewritten on
+  Gleanvolt's reads, which come every poll whether a mode runs or not (as long as the inverter reads too); never from the plugin's own timer, never in
+  dry run, nothing before the first command.
+- `suspendedEv` and `finishing` mean the car is done: a waiting or held car is `preparing` or `suspendedEvse`.
+- A charger with no pause below its minimum, or no start/stop, gets go-e's remembered pause.
+- Many chargers serve one client; the page ports of every plugin repo share one machine, and sample plugins' ports
+  are only in the READMEs' tables.
+
+**Tested.** A baseline without the skill (it took the committed design doc, but still mapped a waiting car to
+`suspendedEV` and copied the power-based Huawei plugin for an amps charger), then five scenarios with fresh agents:
+the Eve on documentation only, the A-Z Crystal and the Tesla (both stop at step 2), an owner in a hurry with a KEBA
+(declined, order kept), and an X3-EVC listed as expected (verify, no new plugin). All five passed; their gaps became
+fixes: a verify-only path, dated dead ends and an issue search, other documented protocols (UDP), the poll interval,
+contradictions in the maker's document as maintainer decisions, exact status names, and the port rule. The plan's
+port for the Eve, 8103, was a sample plugin's; it is 8111.
+
+**Final review** (a fresh reviewer against the code). Fixed: the lent computer's dry run was a `.env` key the compose
+file ignores (`CHARGE_CONTROL_DRY_RUN` is the one), so round 1 would have run live; modes start on **Charging plan**,
+not Overview; **Settings → Car** needs a restart; `PluginHarness` has no dry run (the skill now starts a
+`ChargerTestHub` for it); dry run is read from `GleanvoltSession.Welcome`; the whole-repo `.slnx` and both README
+tables; giving the charger back after a test; a README sentence on what **Off** does when a stop is held.
+**Hardware quirk of Gleanvolt itself:** a Gleanvolt without an inverter reading never reads the charger (the poll
+skips the cycle) and starts no mode. The skill borrows the owner's inverter plugin for the test, stopped on their
+real Gleanvolt; a simulated inverter is gleanvolt-inverters#4.
+
+**The Alfen trial** (2026-12-16, a fresh session with only the skill, documentation only). It built
+gleanvolt-chargers#17, merged: Alfen's *Modbus for ACE* guide as the source, evcc only as a cross-check (its driver
+is all rights reserved, so no code was copied), port 8111, everything **expected**, synthetic test data, and the
+dry-run guard proven by breaking it on purpose. Its PR lists six decisions for the maintainer (the guide's word order
+and address offset, what 0 A does, the applied maximum, B2 read as `preparing`, phase detection). What it hit:
+- **A Gleanvolt bug, gleanvolt#576:** in setup mode, once the password is set, `/providers/pairing` is redirected to
+  `/wizard`, so the owner's **Accept** never reaches the plugin. The skill now starts the plugin after the wizard,
+  the car and the restart, with a `curl` check (400 ready, 302 still in setup mode).
+- The page opens from **Settings → Plugins**, not at its own address; the hello-and-page check of the
+  documentation-only route needs no inverter.
+- No plugin checked dry run before `alfen/`; it is now the example (`session.Welcome is { DryRun: false }`), and the
+  starting point for a charger that falls back on its own.
+- Alfen's applied maximum follows the plugin's setpoint, so reporting it as `maxCurrentAmps` would cap Gleanvolt for
+  good; the skill now says when to leave it out.
+
+**Files.** `skills/gleanvolt-charger-plugin/**`, `skills/README.md`, `docs/manual/src/content/docs/{en,cs}/devices/
+add-your-own.mdx`, `docs/RELEASING.md`, `docs/DECISIONS.md`, this log, the spec and the plan.
+
+---
+
 ## 2026-12-16 — Plugin skills: the PVPC trial's fixes, and a test Gleanvolt from the zip (#572)
 
 **Why.** A fresh session with only `gleanvolt-grid-price-plugin` 1.0.0 built the PVPC plugin
