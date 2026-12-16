@@ -266,8 +266,16 @@ public sealed class ProviderPairing : BackgroundService
             try
             {
                 using var client = CreateClient();
-                using var response = await client.PostAsJsonAsync(new Uri(candidate, PairingPaths.Knock), knock, Json, stoppingToken)
+                var asked = new Uri(candidate, PairingPaths.Knock);
+                using var response = await client.PostAsJsonAsync(asked, knock, Json, stoppingToken)
                     .ConfigureAwait(false);
+
+                if (RedirectedTo(response, asked) is { } to)
+                {
+                    _logger.LogDebug("Gleanvolt at {Gleanvolt} redirected the pairing request to {To}.", candidate, to);
+                    refused ??= new Refusal(candidate, (int)response.StatusCode, to);
+                    continue;
+                }
 
                 // An older Gleanvolt without pairing (404), one that does not serve this kind (400), or a source
                 // over its rate limit (429): this one will not do, try the next.
@@ -314,6 +322,13 @@ public sealed class ProviderPairing : BackgroundService
                 using var client = CreateClient();
                 using var response = await client.PostAsJsonAsync(collect, new PairingCollect(secret), Json, stoppingToken)
                     .ConfigureAwait(false);
+                if (RedirectedTo(response, collect) is { } to)
+                {
+                    _logger.LogInformation("Gleanvolt at {Gleanvolt} redirected the pairing poll to {To}; is its setup finished?",
+                        ticket.Gleanvolt, to);
+                    return null;
+                }
+
                 if (!response.IsSuccessStatusCode)
                 {
                     _logger.LogDebug("Gleanvolt at {Gleanvolt} did not answer the pairing poll ({Status}).", ticket.Gleanvolt, (int)response.StatusCode);
@@ -445,6 +460,17 @@ public sealed class ProviderPairing : BackgroundService
     // Gleanvolt that do not agree, not a Gleanvolt that is missing. A Warning once, then Debug.
     private void LogRefused(Told told, Refusal refused)
     {
+        // A redirect is a Gleanvolt that is there but not answering plugins yet: before #576, one in setup mode sent
+        // them to its wizard. Not the plugin's fault, so Information once, then Debug.
+        if (refused.RedirectedTo is { } to)
+        {
+            var quiet = told.Redirected ? LogLevel.Debug : LogLevel.Information;
+            told.Redirected = true;
+            _logger.Log(quiet, "Gleanvolt at {Gleanvolt} redirected the pairing request to {To}; is its setup finished? Still looking.",
+                refused.Gleanvolt, to);
+            return;
+        }
+
         var level = told.Refused ? LogLevel.Debug : LogLevel.Warning;
         told.Refused = true;
         _logger.Log(level, "Gleanvolt at {Gleanvolt} refused the pairing request ({Status}); is the plugin for a kind it serves? Still looking.",
@@ -501,11 +527,23 @@ public sealed class ProviderPairing : BackgroundService
     private static bool IsFailure(Exception ex, CancellationToken stoppingToken) =>
         ex is not OperationCanceledException || !stoppingToken.IsCancellationRequested;
 
+    // Where a request was sent instead of where it was asked: a 3xx the handler did not follow, or one it did, which
+    // leaves the final request's address in the response. Null for an answer from the address asked.
+    private static Uri? RedirectedTo(HttpResponseMessage response, Uri asked)
+    {
+        if ((int)response.StatusCode is >= 300 and < 400)
+        {
+            return response.Headers.Location is { } location ? new Uri(asked, location) : asked;
+        }
+
+        return response.RequestMessage?.RequestUri is { } final && final != asked ? final : null;
+    }
+
     private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private sealed record Ticket(Uri Gleanvolt, string RequestId);
 
-    private sealed record Refusal(Uri Gleanvolt, int Status);
+    private sealed record Refusal(Uri Gleanvolt, int Status, Uri? RedirectedTo = null);
 
     private sealed record KnockResult(Ticket? Ticket, Refusal? Refused);
 
@@ -517,6 +555,8 @@ public sealed class ProviderPairing : BackgroundService
         public bool Unknown { get; set; }
 
         public bool Refused { get; set; }
+
+        public bool Redirected { get; set; }
     }
 }
 

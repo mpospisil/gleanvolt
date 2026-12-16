@@ -4,6 +4,31 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-16 — Setup mode lets plugins pair once the password is set (#576)
+
+**What happened.** A fresh Gleanvolt in setup mode took a plugin's knock while it had no password, then redirected
+every `/providers/*` request to `/wizard` once the owner set one. The plugin's collect poll never got its token, so
+an **Accept** in the UI never reached it; after the wizard and a restart, pairing worked at once.
+
+**Why.** `SetupGate` has two gates. The password gate lets `/api` and `/providers` through (programs behind their
+own key or token, #386); the setup-mode gate let only `/api` through. With no password, `passwordFirst` skips the
+setup-mode gate, which is why the first knock worked.
+
+**Fixed.** The setup-mode gate lets `/providers` through beside `/api`. Test: in setup mode with a password, the
+knock, the collect poll and a hub negotiate are not redirected.
+
+**The client's log.** `SocketsHttpHandler` follows a 302 on a POST, so the plugin never saw one: it got the sign-in
+page's HTML with 200, failed to read it as JSON, and logged "Found no Gleanvolt to pair with yet" (and "Lost
+Gleanvolt … while waiting for the owner" from the poll), though a Gleanvolt had answered. `ProviderPairing` now
+tells a redirect apart, a 3xx not followed or a final address other than the one asked, and says "Gleanvolt at …
+redirected the pairing request to …; is its setup finished?" at Information once, then Debug. Matters for plugins
+built on the next SDK that meet a 1.5.0 Gleanvolt; the server fix alone needs no plugin update.
+
+**Files.** `src/Gleanvolt.Web/Auth/SetupGate.cs`, `src/Gleanvolt.Providers.Client/ProviderPairing.cs`,
+`tests/Gleanvolt.Web.Tests/WebUiSetupGateTests.cs`, `tests/Gleanvolt.Providers.Tests/ProviderPairingTests.cs`.
+
+---
+
 ## 2026-12-16 — A skill for writing a charger plugin (gleanvolt-charger-plugin)
 
 **Why.** Every charger is behind a plugin since 1.4, and the chargers README promised a skill like the inverter one.
