@@ -76,8 +76,9 @@ state-of-charge curve for each session. **No charging decision depends on it**: 
 solar mode and every fast charge works unchanged.
 
 The car plugins, which to take for your car, and a setup page for each are in
-**[gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars#the-plugins)**, with plugins by other authors. Another
-car can have one: see [Add your own device](https://mpospisil.github.io/gleanvolt/latest/en/devices/add-your-own/).
+**[gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars#the-plugins)**, with plugins by other authors. A **Tesla**
+is read over Bluetooth by [gleanvolt-tesla](https://github.com/mpospisil/gleanvolt-tesla#the-plugins) (expected, not yet
+run on a car), which also steers a Tesla Wall Connector. Another car can have one: see [Add your own device](https://mpospisil.github.io/gleanvolt/latest/en/devices/add-your-own/).
 
 **Prefer the weakest credential that does the job.** Every car plugin keeps something that signs in as you (an API
 key, a session, a password) in its data directory, protected by a file mode on Linux and DPAPI on Windows, not by

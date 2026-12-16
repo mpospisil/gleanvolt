@@ -4,6 +4,30 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-16 — gleanvolt-tesla: a Tesla Wall Connector and car, over Bluetooth
+
+**Why.** Spec: `docs/superpowers/specs/2026-12-16-gleanvolt-tesla-design.md`; plan:
+`docs/superpowers/plans/2026-12-16-gleanvolt-tesla.md`; decision in `DECISIONS.md` (same date).
+
+**Built (new repository, `gleanvolt-tesla`).** `tesla-wallconnector` (charger, 8112) and `tesla` (car, 8113) over a
+shared car link with two backends: TeslaBleHttpProxy 2.5.0 and an ESP32 with ESPHome. CI, images, release wiring and
+the README. Both are **Expected**; every test is synthetic.
+
+**Quirks.**
+- The Wall Connector's local API reads only; commands go to the car over Bluetooth, with the Charging Manager key.
+- An unreadable sleep status is Rejected and never triggers a `vehicle_data` request, so reading does not wake the car.
+- An ESP32 that has not heard from the car is Unreachable, not an empty awake car.
+- `ReadSettingsAsync` throws on a null `CurrentAmps` or `ChargingAllowed`, so the plugin always reports both.
+- A stop reaches the Tesla only when it is the car charging; a 30 s grace follows the plugin's own stop; a start with
+  no vehicle on the Wall Connector fails without contacting the car.
+
+**This change.** Pointers to gleanvolt-tesla, marked expected, plus the decision record and this entry.
+
+**Files.** `README.md`, `docs/SUPPORTED_EVS.md`, `docs/DECISIONS.md`, `docs/IMPLEMENTATION_LOG.md`,
+`docs/manual/src/content/docs/{en,cs}/devices/find-your-device.mdx`, and the spec and plan.
+
+---
+
 ## 2026-12-16 — Setup mode lets plugins pair once the password is set (#576)
 
 **What happened.** A fresh Gleanvolt in setup mode took a plugin's knock while it had no password, then redirected
