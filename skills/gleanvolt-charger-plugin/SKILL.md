@@ -53,8 +53,9 @@ are the same for everybody**: they protect someone's car, charger and fuse box.
 - **What the plugin holds is refreshed only while Gleanvolt asks.** Some chargers fall back on their own when their
   controller goes quiet (a "validity time" and a "safe current"). Refresh the plugin's setpoint, pause or stop on
   Gleanvolt's reads, never from a timer of the plugin's own, so that Gleanvolt going away lets the charger fall
-  back. **In dry run nothing is written**, the refresh included: inject `GleanvoltSession` (as `huawei/` does)
-  and check `session.Welcome?.DryRun`.
+  back. **In dry run nothing is written**, the refresh included: inject `GleanvoltSession` (`huawei/` injects
+  it, for the welcome's limits; no plugin there checks dry run yet) and write only when
+  `session.Welcome is { DryRun: false }`, which also writes nothing before the first welcome.
 - **Never above the installation's limit.** Gleanvolt never sends more than the hello's `maxCurrentAmps`; the plugin
   never writes more than the charger or its breaker setting allows either.
 - **Never call something verified that didn't run on a charger.** Documentation only always ends **expected**.
@@ -87,7 +88,8 @@ Ask which applies, unless the user has already said.
   5, 6, 8 (test data from the document, labelled **synthetic**), the tested half of 9, 10 and 11. Step 3, step 7
   and the live half of step 9 are skipped, and the plugin, its README, the repo's table and the pull request say
   **expected**. If the plugin can start without its charger, still run it once against a test Gleanvolt (step 7's
-  setup) to check its hello is accepted and its page shows.
+  setup, without the inverter: the hello and the page need no cycle) to check its hello is accepted and its page
+  shows.
 
 ## 1. Is it supported already, or nearly?
 
@@ -237,7 +239,10 @@ do { .\Gleanvolt.Worker.exe --Web:Port=8190 --Controller:TimeZone=Europe/Prague 
 
 In a terminal of its own. On macOS, or if the user prefers Docker:
 `docker run -d --name gleanvolt-test --restart unless-stopped -p 8190:8090 -e TZ=Europe/Prague -e ChargeControl__DryRun=true -v gleanvolt-test:/app/data ghcr.io/mpospisil/gleanvolt:<version>`.
-The user opens **`http://localhost:8190`**, sets a password, skips the devices and lets it restart. Set
+The user opens **`http://localhost:8190`**, sets a password, **finishes the wizard** (skipping the devices) and lets
+it restart. Until that restart Gleanvolt is in **setup mode**, and once the password is set it redirects a plugin's
+pairing to `/wizard` ([gleanvolt#576](https://github.com/mpospisil/gleanvolt/issues/576)): an **Accept** then never
+reaches the plugin. Set
 **Maximum current (A)** and **Phases** on **Settings → Car** within what the charger supplies, **Save**, and
 **Restart** under **Settings → System** (the car's details are read at start), or its hello is refused with the
 setting named (the manual's
@@ -253,10 +258,21 @@ Gleanvolt and give it the inverter's address. After the test, stop it and start 
 inverter plugin for their inverter: stop and ask (a simulated inverter is planned,
 [gleanvolt-inverters#4](https://github.com/mpospisil/gleanvolt-inverters/issues/4)).
 
-The plugin runs from source once the test Gleanvolt answers
+**Start the plugin only after the wizard, the car and the restart**, once the test Gleanvolt is out of setup mode:
+`curl -s -o /dev/null -w "%{http_code}\n" -X POST -H 'Content-Type: application/json' -d '{}' http://localhost:8190/providers/pairing`
+answers **400**; a **302** means it's still in setup mode. Then the plugin runs from source
 (`dotnet run --project <brand>/src/Gleanvolt.Plugin.<Brand> -- --Gleanvolt:Endpoint=http://localhost:8190`), is
-accepted under **Settings → Plugins**, and given the charger's address on its own page (the manual's
+accepted under **Settings → Plugins** (check its pairing code against the plugin's log), and given the charger's
+address on its own page (the manual's
 [Plugins](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/plugins/) page).
+
+- **The page opens from Gleanvolt:** **Open** beside the Charger row under **Settings → Plugins**. Opened directly
+  at `localhost:<page port>`, it only says "Open this page from Gleanvolt", and before pairing it shows the pairing
+  code alone.
+- **Accepted, and nothing connects:** the plugin's log says "accepted the provider <id>" when it worked. If it says
+  "Lost Gleanvolt … looking again" or "Found no Gleanvolt to pair with yet" instead, check the `curl` above: a 302
+  is setup mode, so finish the wizard and restart, and accept the new request it then makes. Once paired, the
+  plugin keeps its token, and restarting either side doesn't ask again.
 
 **Elsewhere:** the plugin as an image for the lent computer,
 `docker build --platform linux/arm64 -f docker/Dockerfile --build-arg PLUGIN=<Project> --build-arg PORT=<page port> -t gleanvolt-plugin-<brand> .`
