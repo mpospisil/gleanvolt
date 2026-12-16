@@ -29,6 +29,7 @@ current, or pauses and starts**. Write down which kind it is:
 | Modbus TCP, setpoint in power | Yes | `huawei/` |
 | HTTP on the local network | Yes | `goe/` |
 | JSON-RPC (HTTP or WebSocket) | Yes | `shelly/` |
+| Another documented local protocol (UDP, plain TCP text commands) | Yes, if documented; no plugin speaks it yet, so ask in the pull request | The closest in shape (`goe/` for text commands), with a fake of your own for tests |
 | Modbus RTU only (RS485) | With an RS485-to-Modbus-TCP gateway | `solax/` or `huawei/` |
 | OCPP only | Not yet: Gleanvolt has no OCPP plugin | Stop; offer an issue |
 | Cloud API only | No | Stop |
@@ -39,7 +40,7 @@ Also note anything that must be done before the interface answers: a licence, an
 app ("load balancing source", "external control", "Modbus enabled"), a firmware version. The owner may not be able
 to do it themselves. It goes first in the plugin's README.
 
-### Two dead ends, as examples
+### Two dead ends, as examples (checked 2026-12-16)
 
 - **A-Z Charger Crystal** (aztraders.cz): the datasheet lists its communication as "proprietary 433 MHz, A-Z CONNECT
   ecosystem". It has no network interface of its own; the bundled A-Z Router Smart drives it by radio. The router

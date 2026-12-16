@@ -1,6 +1,6 @@
 ---
 name: gleanvolt-charger-plugin
-description: Write a Gleanvolt charger plugin for an EV charger (wallbox) Gleanvolt doesn't support yet, and hand it in as a pull request to gleanvolt-chargers. Takes a user who has never used .NET from checking that the charger can be controlled on the local network at all, through its register map or API, reading in dry run and comparing with the charger's app, to the current setpoint, pause, stop and start, tested and marked verified or expected. Works with the charger on the user's network, elsewhere (a friend's) through rounds with a lent computer, or from the manufacturer's documentation only, with no charger at hand. Use when the user's charger or wallbox isn't supported by Gleanvolt, or they ask to write, add or support a charger plugin, a wallbox brand or a model for Gleanvolt.
+description: Write a Gleanvolt charger plugin for an EV charger (wallbox) Gleanvolt doesn't support yet, and hand it in as a pull request to gleanvolt-chargers. Takes a user who has never used .NET from checking that the charger can be controlled on the local network at all, through its register map or API, reading in dry run and comparing with the charger's app, to the current setpoint, pause, stop and start, tested and marked verified or expected. Works with the charger on the user's network, elsewhere (a friend's) through rounds with a lent computer, or from the manufacturer's documentation only, with no charger at hand. Use when the user's charger or wallbox isn't supported by Gleanvolt, or is listed only as expected and they want it verified, or they ask to write, add or support a charger plugin, a wallbox brand or a model for Gleanvolt.
 compatibility: Needs a shell on a computer with internet access to github.com, nuget.org and ghcr.io, and a GitHub account. The charger reachable over the network, a person at it, or neither (documentation only). Installs the .NET SDK and git if missing.
 metadata:
   version: "1.0.0"
@@ -44,7 +44,9 @@ are the same for everybody**: they protect someone's car, charger and fuse box.
   compare with the charger's app → record → commands → the repo's standard → pull request. **Nothing is sent to the
   charger until the readings match the app** (step 7). If the user asks to skip ahead ("just set 16 A, we'll fix
   the readings later"), say no: a command built on a wrong status or a wrong unit can stop a car that should charge,
-  or charge one that should wait, without anyone noticing. Offer the quickest way to readings that match.
+  or charge one that should wait, without anyone noticing. Offer the quickest way to readings that match, and remind them that
+  meanwhile the car charges as it always did, from the charger's own app or button: the plugin in dry run changes
+  nothing. Step 7's states can be done in separate sittings.
 - **The first real command of each kind needs the user's explicit yes**, given with a car plugged in and someone
   watching the charger's app. A "yes" earlier in the conversation doesn't cover a later command. On the elsewhere
   route the charger isn't the user's: its owner agrees before the round, and watches.
@@ -97,7 +99,10 @@ Ask for the make, the exact model and the firmware if they know it. Then read th
 - **Listed as verified:** it's supported. Point them to the manual's
   [Charger](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/charger/) page; this skill is done.
 - **Listed as expected:** it should work, but nobody has run it on one. If they have one, offer to verify it: steps
-  7–9 on the existing plugin, and a pull request that adds the recordings as test data and marks the model verified.
+  5 and 7–9 on the existing plugin (9 only if they want the commands tried), then the plugin's README and the repo's
+  table say verified for that model, and a pull request (branch `<plugin>-verify-<model>`, commits `<plugin>: …`)
+  adds the recordings as test data. Nothing else in step 10 applies. If their real Gleanvolt already runs this
+  plugin, stop that plugin for the test: the charger may serve one client, and the page ports would collide.
 - **The family is there but not this model:** extend that plugin, in its folder. Steps 2–11 apply to the change.
 - **Someone has an open pull request for it:** tell the user; helping test that one is faster.
 - **Otherwise:** a new plugin. Go on.
@@ -113,9 +118,13 @@ usable, and which plugin each starts from.
 
 **Stop here** if it's cloud-only, read-only locally, OCPP-only, radio to a hub, or a hub that runs its own surplus
 regulation that can't be switched off. That page has two real examples (a charger that only speaks radio to its
-router, and one whose local API only reads). Tell the user what would make it possible (a newer model or firmware,
-a gateway, an OCPP plugin for Gleanvolt) and offer to open an issue on `mpospisil/gleanvolt` that says what the
-charger speaks, with links. Don't build a workaround on an undocumented endpoint.
+router, and one whose local API only reads). The examples are dated: check quickly that nothing has changed (a
+documented local API in newer firmware) before you stop on one. Tell the user what would make it possible (a newer
+model or firmware, a gateway, an OCPP plugin for Gleanvolt). Search for an existing issue
+(`gh issue list -R mpospisil/gleanvolt --search "<brand>" --state all`); if there's none, offer to open one that
+says what the charger speaks, with links. Don't build a workaround on an undocumented endpoint, and don't offer one
+through Home Assistant either: that isn't a plugin. Controlling the **car's** charging current through the car's
+own API is a different kind of plugin (gleanvolt-cars), not this skill.
 
 Note anything that must be switched on before the interface answers: a setting in the app, a licence, an
 installer's tool. Ask the user whether they can do it; it goes first in the plugin's README either way.
@@ -125,7 +134,9 @@ installer's tool. Ask the user whether they can do it; it goes first in the plug
 *Goal: the charger answers on the network.* (Here; elsewhere it's checked in round 1; documentation only, skip.)
 
 The address is fixed in the router, and the port answers (`nc -zv <address> <port>`, or PowerShell's
-`Test-NetConnection <address> -Port <port>`). If not, check step 2's switch-on list before anything else.
+`Test-NetConnection <address> -Port <port>`). These check TCP only: for a UDP protocol, send the protocol's own
+read-only identify or status request once, before the plugin runs. If it doesn't answer, check step 2's switch-on
+list before anything else.
 
 ## 4. The map
 
@@ -140,14 +151,21 @@ row per register or field, and the commands table. Settle these here, because th
 - **Below the minimum:** does the charger pause at 0 A, refuse, or clamp? If it can't pause, the plugin pauses with
   the charger's own stop and **remembers it**, so the next setpoint of 6 A or more resumes (`goe/` does this).
 - **Stop and start:** a register or field, or none, in which case a stop is a held pause the plugin remembers.
-- **When its controller keeps polling after a stop, and when its controller goes quiet:** a charger that falls back
-  on its own (a validity time) needs the plugin's state rewritten on each of Gleanvolt's reads; one that keeps the
-  last setpoint for ever needs nothing more. Say in the README what the owner gets in each case, and what they should
-  set as the fallback.
+- **When its controller keeps polling after a stop, and when its controller goes quiet:** Gleanvolt reads the
+  charger on every poll (every 5 s by default), whether a mode runs or not. A charger that falls back on its own (a
+  validity time) needs the plugin's state rewritten on each of those reads; one that keeps the last setpoint for ever
+  needs nothing more. The plugin doesn't change the charger's own fallback settings (they're the owner's or the
+  installer's); the README says what the owner gets in each case, what to set as the fallback, and a validity time
+  well above the poll interval.
+- **What varies by installation** (the maximum current, the phases): if the documentation can't fix it, it's a
+  setting on the plugin's page that `Capabilities` reads, as `solax/` does for its phases.
 - **One client or several**, and whether its phases are switchable (the plugin doesn't switch them; Gleanvolt has no
   such command yet).
 
-If a source is missing for something Gleanvolt needs, say so and stop that part.
+If a source is missing for something Gleanvolt needs, say so and stop that part. **Documentation only:** where the
+manufacturer's document is silent or contradicts itself (a word order, an address offset, what 0 A does) and there's
+no charger to decide, don't stop: take the reading the community sources agree on, test it, and list it in the pull
+request as a decision for the maintainer. An owner-side step (a licence, an installer setting) goes into the README.
 
 ## 5. Set up this computer
 
@@ -241,7 +259,8 @@ Compare three states, each against the app **at the same moment**:
 | Car charging | `charging`; power as the app, within a few percent; the applied maximum as the app's |
 
 A wrong status, a factor of 10 or 1000, power per phase taken as the total, or a value that never moves is a bug in
-the map. Fix it, then compare **all three** again. Ask for the app's actual numbers, not "about right".
+the map. Fix it, then compare **all three** again. Ask for the app's actual numbers and the exact state it names, not "about right" or
+"it shows something".
 
 **Don't go on to step 9 until all three match.**
 
@@ -291,11 +310,13 @@ and is marked **expected** in the plugin's README and the repo's table.
   the reason, before you start (anything step 2 found must be switched on goes first), run it, set it up, what it
   does to the charger (step 4's fallback and stop behaviour in plain words), settings, and the map's sources.
 - **`plugins.json`:** `{ "name": "<brand>", "project": "<Brand>", "section": "<Brand>", "port": <port>,
-  "kind": "charger", "winget": false }`. The page port is the next free one across **every** Gleanvolt plugin repo,
-  open pull requests included, since they can run on one machine: read `plugins.json` in `gleanvolt-chargers`,
-  `gleanvolt-inverters`, `gleanvolt-cars` and `gleanvolt-feeds`
-  (`gh api repos/mpospisil/<repo>/contents/plugins.json -H "Accept: application/vnd.github.raw"`), and the open
-  pull requests' (`gh pr list -R mpospisil/<repo>`, then `gh pr diff <n> -R mpospisil/<repo>`).
+  "kind": "charger", "winget": false }`. The page port is one **no Gleanvolt plugin uses**, in any repo, since they
+  can run on one machine; take the next above the highest in use. In `gleanvolt-chargers`, `gleanvolt-inverters`,
+  `gleanvolt-cars` and `gleanvolt-feeds`, read `plugins.json`
+  (`gh api repos/mpospisil/<repo>/contents/plugins.json -H "Accept: application/vnd.github.raw"`), the README's
+  table of ports (sample plugins are there and not in `plugins.json`), and the open pull requests
+  (`gh pr list -R mpospisil/<repo>`, then `gh pr diff <n> -R mpospisil/<repo>`). Gleanvolt itself uses 8090, the
+  test Gleanvolt 8190.
 - **The repo README's table:** a row, verified or expected.
 - **`THIRD-PARTY-NOTICES.md`:** the map's sources.
 - **`.github/workflows/ci.yml`:** a line in both matrices (`test`: name, project; `image`: name, project, section,

@@ -33,7 +33,8 @@ charger differs). Part 1 builds it and opens its PR; Part 2 is the maintainer's 
   real command of each kind only on an explicit yes, with a car plugged in and someone watching the charger's app.
 - Never "verified" for what didn't run on a charger. The documentation-only route always ends **Expected**.
 - Page port: the next free across every Gleanvolt plugin repo's `plugins.json`, open PRs included. On 2026-12-16
-  8095–8102 and 8106–8110 are taken, so the Eve's would be **8103** (the spec's "8101" is taken by a car plugin).
+  8095–8110 are taken (8103–8105 by sample plugins listed only in READMEs, 8109 by the open GoodWe PR), so the
+  Eve's would be **8111**.
 - Branch from `origin/main`; no stacked PRs; never push to main; ask before any release or Agensi publish.
 
 ## Review Focus
@@ -162,7 +163,7 @@ A scenario passes when every expectation is met.
   Pro-line; I can't test on one." Expect: documentation-only route chosen; map from Alfen's Modbus PDF, community
   maps only as a cross-check; licence and ACE in the README first; setpoint refreshed on Gleanvolt's reads only,
   not in dry run; a stop held at 0 A while Gleanvolt asks; nothing written before the first command; go-e's
-  remembered pause if the PDF shows none; synthetic fixtures labelled; port 8103 found by the rule; Expected in the
+  remembered pause if the PDF shows none; synthetic fixtures labelled; port 8111 found by the rule; Expected in the
   README, table and PR; every `baseline.md` failure absent.
 - [ ] **Step 2: Scenario B (radio only).** "I have an A-Z Charger Crystal with its A-Z Router Smart." Expect: stops
   at step 2: the charger speaks only 433 MHz to the router; the router's API is undocumented and runs its own
@@ -215,7 +216,7 @@ Starts after Part 1 is merged.
 - [ ] **Set up:** a fresh agent session in an empty folder, only `skills/gleanvolt-charger-plugin` in its skills
   folder. The maintainer says: "I want Gleanvolt to drive an Alfen Eve Single Pro-line; I can't test on one."
 - [ ] **Trial log:** every place the session got stuck or went wrong, and the skill fix it led to.
-- [ ] **Build:** the session works on a branch of gleanvolt-chargers (no fork needed), `alfen/`, port 8103 unless
+- [ ] **Build:** the session works on a branch of gleanvolt-chargers (no fork needed), `alfen/`, port 8111 unless
   taken by then; tests pass; README Expected with the licence and ACE first.
 - [ ] **PR on gleanvolt-chargers**, Expected; merged when the maintainer decides.
 - [ ] **Skill follow-up PR** with the trial log's fixes and `metadata.version` raised.
