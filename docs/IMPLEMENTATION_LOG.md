@@ -17,7 +17,7 @@ and Tesla Gen 3 as dated dead ends, the status map to OCPP, the map and command 
 
 **Charger quirks the skill teaches.**
 - A charger that falls back on its own (Alfen's validity time and safe current) needs its state rewritten on
-  Gleanvolt's reads, which come every poll whether a mode runs or not; never from the plugin's own timer, never in
+  Gleanvolt's reads, which come every poll whether a mode runs or not (as long as the inverter reads too); never from the plugin's own timer, never in
   dry run, nothing before the first command.
 - `suspendedEv` and `finishing` mean the car is done: a waiting or held car is `preparing` or `suspendedEvse`.
 - A charger with no pause below its minimum, or no start/stop, gets go-e's remembered pause.
@@ -31,6 +31,15 @@ the Eve on documentation only, the A-Z Crystal and the Tesla (both stop at step 
 fixes: a verify-only path, dated dead ends and an issue search, other documented protocols (UDP), the poll interval,
 contradictions in the maker's document as maintainer decisions, exact status names, and the port rule. The plan's
 port for the Eve, 8103, was a sample plugin's; it is 8111.
+
+**Final review** (a fresh reviewer against the code). Fixed: the lent computer's dry run was a `.env` key the compose
+file ignores (`CHARGE_CONTROL_DRY_RUN` is the one), so round 1 would have run live; modes start on **Charging plan**,
+not Overview; **Settings → Car** needs a restart; `PluginHarness` has no dry run (the skill now starts a
+`ChargerTestHub` for it); dry run is read from `GleanvoltSession.Welcome`; the whole-repo `.slnx` and both README
+tables; giving the charger back after a test; a README sentence on what **Off** does when a stop is held.
+**Hardware quirk of Gleanvolt itself:** a Gleanvolt without an inverter reading never reads the charger (the poll
+skips the cycle) and starts no mode. The skill borrows the owner's inverter plugin for the test, stopped on their
+real Gleanvolt; a simulated inverter is gleanvolt-inverters#4.
 
 **Files.** `skills/gleanvolt-charger-plugin/**`, `skills/README.md`, `docs/manual/src/content/docs/{en,cs}/devices/
 add-your-own.mdx`, `docs/RELEASING.md`, `docs/DECISIONS.md`, this log, the spec and the plan.

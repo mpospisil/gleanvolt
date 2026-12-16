@@ -11,7 +11,7 @@ its A-Z Router Smart, whose local API is undocumented, sets power per phase and 
 **Tesla Wall Connector Gen 3**'s documented local API only reads. The **Alfen Eve** has a documented Modbus TCP
 interface (behind a paid Active Load Balancing licence and Alfen's ACE Service Installer), but nobody here has one.
 It also falls back on its own: without a fresh setpoint within its validity time it charges at its "safe current".
-Gleanvolt reads the charger every poll (5 s), mode or not, and sends a stop once.
+Gleanvolt reads the charger every poll (5 s), mode or not, as long as the inverter reads too, and sends a stop once.
 
 **Decided** (user).
 - A skill, `gleanvolt-charger-plugin`, with the inverter skill's fixed order and a third route, **documentation
@@ -27,6 +27,10 @@ Gleanvolt reads the charger every poll (5 s), mode or not, and sends a stop once
 charge by itself; the owner picks Fast or stops Gleanvolt. That differs from the SolaX, where Off writes a stop once
 and leaves the wallbox to the owner. The charger's own fallback settings stay the owner's; the plugin's README says
 what to set. The here and elsewhere routes are untested until a real owner uses them.
+
+A Gleanvolt reads the charger only when the inverter reads too, so a test Gleanvolt borrows the owner's own
+inverter plugin, stopped on their real Gleanvolt for the test (user, option A of three; a simulated inverter plugin
+is gleanvolt-inverters#4, and Gleanvolt reading the charger without an inverter was declined as a product change).
 
 ---
 

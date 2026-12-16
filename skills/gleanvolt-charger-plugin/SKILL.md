@@ -53,7 +53,8 @@ are the same for everybody**: they protect someone's car, charger and fuse box.
 - **What the plugin holds is refreshed only while Gleanvolt asks.** Some chargers fall back on their own when their
   controller goes quiet (a "validity time" and a "safe current"). Refresh the plugin's setpoint, pause or stop on
   Gleanvolt's reads, never from a timer of the plugin's own, so that Gleanvolt going away lets the charger fall
-  back. **In dry run nothing is written**, the refresh included (`Welcome?.DryRun`).
+  back. **In dry run nothing is written**, the refresh included: inject `GleanvoltSession` (as `huawei/` does)
+  and check `session.Welcome?.DryRun`.
 - **Never above the installation's limit.** Gleanvolt never sends more than the hello's `maxCurrentAmps`; the plugin
   never writes more than the charger or its breaker setting allows either.
 - **Never call something verified that didn't run on a charger.** Documentation only always ends **expected**.
@@ -152,7 +153,8 @@ row per register or field, and the commands table. Settle these here, because th
   the charger's own stop and **remembers it**, so the next setpoint of 6 A or more resumes (`goe/` does this).
 - **Stop and start:** a register or field, or none, in which case a stop is a held pause the plugin remembers.
 - **When its controller keeps polling after a stop, and when its controller goes quiet:** Gleanvolt reads the
-  charger on every poll (every 5 s by default), whether a mode runs or not. A charger that falls back on its own (a
+  charger on every poll (every 5 s by default), whether a mode runs or not, but only on polls where the inverter reads too: no inverter
+  reading, no cycle, no charger read. A charger that falls back on its own (a
   validity time) needs the plugin's state rewritten on each of those reads; one that keeps the last setpoint for ever
   needs nothing more. The plugin doesn't change the charger's own fallback settings (they're the owner's or the
   installer's); the README says what the owner gets in each case, what to set as the fallback, and a validity time
@@ -236,9 +238,20 @@ do { .\Gleanvolt.Worker.exe --Web:Port=8190 --Controller:TimeZone=Europe/Prague 
 In a terminal of its own. On macOS, or if the user prefers Docker:
 `docker run -d --name gleanvolt-test --restart unless-stopped -p 8190:8090 -e TZ=Europe/Prague -e ChargeControl__DryRun=true -v gleanvolt-test:/app/data ghcr.io/mpospisil/gleanvolt:<version>`.
 The user opens **`http://localhost:8190`**, sets a password, skips the devices and lets it restart. Set
-**Maximum current (A)** and **Phases** on **Settings → Car** within what the charger supplies, or its hello is
-refused with the setting named (the manual's
+**Maximum current (A)** and **Phases** on **Settings → Car** within what the charger supplies, **Save**, and
+**Restart** under **Settings → System** (the car's details are read at start), or its hello is refused with the
+setting named (the manual's
 [Charger refused](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/charger-refused/) page).
+
+**The test Gleanvolt needs an inverter reading**, or it never reads the charger and starts no mode: no inverter
+reading, no cycle. Borrow the owner's own inverter plugin for the test. Many inverters serve one Modbus client, so
+first stop it where it runs for their real Gleanvolt, the way it was started (`docker stop <container>`, or
+`sudo systemctl stop gleanvolt-plugin-<name>`; say what you'll run). Their real Gleanvolt is blind to the inverter
+until it's back, so pick a time with no charge planned. Download the same plugin's release zip into a folder of its
+own (its README says where), and run it with `--Gleanvolt:Endpoint=http://localhost:8190`; accept it on the test
+Gleanvolt and give it the inverter's address. After the test, stop it and start the real one again (step 11). No
+inverter plugin for their inverter: stop and ask (a simulated inverter is planned,
+[gleanvolt-inverters#4](https://github.com/mpospisil/gleanvolt-inverters/issues/4)).
 
 The plugin runs from source once the test Gleanvolt answers
 (`dotnet run --project <brand>/src/Gleanvolt.Plugin.<Brand> -- --Gleanvolt:Endpoint=http://localhost:8190`), is
@@ -248,7 +261,9 @@ accepted under **Settings → Plugins**, and given the charger's address on its 
 **Elsewhere:** the plugin as an image for the lent computer,
 `docker build --platform linux/arm64 -f docker/Dockerfile --build-arg PLUGIN=<Project> --build-arg PORT=<page port> -t gleanvolt-plugin-<brand> .`
 (`linux/amd64` for a PC), moved with `docker save gleanvolt-plugin-<brand> | ssh <user>@<pi> docker load`, run as
-the other plugins' READMEs say. `ChargeControl__DryRun=true` in Gleanvolt's `.env`. Round 1 of the handout.
+the other plugins' READMEs say. `CHARGE_CONTROL_DRY_RUN=true` in the compose install's `.env` (the compose file
+maps it to `ChargeControl__DryRun`; a `ChargeControl__DryRun` line in `.env` is ignored), then check the plugin's
+page says dry run before the computer leaves. Round 1 of the handout.
 
 Compare three states, each against the app **at the same moment**:
 
@@ -289,13 +304,18 @@ Only after step 7 passed (or, documentation only, after step 8). In code and tes
 - **The refresh** (step 4): if the charger falls back on its own, `ReadAsync` rewrites the plugin's last commanded
   state; nothing is written **before Gleanvolt's first command** after the plugin starts, and **nothing in dry run**.
 - Tests for each, against the fake, and through `PluginHarness`: the setpoint written, a pause and its resume, a
-  start while paused, a stop held across reads, nothing written in dry run or before the first command.
+  start while paused, a stop held across reads, nothing written before the first command. `PluginHarness` has no
+  dry-run switch yet: for the dry-run test, start the hub yourself with
+  `ChargerTestHub.StartAsync(new ChargerTestHubOptions { DryRun = true, Limits = … })` and connect the plugin the way
+  `PluginHarness.ConnectAsync` does (read its source in `Gleanvolt.Providers.Testing`).
 
 Then **on the charger** (here and elsewhere), with the user's explicit yes, a car plugged in and the app open:
-restart the test Gleanvolt without `--ChargeControl:DryRun=true` (round 2 on the elsewhere route). On **Overview**,
-pick **Fast**: the car charges at the maximum. A lower current: pick **Solar** on a sunny day, or lower
-**Maximum current (A)** on **Settings → Car** and save. **Off**: the car stops, and stays stopped for two minutes. **Fast** again:
-it charges again. Check each in the app. Then **Off**, and dry run back on.
+restart the test Gleanvolt without `--ChargeControl:DryRun=true` (round 2 on the elsewhere route). On **Charging
+plan**, tab **Fast (no battery)**, press **Charge at maximum**: the car charges at **Maximum current (A)**. A lower
+current: lower **Maximum current (A)** on **Settings → Car**, **Save**, **Restart** under **Settings → System**;
+the mode resumes at the new limit. The **Off** button in the page's top box: the car stops, and stays stopped for
+two minutes. **Charge at maximum** again: it charges again. Check each in the app. Then **Off**, and dry run back
+on.
 
 A command the user can't try, or doesn't want to (no car at home, documentation only), ships with its tests passing
 and is marked **expected** in the plugin's README and the repo's table.
@@ -308,7 +328,11 @@ and is marked **expected** in the plugin's README and the repo's table.
   plain Czech and say in the pull request that it needs checking, unless the user can help.
 - **The plugin's README**, in `huawei/README.md`'s format: what it is, **verified** or **expected** at the top with
   the reason, before you start (anything step 2 found must be switched on goes first), run it, set it up, what it
-  does to the charger (step 4's fallback and stop behaviour in plain words), settings, and the map's sources.
+  does to the charger (step 4's fallback and stop behaviour in plain words), settings, and the map's sources. If the
+  plugin holds a stop while Gleanvolt runs (step 4's refresh), "What it does" says so in one plain sentence: **Off**
+  in Gleanvolt keeps the car stopped, plugging in doesn't start a charge by itself, and the owner picks a mode or
+  stops Gleanvolt to charge. The manual says Off hands the charger back, so without that sentence owners will
+  report it as a bug.
 - **`plugins.json`:** `{ "name": "<brand>", "project": "<Brand>", "section": "<Brand>", "port": <port>,
   "kind": "charger", "winget": false }`. The page port is one **no Gleanvolt plugin uses**, in any repo, since they
   can run on one machine; take the next above the highest in use. In `gleanvolt-chargers`, `gleanvolt-inverters`,
@@ -317,7 +341,9 @@ and is marked **expected** in the plugin's README and the repo's table.
   table of ports (sample plugins are there and not in `plugins.json`), and the open pull requests
   (`gh pr list -R mpospisil/<repo>`, then `gh pr diff <n> -R mpospisil/<repo>`). Gleanvolt itself uses 8090, the
   test Gleanvolt 8190.
-- **The repo README's table:** a row, verified or expected.
+- **`Gleanvolt.Chargers.slnx`**, the repo's whole-solution file: the plugin's two projects, like the others.
+- **The repo README's two tables:** **The plugins** (verified or expected) and **Images and pages** (over what, the
+  image, the page port).
 - **`THIRD-PARTY-NOTICES.md`:** the map's sources.
 - **`.github/workflows/ci.yml`:** a line in both matrices (`test`: name, project; `image`: name, project, section,
   port), like the others. Without them CI stays green without ever building the plugin.
@@ -334,12 +360,16 @@ The description says:
 - what's **verified** on that charger, and what's **expected**, and why;
 - which test data is real and which synthetic;
 - the map's sources, and where they disagreed;
-- the fallback and stop behaviour, and what it costs the owner;
+- the fallback and stop behaviour, and what it costs the owner (what **Off** does with this charger);
 - anything the maintainer must decide (a newer SDK, a value you weren't sure of).
 
 Then tell the user it's in review, and that the maintainer releases it. Before you finish, here: the mode is **Off**,
-dry run as the user wants it, nothing else is left switched off that they switched off for the test. If the user
-agrees, stop the test Gleanvolt and delete its folder (with Docker, `docker rm -f gleanvolt-test` and
+dry run as the user wants it, nothing else is left switched off that they switched off for the test. **Give the
+charger back:** Off and Gleanvolt's shutdown both stop the charger, and on some chargers a stop outlasts the
+plugin. Once the test Gleanvolt and the plugin are stopped, check in the charger's app that it's back as the owner
+had it (allowed to charge, its own current), and set it back there if not. **Give the inverter back:** stop the
+borrowed inverter plugin, start the owner's real one again, and check their real Gleanvolt's Overview shows the
+inverter's readings. If the user agrees, stop the test Gleanvolt and delete its folder (with Docker, `docker rm -f gleanvolt-test` and
 `docker volume rm gleanvolt-test`), and check no request from the plugin waits on their real Gleanvolt's
 **Settings → Plugins**.
 
