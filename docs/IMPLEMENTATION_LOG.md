@@ -4,6 +4,39 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-16 — A skill for writing a charger plugin (gleanvolt-charger-plugin)
+
+**Why.** Every charger is behind a plugin since 1.4, and the chargers README promised a skill like the inverter one.
+Spec: `docs/superpowers/specs/2026-12-16-charger-plugin-skill-design.md`; plan:
+`docs/superpowers/plans/2026-12-16-charger-plugin-skill.md`.
+
+**Built.** `skills/gleanvolt-charger-plugin/`: `SKILL.md` (11 steps, three routes: here, elsewhere, documentation
+only) and two references: `charger-interface.md` (which interfaces are usable and where each starts, the A-Z Crystal
+and Tesla Gen 3 as dated dead ends, the status map to OCPP, the map and command worksheets) and `at-the-device.md`
+(two rounds for a person at the charger, with a car).
+
+**Charger quirks the skill teaches.**
+- A charger that falls back on its own (Alfen's validity time and safe current) needs its state rewritten on
+  Gleanvolt's reads, which come every poll whether a mode runs or not; never from the plugin's own timer, never in
+  dry run, nothing before the first command.
+- `suspendedEv` and `finishing` mean the car is done: a waiting or held car is `preparing` or `suspendedEvse`.
+- A charger with no pause below its minimum, or no start/stop, gets go-e's remembered pause.
+- Many chargers serve one client; the page ports of every plugin repo share one machine, and sample plugins' ports
+  are only in the READMEs' tables.
+
+**Tested.** A baseline without the skill (it took the committed design doc, but still mapped a waiting car to
+`suspendedEV` and copied the power-based Huawei plugin for an amps charger), then five scenarios with fresh agents:
+the Eve on documentation only, the A-Z Crystal and the Tesla (both stop at step 2), an owner in a hurry with a KEBA
+(declined, order kept), and an X3-EVC listed as expected (verify, no new plugin). All five passed; their gaps became
+fixes: a verify-only path, dated dead ends and an issue search, other documented protocols (UDP), the poll interval,
+contradictions in the maker's document as maintainer decisions, exact status names, and the port rule. The plan's
+port for the Eve, 8103, was a sample plugin's; it is 8111.
+
+**Files.** `skills/gleanvolt-charger-plugin/**`, `skills/README.md`, `docs/manual/src/content/docs/{en,cs}/devices/
+add-your-own.mdx`, `docs/RELEASING.md`, `docs/DECISIONS.md`, this log, the spec and the plan.
+
+---
+
 ## 2026-12-16 — Plugin skills: the PVPC trial's fixes, and a test Gleanvolt from the zip (#572)
 
 **Why.** A fresh session with only `gleanvolt-grid-price-plugin` 1.0.0 built the PVPC plugin

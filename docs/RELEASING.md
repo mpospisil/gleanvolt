@@ -117,6 +117,9 @@ Then, for each skill that changed:
    `gleanvolt-inverter-plugin` up to a pull request for a real inverter; when only its wording or links
    changed, it's enough that a fresh session, given just the skill, plans one correctly on paper (the
    scenarios in `docs/superpowers/plans/2026-12-11-inverter-plugin-skill.md`, Task 3).
+   `gleanvolt-charger-plugin` up to a pull request for a real charger, or a documented one on its
+   documentation-only route; for wording or links only, the scenarios in
+   `docs/superpowers/plans/2026-12-16-charger-plugin-skill.md`, Task 3, on paper.
 2. Raise `metadata.version` in its `SKILL.md`, the skill's own version: minor for new or changed
    steps, patch for wording. Raise `metadata.gleanvolt-min` only if the skill no longer works with the
    older line. The manual's build lints the folder.
