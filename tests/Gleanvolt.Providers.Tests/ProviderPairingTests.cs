@@ -233,6 +233,27 @@ public sealed class ProviderPairingTests : IAsyncDisposable
         Assert.DoesNotContain(log.Entries, entry => entry.Message.Contains("Found no Gleanvolt", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARedirectedKnockAsksWhetherSetupIsFinished(bool followed)
+    {
+        // #576: Gleanvolt 1.5.0 in setup mode sent /providers to its wizard. The handler follows the 302 to an HTML
+        // page by default (or hands back the 302 when told not to follow); either way a Gleanvolt did answer, and
+        // "found no Gleanvolt" sent the owner looking in the wrong place.
+        var log = new RecordingLogger();
+        _finder.Candidates = [new Uri("http://192.0.2.5:8090")];
+        await StartPluginAsync(http: new Redirecting(followed), logger: log);
+
+        await Until(() => log.Entries.Count(entry => entry.Message.Contains("redirected", StringComparison.Ordinal)) >= 3,
+            "the plugin knocked a few times", TimeSpan.FromSeconds(1));
+
+        var said = Assert.Single(log.Entries, entry => entry.Level >= LogLevel.Information && entry.Message.Contains("redirected", StringComparison.Ordinal));
+        Assert.Contains("http://192.0.2.5:8090/", said.Message, StringComparison.Ordinal);
+        Assert.Contains("is its setup finished?", said.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(log.Entries, entry => entry.Message.Contains("Found no Gleanvolt", StringComparison.Ordinal));
+    }
+
     // Moves the clock to the end of the plugin's wait number index (from 0), once it has started it: a poll or a
     // backoff, so the plugin runs on the clock alone and never on how fast this machine is.
     private async Task AdvanceThroughWaitAsync(int index)
@@ -369,6 +390,28 @@ public sealed class ProviderPairingTests : IAsyncDisposable
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             Task.FromResult(new HttpResponseMessage(status));
+    }
+
+    // Gleanvolt 1.5.0 in setup mode (#576): every /providers request is a 302 to the wizard, which a following handler
+    // turns into the HTML of the sign-in page.
+    private sealed class Redirecting(bool followed) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var wizard = new Uri(request.RequestUri!, "/wizard");
+            if (!followed)
+            {
+                var redirect = new HttpResponseMessage(HttpStatusCode.Redirect) { RequestMessage = request };
+                redirect.Headers.Location = new Uri("/wizard", UriKind.Relative);
+                return Task.FromResult(redirect);
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                RequestMessage = new HttpRequestMessage(HttpMethod.Get, new Uri(request.RequestUri!, "/login?ReturnUrl=%2Fwizard")),
+                Content = new StringContent("<!DOCTYPE html><html></html>", System.Text.Encoding.UTF8, "text/html"),
+            });
+        }
     }
 
     private sealed class RecordingLogger : ILogger<ProviderPairing>

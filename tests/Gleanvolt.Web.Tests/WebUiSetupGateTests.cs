@@ -220,6 +220,25 @@ public sealed class WebUiSetupGateTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task In_setup_mode_with_a_password_the_provider_endpoints_are_not_redirected()
+    {
+        // #576: a plugin pairs and collects its token while the owner is still in the wizard. The
+        // password gate let /providers through, the setup-mode gate did not, so once the password
+        // was set every knock and collect poll got a 302 to /wizard and an Accept never arrived.
+        using var client = await StartAsync(WithPassword(), setup: new SetupModeState());
+
+        // The paths of Gleanvolt.Providers.Contracts' PairingPaths and Charger.HubPath, which this
+        // project does not reference. The endpoints live in Gleanvolt.Api, so here they answer 404:
+        // what matters is that the gate let them through.
+        foreach (var path in new[] { "/providers/pairing", "/providers/pairing/abc/collect", "/providers/charger/negotiate" })
+        {
+            using var body = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
+            var response = await client.PostAsync(path, body);
+            Assert.NotEqual(HttpStatusCode.Redirect, response.StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task In_setup_mode_with_no_password_the_first_stop_is_the_password()
     {
         using var client = await StartAsync(Unconfigured(), setup: new SetupModeState());

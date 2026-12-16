@@ -51,10 +51,13 @@ public static class SetupGate
             var passwordFirst = web.RequireAuthentication != false
                 && !context.RequestServices.GetRequiredService<WebPasswordState>().IsSet;
 
+            // The API and the provider endpoints answer programs, as in the password gate below: a
+            // plugin pairs and collects its token while the owner is still in the wizard (#576).
             if (setup.SetupMode
                 && !passwordFirst
                 && !IsAllowedInSetupMode(context.Request.Path)
-                && !context.Request.Path.StartsWithSegments("/api"))
+                && !context.Request.Path.StartsWithSegments("/api")
+                && !context.Request.Path.StartsWithSegments("/providers"))
             {
                 context.Response.Redirect(SetupModePath);
                 return;
