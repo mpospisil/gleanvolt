@@ -4,6 +4,38 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-16 — Plugin skills test against a separate Gleanvolt from the release zip
+
+**Found.** In the PVPC trial of `gleanvolt-grid-price-plugin` (#572), a fresh session followed the skill. The skill
+started its test Gleanvolt with `docker run`, with no restart policy. Gleanvolt's **Restart** button restarts it by
+exiting with code 75, so after setup it simply stopped. While it was down, the unpaired plugin went on searching:
+`Gleanvolt:Endpoint` is only where the search starts, then `localhost:8090`, then every Gleanvolt on the network. It
+knocked twice on the maintainer's production Gleanvolt, which was rejected there by hand. The inverter skill instead
+tested on the owner's own Gleanvolt, installed any way, and needed Docker for the test. Docker is also a large
+install for the skills' audience, people who have never used .NET, especially on Windows.
+
+**Decided.** Every plugin-writing skill (inverter and grid price now, charger and car later) tests against a
+**separate test Gleanvolt started from the release's self-contained zip**:
+- the zips are `linux-x64`, `linux-arm64` and `win-x64`;
+- it runs on port 8190, with `--Controller:TimeZone`, and no Solcast key;
+- it runs in a shell loop that starts it again on exit code 75;
+- Docker, with `--restart unless-stopped`, is the alternative for macOS, which has no zip, and for people who
+  already use Docker.
+
+The plugin starts only once the test Gleanvolt answers. It is accepted only there, after the code is checked. A
+request from it that reaches the real Gleanvolt is rejected there. The inverter skill's "elsewhere" route keeps Docker
+for building the lent computer's image.
+
+**Consequences.**
+- Nothing from a half-built plugin lands in the owner's history or settings. That matters most for grid prices: a
+  recorded price is never rewritten, and only one provider of a kind is accepted.
+- The battery hold's settings go on the test Gleanvolt's command line instead of the owner's `.env`.
+- The knock on the real Gleanvolt stays possible; the skills tell the owner what to do. A strict "endpoint only"
+  mode would be an SDK change, which was not made.
+- The skills now depend on the release having zips.
+
+---
+
 ## 2026-12-14 — Grid price plugins may send the whole energy price, with distribution set to 0
 
 **Found.** The grid price kind said import final is before distribution: spot plus the supplier's fee, with

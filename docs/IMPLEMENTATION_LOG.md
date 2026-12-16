@@ -4,6 +4,55 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-16 — Plugin skills: the PVPC trial's fixes, and a test Gleanvolt from the zip (#572)
+
+**Why.** A fresh session with only `gleanvolt-grid-price-plugin` 1.0.0 built the PVPC plugin
+(gleanvolt-feeds#14). This takes in what it hit, plus the maintainer's decision that plugin skills test without
+Docker.
+
+**Found in the trial.**
+- The skill's `docker run` had no restart policy. Gleanvolt's Restart exits with 75 (`HostShutdown.RestartExitCode`),
+  so the test Gleanvolt stopped after setup.
+- While the test Gleanvolt was down, the unpaired plugin knocked on the production Gleanvolt, twice.
+  `Gleanvolt:Endpoint` only starts the search (PROVIDERS.md, Pairing).
+- Inside Docker's network the test copy advertised itself as `gleanvolt.local`, the same name as the real one. On the
+  host network (the zip) it takes `gleanvolt-2.local`.
+- There was no bill to check the formula against. The session checked it from the regulator's figures instead: the
+  PVPC's step at the punta→llano boundary against the BOE's 2026 tolls and charges.
+- It asked about the supplier, though a regulated price doesn't depend on it.
+- After pairing, the plugin's own address only says "Open this page from Gleanvolt", and the session didn't know
+  that a grid price plugin's page opens on **Grid export**.
+- The maintainer asked for a link to the source's own page, with its charts.
+- The ESIOS token is optional: import works without it.
+- REE updates tomorrow's prices again about half an hour after first publishing them. Gleanvolt's hourly request
+  picks that up.
+
+**Changed.**
+- `gleanvolt-grid-price-plugin` 1.1.0:
+  - a test Gleanvolt from the zip, in a restart loop, with Docker as the alternative;
+  - the knock rule;
+  - a check without a bill;
+  - a regulated price is the same for every supplier;
+  - a token-only part is optional;
+  - where the page opens;
+  - a link to the source;
+  - an overnight run over one publication;
+  - cleanup.
+- `gleanvolt-inverter-plugin` 1.1.0: the same test Gleanvolt "here", with the battery hold's settings on its command
+  line, and fixed export prices as the quickest way to get an export price. The "elsewhere" route is unchanged.
+- The skills README gains a guideline; DECISIONS.md gains a record.
+
+Checked: the linux-x64 zip runs as described: port 8190, `--Controller:TimeZone`, the setup page, `gleanvolt-2.local`
+next to the real one, and a clean exit on SIGTERM. The Windows zip's program is `win-x64/Gleanvolt.Worker.exe`.
+
+**Files.**
+- `skills/gleanvolt-grid-price-plugin/SKILL.md`
+- `skills/gleanvolt-inverter-plugin/SKILL.md`
+- `skills/README.md`
+- `docs/DECISIONS.md`
+
+---
+
 ## 2026-12-14 — The grid price plugin skill, and the whole-price pattern (#572)
 
 **Why.** A grid price plugin for Spain's PVPC, to be released before the spring solar season, written by a fresh agent

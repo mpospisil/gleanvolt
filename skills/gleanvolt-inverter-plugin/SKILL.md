@@ -3,7 +3,7 @@ name: gleanvolt-inverter-plugin
 description: Write a Gleanvolt inverter plugin for a solar inverter Gleanvolt doesn't support yet, prove it on the real device, and hand it in as a pull request to gleanvolt-inverters. Takes a user who has never used .NET from finding the inverter's Modbus registers, through reading in dry run and comparing with the manufacturer's app, to the battery hold and export control, tested and marked verified or expected. Works with the inverter on the user's own network, or somewhere else (a friend's) through rounds with a lent computer. Use when the user's inverter isn't supported by Gleanvolt, or they ask to write, add or support an inverter plugin, an inverter brand or a model for Gleanvolt.
 compatibility: Needs a shell on a computer with internet access to github.com, nuget.org and ghcr.io, a GitHub account, and either the inverter reachable over the network or a person at it. Installs the .NET SDK and git if missing.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   gleanvolt-min: "1.5"
   homepage: https://github.com/mpospisil/gleanvolt
   manual: https://mpospisil.github.io/gleanvolt/latest/en/
@@ -59,6 +59,11 @@ are the same for everybody**: they protect someone's inverter and battery.
 - **Say what you will run before you run it,** especially `sudo`. If `sudo` asks for a password you can't type,
   give the user the complete commands to run in a terminal of their own, and wait. **Never type or ask for a
   password, recovery key or API key**, and never pipe a downloaded script into a shell.
+- **Here, test against a separate test Gleanvolt, never the user's own.** Step 6 starts one from the release zip on
+  this computer. Nothing from a half-built plugin lands in the user's history or settings, and the battery hold's
+  settings can be set on its command line. An unpaired plugin may still knock on the user's real Gleanvolt while the
+  test one doesn't answer (`--Gleanvolt:Endpoint` is only where it looks first): start the plugin once the test
+  Gleanvolt answers, accept it only there after checking the code, and **Reject** any request from it on the real one.
 - **Gleanvolt runs in dry run while you test.** Battery hold and export control each have their own dry run; both
   stay on until step 8 says otherwise.
 
@@ -204,14 +209,34 @@ against `FakeModbusServer` with the values from your register map. `dotnet test`
 
 *Goal: readings that match the app, in every state that matters.*
 
-Gleanvolt **1.5 or later** runs with the plugin. Before 1.5 is released, that's the `ghcr.io/mpospisil/gleanvolt:main`
-image; installing Gleanvolt is the
-[Docker](https://mpospisil.github.io/gleanvolt/latest/en/installation/docker/) page, or the `gleanvolt-install`
-skill. **Battery hold and export control in dry run.** The plugin runs from source here
-(`dotnet run --project <brand>-inverter/src/Gleanvolt.Plugin.<Brand>Inverter -- --Gleanvolt:Endpoint=http://<gleanvolt>:8090`,
-and `--Gleanvolt:PageUrl=http://<this computer>:<page port>/` when Gleanvolt runs on another machine, so its **Open**
-link reaches the page)
-and, for a lent computer, as an image built for it:
+**Here: a test Gleanvolt from the release zip.** It needs nothing installed and keeps everything in its own folder.
+Download the zip for this computer from the latest release (`gh release view -R mpospisil/gleanvolt`):
+`gleanvolt-<version>-linux-x64.zip`, `linux-arm64` or `win-x64`. Unzip it into a new folder, say `gleanvolt-test`,
+and start it there on port **8190**, in the user's time zone, with no Solcast key. It runs in a loop because
+Gleanvolt's **Restart** button restarts it by exiting with code 75:
+
+```sh
+# Linux, in gleanvolt-test/linux-x64
+while :; do ./Gleanvolt.Worker --Web:Port=8190 --Controller:TimeZone=Europe/Prague; [ $? -eq 75 ] || break; done
+```
+
+```powershell
+# Windows, in gleanvolt-test\win-x64
+do { .\Gleanvolt.Worker.exe --Web:Port=8190 --Controller:TimeZone=Europe/Prague } while ($LASTEXITCODE -eq 75)
+```
+
+Run it in a terminal of its own and leave it open. **macOS** has no zip: there, or if the user already uses Docker,
+run the image instead, with a restart policy so the Restart button works:
+`docker run -d --name gleanvolt-test --restart unless-stopped -p 8190:8090 -e TZ=Europe/Prague -v gleanvolt-test:/app/data ghcr.io/mpospisil/gleanvolt:<version>`.
+The user opens **`http://localhost:8190`** (not `gleanvolt.local`, which may be their real one), sets a password,
+skips the devices and lets it restart. **Battery hold and export control stay in dry run.**
+
+The plugin runs from source, once the test Gleanvolt answers
+(`dotnet run --project <brand>-inverter/src/Gleanvolt.Plugin.<Brand>Inverter -- --Gleanvolt:Endpoint=http://localhost:8190`).
+
+**Elsewhere:** the lent computer runs Gleanvolt **1.5 or later**, installed as the manual's
+[Docker](https://mpospisil.github.io/gleanvolt/latest/en/installation/docker/) page or the `gleanvolt-install`
+skill says, and the plugin as an image built for it:
 
 ```sh
 docker build --platform linux/arm64 -f docker/Dockerfile \
@@ -221,8 +246,10 @@ docker build --platform linux/arm64 -f docker/Dockerfile \
 (`linux/amd64` for a PC). It needs Docker's `buildx`, standard in current Docker; the Dockerfile cross-compiles,
 so a PC builds the Pi's image at full speed. Move it with
 `docker save gleanvolt-plugin-<brand>-inverter | ssh <user>@<pi> docker load`, and run it like the other plugins'
-README says (`--network host`, a volume for `/data`). The export price plugin the user will use (step 8) goes on too:
-the manual's [Export price](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/export-price/) page.
+README says (`--network host`, a volume for `/data`). An export price for step 8 goes on too: a grid price plugin,
+or fixed export prices on the tariff (the manual's
+[Prices](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/export-price/) page). Fixed export prices are
+also the quickest way to give the test Gleanvolt one.
 
 The plugin is accepted in Gleanvolt under **Settings → Plugins**, and given the inverter's address on its own page
 (the [Plugins](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/plugins/) page of the manual).
@@ -292,10 +319,12 @@ watching the app:
 - **Battery hold:** Gleanvolt's **Charging plan** page has a **Battery discharge hold** checkbox that holds the
   battery by hand, with or without a car (see
   [Battery hold](https://mpospisil.github.io/gleanvolt/latest/en/using/battery-hold/)). It shows only with
-  `BatteryHold__Enabled=true`, and writes only with `BatteryHold__DryRun=false`: settings on Gleanvolt's container
-  (`-e`, or the compose install's `.env`), then restart Gleanvolt. At night, with the battery carrying the house,
+  `BatteryHold__Enabled=true`, and writes only with `BatteryHold__DryRun=false`. On the test Gleanvolt, stop it
+  (Ctrl+C in its terminal) and start it again with `--BatteryHold:Enabled=true --BatteryHold:DryRun=false` added to
+  its command; on a lent computer, they go in the compose install's `.env`, then restart Gleanvolt. At night, with the battery carrying the house,
   tick it: the app shows the battery stop discharging. Untick it: discharging resumes, and the setting the hold
-  wrote is back to its original in the app. Then put `BatteryHold__DryRun` back as the user wants it.
+  wrote is back to its original in the app. Then start the test Gleanvolt again without those two settings (on a
+  lent computer, put `BatteryHold__DryRun` back as the user wants it).
 
 **A write the site can't trigger, or the owner doesn't want tried** (export control with no export price, or
 an owner who declines) ships with all its tests passing and is marked
@@ -339,6 +368,9 @@ user's fork, and `gh pr create -R mpospisil/gleanvolt-inverters`. The descriptio
 Then tell the user it's in review, and that the maintainer releases it: until then they can keep running the
 plugin they built. Before you finish, check that nothing is left held: export on, at the inverter's original limit, the
 battery hold released, and on **Grid export**, **Enable export control** and **Dry run** as the user wants them.
+Then, if the user agrees, stop the test Gleanvolt (**Stop service** in it, or Ctrl+C in its terminal) and delete its
+folder (with Docker, `docker rm -f gleanvolt-test` and `docker volume rm gleanvolt-test`), and check that no request
+from the plugin waits on their real Gleanvolt's **Settings → Plugins**.
 
 ## When to stop and ask
 

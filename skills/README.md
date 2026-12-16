@@ -42,6 +42,9 @@ Then ask the agent to "install Gleanvolt on this machine", "write a Gleanvolt pl
 - Keep it release-independent: download from `releases/latest`, look versions up when the skill runs,
   write versions in examples only, and leave UI wording that changes often to links into the manual.
   Then a Gleanvolt patch or minor release needs no change to the skill.
+- **A plugin skill tests against a separate test Gleanvolt** started from the release zip on port 8190, in a loop
+  that restarts it on exit code 75, never against the owner's own Gleanvolt. Docker is only the alternative, for
+  macOS (see DECISIONS.md, 2026-12-16).
 - The manual's build lints this folder (`docs/manual/scripts/check-skills.mjs`): the frontmatter, the
   name and description limits, and every manual link against the built manual.
 - Re-publishing to Agensi is a release step: see [Releasing](../docs/RELEASING.md#agent-skills).
