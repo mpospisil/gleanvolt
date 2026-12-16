@@ -25,7 +25,7 @@ current, or pauses and starts**. Write down which kind it is:
 
 | Kind | Usable? | Starting point (step 6) |
 |---|---|---|
-| Modbus TCP, setpoint in amps | Yes | `solax/` |
+| Modbus TCP, setpoint in amps | Yes | `solax/`; `alfen/` if it falls back on its own |
 | Modbus TCP, setpoint in power | Yes | `huawei/` |
 | HTTP on the local network | Yes | `goe/` |
 | JSON-RPC (HTTP or WebSocket) | Yes | `shelly/` |
@@ -57,7 +57,7 @@ to do it themselves. It goes first in the plugin's README.
 |---|---|---|
 | Status | one of OCPP 1.6's: `available`, `preparing`, `charging`, `suspendedEv`, `suspendedEvse`, `finishing`, `faulted`, `unavailable`, `unknown` | Yes |
 | Power delivered | W, all phases together | Yes |
-| The applied maximum current | A, what the charger takes now | If it says |
+| The applied maximum current | A, what the charger takes now | If it's the charger's own limit; not if it follows the setpoint (step 4) |
 | Model and firmware | text, for the page and the search | Yes |
 | Serial number | text | Read only to remove it from recordings |
 | The setpoint | A (or the charger's unit, converted) | Yes |

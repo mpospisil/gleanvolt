@@ -53,9 +53,9 @@ are the same for everybody**: they protect someone's car, charger and fuse box.
 - **What the plugin holds is refreshed only while Gleanvolt asks.** Some chargers fall back on their own when their
   controller goes quiet (a "validity time" and a "safe current"). Refresh the plugin's setpoint, pause or stop on
   Gleanvolt's reads, never from a timer of the plugin's own, so that Gleanvolt going away lets the charger fall
-  back. **In dry run nothing is written**, the refresh included: inject `GleanvoltSession` (`huawei/` injects
-  it, for the welcome's limits; no plugin there checks dry run yet) and write only when
-  `session.Welcome is { DryRun: false }`, which also writes nothing before the first welcome.
+  back. **In dry run nothing is written**, the refresh included: inject `GleanvoltSession` and write only when
+  `session.Welcome is { DryRun: false }`, which also writes nothing before the first welcome (`alfen/`'s
+  `RefreshAsync` does this).
 - **Never above the installation's limit.** Gleanvolt never sends more than the hello's `maxCurrentAmps`; the plugin
   never writes more than the charger or its breaker setting allows either.
 - **Never call something verified that didn't run on a charger.** Documentation only always ends **expected**.
@@ -150,6 +150,9 @@ row per register or field, and the commands table. Settle these here, because th
 
 - **The status map** to OCPP's statuses. `suspendedEv` and `finishing` tell Gleanvolt the car is done: never use
   them for a car that waits, or that Gleanvolt or the charger holds (that's `preparing` or `suspendedEvse`).
+- **The applied maximum:** report it as `maxCurrentAmps` only if it's the charger's own limit (its breaker or
+  installer setting). If it follows the plugin's setpoint (Alfen's does), leave it out: Gleanvolt would take it as a
+  ceiling and never raise the current.
 - **The setpoint's unit:** amps, or power per phase (convert at the welcome's `nominalVoltage`, as `huawei/` does).
 - **Below the minimum:** does the charger pause at 0 A, refuse, or clamp? If it can't pause, the plugin pauses with
   the charger's own stop and **remembers it**, so the next setpoint of 6 A or more resumes (`goe/` does this).
@@ -199,6 +202,7 @@ Copy the folder that talks to the charger the same way (step 2's table):
 | The charger speaks | Copy |
 |---|---|
 | Modbus TCP, setpoint in amps | `solax/` |
+| Modbus TCP, setpoint in amps, falls back on its own when its controller goes quiet | `alfen/` |
 | Modbus TCP, setpoint in power | `huawei/` |
 | HTTP | `goe/` |
 | JSON-RPC | `shelly/` |

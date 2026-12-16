@@ -41,6 +41,21 @@ tables; giving the charger back after a test; a README sentence on what **Off** 
 skips the cycle) and starts no mode. The skill borrows the owner's inverter plugin for the test, stopped on their
 real Gleanvolt; a simulated inverter is gleanvolt-inverters#4.
 
+**The Alfen trial** (2026-12-16, a fresh session with only the skill, documentation only). It built
+gleanvolt-chargers#17, merged: Alfen's *Modbus for ACE* guide as the source, evcc only as a cross-check (its driver
+is all rights reserved, so no code was copied), port 8111, everything **expected**, synthetic test data, and the
+dry-run guard proven by breaking it on purpose. Its PR lists six decisions for the maintainer (the guide's word order
+and address offset, what 0 A does, the applied maximum, B2 read as `preparing`, phase detection). What it hit:
+- **A Gleanvolt bug, gleanvolt#576:** in setup mode, once the password is set, `/providers/pairing` is redirected to
+  `/wizard`, so the owner's **Accept** never reaches the plugin. The skill now starts the plugin after the wizard,
+  the car and the restart, with a `curl` check (400 ready, 302 still in setup mode).
+- The page opens from **Settings → Plugins**, not at its own address; the hello-and-page check of the
+  documentation-only route needs no inverter.
+- No plugin checked dry run before `alfen/`; it is now the example (`session.Welcome is { DryRun: false }`), and the
+  starting point for a charger that falls back on its own.
+- Alfen's applied maximum follows the plugin's setpoint, so reporting it as `maxCurrentAmps` would cap Gleanvolt for
+  good; the skill now says when to leave it out.
+
 **Files.** `skills/gleanvolt-charger-plugin/**`, `skills/README.md`, `docs/manual/src/content/docs/{en,cs}/devices/
 add-your-own.mdx`, `docs/RELEASING.md`, `docs/DECISIONS.md`, this log, the spec and the plan.
 
