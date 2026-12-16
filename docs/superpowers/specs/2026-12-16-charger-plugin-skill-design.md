@@ -82,7 +82,7 @@ Two candidates were looked at and dropped on 2026-12-16:
 - **The repo's standard for a charger plugin:** a folder that stands alone like `huawei/`; page text in
   `PageText.resx` and `PageText.cs.resx`; a README in the existing plugins' format; tests including the contract
   check with `ChargerTestHub` from `Gleanvolt.Providers.Testing`; an entry in `plugins.json` with the next free page
-  port across every Gleanvolt plugin repo, open PRs included (8101 if still free); a row in the repo README's table;
+  port across every Gleanvolt plugin repo, open PRs included (8103 on 2026-12-16; 8101 is a car plugin's); a row in the repo README's table;
   `THIRD-PARTY-NOTICES.md`; the solution file and CI matrices; the SDK version from `Directory.Build.props` (1.5.0).
 - **No stacked PRs;** each PR is based on its repo's main.
 
