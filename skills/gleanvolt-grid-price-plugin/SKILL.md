@@ -31,7 +31,7 @@ give you what only they can.
 | A look at the official price page at the moments you name, if you can't read it yourself | Step 6 |
 
 Sources of truth, which this skill links to and doesn't replace:
-[the grid price kind](https://github.com/mpospisil/gleanvolt/blob/main/docs/PROVIDERS.md#the-grid-price-kind) (the
+[the grid price kind](https://github.com/mpospisil/gleanvolt/blob/main/docs/WRITING_A_PLUGIN.md#the-grid-price-kind) (the
 contract and its rules),
 the [Gleanvolt.Feeds.Hosting README](https://github.com/mpospisil/gleanvolt/blob/main/src/Gleanvolt.Feeds.Hosting/README.md)
 (the package a feed plugin is built on), the manual's
@@ -185,7 +185,7 @@ Keep what every grid price plugin needs, adapting it:
 - **The owner's settings on the plugin's page** (a token, a zone, a fee), saved by the package's settings, as
   Spotovky's fees and OpenWeather's key are.
 
-The slots follow [the grid price kind's rules](https://github.com/mpospisil/gleanvolt/blob/main/docs/PROVIDERS.md#the-grid-price-kind):
+The slots follow [the grid price kind's rules](https://github.com/mpospisil/gleanvolt/blob/main/docs/WRITING_A_PLUGIN.md#the-grid-price-kind):
 5 to 60 minutes each, in order, gaps allowed, each pricing at least one direction, `import` or `export` `null` where
 there's no price. Where import and export have different resolutions (an hourly tariff, a 15-minute market), use
 the finer one and give each slot the price of the hour it falls in. Test every answer with `GridPriceDataRules.Check`

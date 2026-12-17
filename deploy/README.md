@@ -527,7 +527,7 @@ pinning.
 ## Shipped plugins
 
 Some features come as plugins (#426): their own container, connected to the controller as an
-[external provider](../docs/PROVIDERS.md#shipped-plugins), shown on **Settings → Plugins**. The OpenWeather and Spotovky plugins are released from
+[external provider](../docs/WRITING_A_PLUGIN.md#shipped-plugins), shown on **Settings → Plugins**. The OpenWeather and Spotovky plugins are released from
 [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds); the charger plugins (#444) come from [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers)
 and the car plugins (#476, #477) from [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars), each released on its
 own (`OPENWEATHER_PLUGIN_TAG`, `SOLAX_PLUGIN_TAG`, `VOLKSWAGEN_PLUGIN_TAG` and so on; unset is the newest), not with
@@ -544,6 +544,8 @@ own (`OPENWEATHER_PLUGIN_TAG`, `SOLAX_PLUGIN_TAG`, `VOLKSWAGEN_PLUGIN_TAG` and s
 | `volkswagen` | the car: a Volkswagen ID., live from volkswagen.de | 8095 |
 | `skoda` | the car: a Škoda, through the MyŠkoda Public API | 8101 |
 | `vwgroup` | the car: any VW Group brand, from the EU Data Act portal | 8102 |
+| `solax-inverter` | the inverter: SolaX X1/X3 hybrid inverters | 8107 |
+| `huawei-inverter` | the inverter: Huawei SUN2000 with a battery | 8108 |
 
 To run one:
 
@@ -618,6 +620,17 @@ port, profile and `plugins/openweather`; the next deploy pulls it. A pinned `IMA
 you keep yourself (a NAS's, pasted before 1.4) needs the plugin's image changed to
 `ghcr.io/mpospisil/gleanvolt-plugin-openweather:${OPENWEATHER_PLUGIN_TAG:-latest}`, or a pinned `IMAGE_TAG` the
 plugin has no image for fails the pull with "not found".
+
+**How a shipped plugin runs.**
+
+- **In Docker** (the Pi, a NAS): its image, `ghcr.io/mpospisil/gleanvolt-plugin-<name>` (for example
+  `ghcr.io/mpospisil/gleanvolt-plugin-solax`, `ghcr.io/mpospisil/gleanvolt-plugin-huawei`,
+  `ghcr.io/mpospisil/gleanvolt-plugin-goe`, `ghcr.io/mpospisil/gleanvolt-plugin-shelly`), is built for `linux/amd64`
+  and `linux/arm64`, tagged `latest` and the plugin's version. The compose files run it under the plugin's profile, on
+  the host's network beside the controller, with `Gleanvolt:Endpoint` at `http://localhost:<WEB_PORT>`.
+- **Without Docker** (Windows, a Linux host with the `.deb` or a zip): each plugin's release has a self-contained zip
+  per platform. Start it by hand, like Gleanvolt's zip. It is not in the winget package or the `.deb`. The plugin's
+  README has the commands.
 
 Take a plugin off `GLEANVOLT_PLUGINS` and the next deploy removes its container. Its directory under
 `plugins/` stays, so putting it back brings it back as it was.

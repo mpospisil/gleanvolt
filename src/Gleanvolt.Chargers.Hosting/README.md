@@ -160,6 +160,6 @@ section is yours to write; `SharedText` has its words in English and Czech.
 
 Test it without Gleanvolt with `Gleanvolt.Providers.Testing`: `PluginHarness`, and `FakeModbusServer` for a Modbus
 charger. The contract (what a reading holds, what a pause is) is in Gleanvolt's
-[docs/PROVIDERS.md](https://github.com/mpospisil/gleanvolt/blob/main/docs/PROVIDERS.md#the-charger-kind).
+[Writing a plugin](https://github.com/mpospisil/gleanvolt/blob/main/docs/WRITING_A_PLUGIN.md#the-charger-kind).
 
 MIT licence. A plugin built on it can use any licence.

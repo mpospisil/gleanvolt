@@ -30,7 +30,7 @@ nothing. The user is probably not a developer: you do the technical work, and th
 Sources of truth, which this skill links to and doesn't replace:
 the [Gleanvolt.Inverters.Hosting README](https://github.com/mpospisil/gleanvolt/blob/main/src/Gleanvolt.Inverters.Hosting/README.md)
 (the package a plugin is built on, and its rules),
-[the inverter kind](https://github.com/mpospisil/gleanvolt/blob/main/docs/PROVIDERS.md#the-inverter-kind) (the
+[the inverter kind](https://github.com/mpospisil/gleanvolt/blob/main/docs/WRITING_A_PLUGIN.md#the-inverter-kind) (the
 contract), and the two plugins already there, `solax-inverter` and `huawei-inverter`. If they disagree with this
 skill, follow them and tell the user that the skill is out of date.
 

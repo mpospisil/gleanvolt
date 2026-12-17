@@ -3,11 +3,19 @@ title: How Gleanvolt connects to your devices
 description: Gleanvolt plans the charge; a plugin for each device does the talking. Anybody can add one.
 ---
 
+import light from '../../../../assets/diagrams/gleanvolt-and-your-devices.en.svg';
+import dark from '../../../../assets/diagrams/gleanvolt-and-your-devices-dark.en.svg';
+
 **Gleanvolt is the part that decides.** It watches the sun, the house, the home battery and the car, and works out
 how fast the car should charge. It doesn't talk to any device itself: a **plugin** does that for it.
 
 A plugin is a small program for one kind of device or one data source. It runs beside Gleanvolt, on the same computer
 or another one in your home network, and has its own page for its settings, such as the device's address.
+
+<a href={light.src} class="dark:sl-hidden"><img src={light.src} alt="Gleanvolt on your home computer, with a plugin for each device: the inverter plugin reaches the inverter, home battery and grid, the charger plugin the charger, and the optional car plugin the car through the car maker's cloud. Optional plugins bring grid prices and weather from the internet; Gleanvolt reads the optional solar forecast itself. You use Gleanvolt from its web UI." /></a>
+<a href={dark.src} class="light:sl-hidden"><img src={dark.src} alt="Gleanvolt on your home computer, with a plugin for each device: the inverter plugin reaches the inverter, home battery and grid, the charger plugin the charger, and the optional car plugin the car through the car maker's cloud. Optional plugins bring grid prices and weather from the internet; Gleanvolt reads the optional solar forecast itself. You use Gleanvolt from its web UI." /></a>
+
+Is your device covered? See [Find your device](../find-your-device/).
 
 | Plugin for | What it does for Gleanvolt |
 |---|---|
