@@ -39,8 +39,11 @@ plugin per kind. The owner sees each kind's connection on **Settings → Plugins
 3. **Test it without Gleanvolt.** `Gleanvolt.Providers.Testing` plays Gleanvolt's side in a unit test (see
    [Testing without Gleanvolt](#testing-without-gleanvolt)).
 4. **Run it with a real Gleanvolt.** Start the plugin. It finds Gleanvolt and asks to be paired. Press **Accept** under
-   **Settings → Plugins**, after checking the code (see [Pairing](#pairing)). For a plugin that writes to a device
-   (a charger or an inverter), turn on dry run first (`ChargeControl:DryRun`): Gleanvolt then sends no commands.
+   **Settings → Plugins**, after checking the code (see [Pairing](#pairing)). For a plugin that writes to a device,
+   start in dry run:
+   - **A charger:** turn on `ChargeControl:DryRun`. Gleanvolt then sends no commands.
+   - **An inverter:** `BatteryHold:DryRun` and `GridExport:DryRun` are on by default. Gleanvolt still sends
+     `SetBatteryHold` and `SetExport`, with `dryRun: true`, and the plugin must write nothing.
 5. **Share it.** Open a pull request to the plugin repository for its kind, or keep it in a repository of your own
    and ask to have it listed.
 
@@ -129,7 +132,8 @@ released with the SDK.
   `DeviceRecorder` and the recording section for testers, and the register snapshot. The charger and inverter
   packages bring it along with its namespace in scope. For a charger plugin, `using Gleanvolt.Chargers;` reaches them
   too, and the search result is called `FoundCharger` there (`FoundDevice` in the shared package).
-- **`Gleanvolt.Chargers.Hosting`**, for a charger. Its namespace is `Gleanvolt.Plugins`. The plugin writes:
+- **`Gleanvolt.Chargers.Hosting`**, for a charger. Its namespace is `Gleanvolt.Chargers`, and it brings the shared
+  host's namespace, `Gleanvolt.Plugins`, into scope. The plugin writes:
   - a `PluginCharger`: its capabilities, a read, and the two commands;
   - a page in the shared `PluginFrame`, with the charger's address and port and its own search;
   - a `Program.cs` that names it.
@@ -541,18 +545,19 @@ frame (see below).
 
 ## Shipped plugins
 
-A **shipped** plugin is one that Gleanvolt's compose files and deploy scripts know how to run. Each is released from
-its own repository, on its own tags, not with Gleanvolt. So a fix to a plugin needs no Gleanvolt release. A plugin's
+These are the plugins that exist today. A **shipped** plugin is one that Gleanvolt's compose files and deploy scripts
+know how to run. The others you start yourself, as their README shows. Each plugin is released from its own
+repository, on its own tags, not with Gleanvolt. So a fix to a plugin needs no Gleanvolt release. A plugin's
 version is not Gleanvolt's: it keeps working with any Gleanvolt that speaks its contract's major version. A Gleanvolt
 that doesn't is refused at the hello (`contract-major`).
 
-| Repository | Plugins | Kind |
-| --- | --- | --- |
-| [gleanvolt-inverters](https://github.com/mpospisil/gleanvolt-inverters) | `solax-inverter`, `huawei-inverter` | inverter |
-| [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers) | `solax`, `huawei`, `goe`, `shelly`; `alfen` (not released yet) | charger |
-| [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars) | `volkswagen`, `skoda`, `vwgroup` | vehicle |
-| [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds) | `openweather` (weather), `spotovky` and `pvpc` (grid price) | weather, grid price |
-| [gleanvolt-tesla](https://github.com/mpospisil/gleanvolt-tesla) | `tesla` (car), `tesla-wallconnector` (charger), both not released yet | vehicle, charger |
+| Repository | Shipped | Not shipped | Kind |
+| --- | --- | --- | --- |
+| [gleanvolt-inverters](https://github.com/mpospisil/gleanvolt-inverters) | `solax-inverter`, `huawei-inverter` | | inverter |
+| [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers) | `solax`, `huawei`, `goe`, `shelly` | `alfen` (not released yet) | charger |
+| [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars) | `volkswagen`, `skoda`, `vwgroup` | | vehicle |
+| [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds) | `openweather` (weather), `spotovky` (grid price) | `pvpc` (grid price) | weather, grid price |
+| [gleanvolt-tesla](https://github.com/mpospisil/gleanvolt-tesla) | | `tesla` (car), `tesla-wallconnector` (charger), both not released yet | vehicle, charger |
 
 The samples in gleanvolt-feeds and gleanvolt-cars are not shipped. gleanvolt-tesla shows that a plugin can live in a
 repository of its own.
