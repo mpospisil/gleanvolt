@@ -12,6 +12,14 @@ or data source. Gleanvolt does the planning; the plugin talks to the device. Any
 and anybody who can write a simple .NET application, or who uses an AI agent such as Claude Code with
 Gleanvolt's skills, can [add a plugin for a device that has none](#add-your-own-device).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/gleanvolt-and-your-devices-dark.svg">
+  <img src="docs/images/gleanvolt-and-your-devices.svg" width="100%"
+       alt="Gleanvolt on your home computer, with a plugin for each device: the inverter plugin reaches the inverter, home battery and grid, the charger plugin the charger, and the optional car plugin the car through the car maker's cloud. Optional plugins bring grid prices, weather and the solar forecast from the internet. You use Gleanvolt from its web UI.">
+</picture>
+
+Is your device covered? See [Find your device](https://mpospisil.github.io/gleanvolt/latest/en/devices/find-your-device/).
+
 It runs on a Raspberry Pi, a NAS, any 64-bit Linux machine or Windows, and you use it from its own
 web UI. An HTTP API and Home Assistant integration are there if you want them.
 

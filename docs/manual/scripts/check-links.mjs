@@ -53,7 +53,8 @@ const fileOf = (pathname) => {
   if (path === '' || path.endsWith('/')) {
     return join(dist, path, 'index.html');
   }
-  return path.endsWith('.html') ? join(dist, path) : join(dist, path, 'index.html');
+  // A page's own file, or a file such as a picture (/_astro/x.svg); anything else is a folder's index.html.
+  return /\.[a-z0-9]+$/i.test(path) ? join(dist, path) : join(dist, path, 'index.html');
 };
 
 const problems = [];

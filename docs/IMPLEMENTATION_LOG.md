@@ -4,6 +4,30 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-17 — A picture of Gleanvolt, its plugins and your devices
+
+**What.** One drawing for owners: the internet (optional grid prices, weather, solar forecast; the car maker's
+cloud), the home computer with Gleanvolt and a plugin per role (inverter, charger, optional car, optional data
+plugins), the web UI, and the devices (panels, inverter, home battery, grid, charger, car). No brand names: brands
+grow, and the caption links to Find your device instead. Shown in the README under the plugins paragraph and above
+the table on the manual's "How Gleanvolt connects to your devices", en and cs.
+
+**How.** Hand-written SVG, the same conventions as the gleanvolt-tesla picture: real `<text>`, system fonts, a light
+and a dark palette. The README picks one with `<picture>` and `prefers-color-scheme`. The manual shows both and hides
+one with Starlight's `light:sl-hidden` / `dark:sl-hidden`, so it follows the site's own theme switch, not only the
+system's; checked with the site theme set against the system theme. The Czech copies spread the internet row a
+little for "Předpověď výroby".
+
+**Legibility.** At the manual's ~650 px text column the labels are small, so each picture links to its full-size
+SVG. `scripts/check-links.mjs` treated every link without `.html` as a folder; a path with a file extension now
+resolves to that file, so a link to a picture is checked too.
+
+**Files.** `README.md`, `docs/images/gleanvolt-and-your-devices.svg`, `…-dark.svg`,
+`docs/manual/src/assets/diagrams/gleanvolt-and-your-devices{,-dark}.{en,cs}.svg`,
+`docs/manual/src/content/docs/{en,cs}/devices/how-it-connects.mdx`, `docs/manual/scripts/check-links.mjs`.
+
+---
+
 ## 2026-12-16 — Setup mode lets plugins pair once the password is set (#576)
 
 **What happened.** A fresh Gleanvolt in setup mode took a plugin's knock while it had no password, then redirected
