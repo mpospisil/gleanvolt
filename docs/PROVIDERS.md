@@ -10,6 +10,10 @@ See [Pairing](WRITING_A_PLUGIN.md#pairing).
 
 See [The plugin's own page](WRITING_A_PLUGIN.md#the-plugins-own-page).
 
+## The provider's own page
+
+See [The plugin's own page](WRITING_A_PLUGIN.md#the-plugins-own-page).
+
 ## Shipped plugins
 
 See [Shipped plugins](WRITING_A_PLUGIN.md#shipped-plugins).
