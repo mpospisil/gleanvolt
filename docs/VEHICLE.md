@@ -111,7 +111,7 @@ stopped and waits for you).
 ### A car plugin (`Vehicle:External`)
 
 For any car a program outside Gleanvolt can read: a Tesla over Bluetooth, another manufacturer's cloud,
-an OBD dongle. The program is an [external provider](PROVIDERS.md#the-vehicle-kind): it connects to
+an OBD dongle. The program is an [external provider](WRITING_A_PLUGIN.md#the-vehicle-kind): it connects to
 Gleanvolt's web port at `/providers/vehicle` and publishes what the car says.
 
 1. Start the provider: it asks to be paired, and you accept it on **Settings → Plugins**. (Or give it
@@ -126,7 +126,7 @@ in the `Ev` section.
 serve a page of its own. **Settings → Car** shows it in a frame under *Battery level*, with *Open in a
 new tab* beside it, with the plugin's status and no reading of its own, and only to someone signed in to Gleanvolt: the frame goes through Gleanvolt, which
 adds a short-lived ticket the provider checks. How a provider does it is in
-[PROVIDERS.md](PROVIDERS.md#the-plugins-own-page).
+[Writing a plugin](WRITING_A_PLUGIN.md#the-plugins-own-page).
 
 **The car plugins.** [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars) has three, each with its own
 page for the account and the sign-in, its own image and its own release:

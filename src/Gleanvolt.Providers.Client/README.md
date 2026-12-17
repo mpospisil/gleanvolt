@@ -42,7 +42,7 @@ background service that knocks and collects, with `Status` (`PairingPhase`, the 
 for a page to show. `GleanvoltFinder` is the search, replaceable through `IGleanvoltFinder`. A paired token
 that Gleanvolt refuses (the owner made a new one) is forgotten and the provider waits to be paired again.
 Anyone who can open Gleanvolt can accept, without its login; setting a password closes that. See
-[Pairing](https://github.com/mpospisil/gleanvolt/blob/main/docs/PROVIDERS.md#pairing).
+[Pairing](https://github.com/mpospisil/gleanvolt/blob/main/docs/WRITING_A_PLUGIN.md#pairing).
 
 A provider that needs its owner (to sign in, enter an emailed code, pair a device) can serve a page of
 its own, which Gleanvolt shows: set `options.PageUrl`, and guard the page with
@@ -71,7 +71,7 @@ with `Gleanvolt.Providers.Testing`, a charger hub on a loopback port; talk to a 
 `Gleanvolt.Modbus`. Both are MIT too.
 
 The protocol, the tokens and the limits on the data are described in
-[docs/PROVIDERS.md](https://github.com/mpospisil/gleanvolt/blob/main/docs/PROVIDERS.md).
+[Writing a plugin](https://github.com/mpospisil/gleanvolt/blob/main/docs/WRITING_A_PLUGIN.md).
 
 MIT licence. A provider built on it can use any licence.
 

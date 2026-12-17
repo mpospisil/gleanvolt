@@ -527,7 +527,7 @@ pinning.
 ## Shipped plugins
 
 Some features come as plugins (#426): their own container, connected to the controller as an
-[external provider](../docs/PROVIDERS.md#shipped-plugins), shown on **Settings → Plugins**. The OpenWeather and Spotovky plugins are released from
+[external provider](../docs/WRITING_A_PLUGIN.md#shipped-plugins), shown on **Settings → Plugins**. The OpenWeather and Spotovky plugins are released from
 [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds); the charger plugins (#444) come from [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers)
 and the car plugins (#476, #477) from [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars), each released on its
 own (`OPENWEATHER_PLUGIN_TAG`, `SOLAX_PLUGIN_TAG`, `VOLKSWAGEN_PLUGIN_TAG` and so on; unset is the newest), not with

@@ -83,7 +83,7 @@ Installation**. The inverter and the charger aren't here: each is its plugin's
 }
 ```
 
-- **The inverter is behind a plugin** since 1.5, on the [inverter hub](PROVIDERS.md#the-inverter-kind),
+- **The inverter is behind a plugin** since 1.5, on the [inverter hub](WRITING_A_PLUGIN.md#the-inverter-kind),
   always on. `Pv:Inverter:Driver`, `Topology`, `Model`, `Host`, `Port` and `UnitId` are ignored, with a
   warning at startup naming the plugin that replaced the driver they chose (`solax-inverter` or
   `huawei-inverter`); enter the address on the plugin's page and remove them. A save on Settings drops
@@ -95,7 +95,7 @@ Installation**. The inverter and the charger aren't here: each is its plugin's
   from its resource id.
 - **`Pv:Chargers` is ignored** since 1.4 (#445), with a warning at startup naming the plugin that replaced
   the built-in driver it chose. Remove it. See [Your charger](CHARGER_SETUP.md#moving-from-a-built-in-driver-13--14).
-- **The charger is behind a plugin**, on the [charger hub](PROVIDERS.md#the-charger-kind), always on.
+- **The charger is behind a plugin**, on the [charger hub](WRITING_A_PLUGIN.md#the-charger-kind), always on.
   The charge-control limits are checked against what the plugin's charger can do when it connects, not at
   startup. How long Gleanvolt waits for the plugin is the `ExternalCharger` section; the defaults need no
   change:
@@ -201,7 +201,7 @@ The API key is a secret: `Solcast__ApiKey` (`SOLCAST_API_KEY` in `deploy/.env`),
 `appsettings.json`.
 
 `SolarForecast:Source` chooses where the forecast comes from: `solcast`, the default, or `external`,
-a [provider](PROVIDERS.md#the-solar-forecast-kind) that publishes to Gleanvolt. **Settings → Forecast & prices →
+a [provider](WRITING_A_PLUGIN.md#the-solar-forecast-kind) that publishes to Gleanvolt. **Settings → Forecast & prices →
 Solar forecast** sets it, at once and for the next start (saved in `pv-system.json`). While `external` is
 selected, Solcast is not called.
 
@@ -212,8 +212,8 @@ allows about ten calls a day, and every start spends one, so keep `RefreshInterv
 
 Records **what the sky was doing** at the start and end of each charging session, so a session can be
 read against its day. Gleanvolt calls no weather service itself (#425): an
-[external provider](PROVIDERS.md#the-weather-kind) sends it. The ready-made one is the
-[OpenWeather plugin](PROVIDERS.md#shipped-plugins), released from gleanvolt-feeds, which reads OpenWeatherMap
+[external provider](WRITING_A_PLUGIN.md#the-weather-kind) sends it. The ready-made one is the
+[OpenWeather plugin](WRITING_A_PLUGIN.md#shipped-plugins), released from gleanvolt-feeds, which reads OpenWeatherMap
 with a key entered on its own page. Gleanvolt gives the provider the site's
 [coordinates](#the-pv-system-the-pv-section).
 
@@ -276,7 +276,7 @@ Settings it is read-only until the UI has a login.
   (#401): for a tariff a table can't hold, such as day-ahead spot prices. It is **A plugin** on
   Settings; the plugin is accepted on **Settings → Plugins**. The windows are saved in `external-tariff.json` beside `tariff.json`, and
   still count after the program disconnects or Gleanvolt restarts, until the last one ends. What such a program sends, and the rules it is held to, are in
-  [PROVIDERS.md](PROVIDERS.md).
+  [Writing a plugin](WRITING_A_PLUGIN.md).
 
 **The table.** Enter **only the low-tariff periods**; every other minute is high tariff. There are two
 lists: **weekdays** (Monday to Friday) and the **weekend**. Public holidays follow the weekday list.

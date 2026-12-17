@@ -66,11 +66,12 @@ Your inverter, charger or car isn't listed? You can add it:
   are skills for [inverters](skills/gleanvolt-inverter-plugin/SKILL.md), [chargers](skills/gleanvolt-charger-plugin/SKILL.md)
   and [grid prices](skills/gleanvolt-grid-price-plugin/SKILL.md).
 - **In .NET:** copy the nearest plugin and build on the SDK, which is on nuget.org under the MIT licence.
+- **The developer's guide:** [Writing a plugin](docs/WRITING_A_PLUGIN.md) shows how a plugin works, where to start
+  for each kind, and every rule Gleanvolt checks.
 
 Then hand it in as a pull request to the plugin repository for its kind, or keep it in your own repository and ask
 to have it listed. The manual's [Add your own device](https://mpospisil.github.io/gleanvolt/latest/en/devices/add-your-own/)
-has the steps for an owner. For a developer, **[Writing a plugin](docs/PROVIDERS.md)** explains how a plugin works,
-where to start for each kind, and every rule Gleanvolt checks.
+has the steps for an owner.
 
 ## Get started
 
@@ -190,7 +191,7 @@ modes, and the integrations the manual leaves out.
 |---|---|
 | [Web UI](docs/WEB_UI.md) | Every page, the password, setup mode and the setup wizard |
 | [Configuration](docs/CONFIGURATION.md) | Where settings live, secrets, the PV system, the solar forecast, weather, the grid tariff |
-| [Writing a plugin](docs/PROVIDERS.md) | The contract every plugin follows, kind by kind; start from the manual's [Add your own device](https://mpospisil.github.io/gleanvolt/latest/en/devices/add-your-own/) |
+| [Writing a plugin](docs/WRITING_A_PLUGIN.md) | For developers: how a plugin works, where to start for each kind, and the contract kind by kind |
 | [Finding your devices](docs/DISCOVERY.md) | Each plugin's search for its device |
 | [EV charge control](docs/CHARGE_CONTROL.md) | How the charger is driven: surplus, smoothing, the 6 A floor, how modes end |
 | [`Forecasted`](docs/MODE_FORECASTED.md), [`Solar + grid`](docs/MODE_SOLAR_GRID.md), [`Fast`](docs/MODE_FAST_NO_BATTERY.md), [`Targeted`](docs/MODE_TARGETED.md) | One page per charge mode |
@@ -237,7 +238,7 @@ permissions already granted. The new terms apply to everything released after th
 [src/Gleanvolt.Providers.Testing](src/Gleanvolt.Providers.Testing),
 [src/Gleanvolt.Chargers.Hosting](src/Gleanvolt.Chargers.Hosting) and [src/Gleanvolt.Modbus](src/Gleanvolt.Modbus))
 are under the MIT License, in the `LICENSE` file in each directory, so that a plugin can be under any
-licence its author chooses. They are published on nuget.org. See [docs/PROVIDERS.md](docs/PROVIDERS.md).
+licence its author chooses. They are published on nuget.org. See [Writing a plugin](docs/WRITING_A_PLUGIN.md).
 
 Third-party components keep their own licences, and nothing here restricts them — every dependency is
 permissive (MIT or Apache-2.0), with the versions, copyright holders and full licence texts listed in

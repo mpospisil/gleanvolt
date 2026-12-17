@@ -6,6 +6,11 @@ Reverse-chronological. Newest entry at the top.
 
 ## 2026-12-17 — The plugin guide: PROVIDERS.md for plugin writers, with a picture
 
+**Renamed.** The page is now `docs/WRITING_A_PLUGIN.md`, after its title. Every link in this repository moved with it
+(the docs, the manual, the skills, the package READMEs). `docs/PROVIDERS.md` stays as a short "this page moved" page
+with the old section headings, so the plugin repositories' links and the READMEs already published on nuget.org still
+land. The README's "Add your own device" has the guide as its own bullet.
+
 **What.** `docs/PROVIDERS.md` is now **Writing a plugin**, for developers, in plain English for readers whose first
 language isn't English: one fact per sentence, terms explained once ("kind", "hub", "token", "pairing request",
 "ticket"), "plugin" throughout ("provider" only inside code names). It opens with what a plugin is, a picture of how
