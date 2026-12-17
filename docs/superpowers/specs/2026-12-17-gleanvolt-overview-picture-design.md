@@ -19,7 +19,8 @@ and the manual's "Add your own device".
   - **The home computer** (Raspberry Pi, NAS or PC) holding Gleanvolt and one plugin per role: **Inverter plugin**,
     **Charger plugin**, **Car plugin**. Each plugin is linked to its device over the home network (the car plugin
     through the car maker's cloud).
-  - **The internet** above: grid prices, weather, solar forecast, each reached through a plugin.
+  - **The internet** above: grid prices and weather, each reached through a plugin, and the solar forecast,
+    which Gleanvolt reads itself (a plugin can replace it; corrected in the final review).
   - **The web UI** on a phone or computer, talking to Gleanvolt.
 - Optional pieces (car plugin, prices, weather, forecast) are drawn so they read as optional, as the manual's table says.
 - A caption under it links to Find your device.

@@ -15,7 +15,7 @@ Gleanvolt's skills, can [add a plugin for a device that has none](#add-your-own-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/gleanvolt-and-your-devices-dark.svg">
   <img src="docs/images/gleanvolt-and-your-devices.svg" width="100%"
-       alt="Gleanvolt on your home computer, with a plugin for each device: the inverter plugin reaches the inverter, home battery and grid, the charger plugin the charger, and the optional car plugin the car through the car maker's cloud. Optional plugins bring grid prices, weather and the solar forecast from the internet. You use Gleanvolt from its web UI.">
+       alt="Gleanvolt on your home computer, with a plugin for each device: the inverter plugin reaches the inverter, home battery and grid, the charger plugin the charger, and the optional car plugin the car through the car maker's cloud. Optional plugins bring grid prices and weather from the internet; Gleanvolt reads the optional solar forecast itself. You use Gleanvolt from its web UI.">
 </picture>
 
 Is your device covered? See [Find your device](https://mpospisil.github.io/gleanvolt/latest/en/devices/find-your-device/).

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1220" height="840" viewBox="0 0 1220 840" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
   <title>Gleanvolt, jeho pluginy a vaše zařízení</title>
-  <desc>Gleanvolt na vašem domácím počítači, s pluginem pro každé zařízení: plugin střídače mluví se střídačem, domácí baterií a sítí, plugin nabíječky s nabíječkou a volitelný plugin auta s autem přes cloud výrobce auta. Volitelné pluginy přinášejí z internetu ceny elektřiny, počasí a předpověď výroby. Gleanvolt ovládáte z jeho webového rozhraní.</desc>
+  <desc>Gleanvolt na vašem domácím počítači, s pluginem pro každé zařízení: plugin střídače mluví se střídačem, domácí baterií a sítí, plugin nabíječky s nabíječkou a volitelný plugin auta s autem přes cloud výrobce auta. Volitelné pluginy přinášejí z internetu ceny elektřiny a počasí; volitelnou předpověď výroby si Gleanvolt načítá sám. Gleanvolt ovládáte z jeho webového rozhraní.</desc>
   <defs>
     <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4493f8"/></marker>
     <marker id="a-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9198a1"/></marker>
@@ -77,11 +77,11 @@
   <text class="lbl" x="190" y="224">Raspberry Pi, NAS nebo PC</text>
 
   <!-- data plugins -->
-  <rect class="plugin-opt" x="410" y="214" width="420" height="52" rx="8"/>
-  <text class="name" x="620" y="245">Pluginy pro ceny, počasí a předpověď</text>
+  <rect class="plugin-opt" x="395" y="214" width="295" height="52" rx="8"/>
+  <text class="name" x="542" y="245">Pluginy pro ceny a počasí</text>
   <path class="talk-opt" d="M456,214 L456,124"/>
   <path class="talk-opt" d="M620,214 L620,124"/>
-  <path class="talk-opt" d="M784,214 L784,124"/>
+  <path class="talk-opt" d="M784,124 L784,282 L700,282 L700,294"/>
 
   <!-- Gleanvolt -->
   <rect class="gv" x="520" y="300" width="200" height="60" rx="10"/>

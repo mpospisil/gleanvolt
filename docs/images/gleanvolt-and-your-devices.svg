@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1220" height="840" viewBox="0 0 1220 840" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
   <title>Gleanvolt, its plugins and your devices</title>
-  <desc>Gleanvolt on your home computer, with a plugin for each device: the inverter plugin reaches the inverter, home battery and grid, the charger plugin the charger, and the optional car plugin the car through the car maker's cloud. Optional plugins bring grid prices, weather and the solar forecast from the internet. You use Gleanvolt from its web UI.</desc>
+  <desc>Gleanvolt on your home computer, with a plugin for each device: the inverter plugin reaches the inverter, home battery and grid, the charger plugin the charger, and the optional car plugin the car through the car maker's cloud. Optional plugins bring grid prices and weather from the internet; Gleanvolt reads the optional solar forecast itself. You use Gleanvolt from its web UI.</desc>
   <defs>
     <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0969da"/></marker>
     <marker id="a-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#59636e"/></marker>
@@ -77,11 +77,11 @@
   <text class="lbl" x="190" y="224">Raspberry Pi, NAS or PC</text>
 
   <!-- data plugins -->
-  <rect class="plugin-opt" x="410" y="214" width="420" height="52" rx="8"/>
-  <text class="name" x="620" y="245">Price, weather and forecast plugins</text>
+  <rect class="plugin-opt" x="395" y="214" width="295" height="52" rx="8"/>
+  <text class="name" x="542" y="245">Price and weather plugins</text>
   <path class="talk-opt" d="M465,214 L465,124"/>
   <path class="talk-opt" d="M620,214 L620,124"/>
-  <path class="talk-opt" d="M775,214 L775,124"/>
+  <path class="talk-opt" d="M775,124 L775,282 L700,282 L700,294"/>
 
   <!-- Gleanvolt -->
   <rect class="gv" x="520" y="300" width="200" height="60" rx="10"/>

@@ -9,7 +9,8 @@ Reverse-chronological. Newest entry at the top.
 **What.** One drawing for owners: the internet (optional grid prices, weather, solar forecast; the car maker's
 cloud), the home computer with Gleanvolt and a plugin per role (inverter, charger, optional car, optional data
 plugins), the web UI, and the devices (panels, inverter, home battery, grid, charger, car). No brand names: brands
-grow, and the caption links to Find your device instead. Shown in the README under the plugins paragraph and above
+grow, and the caption links to Find your device instead. The solar forecast is drawn straight
+to Gleanvolt, which reads Solcast itself; only prices and weather arrive through plugins. Shown in the README under the plugins paragraph and above
 the table on the manual's "How Gleanvolt connects to your devices", en and cs.
 
 **How.** Hand-written SVG, the same conventions as the gleanvolt-tesla picture: real `<text>`, system fonts, a light
