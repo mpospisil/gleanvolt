@@ -619,6 +619,17 @@ you keep yourself (a NAS's, pasted before 1.4) needs the plugin's image changed 
 `ghcr.io/mpospisil/gleanvolt-plugin-openweather:${OPENWEATHER_PLUGIN_TAG:-latest}`, or a pinned `IMAGE_TAG` the
 plugin has no image for fails the pull with "not found".
 
+**How a shipped plugin runs.**
+
+- **In Docker** (the Pi, a NAS): its image, `ghcr.io/mpospisil/gleanvolt-plugin-<name>` (for example
+  `ghcr.io/mpospisil/gleanvolt-plugin-solax`, `ghcr.io/mpospisil/gleanvolt-plugin-huawei`,
+  `ghcr.io/mpospisil/gleanvolt-plugin-goe`, `ghcr.io/mpospisil/gleanvolt-plugin-shelly`), is built for `linux/amd64`
+  and `linux/arm64`, tagged `latest` and the plugin's version. The compose files run it under the plugin's profile, on
+  the host's network beside the controller, with `Gleanvolt:Endpoint` at `http://localhost:<WEB_PORT>`.
+- **Without Docker** (Windows, a Linux host with the `.deb` or a zip): each plugin's release has a self-contained zip
+  per platform. Start it by hand, like Gleanvolt's zip. It is not in the winget package or the `.deb`. The plugin's
+  README has the commands.
+
 Take a plugin off `GLEANVOLT_PLUGINS` and the next deploy removes its container. Its directory under
 `plugins/` stays, so putting it back brings it back as it was.
 

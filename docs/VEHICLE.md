@@ -126,7 +126,7 @@ in the `Ev` section.
 serve a page of its own. **Settings → Car** shows it in a frame under *Battery level*, with *Open in a
 new tab* beside it, with the plugin's status and no reading of its own, and only to someone signed in to Gleanvolt: the frame goes through Gleanvolt, which
 adds a short-lived ticket the provider checks. How a provider does it is in
-[PROVIDERS.md](PROVIDERS.md#the-providers-own-page).
+[PROVIDERS.md](PROVIDERS.md#the-plugins-own-page).
 
 **The car plugins.** [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars) has three, each with its own
 page for the account and the sign-in, its own image and its own release:

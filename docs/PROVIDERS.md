@@ -1,27 +1,68 @@
-# External data providers
+# Writing a plugin
 
-An external data provider is a program outside Gleanvolt that supplies data Gleanvolt would
-otherwise get from a built-in source. It runs in its own process, on the same machine or another
-one, connects to Gleanvolt's web port, and sends its data over a public, versioned contract. A
-provider that crashes or hangs can only make its own data stale. It cannot slow the controller down.
+A **plugin** is a small program that gives Gleanvolt data or drives a device for it. Gleanvolt decides how the car
+charges. A plugin does the talking: it reads an inverter, sets a charger's current, reads a car's battery level, or
+brings in prices or the weather.
 
-There are five **kinds** of provider:
+A plugin runs as its own program. It can run on the same computer as Gleanvolt or on another one in the network. It
+connects to Gleanvolt's web port and sends its data in a public, versioned format. If a plugin crashes or hangs, only
+its own data gets old. It cannot slow Gleanvolt down.
 
-| Kind | Replaces | Hub | Turned on by |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/how-a-plugin-works-dark.svg">
+  <img src="images/how-a-plugin-works.svg" width="100%"
+       alt="How a plugin works. The plugin is its own program: your code reads the device and carries out commands, and the SDK handles the connection, pairing and the plugin's own page. 1: the plugin sends a pairing request to Gleanvolt. 2: the owner presses Accept, and the plugin gets the token. 3: the plugin connects to its kind's hub with the token: hello, publish, requests and commands. Gleanvolt shows the plugin's own page on Settings. Below the plugin is the device or data source, reached over Modbus, HTTP or a cloud API.">
+</picture>
+
+Each plugin is of one **kind**. The kind says what it does:
+
+| Kind | What it does | Hub | Turned on by |
 | --- | --- | --- | --- |
-| `tariff` | The tariff table | `/providers/tariff` | Choosing **External** under **Settings → Tariff** and saving |
-| `solar-forecast` | Solcast | `/providers/solar-forecast` | Choosing **External** under **Settings → Solar forecast** and saving |
-| `vehicle` | The car's built-in feeds (volkswagen.de, MyŠkoda, Data Act), removed in #477 | `/providers/vehicle` | Accepting it under **Settings → Plugins**: it is remembered and is the car's feed |
-| `weather` | The built-in OpenWeatherMap, removed in #425 | `/providers/weather` | Choosing **External** under **Settings → Weather** and saving |
-| `charger` | The charger drivers built into Gleanvolt, removed in 1.4 (#445) | `/providers/charger` | Always on |
+| `inverter` | Reads the inverter. Holds the home battery and limits export when asked. | `/providers/inverter` | Always on |
+| `charger` | Reads the EV charger. Starts, stops and sets the current when asked. | `/providers/charger` | Always on |
+| `vehicle` | Reads the car's battery level and charging state. | `/providers/vehicle` | Accepting it under **Settings → Plugins** |
+| `grid-price` | Sends what grid electricity costs and earns, slot by slot. | `/providers/grid-price` | Accepting it under **Settings → Plugins** |
+| `tariff` | Sends the low and high tariff times, in place of the tariff table. | `/providers/tariff` | Choosing **External** under **Settings → Tariff** and saving |
+| `solar-forecast` | Sends the solar forecast, in place of Solcast. | `/providers/solar-forecast` | Choosing **External** under **Settings → Solar forecast** and saving |
+| `weather` | Sends the current weather at the site. | `/providers/weather` | Choosing **External** under **Settings → Weather** and saving |
 
-Gleanvolt holds one active provider per kind. The owner sees each kind's session on Settings, and a
-program can read it at [`GET /api/v1/providers`](HTTP_API.md).
+A **hub** is the address on Gleanvolt's web port that a plugin of one kind connects to. Gleanvolt has one active
+plugin per kind. The owner sees each kind's connection on **Settings → Plugins**. A program can read the same at
+[`GET /api/v1/providers`](HTTP_API.md).
+
+## Start here
+
+1. **Copy the nearest plugin.** Pick your kind in the table below and copy the plugin or sample it names. Each one is
+   a complete program with its own solution and tests.
+2. **Build on the SDK.** Reference the package in the table. It is on nuget.org under the MIT licence, so your plugin
+   can use any licence. Change the id and the name, then write the part that talks to your device or service.
+3. **Test it without Gleanvolt.** `Gleanvolt.Providers.Testing` plays Gleanvolt's side in a unit test (see
+   [Testing without Gleanvolt](#testing-without-gleanvolt)).
+4. **Run it with a real Gleanvolt.** Start the plugin. It finds Gleanvolt and asks to be paired. Press **Accept** under
+   **Settings → Plugins**, after checking the code (see [Pairing](#pairing)). For a plugin that writes to a device
+   (a charger or an inverter), turn on dry run first (`ChargeControl:DryRun`): Gleanvolt then sends no commands.
+5. **Share it.** Open a pull request to the plugin repository for its kind, or keep it in a repository of your own
+   and ask to have it listed.
+
+| Kind | Package | Copy | Skill for an AI agent |
+| --- | --- | --- | --- |
+| `inverter` | `Gleanvolt.Inverters.Hosting` | [solax-inverter or huawei-inverter](https://github.com/mpospisil/gleanvolt-inverters) | [gleanvolt-inverter-plugin](../skills/gleanvolt-inverter-plugin/SKILL.md) |
+| `charger` | `Gleanvolt.Chargers.Hosting` | [solax, huawei, goe, shelly or alfen](https://github.com/mpospisil/gleanvolt-chargers) | [gleanvolt-charger-plugin](../skills/gleanvolt-charger-plugin/SKILL.md) |
+| `vehicle` | `Gleanvolt.Cars.Hosting` | [the car sample](https://github.com/mpospisil/gleanvolt-cars/tree/main/sample) | none yet |
+| `grid-price` | `Gleanvolt.Feeds.Hosting` | [spotovky or pvpc](https://github.com/mpospisil/gleanvolt-feeds) | [gleanvolt-grid-price-plugin](../skills/gleanvolt-grid-price-plugin/SKILL.md) |
+| `weather` | `Gleanvolt.Feeds.Hosting` | [openweather](https://github.com/mpospisil/gleanvolt-feeds/tree/main/openweather) | none yet |
+| `solar-forecast` | `Gleanvolt.Feeds.Hosting` | [the solar sample](https://github.com/mpospisil/gleanvolt-feeds/tree/main/solar-sample) | none yet |
+| `tariff` | `Gleanvolt.Feeds.Hosting` | [the tariff sample](https://github.com/mpospisil/gleanvolt-feeds/tree/main/tariff-sample) | none yet |
+
+A skill teaches an AI agent, such as Claude Code, to write and test a plugin with you. The
+[skills README](../skills/README.md) shows how to install one.
+
+The plugins that exist today are listed under [Shipped plugins](#shipped-plugins).
 
 ## Writing one in .NET
 
-Reference `Gleanvolt.Providers.Client` from nuget.org, which brings `Gleanvolt.Providers.Contracts` with it.
-Both are MIT, so the provider can use any licence. A provider is an ordinary worker service:
+Reference `Gleanvolt.Providers.Client` from nuget.org. It brings `Gleanvolt.Providers.Contracts` with it. Both are
+MIT. A plugin is an ordinary .NET worker service:
 
 ```csharp
 var builder = Host.CreateApplicationBuilder(args);
@@ -40,88 +81,110 @@ sealed class MyTariff : ITariffSource
 }
 ```
 
-The SDK connects with a backoff (2 seconds, doubling to 1 minute) until Gleanvolt answers, and does
-the same whenever the connection is lost, for as long as the provider runs. So the provider can start
-before Gleanvolt, and Gleanvolt can restart or be updated under it, with nothing to do on either side.
-It says hello on every new connection, publishes once after every accepted hello, answers every
-refresh request, and waits longer after a refusal.
-To publish at other times, for example when day-ahead prices come out, resolve
-`TariffProviderConnection` and call `PublishNowAsync`.
+**What the SDK does for you.**
 
-A solar forecast provider is the same, with `AddGleanvoltSolarForecastProvider<T>` and an
-`ISolarForecastSource` whose `GetForecastAsync(PvSite site, …)` returns a `SolarForecastData`. Its
-connection is `SolarForecastProviderConnection`.
+- It connects to Gleanvolt and tries again until Gleanvolt answers. It waits 2 seconds at first and doubles the wait
+  up to 1 minute.
+- It does the same whenever the connection is lost, for as long as the plugin runs. So the plugin can start before
+  Gleanvolt, and Gleanvolt can restart or be updated while the plugin runs.
+- It says hello on every new connection.
+- It publishes once after every accepted hello, and it answers every refresh request.
+- After a refusal it waits longer before it tries again.
 
-A car provider uses `AddGleanvoltVehicleProvider<T>` and an `IVehicleSource` whose
-`GetReadingAsync(VehicleInfo car, …)` returns a `VehicleReading`, or null when it has nothing yet. Its
-connection is `VehicleProviderConnection`: call `PublishNowAsync` whenever the car reports something
-new, since Gleanvolt doesn't poll a car provider.
+To publish at other times, for example when day-ahead prices come out, resolve `TariffProviderConnection` and call
+`PublishNowAsync`.
 
-A weather provider uses `AddGleanvoltWeatherProvider<T>` and an `IWeatherSource` whose
-`GetReadingAsync(WeatherSite site, …)` returns a `WeatherData`, or null when it has nothing (no key yet,
-the service down: say why with `ReportStatusAsync`). Its connection is `WeatherProviderConnection`.
+**The other kinds** work the same way, with their own names:
 
-A charger provider uses `AddGleanvoltChargerProvider<T>` and an `IChargerSource`. Its `Capabilities`
-are the charger's current range and phases, sent in every hello (#440). `ReadAsync` returns a
-`ChargerReading` (throw when the charger can't be read). `SetCurrentAsync(amps, …)` and
-`SetChargingAllowedAsync(allowed, …)` carry out Gleanvolt's commands (throw when the charger refuses).
-The SDK answers every request, says how each command ended, and runs one call to the charger at a time.
-Its connection is `ChargerProviderConnection`.
+- **Solar forecast:** `AddGleanvoltSolarForecastProvider<T>` and an `ISolarForecastSource`. Its
+  `GetForecastAsync(PvSite site, …)` returns a `SolarForecastData`. The connection is `SolarForecastProviderConnection`.
+- **Car:** `AddGleanvoltVehicleProvider<T>` and an `IVehicleSource`. Its `GetReadingAsync(VehicleInfo car, …)` returns
+  a `VehicleReading`, or null when it has nothing yet. The connection is `VehicleProviderConnection`. Gleanvolt does
+  not poll a car plugin, so call `PublishNowAsync` whenever the car reports something new.
+- **Weather:** `AddGleanvoltWeatherProvider<T>` and an `IWeatherSource`. Its `GetReadingAsync(WeatherSite site, …)`
+  returns a `WeatherData`, or null when it has nothing, for example when there is no key yet or the service is down.
+  Say why with `ReportStatusAsync`. The connection is `WeatherProviderConnection`.
+- **Charger:** `AddGleanvoltChargerProvider<T>` and an `IChargerSource`.
+  - Its `Capabilities` are the charger's current range and phases. They are sent in every hello.
+  - `ReadAsync` returns a `ChargerReading`. Throw when the charger can't be read.
+  - `SetCurrentAsync(amps, …)` and `SetChargingAllowedAsync(allowed, …)` carry out Gleanvolt's commands. Throw when
+    the charger refuses.
+  - The SDK answers every request, reports how each command ended, and makes one call to the charger at a time.
+  - The connection is `ChargerProviderConnection`.
+- **Grid price** and **inverter:** `AddGleanvoltGridPriceProvider<T>` and `AddGleanvoltInverterProvider<T>`. Most
+  plugins of these kinds use the hosting packages below instead.
 
-Two complete providers send fixed data:
-[`gleanvolt-feeds/tariff-sample`](https://github.com/mpospisil/gleanvolt-feeds/tree/main/tariff-sample) a tariff pattern, and
-[`gleanvolt-feeds/solar-sample`](https://github.com/mpospisil/gleanvolt-feeds/tree/main/solar-sample)
-a sunny bell curve. Don't run either against a live installation: Gleanvolt acts on what they send.
+### The hosting packages
 
-**A feed plugin (weather, solar forecast, tariff) in .NET** references **`Gleanvolt.Feeds.Hosting`** (MIT, on nuget.org
-with the SDK): the feed's layer on `Gleanvolt.Plugins.Hosting`, as `Gleanvolt.Cars.Hosting` is the car's. Start it with
-`FeedPluginHost.CreateWeatherBuilder<TFeed>`, `CreateSolarForecastBuilder<TFeed>` or `CreateTariffBuilder<TFeed>`; the
-plugin implements a `PluginFeed` (its source, status and last publish), and its page is a `FeedFrame` in the shared
-host, in the `Gleanvolt.Feeds` namespace.
+Most plugins are built on a **hosting package**, which does more than the bare client. All are MIT and on nuget.org,
+released with the SDK.
 
-**The car plugins live in a repository of their own**, [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars)
-(#474), MIT, laid out as gleanvolt-chargers is: Volkswagen (volkswagen.de, with its own page for the account and the
-sign-in, #410), MyŠkoda and VW Group Data Act (#475), which replaced the feeds once built into Gleanvolt (#477), and a
-sample car charging from 40 % to 80 %, the template for a new one.
+- **`Gleanvolt.Plugins.Hosting`** is the host every kind shares. Each kind's package below brings it along. It gives a
+  plugin:
+  - its configuration and saved settings;
+  - its own page, which Gleanvolt shows and guards;
+  - the waiting view while it is not paired, and a frame policy that follows the pairing;
+  - `Words` for its texts.
+- **`Gleanvolt.Devices.Hosting`** holds what device plugins share: `DeviceAddress`, `LanScan`, `ModbusDevice`,
+  `DeviceRecorder` and the recording section for testers, and the register snapshot. The charger and inverter
+  packages bring it along with its namespace in scope. For a charger plugin, `using Gleanvolt.Chargers;` reaches them
+  too, and the search result is called `FoundCharger` there (`FoundDevice` in the shared package).
+- **`Gleanvolt.Chargers.Hosting`**, for a charger. Its namespace is `Gleanvolt.Plugins`. The plugin writes:
+  - a `PluginCharger`: its capabilities, a read, and the two commands;
+  - a page in the shared `PluginFrame`, with the charger's address and port and its own search;
+  - a `Program.cs` that names it.
 
-**The charger plugins live in a repository of their own**, [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers) (#443), MIT, each
-released on its own tag with an image and self-contained zips: the Shelly TopAC (moved from here, #429),
-and SolaX, Huawei and go-e, ported from the drivers built into Gleanvolt. Each is a folder of its own there,
-with its own solution and tests, laid out as a plugin in its own repository would be.
+  Its README shows a whole plugin in four files.
+- **`Gleanvolt.Inverters.Hosting`**, for an inverter. The plugin writes:
+  - a `PluginInverter`: its features, the device it describes, a read, the two commands, and the failsafe and its
+    stop;
+  - a page in the shared `PluginFrame`;
+  - a `Program.cs`.
 
-**A charger plugin in your own repository** (#443) references **`Gleanvolt.Chargers.Hosting`** (MIT, on
-nuget.org with the SDK): the charger's layer on **`Gleanvolt.Plugins.Hosting`** (#472), the host every plugin kind
-shares (the configuration, the page Gleanvolt frames and guards, pairing's waiting view, a frame policy that follows
-the pairing, saved settings, `Words`), plus helpers for an address and a LAN search, and the recording for testers.
-The charger package brings the shared one along and puts its namespace, `Gleanvolt.Plugins`, in scope. The plugin implements a `PluginCharger` (its capabilities, a read, the
-two commands), a page in the shared `PluginFrame` with the charger's address and port and its own search on it
-(#459, #461), and a `Program.cs` that names it. Its README has a plugin in four
-files. `Gleanvolt.Providers.Testing` adds `PluginHarness` and a `FakeModbusServer` to test one without Gleanvolt.
+  It keeps what must survive a crash in `DeviceStateStore`. It can offer a register snapshot by registering an
+  `IRegisterSnapshotSource`. The SolaX and Huawei plugins in
+  [gleanvolt-inverters](https://github.com/mpospisil/gleanvolt-inverters) are built on it.
+- **`Gleanvolt.Cars.Hosting`**, for a car. See [A car plugin on `Gleanvolt.Cars.Hosting`](#a-car-plugin-on-gleanvoltcarshosting).
+- **`Gleanvolt.Feeds.Hosting`**, for a data feed: weather, solar forecast, tariff or grid price. Start it with
+  `FeedPluginHost.CreateWeatherBuilder<TFeed>`, `CreateSolarForecastBuilder<TFeed>`, `CreateTariffBuilder<TFeed>` or
+  `CreateGridPriceBuilder`. The plugin implements a `PluginFeed` (its source, status and last publish). Its page is a
+  `FeedFrame` in the shared host. The namespace is `Gleanvolt.Feeds`.
 
-**The device pieces are shared** (SDK 1.5). What a charger plugin gets that is not about chargers (`DeviceAddress`,
-`LanScan`, `ModbusDevice`, `DeviceRecorder` and the recording section, the register snapshot) lives in
-**`Gleanvolt.Devices.Hosting`** (MIT), which the charger and inverter packages bring along with its namespace in
-scope. A charger plugin changes nothing for it: `using Gleanvolt.Chargers;` still reaches them, and the search's
-result is still called `FoundCharger` there (`FoundDevice` in the shared package).
+**Talking Modbus.** `Gleanvolt.Modbus` (MIT) is a Modbus TCP client. It sends one request at a time, spaced out. It
+drops the connection after any failed exchange, skips late replies, and reconnects with a backoff. A plugin for a
+Modbus device should use it rather than NModbus directly.
 
-**An inverter plugin in your own repository** references **`Gleanvolt.Inverters.Hosting`** (MIT): the inverter's
-layer, as the charger's is. The plugin implements a `PluginInverter` (features, the device it describes, a read, the
-two commands, the failsafe and its stop), a page in the shared `PluginFrame`, and a `Program.cs`; it keeps what must
-survive a crash in `DeviceStateStore`, and offers a register snapshot by registering an `IRegisterSnapshotSource`.
-`Gleanvolt.Providers.Testing` adds `InverterPluginHarness` and `ReplayModbusClient` (a snapshot replayed) to test one
-without Gleanvolt. The SolaX and Huawei plugins in
-[gleanvolt-inverters](https://github.com/mpospisil/gleanvolt-inverters) are built on it.
+**Samples.** Two complete plugins send fixed data:
+[`gleanvolt-feeds/tariff-sample`](https://github.com/mpospisil/gleanvolt-feeds/tree/main/tariff-sample) sends a tariff
+pattern, and [`gleanvolt-feeds/solar-sample`](https://github.com/mpospisil/gleanvolt-feeds/tree/main/solar-sample)
+sends a sunny bell curve. Don't run either against a Gleanvolt in real use: Gleanvolt acts on what they send.
 
-[`gleanvolt-feeds/openweather`](https://github.com/mpospisil/gleanvolt-feeds/tree/main/openweather) is another (#424):
-OpenWeatherMap as a weather provider, with its own page for the key, which Gleanvolt shows under
-**Settings → Weather**. It began as a copy of the built-in integration, and its README lists what
-changed. It is the first [shipped plugin](#shipped-plugins) (#426), and since #425 the only way to get
-OpenWeatherMap's weather: the built-in is gone.
+**Versions.** The SDK packages have Gleanvolt's version number and are released with it. Whether a plugin and a
+Gleanvolt work together depends on the kind's contract major version (see [Contract versions](#contract-versions)),
+not on the package version. A plugin built against an older SDK keeps working with a newer Gleanvolt of the same
+major, and the other way round.
 
-**Testing a charger plugin without Gleanvolt** (#439). `Gleanvolt.Providers.Testing` (MIT) is a charger hub
-on a loopback port that speaks the charger kind as Gleanvolt does. The plugin connects to it with the
-ordinary SDK (`hub.Configure(options)` gives it the address and the token), and the test reads and commands
-it:
+**Secrets.** A plugin that holds an account (a password, a session's cookies, an API key) keeps it with
+`services.AddGleanvoltProviderSecrets(directory)` and `IProviderSecretStore`.
+
+- `Read`, `Write` and `Delete` work by name. Each name holds one text value.
+- On Linux and macOS a value is a file that only the plugin's user can read and write (`0600`). It is in a directory
+  only that user can enter (`0700`). It is not encrypted.
+- On Windows the value is encrypted with DPAPI for the current user.
+- Every write replaces the old value in one step.
+- A name is a plain file name (letters, digits, `.`, `-`, `_`), so no name can point outside the directory.
+- `IsEncrypted` says which protection applies, so the plugin can tell its owner.
+
+Give the directory a volume of its own. Keep it out of backups and shares that you wouldn't give the password to.
+
+## Testing without Gleanvolt
+
+`Gleanvolt.Providers.Testing` (MIT) plays Gleanvolt's side, so a unit test can run a plugin with no Gleanvolt and,
+for some kinds, no device.
+
+**A charger plugin.** `ChargerTestHub` is a charger hub on a loopback port. It speaks the charger kind as Gleanvolt
+does. The plugin connects to it with the ordinary SDK: `hub.Configure(options)` gives it the address and the token.
+The test then reads the charger and sends commands:
 
 ```csharp
 await using var hub = await ChargerTestHub.StartAsync();
@@ -131,214 +194,205 @@ var reading = await hub.ReadAsync();          // RefreshRequested → Publish
 var done = await hub.SetCurrentAsync(10);     // SetCurrent → CommandDone
 ```
 
-Every reading is checked by `ChargerReadingRules` in the contracts, the same limits Gleanvolt refuses a
-reading by, and a reading that breaks them fails the read with each problem listed. The hello is checked
-as Gleanvolt checks it (#440): the capabilities against the hub's `Limits` by `ChargerLimitsRules`, and the
-first plugin is remembered until `hub.Forget()`. `hub.LastRefusal` says why a hello was refused. Gleanvolt's own
-safeguards (the threshold, the clamp, dry-run) are not in the test hub: they are Gleanvolt's, and a plugin
-carries out what it is sent.
+- Every reading is checked by `ChargerReadingRules` in the contracts. These are the limits Gleanvolt uses to refuse a
+  reading. A reading that breaks them fails the read, with each problem listed.
+- The hello is checked as Gleanvolt checks it. The capabilities are checked against the hub's `Limits` by
+  `ChargerLimitsRules`.
+- The first plugin is remembered until `hub.Forget()`.
+- `hub.LastRefusal` says why a hello was refused.
+- Gleanvolt's own safeguards (the change threshold, the current limit, dry run) are not in the test hub. They belong
+  to Gleanvolt, and a plugin carries out what it is sent.
 
-**Talking Modbus.** `Gleanvolt.Modbus` (MIT) is the Modbus TCP client Gleanvolt's own drivers use: one
-request at a time, spaced, the connection torn down after any failed exchange, late replies read past, and
-a reconnect backoff. A charger plugin for a Modbus charger uses it rather than NModbus directly.
+For a whole charger plugin, `PluginHarness` runs it, and `FakeModbusServer` stands in for a Modbus charger.
 
-**Versions.** The SDK packages carry Gleanvolt's version and are released with it, from the same tag.
-Whether a plugin and a Gleanvolt work together is decided by the kind's contract major (below), not by the
-package version: a plugin built against an older SDK keeps working with a newer Gleanvolt of the same
-major, and the other way round.
+**An inverter plugin.** `InverterPluginHarness` runs it, and `ReplayModbusClient` replays a register snapshot.
 
-**Secrets.** A provider that holds an account (a password, a session's cookies, an API key) keeps it
-with `services.AddGleanvoltProviderSecrets(directory)` and `IProviderSecretStore` (#416): `Read`,
-`Write` and `Delete` by name, one text value each. On Linux and macOS a value is a file readable and
-writable by the provider's user alone (`0600`), in a directory only that user can enter (`0700`), and
-is not encrypted. On Windows it is encrypted with DPAPI for the current user. Every write replaces the
-old value in one step. A name is a plain file name (letters, digits, `.`, `-`, `_`), so no name reaches
-outside the directory. `IsEncrypted` says which protection applies, so a provider can tell its owner.
-Give the directory a volume of its own, and keep it out of backups and shares you wouldn't give the
-password to.
+**A car plugin.** `VehicleTestHub` and `CarPluginHarness` (see
+[A car plugin on `Gleanvolt.Cars.Hosting`](#a-car-plugin-on-gleanvoltcarshosting)).
+
+**A grid price plugin.** `GridPriceDataRules.Check` applies Gleanvolt's rules to the data.
 
 ## The token
 
-Every provider connects with one token, made on Settings under **Plugins** with **Make a
-token**. Gleanvolt keeps it in the secret store, like the API keys, and Settings shows it masked, with
-**Reveal** and **Copy**, to a signed-in owner. Without a web login it is never shown. A new token
-disconnects every provider until each is given the new one, or, for a provider that was paired,
-until the owner accepts it again (see [Pairing](#pairing)).
+A plugin connects with a **token**: a secret string that lets it in.
 
-A provider need not be given the token by hand: one started without it asks Gleanvolt for it, and the
-owner presses **Accept**. Copying the token as `Gleanvolt:Token` still works and still wins.
+- There is one token for all plugins. The owner makes it under **Settings → Plugins** with **Make a token**.
+- Gleanvolt keeps it in its secret store, like the API keys.
+- Settings shows it masked, with **Reveal** and **Copy**, to a signed-in owner. Without a web login it is never shown.
+- A new token disconnects every plugin. Each one needs the new token, or, if it was paired, the owner accepts it
+  again (see [Pairing](#pairing)).
+- The token is separate from the web password and the API keys.
+- The token lets a plugin connect to any hub. The hub decides which kind of data it can publish.
 
-The token is separate from the web password and the API keys. The hub a provider connects to decides
-which kind's data it can publish; the token lets it connect to any of them. Before #406 each kind had
-its own token: the first start after the upgrade keeps the tariff's (or, without one, the solar
-forecast's) as the shared token, so a provider already set up keeps connecting.
+Usually nobody copies the token by hand. A plugin started without one asks Gleanvolt for it, and the owner presses
+**Accept**. Copying the token as `Gleanvolt:Token` still works, and it wins over pairing.
 
-The token goes in `Authorization: Bearer <token>`. A WebSocket from a browser-style client can't set
-headers, so the token is also accepted as `access_token` in the query string. A wrong or missing
-token gets `401` before any connection is made.
+**On the wire.** The token goes in the header `Authorization: Bearer <token>`. A WebSocket client in a browser can't
+set headers, so the token is also accepted as `access_token` in the query string. A wrong or missing token gets `401`
+before any connection is made.
 
 ## Pairing
 
-A provider that starts **without a token** does not stop (#459). It looks for Gleanvolt, asks to be
-paired, and gets the token while it runs, when the owner presses **Accept** in Gleanvolt. The order of
-installation does not matter, and the owner never sees or copies the token. The shared token (#406) stays
-the same; pairing only delivers it. It is in the SDK, so every kind gets it: tariff, solar forecast,
-vehicle, weather and charger.
+**Pairing** is how a plugin gets the token without anybody copying it. A plugin that starts without a token does not
+stop. It looks for Gleanvolt, sends a **pairing request**, and gets the token when the owner presses **Accept** in
+Gleanvolt. The order of installation does not matter. The token is the same shared token; pairing only delivers it.
+Pairing is in the SDK, so every kind has it.
 
-**Where the token comes from**, in order:
+**Where the token comes from**, in this order:
 
-1. `Gleanvolt:Token` in the provider's configuration (environment, command line, user secrets). It wins
-   over pairing, so a scripted install, or a provider on another device whose owner prefers to copy the
-   token, works as before. Such a provider never knocks, and with no `Gleanvolt:Endpoint` it keeps
-   connecting to `http://localhost:8090`.
-2. The token a pairing delivered, kept in the provider's secret store (`gleanvolt-token`), with the address
-   it was accepted at (`gleanvolt-endpoint`).
-3. Neither: the provider pairs.
+1. `Gleanvolt:Token` in the plugin's configuration (environment, command line, user secrets). It wins over pairing.
+   This suits a scripted install, or an owner who prefers to copy the token. Such a plugin never sends a pairing
+   request. With no `Gleanvolt:Endpoint` it connects to `http://localhost:8090`.
+2. The token a pairing delivered. It is kept in the plugin's secret store as `gleanvolt-token`, together with the
+   address it was accepted at (`gleanvolt-endpoint`).
+3. Neither: the plugin pairs.
 
-**What the provider does without a token.** It makes a pairing secret (32 random bytes, kept in its secret
-store as `gleanvolt-pairing-secret`, so it is the same after a restart) and the six-digit **code** derived
-from it, such as `482 193`. It looks for Gleanvolt at `Gleanvolt:Endpoint` if set, then
-`http://localhost:8090`, then every `_gleanvolt._tcp` service that answers an mDNS browse, and knocks on
-the first that takes the knock. It retries with a backoff of up to a minute, says so once at
-Information and then at Debug, and never exits or fills its log while Gleanvolt is away. Its own page
-shows only a read-only view while it waits (its name, where it stands, the code and its own
-addresses); every other path answers `403`, as for any page without a ticket. The code and the state are
-also in its log.
+**What the plugin does without a token.**
 
-**The knock.** Two plain HTTP calls on Gleanvolt, outside the provider token's authentication
-(`AllowAnonymous`). `PairingPaths`, `PairingKnock`, `PairingTicket`, `PairingCollect`, `PairingAnswer` and
-`PairingSecret` in `Gleanvolt.Providers.Contracts` describe them, and derive the code the same way on
-both sides.
+- It makes a pairing secret: 32 random bytes, kept in its secret store as `gleanvolt-pairing-secret`, so it stays the
+  same after a restart.
+- From the secret it derives a six-digit **code**, such as `482 193`.
+- It looks for Gleanvolt in this order: `Gleanvolt:Endpoint` if set, then `http://localhost:8090`, then every
+  `_gleanvolt._tcp` service that answers an mDNS search. It sends the pairing request to the first that takes it.
+- It tries again with a backoff of up to a minute. It logs this once at Information, then at Debug. It never exits
+  and never fills its log while Gleanvolt is away.
+- While it waits, its own page shows only a read-only view: its name, its state, the code and its own addresses.
+  Every other path answers `403`. The code and the state are also in its log.
+
+**The pairing request** is two plain HTTP calls to Gleanvolt. They work without the token (`AllowAnonymous`).
+`PairingPaths`, `PairingKnock`, `PairingTicket`, `PairingCollect`, `PairingAnswer` and `PairingSecret` in
+`Gleanvolt.Providers.Contracts` describe them. They also derive the code the same way on both sides.
 
 | Call | Body | Answer |
 | --- | --- | --- |
-| `POST /providers/pairing` | `PairingKnock`: `hubPath` (the kind's hub, e.g. `/providers/charger`), `providerId`, `name`, `version`, `pageUrl` (or null), `secretHash` | `{"requestId":"…"}`; `400` for a field that is wrong or a hub path that is no kind's; `413` over 4 KiB; `429` over the rate limit |
-| `POST /providers/pairing/{requestId}/collect` | `PairingCollect`: `secret`, the secret whose hash was knocked with | `PairingAnswer`: `state` is `waiting`, `accepted` (with `token`), `rejected` or `unknown`; `400` for a body that is not JSON or a missing or overlong secret; `413` over 4 KiB |
+| `POST /providers/pairing` | `PairingKnock`: `hubPath` (the kind's hub, e.g. `/providers/charger`), `providerId`, `name`, `version`, `pageUrl` (or null), `secretHash` | `{"requestId":"…"}`; `400` for a wrong field or a hub path that is no kind's; `413` over 4 KiB; `429` over the rate limit |
+| `POST /providers/pairing/{requestId}/collect` | `PairingCollect`: `secret`, the secret whose hash was sent in the request | `PairingAnswer`: `state` is `waiting`, `accepted` (with `token`), `rejected` or `unknown`; `400` for a body that is not JSON, or a missing or too long secret; `413` over 4 KiB |
 
-The secret hash is SHA-256 of the UTF-8 secret, in base64url without padding. The code is the first four
-bytes of the hash as a big-endian number, modulo 10^6, in two groups of three digits. Only the hash
-travels in the knock, so a program that sees it cannot collect: the token goes to whoever holds the
-secret. A wrong secret gets `unknown`, the same as no such request. The answer carries the token only; the
-provider saves the address it knocked on and was accepted at.
+- The secret hash is SHA-256 of the UTF-8 secret, in base64url without padding.
+- The code is the first four bytes of the hash, read as a big-endian number, modulo 10^6, in two groups of three
+  digits.
+- Only the hash travels in the request. So a program that sees the request cannot collect the token: the token goes
+  only to whoever holds the secret.
+- A wrong secret gets `unknown`, the same answer as a request that doesn't exist.
+- The answer carries only the token. The plugin saves the address it sent the request to.
 
-A provider collects every 3 seconds while it waits. `accepted` is given once, then the request is gone.
-`unknown` means Gleanvolt restarted (the list is in memory), the request expired, or another copy of the
-same plugin on the same address replaced it: the provider knocks again after the search's backoff (2
-seconds, doubling up to a minute), which only the owner's answer resets, and says so once at Information,
-then at Debug. A knock refused with `400` is logged once at Warning, with the status.
+**Collecting.** A plugin collects every 3 seconds while it waits. `accepted` is given once; then the request is gone.
+`unknown` means one of these: Gleanvolt restarted (the list is kept in memory), the request expired, or another copy
+of the same plugin on the same address replaced it. The plugin then sends a new request after a backoff (2 seconds,
+doubling up to a minute). Only the owner's answer resets the backoff. The plugin logs this once at Information, then at
+Debug. A request refused with `400` is logged once at Warning, with the status.
 
-**The waiting list.** Gleanvolt keeps what it was told in memory only: the kind, the id, the name, the
-version, the source address, the code and the time. It holds at most 16 entries (one more drops the
-oldest), an entry expires after 15 minutes in which the provider neither knocked nor collected, and one
-source address may knock 10 times a minute. A knock from the same provider id and the same address
-replaces the earlier one, since a container started without its data volume has a new secret each time.
+**Accepting.** **Settings → Plugins** lists each waiting plugin with its name, id, address (or *This machine*), code,
+**Accept** and **Reject**. The setup wizard's **Finish** step lists the same requests under the charger.
 
-**Accepting.** Settings → Plugins lists each waiting plugin with its name, id, address (or
-*This machine*), code, **Accept** and **Reject**. The setup Wizard's **Finish** step lists the same
-requests under the charger. Accept hands the provider the shared token: if there is none yet, Accept
-makes it, and a token in use is reused, so an owner whose plugins all pair never meets the token step.
-**Reject** drops the entry; the provider is told, shows it on its page, and asks again after an hour or
-a restart.
+- **Accept** gives the plugin the shared token. If there is no token yet, Accept makes one. A token in use is reused.
+  So an owner whose plugins all pair never needs the token step.
+- **Reject** removes the request. The plugin is told, shows it on its page, and asks again after an hour or after a
+  restart.
 
-**Accepting needs no login.** Gleanvolt's web login is optional, and the owner chose that an install
-without a password can still pair: anyone who can open Gleanvolt can accept a waiting plugin, on Settings
-and in the Wizard, signed in or not. (Settings still shows the token itself only to a signed-in owner.)
-Setting a password closes it. On a network with other people on it, set one.
+**Accepting needs no login.** Gleanvolt's web login is optional. An install without a password can still pair: anyone
+who can open Gleanvolt can accept a waiting plugin, on Settings and in the wizard, signed in or not. Settings still
+shows the token itself only to a signed-in owner. Setting a password closes this. On a network shared with other
+people, set one.
 
-**Telling a real plugin from a copy.** A knock from a loopback address is a plugin on this machine: it is
-listed as *This machine* and needs no check, since nothing on the network can send a loopback knock. With
-host networking, which every documented deployment uses, plugins on the same device all knock from
-loopback. A knock from any other address shows the source address, the code and the hint to open the
-plugin's own page at its own address, or read its log, and check that the code matches **and** that the
-address Gleanvolt shows is one the plugin's own page lists. A LAN host that answers the mDNS browse can
-relay a knock; the code then matches and only the address tells it apart. A plugin on another device than
-Gleanvolt should set `Gleanvolt:Endpoint`. Gleanvolt never links to the page address a knock carries
-before the plugin is accepted: a copy could send its own page, which would confirm itself. On a bridge
-network the addresses will not match (Docker's gateway against a `172.x` address); only the code can be
-checked there.
+**Telling a real plugin from a copy.**
 
-Accept is turned off, with the reason shown, for a request that:
+- A request from a loopback address comes from a plugin on the same machine. It is listed as *This machine* and needs
+  no check: nothing on the network can send a loopback request. With host networking, which every documented setup
+  uses, all plugins on the same device send from loopback.
+- A request from any other address shows the source address, the code, and a hint. The owner opens the plugin's own
+  page at its own address, or reads its log. Then the owner checks two things: that the code matches, **and** that the
+  address Gleanvolt shows is one the plugin's page lists.
+- A computer on the network that answers the mDNS search can pass a request on. The code then matches, and only the
+  address tells it apart.
+- A plugin on another device than Gleanvolt should set `Gleanvolt:Endpoint`.
+- Gleanvolt never links to the page address a request carries before the plugin is accepted. A copy could send its
+  own page, which would confirm itself.
+- On a Docker bridge network the addresses will not match (Docker's gateway against a `172.x` address). Only the code
+  can be checked there.
 
-- shares its provider id with a request from another address (two plugins cannot both be that one; reject
-  the one you don't know);
+**Accept is turned off**, with the reason shown, for a request that:
+
+- has the same plugin id as a request from another address. Two plugins can't both be that one: reject the one you
+  don't know;
 - is for a kind that is turned off;
-- is for a charger when Gleanvolt remembers another charger plugin (#440): the shared token would be
-  handed over for a session that is then refused. Forget the remembered one first.
+- is for a charger while Gleanvolt remembers another charger plugin. The token would be handed over for a connection
+  that is then refused. Forget the remembered one first.
 
-**After pairing.** The provider talks only to the address that accepted it, and does not browse mDNS again,
-so the token is never sent to whatever else answers as `_gleanvolt._tcp`. The search order is used only
-for pairing. A configured `Gleanvolt:Endpoint` wins over the saved address: the connection uses the
-configured endpoint, else the paired one, else `http://localhost:8090`. The page's `frame-ancestors`
-follows the address in use. For a paired address it is any host on that address's port
-(`http://*:8090 https://*:8090`), as for a Gleanvolt on the same machine: the search found Gleanvolt at an
-IP, while the owner's browser may open it at `gleanvolt.local`. The ticket still decides who sees the
-page. `Gleanvolt:FrameAncestors` wins when set, and a configured endpoint keeps its own origin
-(`ProviderPageFraming.Sources(credentials, configured)`).
+**After pairing.**
 
-**Gleanvolt moved.** A paired provider does not search again, so when Gleanvolt's address changes (a new
-DHCP lease, say), set `Gleanvolt:Endpoint`; the provider keeps its token. To unpair, delete
-`gleanvolt-token` and `gleanvolt-endpoint` from the plugin's data directory (or make a new token in
-Gleanvolt).
+- The plugin talks only to the address that accepted it. It does not search mDNS again, so the token is never sent to
+  whatever else answers as `_gleanvolt._tcp`. The search is used only for pairing.
+- A configured `Gleanvolt:Endpoint` wins over the saved address. The connection uses the configured endpoint, else the
+  paired one, else `http://localhost:8090`.
+- **Gleanvolt moved.** A paired plugin does not search again. So when Gleanvolt's address changes (a new DHCP lease,
+  say), set `Gleanvolt:Endpoint`; the plugin keeps its token.
+- **To unpair,** delete `gleanvolt-token` and `gleanvolt-endpoint` from the plugin's data directory, or make a new
+  token in Gleanvolt.
 
-**A new token.** Making a new token closes every session. A provider whose token came from pairing and is
-refused with `401` deletes it and its saved address, and goes back to waiting: the owner accepts each
-plugin again. A provider with `Gleanvolt:Token` in its configuration does not; it logs and retries as it
-always did. **Forget** on a charger does not unpair.
+**A new token.** Making a new token closes every connection.
 
-Pairing is exercised and documented for the charger plugins. The same code serves the other kinds, but
-the shipped sample plugins in `plugins/` still require `Gleanvolt:Token` in their own `Program.cs`.
+- A plugin whose token came from pairing gets `401`. It deletes the token and its saved address, and waits again: the
+  owner accepts each plugin again.
+- A plugin with `Gleanvolt:Token` in its configuration doesn't. It logs and tries again as before.
+- **Forget** on a charger does not unpair it.
 
 ## The session
 
-1. The provider connects to the kind's hub.
-2. It calls `Hello` with its id, name, version and the contract version it was built for.
-3. Gleanvolt answers with a `Welcome`. Until a hello is accepted, every other call on the connection
-   is refused.
-4. The provider publishes its data, whenever it likes and in reply to Gleanvolt's requests.
-5. When the connection drops, or Gleanvolt isn't running yet or is restarting, the provider keeps
-   trying, and says hello again once connected: a reconnect is a new connection to Gleanvolt.
+A **session** is one connection between a plugin and Gleanvolt:
 
-**One session per kind.** The same provider id reconnecting replaces its old session, since a
-reconnect can arrive before the old connection has timed out. A different provider id is refused
-while one is connected. The charger kind goes further and remembers its plugin (see
-[The charger kind](#the-charger-kind)).
+1. The plugin connects to its kind's hub.
+2. It calls `Hello` with its id, name, version, and the contract version it was built for.
+3. Gleanvolt answers with a `Welcome`. Until a hello is accepted, every other call on the connection is refused.
+4. The plugin publishes its data, whenever it likes and in reply to Gleanvolt's requests.
+5. When the connection drops, or Gleanvolt isn't running or is restarting, the plugin keeps trying. It says hello
+   again once connected: a reconnect is a new connection to Gleanvolt.
 
-**Refusals.** A refused hello comes back as a `Welcome` with `accepted: false`, a `reasonCode` and an
-English `reason`, and Gleanvolt closes the connection. Wait before trying again: a refusal only
-changes when somebody changes a setting. The SDK waits 5 minutes.
+**One session per kind.** When the same plugin id reconnects, the new session replaces the old one, because a
+reconnect can arrive before the old connection has timed out. A different plugin id is refused while one is
+connected. The charger, inverter, car and grid price kinds go further and remember their plugin (see each kind).
+
+**Refusals.** A refused hello gets a `Welcome` with `accepted: false`, a `reasonCode`, and a `reason` in English.
+Gleanvolt then closes the connection. Wait before trying again: a refusal changes only when somebody changes a
+setting. The SDK waits 5 minutes.
 
 | `reasonCode` | Why |
 | --- | --- |
 | `disabled` | The owner hasn't turned the kind on. |
-| `wrong-kind` | The connection was authenticated for another kind's hub. Not sent since one token serves every kind (#406). |
-| `contract-major` | The provider speaks another major version of the contract. |
-| `another-provider` | A different provider is connected for this kind. For the charger, also any plugin other than the one Gleanvolt remembers, connected or not. |
-| `limits` | Charger 1.1: the charger can't do what `ChargeControl` is set to. The reason names the setting. |
-| `invalid` | The id or the name is missing or malformed, or the charger's capabilities make no sense. |
+| `wrong-kind` | The connection was let in for another kind's hub. No longer sent, since one token serves every kind. |
+| `contract-major` | The plugin speaks another major version of the contract. |
+| `another-provider` | A different plugin is connected for this kind. For a kind that remembers its plugin, also any plugin other than the remembered one, connected or not. |
+| `limits` | Charger only: the charger can't do what `ChargeControl` is set to. The reason names the setting. |
+| `invalid` | The id or the name is missing or malformed, or the charger's or inverter's description makes no sense. |
 
-**Goodbye.** Before Gleanvolt closes a session itself, it sends `Goodbye(reasonCode, reason)`: the kind
-was turned off (`disabled`), a newer connection of the same provider replaced this one (`replaced`),
-or the owner made a new token (`token-replaced`), which closes every kind's session. For the charger,
-the owner pressed **Forget** (`forgotten`).
+**Goodbye.** Before Gleanvolt closes a session itself, it sends `Goodbye(reasonCode, reason)`:
 
-**Settings → Plugins** shows the last refused hello of each kind since the start, with its
-reason, until one is accepted. It is also in the API's `GET /api/providers` as `lastRefusal`.
+- `disabled`: the kind was turned off;
+- `replaced`: a newer connection of the same plugin replaced this one;
+- `token-replaced`: the owner made a new token, which closes every kind's session;
+- `forgotten`: the owner pressed **Forget** (for a kind that remembers its plugin).
 
-**Requests.** Gleanvolt never waits for a provider inside a call. When it wants fresh data, it sends a
-request with an id, and the provider answers with an ordinary publish that quotes that id. A request
-that gets no answer within 2 minutes shows as "did not answer" on Settings. It changes nothing else.
+**Settings → Plugins** shows the last refused hello of each kind since Gleanvolt started, with its reason, until one is
+accepted. The API's `GET /api/providers` has it as `lastRefusal`.
 
-**Status.** `ReportStatus({ healthy, message, needsOwner })` tells the owner how the provider is
-doing, for example that its own source is down. It is shown next to the session. Set `needsOwner`
-with `healthy: false` when only the owner can fix it: an expired login, a consent screen, a code
-sent by email. For the car, that shows the sign-in band on every page and sets the Home Assistant
-**Car feed** entity to `NeedsOwner`. `needsOwner` was added in tariff and solar-forecast 1.1; an
-older host ignores it.
+**Requests.** Gleanvolt never waits for a plugin inside a call. When it wants fresh data, it sends a request with an
+id. The plugin answers with an ordinary publish that quotes that id. A request with no answer within 2 minutes shows as
+"did not answer" on Settings. Nothing else changes. (The charger, inverter, car and weather kinds have shorter time
+limits, given in their sections.)
 
-**The status in the viewer's language** (#415; tariff, solar-forecast and vehicle 1.3). One status
-goes to every viewer, and Gleanvolt is in English or Czech for each of them, so a provider can't
-translate it for whoever reads it. Say what happened with a `code`, which Gleanvolt words itself, and
-put any detail in `messages`, one text per language:
+**Status.** `ReportStatus({ healthy, message, needsOwner })` tells the owner how the plugin is doing, for example that
+its own source is down. It is shown next to the session.
+
+- Set `needsOwner` with `healthy: false` when only the owner can fix it: an expired login, a consent screen, a code
+  sent by email.
+- For the car, this shows the sign-in band on every page and sets the Home Assistant **Car feed** entity to
+  `NeedsOwner`.
+- `needsOwner` needs tariff or solar-forecast 1.1 or later. An older Gleanvolt ignores it.
+
+**The status in the viewer's language** (tariff, solar-forecast and vehicle 1.3 or later). One status goes to every
+viewer, and each viewer may use Gleanvolt in English or Czech. So a plugin can't translate the status for the reader.
+Instead, say what happened with a `code`, which Gleanvolt puts in its own words, and put any detail in `messages`, one
+text per language:
 
 ```json
 {
@@ -359,171 +413,168 @@ put any detail in `messages`, one text per language:
 | `refused` | its service refused the account or the request |
 | `service-changed` | its service answered in a way it doesn't understand; it may need an update |
 
-- **With a code Gleanvolt knows,** it shows its own words, then the detail from `messages` in the
-  viewer's language. `message` isn't shown: it is the whole English sentence for an older Gleanvolt,
-  which ignores `code` and `messages`.
-- **Without one** (or with a code Gleanvolt doesn't know), it shows `messages` in the viewer's
-  language, or `message`.
-- `messages` is keyed by language tag: `en`, `cs`, or with a region, `cs-CZ`. Gleanvolt picks the
-  viewer's tag, then its language, then `en`, then `message`. It keeps at most 16 languages of 1 000
-  characters each, and drops a key that isn't a language tag or an empty text, without refusing the
-  status.
-- `GET /api/v1/providers` returns `statusCode` and `statusText` (the English as Gleanvolt words it)
-  beside `statusMessage`.
+- **With a code Gleanvolt knows,** it shows its own words, then the detail from `messages` in the viewer's language.
+  `message` isn't shown. It is the whole sentence in English for an older Gleanvolt, which ignores `code` and
+  `messages`.
+- **Without a code,** or with one Gleanvolt doesn't know, it shows `messages` in the viewer's language, or `message`.
+- `messages` is keyed by language tag: `en`, `cs`, or with a region, `cs-CZ`. Gleanvolt picks the viewer's tag, then
+  its language, then `en`, then `message`.
+- Gleanvolt keeps at most 16 languages of 1 000 characters each. It drops a key that isn't a language tag, or an empty
+  text, without refusing the status.
+- `GET /api/v1/providers` returns `statusCode` and `statusText` (the English, as Gleanvolt words it) beside
+  `statusMessage`.
 
-## The provider's own page
+## The plugin's own page
 
-A provider that needs the owner (to sign in to an account, enter a code sent by email, pair a device)
-serves its own web page, and Gleanvolt shows it (#410). Gleanvolt draws nothing of it, and the protocol
-carries no sign-in messages: the page is entirely the provider's.
+A plugin that needs the owner serves its own web page. For example, the owner signs in to an account there, enters a
+code sent by email, or sets a device's address. Gleanvolt shows the page but draws none of it. The protocol carries no
+sign-in messages: the page belongs entirely to the plugin.
 
-**Saying where it is.** The hello's optional `pageUrl` is the page's address, absolute, `http` or
-`https`. With the SDK, set `options.PageUrl`. An address that is not `http` or `https` is refused as
-`invalid`. `pageUrl` was added in tariff 1.2, solar-forecast 1.2 and vehicle 1.1; an older host
-ignores it, and an older provider simply doesn't send it.
+**Saying where it is.** The hello's optional `pageUrl` is the page's address: absolute, `http` or `https`. With the
+SDK, set `options.PageUrl`. An address that is not `http` or `https` is refused as `invalid`. `pageUrl` needs tariff
+1.2, solar-forecast 1.2 or vehicle 1.1 or later. An older Gleanvolt ignores it.
 
-**A provider on Gleanvolt's machine** (#426) may say `http://localhost:<port>/`. When it connected
-from a loopback address and its `pageUrl` is a loopback one, Gleanvolt's redirect puts the host name the
-browser opened Gleanvolt at in its place, keeping the page's port: `http://gleanvolt.local:8096/` for a
-browser at `http://gleanvolt.local:8090`, `http://192.168.2.7:8096/` for one at the address. `localhost`
-would be the viewer's own machine, and another name than Gleanvolt's makes the page a third party in the
-frame (below). The status and the API still show the `pageUrl` as sent. A loopback `pageUrl` from a
-provider on another machine is left alone: it means that machine's browser.
+**A plugin on Gleanvolt's machine** may say `http://localhost:<port>/`.
 
-**Where the owner sees it.** For a car provider, **Settings → Car** shows the page in a frame under
-*Battery level*, with an **Open in a new tab** link beside it. **Settings → Plugins**
-links to the page of each kind's provider that has one. Both show only while the provider is
-connected.
+- When it connected from a loopback address and its `pageUrl` is a loopback one, Gleanvolt changes the host name. It
+  uses the name the browser opened Gleanvolt at, and keeps the page's port. For example: `http://gleanvolt.local:8096/`
+  for a browser at `http://gleanvolt.local:8090`, and `http://192.168.2.7:8096/` for one at the address.
+- This is needed because `localhost` would be the viewer's own machine. Another name than Gleanvolt's would make the
+  page a third party in the frame (see below).
+- The status and the API still show the `pageUrl` as sent.
+- A loopback `pageUrl` from a plugin on another machine is left alone: it means that machine's browser.
 
-**The ticket.** The browser reaches the provider directly, so anyone on the network could open the
-page's address, and on a page with a *Sign in* button, pressing it over and over is how a car account
-gets locked. So the frame and the link point at Gleanvolt's own `/external/<kind>/page`, behind the
-web login, which redirects to `pageUrl` with three query parameters added:
+**Where the owner sees it.**
+
+- For a car plugin, **Settings → Car** shows the page in a frame under *Battery level*, with an **Open in a new tab**
+  link beside it.
+- **Settings → Plugins** links to the page of each kind's plugin that has one.
+- Both show the page only while the plugin is connected.
+
+### The ticket
+
+The browser reaches the plugin directly, so anyone on the network could open the page's address. On a page with a
+*Sign in* button, pressing it again and again is how a car account gets locked. So Gleanvolt guards the page with a
+**ticket**: a short-lived signed value.
+
+The frame and the link point at Gleanvolt's own `/external/<kind>/page`, behind the web login. That address redirects
+to `pageUrl` with three query parameters added:
 
 | Parameter | Value |
 | --- | --- |
-| `gvticket` | `<expiry>.<signature>`: the expiry in Unix seconds, and HMAC-SHA256 of `gleanvolt-page-ticket/v1\n<providerId>\n<expiry>` under the provider token, in base64url without padding. Good for 2 minutes. |
-| `theme` | `auto` (follow the browser's `prefers-color-scheme`, as Gleanvolt does), `light` or `dark`. Gleanvolt has no theme switch today, so it sends `auto`. |
+| `gvticket` | `<expiry>.<signature>`: the expiry in Unix seconds, and HMAC-SHA256 of `gleanvolt-page-ticket/v1\n<providerId>\n<expiry>` under the provider token, in base64url without padding. Valid for 2 minutes. |
+| `theme` | `auto` (follow the browser's `prefers-color-scheme`, as Gleanvolt does), `light` or `dark`. Gleanvolt sends `auto` today. |
 | `culture` | The viewer's language in Gleanvolt, e.g. `en` or `cs`. |
 
-The ticket is never in a Gleanvolt page's HTML, and a ticket for one provider opens no other's page.
-`ProviderPage.CreateTicket` and `VerifyTicket` in `Gleanvolt.Providers.Contracts` implement it for a
-.NET provider.
+The ticket is never in a Gleanvolt page's HTML. A ticket for one plugin opens no other plugin's page.
+`ProviderPage.CreateTicket` and `VerifyTicket` in `Gleanvolt.Providers.Contracts` implement it for a .NET plugin.
 
-**Checking it, with the SDK.** `app.UseGleanvoltProviderPage()` in the provider's ASP.NET Core app
-guards everything after it. A request with a valid ticket is let through and given the provider's own
-cookie, `gleanvolt-page-<providerId>`, good for 8 hours, so a reload works without Gleanvolt. A request
-with that cookie is let through. Anything else gets `403`. The page needs no login of its own.
+**Checking it, with the SDK.** `app.UseGleanvoltProviderPage()` in the plugin's ASP.NET Core app guards everything
+after it:
 
-**The ticket leaves the address.** On a top-level navigation (`Sec-Fetch-Dest: document`, or a browser
-that sends no `Sec-Fetch-Dest`), a `GET` or `HEAD` with a valid ticket gets the cookie and `302` to the
-same path and query without `gvticket`: `/?gvticket=…&theme=auto&culture=cs` becomes
-`/?theme=auto&culture=cs`. The address bar then holds nothing that runs out, so a reload or a bookmark
-made later opens the page with the cookie, or, once that has run out too, goes to Gleanvolt for a new
-ticket. `theme`, `culture` and the page's own parameters stay, in their order. Inside a frame (any other
-`Sec-Fetch-Dest`) the ticket stays in the address: a cross-site frame over `http` can't keep the `Lax`
-cookie, so that request needs the ticket.
+- A request with a valid ticket is let through. It gets the plugin's own cookie, `gleanvolt-page-<providerId>`, valid
+  for 8 hours, so a reload works without Gleanvolt.
+- A request with that cookie is let through.
+- Anything else gets `403`.
+- The page needs no login of its own.
 
-**A direct visit.** A paired provider answers a plain page visit with no ticket (a `GET` or `HEAD`
-that accepts HTML, e.g. a bookmark or the address typed in) with `302` to Gleanvolt's
-`/external/<kind>/page`, which, after the web login, comes back with a ticket. The login returns the
-browser to that page. The address it redirects to is the Gleanvolt the provider dials; for a Gleanvolt
-on the same machine, the host name the browser used for the plugin. When the browser reaches Gleanvolt
-by another name than the provider does (a container, a reverse proxy), set `Gleanvolt:BrowserUrl` on
-the provider, e.g. `http://gleanvolt.local:8090`: an absolute `http` or `https` address, empty for
-none, and anything else stops the plugin at start. Only its scheme, host and port are used; a path is
-ignored.
+**The ticket is taken out of the address.** On a top-level navigation (`Sec-Fetch-Dest: document`, or a browser that
+sends no `Sec-Fetch-Dest`), a `GET` or `HEAD` with a valid ticket gets the cookie and a `302` to the same path and
+query without `gvticket`. For example, `/?gvticket=…&theme=auto&culture=cs` becomes `/?theme=auto&culture=cs`.
 
-**In Gleanvolt's frame** the page is opened with a ticket, so it isn't redirected. A reload in the frame
-after the cookie has run out has no ticket and is redirected like any visit: the frame goes to
-Gleanvolt's `/external/<kind>/page` and comes back with a new ticket.
+- The address bar then holds nothing that expires. A reload or a later bookmark opens the page with the cookie. Once
+  the cookie has expired too, it goes to Gleanvolt for a new ticket.
+- `theme`, `culture` and the page's own parameters stay, in their order.
+- Inside a frame (any other `Sec-Fetch-Dest`) the ticket stays in the address. A cross-site frame over `http` can't
+  keep the `Lax` cookie, so that request needs the ticket.
 
-**Loop rule:** only a request with no ticket is redirected. One that carries a ticket (even a bad one)
-gets `403` and never another redirect, so a wrong address can't make the browser bounce between
-Gleanvolt and the provider. An unpaired provider shows its waiting view instead, and a request that
-can't be a page visit (`POST`, a script or an image) still gets `403`.
+**A direct visit.** A paired plugin answers a plain page visit with no ticket (a `GET` or `HEAD` that accepts HTML,
+such as a bookmark or a typed address) with a `302` to Gleanvolt's `/external/<kind>/page`.
 
-Some paths need no ticket, since nothing of the owner's is in them: files with an extension
-(stylesheets, scripts, images) fetched with `GET`, and Blazor's `/_framework`, `/_content` and
-`/_blazor`. The Blazor circuit is safe without one because an interactive component can only start from
-markers the server rendered into a page, and that page needed the ticket. A provider whose page posts
-forms keeps the ticket in the form's address, since the cookie may not be sent in the frame (below).
+- After the web login, that comes back with a ticket. The login returns the browser to the page.
+- The address it redirects to is the Gleanvolt the plugin connects to. For a Gleanvolt on the same machine, it uses
+  the host name the browser used for the plugin.
+- When the browser reaches Gleanvolt by another name than the plugin does (a container, a reverse proxy), set
+  `Gleanvolt:BrowserUrl` on the plugin, e.g. `http://gleanvolt.local:8090`. It must be an absolute `http` or `https`
+  address, or empty for none. Anything else stops the plugin at start. Only its scheme, host and port are used; a
+  path is ignored.
+
+**In Gleanvolt's frame** the page is opened with a ticket, so it isn't redirected. A reload in the frame after the
+cookie has expired has no ticket. It is redirected like any visit: the frame goes to Gleanvolt's
+`/external/<kind>/page` and comes back with a new ticket.
+
+**No redirect loops.** Only a request with no ticket is redirected. A request with a ticket, even a bad one, gets
+`403` and never another redirect. So a wrong address can't make the browser bounce between Gleanvolt and the plugin.
+An unpaired plugin shows its waiting view instead. A request that can't be a page visit (`POST`, a script, an image)
+still gets `403`.
+
+**Paths that need no ticket**, because nothing of the owner's is in them:
+
+- files with an extension (stylesheets, scripts, images) fetched with `GET`;
+- Blazor's `/_framework`, `/_content` and `/_blazor`. The Blazor connection is safe without a ticket, because an
+  interactive component can start only from markers the server put into a page, and that page needed the ticket.
+
+A plugin whose page posts forms keeps the ticket in the form's address, because the cookie may not be sent in the
+frame (see below).
 
 **Known limits:**
 
-- The page's address must be reachable from the **browser**, not just from Gleanvolt. A provider in a
-  container publishes its port to the LAN and sets `pageUrl` to the LAN address.
-- If Gleanvolt is opened over HTTPS, an `http://` page is blocked as mixed content, in the frame and
-  through the redirect. Use **Open in a new tab**, or serve the page over HTTPS too.
-- A page that wants to be framed must not send `X-Frame-Options` or a `frame-ancestors` that leaves
-  Gleanvolt out, and another port is another origin. ASP.NET Core sends both by default on a Blazor
-  page (`SAMEORIGIN` from antiforgery, `frame-ancestors 'self'` from interactive server rendering):
-  the Volkswagen and OpenWeather plugins turn off the first and set the second with the SDK's
-  `ProviderPageFraming.Sources(endpoint, configured)`: Gleanvolt's address, or, for a Gleanvolt on the
-  same machine, any host on Gleanvolt's port (`http://*:8090 https://*:8090`), since the browser may
-  reach it by any name. Gleanvolt sends no CSP today, so nothing on its side blocks the frame.
-- In the frame, a page on another host than Gleanvolt's (another IP address, not just another port)
-  is a third party. Browsers send its cookie there only over HTTPS (`SameSite=None; Secure`), so an
-  `http` page on another host works for as long as the ticket does, and a reload inside the frame may
-  answer `403`. Opening the page again from Gleanvolt brings a new ticket. On the same host, the
-  cookie works over `http`.
-- The direct-visit redirect is by **kind**, and Gleanvolt serves one provider's page per kind: the one
-  attached for it. A paired plugin that isn't that one (a second car plugin, refused because another
-  holds the kind) sends the browser to the other plugin's page. A paired plugin that is disconnected
-  sends it to Gleanvolt's bare `404`, since Gleanvolt shows a page only while its provider is connected.
-- A browser that blocks the plugin's cookie while Gleanvolt's works ends in "too many redirects" on a
-  direct visit: the ticket is taken out of the address, and without the cookie the clean address
-  goes back to Gleanvolt.
+- The page's address must be reachable from the **browser**, not just from Gleanvolt. A plugin in a container
+  publishes its port to the network and sets `pageUrl` to the network address.
+- If Gleanvolt is opened over HTTPS, the browser blocks an `http://` page as mixed content, in the frame and through
+  the redirect. Use **Open in a new tab**, or serve the page over HTTPS too.
+- A page that wants to be framed must not send `X-Frame-Options`, or a `frame-ancestors` that leaves Gleanvolt out.
+  Another port is another origin. ASP.NET Core sends both by default on a Blazor page: `SAMEORIGIN` from antiforgery,
+  and `frame-ancestors 'self'` from interactive server rendering. The Volkswagen and OpenWeather plugins turn off the
+  first and set the second with the SDK's `ProviderPageFraming.Sources(endpoint, configured)`. Gleanvolt sends no CSP
+  today, so nothing on its side blocks the frame.
+- In the frame, a page on another host than Gleanvolt's (another IP address, not just another port) is a third
+  party. Browsers send its cookie there only over HTTPS (`SameSite=None; Secure`). So an `http` page on another host
+  works for as long as the ticket does, and a reload inside the frame may answer `403`. Opening the page again from
+  Gleanvolt brings a new ticket. On the same host, the cookie works over `http`.
+- The direct-visit redirect goes by **kind**, and Gleanvolt serves one plugin's page per kind: the one attached for
+  it. A paired plugin that isn't that one (a second car plugin, refused because another holds the kind) sends the
+  browser to the other plugin's page. A paired plugin that is disconnected sends it to Gleanvolt's bare `404`, since
+  Gleanvolt shows a page only while its plugin is connected.
+- A browser that blocks the plugin's cookie, but not Gleanvolt's, ends in "too many redirects" on a direct visit. The
+  ticket is taken out of the address, and without the cookie the clean address goes back to Gleanvolt.
 
 ## Shipped plugins
 
-A **shipped** plugin (#426) is one the compose files and the deploy scripts know how to run. Each is released from
-its own repository on its own tags, not with Gleanvolt: OpenWeather from
-[gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds) (`openweather-v1.4.0`), the charger plugins from
-gleanvolt-chargers, the car plugins from gleanvolt-cars:
+A **shipped** plugin is one that Gleanvolt's compose files and deploy scripts know how to run. Each is released from
+its own repository, on its own tags, not with Gleanvolt. So a fix to a plugin needs no Gleanvolt release. A plugin's
+version is not Gleanvolt's: it keeps working with any Gleanvolt that speaks its contract's major version. A Gleanvolt
+that doesn't is refused at the hello (`contract-major`).
 
-| Plugin | Kind | Image | Compose profile | Port | Release zip |
-| --- | --- | --- | --- | --- | --- |
-| [OpenWeather](https://github.com/mpospisil/gleanvolt-feeds/tree/main/openweather) | weather | `ghcr.io/mpospisil/gleanvolt-plugin-openweather` | `openweather` | 8096 | on its own release |
-| [SolaX](https://github.com/mpospisil/gleanvolt-chargers/tree/main/solax) | charger | `ghcr.io/mpospisil/gleanvolt-plugin-solax` | `solax` | 8098 | on its own release |
-| [Huawei SCharger](https://github.com/mpospisil/gleanvolt-chargers/tree/main/huawei) | charger | `ghcr.io/mpospisil/gleanvolt-plugin-huawei` | `huawei` | 8099 | on its own release |
-| [go-e](https://github.com/mpospisil/gleanvolt-chargers/tree/main/goe) | charger | `ghcr.io/mpospisil/gleanvolt-plugin-goe` | `goe` | 8100 | on its own release |
-| [Shelly TopAC](https://github.com/mpospisil/gleanvolt-chargers/tree/main/shelly) | charger | `ghcr.io/mpospisil/gleanvolt-plugin-shelly` | `shelly` | 8097 | on its own release |
+| Repository | Plugins | Kind |
+| --- | --- | --- |
+| [gleanvolt-inverters](https://github.com/mpospisil/gleanvolt-inverters) | `solax-inverter`, `huawei-inverter` | inverter |
+| [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers) | `solax`, `huawei`, `goe`, `shelly`; `alfen` (not released yet) | charger |
+| [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars) | `volkswagen`, `skoda`, `vwgroup` | vehicle |
+| [gleanvolt-feeds](https://github.com/mpospisil/gleanvolt-feeds) | `openweather` (weather), `spotovky` and `pvpc` (grid price) | weather, grid price |
+| [gleanvolt-tesla](https://github.com/mpospisil/gleanvolt-tesla) | `tesla` (car), `tesla-wallconnector` (charger), both not released yet | vehicle, charger |
 
-Only a plugin that replaces or stands in for a built-in ships. The samples, in gleanvolt-feeds, don't. **The charger
-plugins ship** (#444): they replaced the built-in charger drivers, which 1.4 removed (#445). They are released from gleanvolt-chargers on their own tags (`solax-v1.0.0`), each with its image and zips,
-so a charger fix needs no Gleanvolt release. The compose files and the deploy scripts run every shipped plugin at its
-own version (`OPENWEATHER_PLUGIN_TAG`, `SOLAX_PLUGIN_TAG`; unset is the newest). At most one charger plugin runs, and it
-is the only way the controller reaches the charger.
+The samples in gleanvolt-feeds and gleanvolt-cars are not shipped. gleanvolt-tesla shows that a plugin can live in a
+repository of its own.
 
-- **In Docker** (the Pi, a NAS): the image, `linux/amd64` and `linux/arm64`, tagged `latest` and the
-  plugin's version. The compose files run it under the plugin's profile, on the host's
-  network beside the controller, with `Gleanvolt:Endpoint` at `http://localhost:<WEB_PORT>`, its data in
-  `plugins/<name>` (uid 1654, mode 700), and the provider token from `GLEANVOLT_PROVIDER_TOKEN` in `.env`.
-  On the Pi, `GLEANVOLT_PLUGINS=openweather` in `.env` turns it on; both deploy scripts pull and recreate
-  it with the controller, at the plugin's own tag, and remove a plugin taken off the list. See
-  [deploy/README.md](../deploy/README.md#shipped-plugins).
-- **Without Docker** (Windows, a Linux host with the `.deb` or a zip): a self-contained zip per platform,
-  attached to the plugin's own release, started by hand like Gleanvolt's zip. Not in the winget
-  package and not in the `.deb`. The plugin's README has the commands.
+How to run a shipped plugin (its Docker image, compose profile, port and version setting, or its release zip) is in
+[deploy/README.md](../deploy/README.md#shipped-plugins). Each plugin's README has its own commands.
 
-Its page needs no address of its own in either case: the plugin says `http://localhost:<port>/`, and
-Gleanvolt sends the browser to it under the name the browser opened Gleanvolt at
-([above](#the-providers-own-page)). Opened at its own port, it sends the browser to Gleanvolt's login first;
-`OPENWEATHER_BROWSER_URL` in `.env` (`Gleanvolt:BrowserUrl`) sets that address when the plugin can't work it out.
-
-A plugin's version is not Gleanvolt's: it keeps working with any Gleanvolt that speaks its contract's major, and
-one that doesn't is refused at the hello (`contract-major`).
+A plugin's page needs no address of its own in either case. The plugin says `http://localhost:<port>/`, and Gleanvolt
+sends the browser to it under the name the browser opened Gleanvolt at (see
+[The plugin's own page](#the-plugins-own-page)).
 
 ## Contract versions
 
-Each kind has a major and a minor version. A provider sends the version it was built for in its hello.
-A different major is refused. A different minor is accepted: a host ignores what it doesn't know,
-and the `Welcome` says which version the host speaks.
+Each kind has a **major** and a **minor** version. A plugin sends the version it was built for in its hello.
+
+- A different major is refused.
+- A different minor is accepted. A Gleanvolt ignores what it doesn't know, and the `Welcome` says which version
+  Gleanvolt speaks.
 
 | Kind | Major | Minor |
 | --- | --- | --- |
-| `tariff` | 1 | 3 |
+| `tariff` | 1 | 4 |
 | `solar-forecast` | 1 | 3 |
 | `vehicle` | 1 | 3 |
 | `weather` | 1 | 0 |
@@ -531,21 +582,18 @@ and the `Welcome` says which version the host speaks.
 | `grid-price` | 1 | 0 |
 | `inverter` | 1 | 0 |
 
-The minors grew with `pageUrl` in the hello (#410). Vehicle 1.2 added the charging session (#414).
-All three went up by one with the status's `code` and `messages` (#415). The weather kind (#424) and the
-charger kind (#435) started at 1.0 with all of these. Charger 1.1 added the charger's capabilities in the
-hello, the `limits` refusal and the remembered plugin (#440). Tariff 1.4 added a window's own export price. The grid price kind started at 1.0, replacing the export price kind (2026-12-10). The inverter kind started at 1.0.
+What a minor adds is said where it matters, for example "`pageUrl` needs vehicle 1.1 or later".
 
 ## The tariff kind
 
 Hub: `/providers/tariff`.
 
-**`Hello(hello)` → `TariffWelcome`.** On top of the common fields, the welcome carries the
-installation's IANA `timeZone` (e.g. `Europe/Prague`) and its `currency`, the ISO 4217 code every
-price must be in (`Tariff:Currency`).
+**`Hello(hello)` → `TariffWelcome`.** Besides the common fields, the welcome carries the installation's IANA
+`timeZone` (e.g. `Europe/Prague`) and its `currency`. That is the ISO 4217 code every price must be in
+(`Tariff:Currency`).
 
-**`Publish(data)` → `PublishResult`.** Replaces the tariff Gleanvolt holds, if the data passes every
-check. If any check fails, nothing changes, and the result lists every problem in English.
+**`Publish(data)` → `PublishResult`.** Replaces the tariff Gleanvolt holds, if the data passes every check. If any
+check fails, nothing changes, and the result lists every problem in English.
 
 ```json
 {
@@ -559,12 +607,12 @@ check. If any check fails, nothing changes, and the result lists every problem i
 }
 ```
 
-- `inReplyTo` quotes the request this answers, or is `null` when sent unprompted.
-- `rate` is `low` or `high`. `pricePerKwh` is that window's own price, or `null` for the owner's
-  shared low or high price from Settings.
-- `exportPricePerKwh` (since 1.4, optional) is what a kWh exported in that window earns, or `null` for the
-  owner's low or high export price from Settings. Gleanvolt uses it when the owner prices export from the
-  tariff (**Fixed** export pricing); with export priced by a grid price plugin it is ignored.
+- `inReplyTo` quotes the request this answers, or is `null` when the publish was not asked for.
+- `rate` is `low` or `high`.
+- `pricePerKwh` is that window's own price, or `null` for the owner's shared low or high price from Settings.
+- `exportPricePerKwh` (optional, tariff 1.4 or later) is what a kWh exported in that window earns. `null` means the
+  owner's low or high export price from Settings. Gleanvolt uses it when the owner prices export from the tariff
+  (**Fixed** export pricing). When a grid price plugin prices export, it is ignored.
 
 The data must meet these rules:
 
@@ -572,44 +620,49 @@ The data must meet these rules:
 - `currency` equals the welcome's `currency`.
 - Every time is in UTC (`Z` or `+00:00`).
 - Each window ends at least 5 minutes after it starts.
-- Windows are in order and touch: each starts where the one before ends, with no gaps and no
-  overlaps. Gleanvolt doesn't guess a rate for a gap.
+- Windows are in order and touch: each starts where the one before ends. There are no gaps and no overlaps.
+  Gleanvolt doesn't guess a rate for a gap.
 - The windows cover the moment they are published, and end no more than 7 days ahead.
 - Prices may be negative.
-- Neighbouring windows on the same rate **at the same price** (import and export) are joined, so sending hourly or
-  quarter-hour slots is fine. Neighbours on the same rate **at different prices** are refused. Every
-  tariff source in Gleanvolt promises that no two neighbours share a rate, so per-slot spot prices
-  need that rule to change first.
+- Neighbouring windows on the same rate **and at the same price** (import and export) are joined. So sending hourly or
+  quarter-hour slots is fine. Neighbours on the same rate **at different prices** are refused. (Every tariff source in
+  Gleanvolt promises that no two neighbours share a rate. So per-slot spot prices belong in the grid price kind.)
 
-**`RefreshRequested(request)`**, from Gleanvolt, asks for fresh data: answer with `Publish`, with
-`inReplyTo` set to `request.id`. Gleanvolt asks once an hour while External is selected. Publish
-unprompted whenever your data changes.
+**`RefreshRequested(request)`**, from Gleanvolt, asks for fresh data. Answer with `Publish`, with `inReplyTo` set to
+`request.id`. Gleanvolt asks once an hour while External is selected. Also publish, without being asked, whenever your
+data changes.
 
-**What Gleanvolt does with it.** The windows become the tariff: the Overview's tariff line, the
-`Low tariff`, `Tariff change` and `Grid price` entities in Home Assistant, `GET /api/v1/tariff`, and
-the *low tariff only* options of the charging modes. They are saved in
-`external-tariff.json` beside `tariff.json`, so a restart of Gleanvolt keeps them. After a disconnect
-or a restart, the windows still count until the last one ends. After that, there is no tariff
-restriction until the provider publishes again.
+**What Gleanvolt does with it.** The windows become the tariff. They are used for:
+
+- the Overview's tariff line;
+- the `Low tariff`, `Tariff change` and `Grid price` entities in Home Assistant;
+- `GET /api/v1/tariff`;
+- the *low tariff only* options of the charging modes.
+
+They are saved in `external-tariff.json` beside `tariff.json`, so a restart of Gleanvolt keeps them. After a
+disconnect or a restart, the windows still count until the last one ends. After that, there is no tariff restriction
+until the plugin publishes again.
 
 ## The grid price kind
 
-Hub: `/providers/grid-price`. A program outside Gleanvolt publishes, slot by slot and up to days ahead, what
-a kWh **bought** from the grid costs the owner and what a kWh **sold** to it earns. Gleanvolt keeps every slot
-in its energy database. The Energy page shows the export price and what the export earned, and grid export
-control acts on the export price. There is no built-in source. The kind is on once a provider has been
-accepted under Settings → Plugins. That provider is a plugin, such as the one for spotovky.cz, which knows
-where the prices come from and what the owner's terms are.
+Hub: `/providers/grid-price`. A plugin of this kind publishes what a kWh **bought** from the grid costs the owner, and
+what a kWh **sold** to it earns. It does this slot by slot, up to days ahead.
 
-The kind replaced `export-price` (1.0, export only) on 2026-12-10, while the SDK was still in 1.5 previews.
-There is no alias, so an export price plugin has to move to `grid-price` and be paired again.
+- Gleanvolt keeps every slot in its energy database.
+- The Energy page shows the export price and what the export earned.
+- Grid export control acts on the export price.
+- There is no built-in source. The kind is on once a plugin has been accepted under **Settings → Plugins**. That
+  plugin, such as the one for spotovky.cz, knows where the prices come from and what the owner's terms are.
 
-**`Hello(hello)` → `GridPriceWelcome`.** On top of the common fields, the welcome carries the
-installation's IANA `timeZone` and its `currency`, the ISO 4217 code every price must be in
-(`Tariff:Currency`, the setting the tariff uses).
+There is no alias for the old `export-price` kind: a plugin of that kind has to move to `grid-price` and be paired
+again.
 
-**`Publish(data)` → `PublishResult`.** Offers slots. If any check fails, nothing is stored, and the result
-lists every problem in English.
+**`Hello(hello)` → `GridPriceWelcome`.** Besides the common fields, the welcome carries the installation's IANA
+`timeZone` and its `currency`. That is the ISO 4217 code every price must be in (`Tariff:Currency`, the setting the
+tariff uses).
+
+**`Publish(data)` → `PublishResult`.** Offers slots. If any check fails, nothing is stored, and the result lists every
+problem in English.
 
 ```json
 {
@@ -627,20 +680,20 @@ lists every problem in English.
 }
 ```
 
-- Each direction is either `null`, when the provider does not price it, or a pair of prices in the welcome's
-  currency, either of which may be negative:
+- Each direction is either `null`, when the plugin does not price it, or a pair of prices in the welcome's currency.
+  Either price may be negative.
   - `spotPerKwh` is the raw market price, without fees, distribution or tax.
-  - `finalPerKwh` is the price on the owner's terms, as the provider knows them.
-- **Import final is before distribution.** Gleanvolt keeps the low/high tariff times, and for a spot customer
-  it adds the tariff's price as distribution. So a plugin sends spot plus the supplier's fee, never the HDO
+  - `finalPerKwh` is the price on the owner's terms, as the plugin knows them.
+- **Import final is before distribution.** Gleanvolt keeps the low and high tariff times. For a spot customer it adds
+  the tariff's price as distribution. So a plugin sends the spot price plus the supplier's fee. It never sends the HDO
   times or the distribution charge.
-- **Or the whole energy price, with distribution 0.** Where the market publishes the price with the network
-  tolls and charges already in it (Spain's PVPC), the plugin sends that price as import final, still without
-  taxes, and its README tells the owner to set distribution to 0 for both low and high. Gleanvolt then adds
-  nothing. Every plugin's README says which of the two its import final is.
-- **Export final is what the owner is paid**, for example spot − fee. It is also zero in negative-price hours
-  wherever the owner's terms say so.
-- `inReplyTo` quotes the request this answers, or is `null` when sent unprompted.
+- **Or the whole energy price, with distribution 0.** In some markets the published price already includes the
+  network tolls and charges (Spain's PVPC). There the plugin sends that price as import final, still without taxes.
+  Its README tells the owner to set distribution to 0 for both low and high. Gleanvolt then adds nothing. Every
+  plugin's README says which of the two its import final is.
+- **Export final is what the owner is paid,** for example spot − fee. It is also zero in negative-price hours wherever
+  the owner's terms say so.
+- `inReplyTo` quotes the request this answers, or is `null` when the publish was not asked for.
 
 The data must meet these rules:
 
@@ -649,52 +702,48 @@ The data must meet these rules:
 - Every time is in UTC (`Z` or `+00:00`).
 - Each slot lasts at least 5 and at most 60 minutes.
 - Every slot prices at least one direction.
-- Slots are in order and do not overlap. **Gaps are allowed**: a stretch with no slot is "no price", and the
-  Energy page shows it as such. (The tariff kind does not allow gaps.)
+- Slots are in order and do not overlap. **Gaps are allowed**: a stretch with no slot means "no price", and the
+  Energy page shows it that way. (The tariff kind does not allow gaps.)
 - No slot ends more than 7 days ahead, and none starts more than 7 days back.
 - Every price's absolute value is at most 1 000 000.
 
-**`RefreshRequested(request)`**, from Gleanvolt, asks for fresh prices: answer with `Publish`, with
-`inReplyTo` set to `request.id`. Publish after each accepted hello (the SDK's connection does this). Gleanvolt
-also asks once an hour. Publish unprompted whenever your prices change, for example when the owner edits
-their terms.
+**`RefreshRequested(request)`**, from Gleanvolt, asks for fresh prices. Answer with `Publish`, with `inReplyTo` set to
+`request.id`. Publish after each accepted hello (the SDK's connection does this). Gleanvolt also asks once an hour.
+Also publish, without being asked, whenever your prices change, for example when the owner edits their terms.
 
-**One provider at a time.** Like the charger and the car, the first provider of this kind to be accepted
-owns the price history until the owner forgets it on Settings → Plugins. A second one is turned away,
-because two feeds writing the same slots would make the history depend on who published last.
+**One plugin at a time.** As for the charger and the car, the first plugin of this kind to be accepted owns the price
+history. It keeps it until the owner forgets it on **Settings → Plugins**. A second one is turned away, because two plugins writing
+the same slots would make the history depend on who published last.
 
-**The merge rule.** Gleanvolt stores slots by their start time:
+**The merge rule.** Gleanvolt stores slots by their start time.
 
-A slot is skipped when any stored slot it overlaps has already ended. Otherwise it replaces, in both
-directions, every stored slot it overlaps. A later publish can therefore fill a gap, but it never rewrites a
-price that was already recorded. Editing the terms changes the future, not the past.
+- A slot is skipped when any stored slot it overlaps has already ended.
+- Otherwise it replaces, in both directions, every stored slot it overlaps.
 
-So send everything you have, past and future: the merge rule keeps the history safe.
+So a later publish can fill a gap, but it never rewrites a price that was already recorded. Editing the terms changes
+the future, not the past. Send everything you have, past and future: the merge rule keeps the history safe.
 
-**What Gleanvolt does with it.** The slots are saved in the `grid_prices` table of the energy database and
-pruned with the energy rows (`EnergyMonitor:RetentionDays`). Export prices stored before 2026-12-10 were
-carried over as export final with no spot.
+**What Gleanvolt does with it.** The slots are saved in the `grid_prices` table of the energy database. They are
+deleted together with the energy rows (`EnergyMonitor:RetentionDays`).
 
-- **The Energy page** gives each interval the time-weighted average export final price of the slots that
-  overlap it, and multiplies it by the energy exported in that interval.
-  - An interval any part of which no slot covers has no price and no earnings: Gleanvolt never guesses one.
+- **The Energy page** gives each interval the time-weighted average export final price of the slots that overlap it.
+  It multiplies that by the energy exported in the interval.
+  - An interval that no slot covers, even in part, has no price and no earnings. Gleanvolt never guesses one.
   - A day with no export price at all hides the price columns.
-  - The earnings are an estimate. The export is what the grid meter read, and a meter that misses a phase
-    under-reads it (see [UNMETERED_GRID_PHASE.md](UNMETERED_GRID_PHASE.md)).
+  - The earnings are an estimate. The export is what the grid meter read, and a meter that misses a phase reads too
+    little (see [UNMETERED_GRID_PHASE.md](UNMETERED_GRID_PHASE.md)).
 - **Grid export control** compares the export final price with its minimum.
-- **Import prices** are stored and served by `GET /api/v1/grid-prices`. Nothing acts on them yet: the tariff's
-  pricing settings and the grid energy rule come next.
+- **Import prices** are stored and served by `GET /api/v1/grid-prices`. Nothing acts on them yet.
 
-To check your plugin against these rules in its tests, `Gleanvolt.Providers.Testing` has
-`GridPriceDataRules.Check`. `FeedPluginHost.CreateGridPriceBuilder` in `Gleanvolt.Feeds.Hosting` builds the
-host.
+To check your plugin against these rules in its tests, use `GridPriceDataRules.Check` in `Gleanvolt.Providers.Testing`.
+`FeedPluginHost.CreateGridPriceBuilder` in `Gleanvolt.Feeds.Hosting` builds the host.
 
 ## The solar forecast kind
 
 Hub: `/providers/solar-forecast`.
 
-**`Hello(hello)` → `SolarForecastWelcome`.** On top of the common fields, the welcome carries the
-installation as `site`, so it is not configured twice. Anything the owner has not entered is `null`.
+**`Hello(hello)` → `SolarForecastWelcome`.** Besides the common fields, the welcome carries the installation as
+`site`, so it is not set up twice. Anything the owner has not entered is `null`.
 
 ```json
 "site": {
@@ -705,11 +754,11 @@ installation as `site`, so it is not configured twice. Anything the owner has no
 }
 ```
 
-`azimuthDegrees` is the compass bearing the array faces: 0 north, 90 east, 180 south, 270 west.
-`tiltDegrees` is from horizontal.
+`azimuthDegrees` is the compass direction the panels face: 0 north, 90 east, 180 south, 270 west. `tiltDegrees` is
+measured from horizontal.
 
-**`Publish(data)` → `PublishResult`.** Replaces the forecast Gleanvolt holds, if the data passes every
-check. If any check fails, nothing changes, and the result lists the problems in English.
+**`Publish(data)` → `PublishResult`.** Replaces the forecast Gleanvolt holds, if the data passes every check. If any
+check fails, nothing changes, and the result lists the problems in English.
 
 ```json
 {
@@ -722,12 +771,12 @@ check. If any check fails, nothing changes, and the result lists the problems in
 }
 ```
 
-- A period is the expected **average** power over the `length` before its `end`, as Solcast stamps
-  its periods. `length` is a .NET `TimeSpan`: `"hh:mm:ss"`.
-- `powerWatts` is the median (P50). `powerWattsP10` and `powerWattsP90` are optional. Forecasted
-  and Targeted plan their guarantees on P10, and use P50 where it is missing.
-- `issuedAt` is when the forecast was made. Gleanvolt judges its age by it, as it judges Solcast's by
-  the fetch: a forecast older than `ChargeControl:Forecast:StaleForecastAfter` is not planned on.
+- A period is the expected **average** power over the `length` before its `end`, as Solcast stamps its periods.
+  `length` is a .NET `TimeSpan`: `"hh:mm:ss"`.
+- `powerWatts` is the median (P50). `powerWattsP10` and `powerWattsP90` are optional. The Forecasted and Targeted modes
+  plan on P10, and use P50 where P10 is missing.
+- `issuedAt` is when the forecast was made. Gleanvolt judges the forecast's age by it, as it judges Solcast's by the
+  time it was fetched. A forecast older than `ChargeControl:Forecast:StaleForecastAfter` is not planned on.
 
 The data must meet these rules:
 
@@ -741,36 +790,39 @@ The data must meet these rules:
 
 Gleanvolt lists up to ten problems with single periods and counts the rest.
 
-**`RefreshRequested(request)`**, from Gleanvolt, asks for a fresh forecast: answer with `Publish`,
-with `inReplyTo` set to `request.id`. Gleanvolt asks on the forecast refresh schedule
-(`Solcast:RefreshInterval`, 3 hours by default), not through the night, and once when External is
-chosen. A request with no answer in 2 minutes shows on Settings. Publish unprompted whenever your
-forecast changes.
+**`RefreshRequested(request)`**, from Gleanvolt, asks for a fresh forecast. Answer with `Publish`, with `inReplyTo` set
+to `request.id`. Gleanvolt asks on the forecast refresh schedule (`Solcast:RefreshInterval`, 3 hours by default), not
+during the night, and once when External is chosen. A request with no answer within 2 minutes shows on Settings. Also
+publish, without being asked, whenever your forecast changes.
 
-**`SiteChanged(site)`**, from Gleanvolt, says the installation changed while connected. The
-installation is read at start, so for now a change arrives as a new welcome after the restart.
+**`SiteChanged(site)`**, from Gleanvolt, says the installation changed while connected. Gleanvolt reads the
+installation at start, so for now a change arrives as a new welcome after the restart.
 
-**What Gleanvolt does with it.** The forecast replaces Solcast's for everything: the Forecasted and
-Targeted plans, the Overview's forecast table and the Forecast page, the forecast entities in Home
-Assistant, and `GET /api/v1/forecast`. The line under the Overview's table and `forecast` in
-`GET /api/v1/status` name where it came from. While External is selected, Solcast is not called.
-After a disconnect the last forecast stays in use, and the Overview says it is from a disconnected
-provider. There is no automatic fallback to Solcast. Unlike the tariff, the forecast is not kept
-across a restart of Gleanvolt: the provider's publish after its hello replaces it.
+**What Gleanvolt does with it.** The forecast replaces Solcast's everywhere:
+
+- the Forecasted and Targeted plans;
+- the Overview's forecast table and the Forecast page;
+- the forecast entities in Home Assistant;
+- `GET /api/v1/forecast`.
+
+The line under the Overview's table, and `forecast` in `GET /api/v1/status`, say where the forecast came from. While
+External is selected, Solcast is not called. After a disconnect the last forecast stays in use, and the Overview says
+it is from a disconnected plugin. Gleanvolt does not switch back to Solcast by itself. Unlike the tariff, the forecast
+is not kept across a restart of Gleanvolt: the plugin's publish after its hello replaces it.
 
 ## The vehicle kind
 
-Hub: `/providers/vehicle`. A program outside Gleanvolt reads the car and publishes what it says, so any
-car can be read without new code in Gleanvolt: a Tesla over BLE, a Hyundai or Kia cloud, an OBD
-dongle, a provider's own scraper. It took the place of the built-in feeds, which #477 removed: an
-installation that used one is moved to it at its first start.
+Hub: `/providers/vehicle`. A plugin of this kind reads the car and publishes what it says. So any car can be read
+without new code in Gleanvolt: a Tesla over Bluetooth, a Hyundai or Kia cloud, an OBD dongle, a scraper of your own.
+Gleanvolt has no car feed of its own. An installation that used an old built-in feed is moved to its plugin at the
+first start.
 
-The plugin accepted under **Settings → Plugins** is remembered (`ExternalProviders:vehicle:RememberedId`) and is the
-feed, with no restart. `Vehicle:External:Enabled` is ignored.
+The plugin accepted under **Settings → Plugins** is remembered (`ExternalProviders:vehicle:RememberedId`). It is the
+car's feed, with no restart. `Vehicle:External:Enabled` is ignored.
 
-**`Hello(hello)` → `VehicleWelcome`.** On top of the common fields, the welcome carries the car as
-Gleanvolt knows it, as `car`. A provider that serves one of several cars on an account picks the right
-one by it. Anything the owner hasn't entered is empty or `null`.
+**`Hello(hello)` → `VehicleWelcome`.** Besides the common fields, the welcome carries the car as Gleanvolt knows it,
+as `car`. A plugin that serves one of several cars on an account picks the right one by it. Anything the owner
+hasn't entered is empty or `null`.
 
 ```json
 "car": {
@@ -781,19 +833,18 @@ one by it. Anything the owner hasn't entered is empty or `null`.
 }
 ```
 
-The pack (capacity, efficiency, phases, currents) stays in Gleanvolt's `Ev:Vehicles[0]`. A provider
-never supplies it.
+The battery details (capacity, efficiency, phases, currents) stay in Gleanvolt's `Ev:Vehicles[0]`. A plugin never
+supplies them.
 
-From vehicle 1.2 the welcome also carries `session`: whether Gleanvolt has a charging session open
-as the provider says hello. It is `null` from an older Gleanvolt.
+The welcome also carries `session` (vehicle 1.2 or later): whether Gleanvolt has a charging session open when the
+plugin says hello. It is `null` from an older Gleanvolt.
 
 ```json
 "session": { "open": true, "since": "2026-11-16T22:53:55+00:00", "mode": "FastNoBattery" }
 ```
 
-**`Publish(reading)` → `PublishResult`.** Offers what the car last said about itself. It is stored if
-it passes every check; if any check fails, nothing changes, and the result lists the problems in
-English.
+**`Publish(reading)` → `PublishResult`.** Offers what the car last said about itself. It is stored if it passes every
+check. If any check fails, nothing changes, and the result lists the problems in English.
 
 ```json
 {
@@ -807,58 +858,62 @@ English.
 }
 ```
 
-- `capturedAt` is required, with its offset. It is when **the car** produced the reading, not when the
-  provider sent it: Gleanvolt judges the reading's age by it.
-- Everything else is optional, and absent means unknown, never zero. `chargeState` is `unknown`,
-  `idle`, `charging` or `complete`; `plugState` is `unknown`, `disconnected` or `connected`.
-  `chargeTimeRemaining` is a .NET `TimeSpan`: `"hh:mm:ss"`.
+- `capturedAt` is required, with its offset. It is when **the car** produced the reading, not when the plugin sent it.
+  Gleanvolt judges the reading's age by it.
+- Everything else is optional. Missing means unknown, never zero.
+- `chargeState` is `unknown`, `idle`, `charging` or `complete`.
+- `plugState` is `unknown`, `disconnected` or `connected`.
+- `chargeTimeRemaining` is a .NET `TimeSpan`: `"hh:mm:ss"`.
 
 The reading must meet these rules:
 
 - `capturedAt` is no more than 5 minutes ahead of Gleanvolt's clock and no older than 30 days.
-- `capturedAt` isn't older than the reading Gleanvolt holds, from any feed. The same time is
-  accepted: a car that hasn't reported since is a valid answer to a refresh.
-- `socPercent` is 0 to 100, `rangeMetres` 0 to 2 000 000 (2 000 km), `chargeTimeRemaining` 0 to 48
-  hours.
+- `capturedAt` isn't older than the reading Gleanvolt holds, from any feed. The same time is accepted: a car that
+  hasn't reported since is a valid answer to a refresh.
+- `socPercent` is 0 to 100, `rangeMetres` 0 to 2 000 000 (2 000 km), `chargeTimeRemaining` 0 to 48 hours.
 - `chargeState` and `plugState` are values Gleanvolt knows.
 - At least one of `socPercent`, `rangeMetres`, `chargeState` or `plugState` is there.
 
-**Push, not poll.** Publish whenever the car has something new: plugging in, a charge starting or
-ending, a step in SOC. Gleanvolt doesn't ask on a clock.
+**Push, not poll.** Publish whenever the car has something new: plugging in, a charge starting or ending, a step in
+the battery level. Gleanvolt doesn't ask on a clock.
 
-**`RefreshRequested(request)`**, from Gleanvolt, comes only when a
-plan wants a fresh reading. Answer with `Publish`, with `inReplyTo` set to `request.id`, within 60
-seconds. Gleanvolt waits that long, on its own side, and then shows the feed as *didn't answer* and
-keeps the last reading.
+**`RefreshRequested(request)`**, from Gleanvolt, comes only when a plan wants a fresh reading. Answer with `Publish`,
+with `inReplyTo` set to `request.id`, within 60 seconds. Gleanvolt waits that long. Then it shows the feed as *didn't
+answer* and keeps the last reading.
 
-**`VehicleChanged(car)`**, from Gleanvolt, says the car changed while connected. The car is read at
-start, so for now a change arrives as a new welcome after the restart.
+**`VehicleChanged(car)`**, from Gleanvolt, says the car changed while connected. Gleanvolt reads the car at start, so
+for now a change arrives as a new welcome after the restart.
 
-**`ChargingSessionChanged(session)`**, from Gleanvolt (vehicle 1.2, #414), says a charging session
-opened or closed, or an open session's mode changed. A session is open while a charge mode other than
-Off runs, the charger sees the car, and the mode hasn't ended. The built-in car feeds use the same
-rule. `since` is when Gleanvolt saw it open; `mode` is the mode's name, for logs and display. New
-modes appear without a contract change, so don't branch on it. Closed is `{"open": false}`.
+**`ChargingSessionChanged(session)`**, from Gleanvolt (vehicle 1.2 or later), says a charging session opened or
+closed, or an open session's mode changed.
 
-It is sent only on a change, and once more when a provider attaches, so the state is never missed
-between the welcome and the attach. It goes only to a provider that said hello with vehicle 1.2 or
-later.
+- A session is open while a charge mode other than Off runs, the charger sees the car, and the mode hasn't ended.
+- `since` is when Gleanvolt saw it open. `mode` is the mode's name, for logs and display. New modes appear without a
+  contract change, so don't make decisions based on it.
+- Closed is `{"open": false}`.
+- It is sent only on a change, and once more when a plugin attaches, so the state is never missed between the welcome
+  and the attach.
+- It goes only to a plugin that said hello with vehicle 1.2 or later.
 
-What it is for: **a provider that reads the car on a clock reads more often while a session is
-open.** The car's own `charging` arrives only once the car has reported it, often minutes after the
-plug-in. The Volkswagen plugin reads every 5 minutes while a session is open and every 15 otherwise,
-as the built-in volkswagen.de feed did, also reads at once when a session opens, and falls
-back to the car's own charge state with an older Gleanvolt. In the .NET SDK,
-`VehicleProviderConnection.Session` holds it, and `SessionChanged` is raised when it changes.
+What it is for: **a plugin that reads the car on a clock reads more often while a session is open.** The car reports
+its own `charging` only once it has noticed, often minutes after the plug-in. The Volkswagen plugin reads every 5
+minutes while a session is open and every 15 otherwise. It also reads at once when a session opens. With an older
+Gleanvolt it falls back to the car's own charge state. In the .NET SDK, `VehicleProviderConnection.Session` holds the
+session, and `SessionChanged` is raised when it changes.
 
-**Read-only.** The kind carries no commands to the car: no start or stop, no target SOC, no wake-up.
+**Read-only.** The kind carries no commands to the car: no start or stop, no target battery level, no wake-up.
 
-**What Gleanvolt does with it.** The reading goes where every feed's goes: the Overview's vehicle card
-("via" the provider's name), **Settings → System**, the Home Assistant vehicle entities and
-**Car feed**, `GET /api/v1/vehicle`, and the conversion of a percentage target. `vehicleSource` in
-`GET /api/v1/status` says `external` and the provider's name. The reading stays advisory: nothing that
-writes to the charger or the inverter reads it, and `Vehicle:MaxAge` and the stale refusal for
-percentage targets apply unchanged.
+**What Gleanvolt does with it.** The reading goes where every car feed's reading goes:
+
+- the Overview's vehicle card ("via" the plugin's name);
+- **Settings → System**;
+- the Home Assistant vehicle entities and **Car feed**;
+- `GET /api/v1/vehicle`;
+- the conversion of a percentage target.
+
+`vehicleSource` in `GET /api/v1/status` says `external` and the plugin's name. The reading is only advice: nothing
+that writes to the charger or the inverter reads it. `Vehicle:MaxAge` and the refusal of percentage targets on a stale
+reading apply as always.
 
 The feed's health, as the Overview, Health and **Car feed** show it:
 
@@ -866,56 +921,63 @@ The feed's health, as the Overview, Health and **Car feed** show it:
 | --- | --- |
 | Connected, and the last reading was accepted | `Ok` |
 | Connected, nothing sent yet; or the last reading was refused | `Degraded` |
-| The provider didn't answer a refresh within 60 seconds | `Degraded`, until its next accepted reading |
+| The plugin didn't answer a refresh within 60 seconds | `Degraded`, until its next accepted reading |
 | `ReportStatus` with `healthy: false` | `Degraded` |
 | `ReportStatus` with `healthy: false, needsOwner: true` | `NeedsOwner` |
-| Waiting for a provider, or disconnected | `Degraded`; the last reading stays and ages |
+| Waiting for a plugin, or disconnected | `Degraded`; the last reading stays and gets older |
 
-There is no fallback to another feed while the provider is away.
+There is no fallback to another feed while the plugin is away.
 
 ### A car plugin on `Gleanvolt.Cars.Hosting`
 
-A car plugin in its own repository (#473) references **`Gleanvolt.Cars.Hosting`** (MIT, on nuget.org with the
-SDK), the car's layer on the shared plugin host. It brings the start before Gleanvolt, pairing, the guarded page and
-the saved settings, and adds:
+A car plugin references **`Gleanvolt.Cars.Hosting`** (MIT, on nuget.org with the SDK). It is the car's layer on the
+shared plugin host. It brings starting before Gleanvolt, pairing, the guarded page and the saved settings. It adds:
 
-- **`PluginCar`**, which the plugin extends with one method, `FetchAsync(car, cancellationToken)`: read the car from
-  its maker and return a `VehicleReading`, or null when there is nothing new. Around it, however many reasons to
-  read arrive at once (Gleanvolt's refresh, a session opening, the owner's sign-in), the maker is asked once, and never sooner
-  than `MinimumTimeBetweenReads` after the last time. A failure reports `unreachable` and the next read may heal it;
-  override `OnFetchFailed` to do otherwise. While the owner is needed, `Block(words, code)` (`needs-sign-in`,
-  `needs-code`, `not-set-up`) stops every request until the page calls `Resume()`.
-- **The clock** (`CarPoller`): a read at start, then every `PollInterval` (5 min) while Gleanvolt has a session open
-  or the car says it is charging, every `IdlePollInterval` (15 min) otherwise, and at once when a session opens or
-  the owner's sign-in resumes it. Without Gleanvolt it still reads, so the plugin has a reading before the owner accepts it. The three intervals are `<Section>:PollInterval`, `<Section>:IdlePollInterval` and
-  `<Section>:MinimumTimeBetweenReads`.
-- **`CarFrame`**, the page: the status, the Gleanvolt section (Gleanvolt's car and whether a session is open),
+- **`PluginCar`.** The plugin overrides one method, `FetchAsync(car, cancellationToken)`. It reads the car from its
+  maker and returns a `VehicleReading`, or null when there is nothing new.
+  - Many reasons to read can arrive at once: Gleanvolt's refresh, a session opening, the owner signing in. The maker
+    is still asked only once, and never sooner than `MinimumTimeBetweenReads` after the last time.
+  - A failure reports `unreachable`, and the next read may fix it. Override `OnFetchFailed` to do something else.
+  - While the owner is needed, `Block(words, code)` (`needs-sign-in`, `needs-code`, `not-set-up`) stops every request
+    until the page calls `Resume()`.
+- **The clock** (`CarPoller`).
+  - It reads once at start.
+  - Then it reads every `PollInterval` (5 min) while Gleanvolt has a session open or the car says it is charging, and
+    every `IdlePollInterval` (15 min) otherwise.
+  - It reads at once when a session opens, or when the owner's sign-in resumes it.
+  - Without Gleanvolt it still reads, so the plugin has a reading before the owner accepts it.
+  - The three intervals are set as `<Section>:PollInterval`, `<Section>:IdlePollInterval` and
+    `<Section>:MinimumTimeBetweenReads`.
+- **`CarFrame`**, the page. It shows the status, a Gleanvolt section (Gleanvolt's car, and whether a session is open),
   then the plugin's own `ChildContent` and `Settings` (the account, the sign-in).
 - **`CarPluginHost.CreateBuilder<TCar>(args, plugin)`** and **`Build`**, as `PluginHost` is for chargers.
 
-There is no recording for testers, unlike the chargers': a car's service is a cloud account, and a recording would
-hold its VIN and the owner's details. `Gleanvolt.Providers.Testing` has **`VehicleTestHub`** (it welcomes with the car
-and the session, asks for readings, changes the car or the session, and refuses a reading as Gleanvolt would) and
-**`CarPluginHarness`**, to test a car plugin without Gleanvolt or the maker.
+There is no recording for testers, unlike for chargers. A car's service is a cloud account, and a recording would hold
+its VIN and the owner's details. For tests, `Gleanvolt.Providers.Testing` has **`VehicleTestHub`** and
+**`CarPluginHarness`**. The test hub welcomes with the car and the session, asks for readings, changes the car or the
+session, and refuses a reading as Gleanvolt would. With them, a car plugin can be tested without Gleanvolt or the
+maker.
 
 ## The weather kind
 
-Hub: `/providers/weather`. A program outside Gleanvolt reads the weather at the site and publishes it.
-It is the **current conditions**, not a forecast: Gleanvolt records them on a charging session when the
-session opens and when it closes, and nothing in charge control reads them. Gleanvolt has no weather source of its
-own (#425). The OpenWeather plugin (`gleanvolt-feeds/openweather`) is the reference provider,
-and the shipped one: OpenWeatherMap, with its own page for the key.
+Hub: `/providers/weather`. A plugin of this kind reads the weather at the site and publishes it.
 
-**`Hello(hello)` → `WeatherWelcome`.** On top of the common fields, the welcome carries where the site
-is, as `site`, so the location is not configured twice. `latitude` and `longitude` are `null` when the
-owner has not entered them: report `not-set-up` rather than guess a place.
+- It is the **current conditions**, not a forecast.
+- Gleanvolt records them on a charging session when the session opens and when it closes.
+- Nothing in charge control reads them.
+- Gleanvolt has no weather source of its own. The OpenWeather plugin (`gleanvolt-feeds/openweather`) is the example
+  to copy and the shipped one: OpenWeatherMap, with its own page for the key.
+
+**`Hello(hello)` → `WeatherWelcome`.** Besides the common fields, the welcome carries where the site is, as `site`, so
+the location is not set up twice. `latitude` and `longitude` are `null` when the owner has not entered them. Then
+report `not-set-up` rather than guess a place.
 
 ```json
 "site": { "latitude": 50.08, "longitude": 14.42, "timeZone": "Europe/Prague" }
 ```
 
-**`Publish(data)` → `PublishResult`.** Offers a reading. It is held if it passes every check. If any
-check fails, nothing changes, and the result lists the problems in English.
+**`Publish(data)` → `PublishResult`.** Offers a reading. It is kept if it passes every check. If any check fails,
+nothing changes, and the result lists the problems in English.
 
 ```json
 {
@@ -933,60 +995,60 @@ check fails, nothing changes, and the result lists the problems in English.
 }
 ```
 
-- Everything but `observedAt` is optional. Absent means unknown, never zero: a session records a
-  missing cloud cover as unknown, not as a clear sky.
+- Everything but `observedAt` is optional. Missing means unknown, never zero: a session records a missing cloud cover
+  as unknown, not as a clear sky.
 - **SI units**: °C, Pa (hPa × 100), %, metres. There is no unit option.
-- `observedAt` is when the weather service observed it, not when the provider sent it.
-- `condition` and `conditionDescription` are in English, as the service gives them. Gleanvolt shows
-  them as they are.
+- `observedAt` is when the weather service observed it, not when the plugin sent it.
+- `condition` and `conditionDescription` are in English, as the service gives them. Gleanvolt shows them as they are.
 - `sunrise` and `sunset` are for the site's day.
 
 The data must meet these rules:
 
 - `observedAt` is no more than 5 minutes ahead of Gleanvolt's clock and no older than 3 hours.
-- It is not older than the reading Gleanvolt holds. The same time is accepted: a service that has
-  not observed again since is a valid answer.
-- Temperature −90 to 60 °C. Pressure 85 000 to 110 000 Pa. Humidity and cloud cover 0 to 100 %.
-  Visibility 0 to 100 km.
-- `condition` at most 100 characters, `conditionDescription` at most 200.
+- It is not older than the reading Gleanvolt holds. The same time is accepted: a service that has not observed again
+  since is a valid answer.
+- Temperature −90 to 60 °C. Pressure 85 000 to 110 000 Pa. Humidity and cloud cover 0 to 100 %. Visibility 0 to
+  100 km.
+- `condition` is at most 100 characters, `conditionDescription` at most 200.
 - `sunset` is after `sunrise` when both are given.
 - At least a temperature or a condition.
 
-**`RefreshRequested(request)`**, from Gleanvolt, asks for the weather now: answer with `Publish`, with
-`inReplyTo` set to `request.id`, within 15 seconds (`Weather:ExternalRequestTimeout`). Gleanvolt asks
-when a charging session opens or closes, and when `GET /api/v1/forecast?weather=true` is called, unless
-it holds a reading it received in the last 10 minutes (`Weather:ExternalReadingMaxAge`). A provider that
-read the weather a few minutes ago may answer with that reading: the OpenWeather plugin reads
-OpenWeatherMap at most once every 10 minutes. A request with no answer shows on Settings.
+**`RefreshRequested(request)`**, from Gleanvolt, asks for the weather now. Answer with `Publish`, with `inReplyTo` set
+to `request.id`, within 15 seconds (`Weather:ExternalRequestTimeout`).
 
-**`SiteChanged(site)`**, from Gleanvolt, says the site moved while connected. The location is read at
-start, so for now a change arrives as a new welcome after the restart.
+- Gleanvolt asks when a charging session opens or closes, and when `GET /api/v1/forecast?weather=true` is called.
+- It doesn't ask when it holds a reading it received in the last 10 minutes (`Weather:ExternalReadingMaxAge`).
+- A plugin that read the weather a few minutes ago may answer with that reading. The OpenWeather plugin reads
+  OpenWeatherMap at most once every 10 minutes.
+- A request with no answer shows on Settings.
 
-**What Gleanvolt does with it.** The reading is what a session is recorded with: `WeatherAtStart`,
-`WeatherAtEnd`, sunrise and sunset, on the Sessions pages and in `GET /api/v1/sessions`.
-`weatherSource` in `GET /api/v1/status` says `external`, and `weatherConfigured` is `true` whether or
-not the provider is connected. A provider that is disconnected, silent or refused means a session
-recorded without the weather; there is nothing to fall back to.
+**`SiteChanged(site)`**, from Gleanvolt, says the site moved while connected. Gleanvolt reads the location at start, so
+for now a change arrives as a new welcome after the restart.
+
+**What Gleanvolt does with it.** A session is recorded with the reading: `WeatherAtStart`, `WeatherAtEnd`, sunrise and
+sunset. They show on the Sessions pages and in `GET /api/v1/sessions`. `weatherSource` in `GET /api/v1/status` says
+`external`, and `weatherConfigured` is `true` whether or not the plugin is connected. If the plugin is disconnected,
+silent or refused, the session is recorded without the weather. There is nothing to fall back to.
 
 ## The charger kind
 
-Hub: `/providers/charger` (#435). A program outside Gleanvolt **is** the EV charger's driver: it reads the
-charger when asked and carries out Gleanvolt's two commands, so a charger Gleanvolt has no driver for can
-be controlled without a new Gleanvolt. Unlike every other kind, this one writes to a device. Always on: since
-1.4 (#445) every charger is behind a plugin, and Gleanvolt has no address for it; the plugin has it.
+Hub: `/providers/charger`. A plugin of this kind **is** the EV charger's driver. It reads the charger when asked, and
+carries out Gleanvolt's two commands. So Gleanvolt can control a new charger without a new Gleanvolt.
 
-**Gleanvolt keeps the safeguards on its side.** The driver contract's rules hold whatever the plugin does:
+- Unlike most kinds, this one writes to a device.
+- It is always on. Every charger is behind a plugin, and Gleanvolt has no address for the charger; the plugin has it.
 
-- A setpoint is sent only when it moved by `ChargeControl:CurrentChangeThresholdAmps` from what the last
-  reading said. It is never above the hello's `maxCurrentAmps`, and never above a reading's `maxCurrentAmps`
-  when the reading gives one.
-- In `ChargeControl:DryRun` **no command is sent**. What would have been sent stands in for the charger's
-  own values, as for every driver. The welcome says `dryRun`, for the plugin's page.
-- A read that isn't answered in time, or is refused, is a charger Gleanvolt couldn't read: the poll
-  reports **unknown**, never a car that is gone, and the control loop makes no decision on it.
+**Gleanvolt keeps the safeguards on its side.** These rules hold whatever the plugin does:
 
-**`Hello(hello)` → `ChargerWelcome`.** Since 1.1 (#440) the hello carries what the charger can do, in
-`charger`:
+- A new current is sent only when it differs by at least `ChargeControl:CurrentChangeThresholdAmps` from what the last
+  reading said. It is never above the hello's `maxCurrentAmps`. It is never above a reading's `maxCurrentAmps` when the
+  reading gives one.
+- In `ChargeControl:DryRun` **no command is sent**. What would have been sent stands in for the charger's own values.
+  The welcome says `dryRun`, for the plugin's page.
+- A read that isn't answered in time, or is refused, means Gleanvolt couldn't read the charger. The poll reports
+  **unknown**, never a car that is gone, and the control loop makes no decision on it.
+
+**`Hello(hello)` → `ChargerWelcome`.** The hello carries what the charger can do, in `charger` (charger 1.1 or later):
 
 ```json
 {
@@ -999,35 +1061,40 @@ be controlled without a new Gleanvolt. Unlike every other kind, this one writes 
 }
 ```
 
-`minCurrentAmps` 1 to 80, `maxCurrentAmps` from the minimum to 80, `phases` 1 to 3, `pauseCurrentAmps` 0
-or more and below the minimum. Anything else is refused as `invalid`. A 1.0 plugin, which sends no
-`charger`, is taken as 6 to 32 A on three phases, as 1.0 assumed.
+- `minCurrentAmps` is 1 to 80.
+- `maxCurrentAmps` is from the minimum to 80.
+- `phases` is 1 to 3.
+- `pauseCurrentAmps` is 0 or more, and below the minimum.
+- Anything else is refused as `invalid`.
+- A 1.0 plugin sends no `charger`. It is taken as 6 to 32 A on three phases.
 
-Gleanvolt checks `ChargeControl` against it before it accepts the hello, by the rule it checks a
-built-in driver by at startup. A minimum below the charger's, a maximum above it, or more phases than it
-supplies is refused with **`limits`**, and the reason names the setting:
-`ChargeControl:Phases (3) is more than the Huawei SCharger 7KS charger supplies (1).` Change the setting
-(or the plugin's capabilities) and let the plugin reconnect. `ChargerLimitsRules` in the contracts words
-the same check.
+Gleanvolt checks `ChargeControl` against these capabilities before it accepts the hello. A minimum below the charger's,
+a maximum above it, or more phases than it supplies is refused with **`limits`**. The reason names the setting, for
+example: `ChargeControl:Phases (3) is more than the Huawei SCharger 7KS charger supplies (1).` Change the setting (or
+the plugin's capabilities) and let the plugin reconnect. `ChargerLimitsRules` in the contracts states the same check.
 
-**The first plugin is remembered.** The first charger plugin Gleanvolt accepts is remembered in the
-overrides file as `ExternalCharger:PluginId`. From then on any other plugin id is refused with
-`another-provider`, whether the remembered one is connected or not: a second plugin started by mistake,
-a sample, must not write to the charger. The same id reconnecting is accepted as always. To change
-plugins, stop the old one and press **Forget** beside it on **Settings → Plugins**. That
-closes its session if it is still connected, and the next plugin to say hello is remembered. A refused
-plugin tries again 5 minutes later with the SDK's defaults. Setting `ExternalCharger__PluginId` in the
-environment pins a plugin; Forget then lasts only until the next start.
+**The first plugin is remembered.** The first charger plugin Gleanvolt accepts is saved in the overrides file as
+`ExternalCharger:PluginId`.
 
-The `ChargerWelcome` adds to the common fields: the charge control's `limits` (`minCurrentAmps`,
-`maxCurrentAmps`, `phases`, `nominalVoltage`), `dryRun`, and the installation's `timeZone`.
+- From then on, any other plugin id is refused with `another-provider`, whether the remembered one is connected or
+  not. A second plugin started by mistake, such as a sample, must not write to the charger.
+- The same id reconnecting is accepted as always.
+- To change plugins, stop the old one and press **Forget** beside it on **Settings → Plugins**. That closes its session
+  if it is still connected. The next plugin to say hello is remembered.
+- A refused plugin tries again 5 minutes later with the SDK's defaults.
+- Setting `ExternalCharger__PluginId` in the environment pins a plugin. **Forget** then lasts only until the next start.
 
-**`RefreshRequested(request)`**, from Gleanvolt, asks for the charger's state now: on every poll of the
-control loop, every few seconds while it runs. Answer with `Publish`, with `inReplyTo` set to
-`request.id`, within 5 seconds (`ExternalCharger:ReadTimeout`). Read the charger for each request; don't
-answer from a cache. Publish unprompted too, for example when a car is plugged in. A reading received in
-the last 2 seconds (`ExternalCharger:ReadingMaxAge`) serves the next read too, unless a command was sent
-since.
+The `ChargerWelcome` adds to the common fields: the charge control's `limits` (`minCurrentAmps`, `maxCurrentAmps`,
+`phases`, `nominalVoltage`), `dryRun`, and the installation's `timeZone`.
+
+**`RefreshRequested(request)`**, from Gleanvolt, asks for the charger's state now. It comes on every poll of the
+control loop, every few seconds while it runs.
+
+- Answer with `Publish`, with `inReplyTo` set to `request.id`, within 5 seconds (`ExternalCharger:ReadTimeout`).
+- Read the charger for each request. Don't answer from a cache.
+- Also publish without being asked, for example when a car is plugged in.
+- A reading received in the last 2 seconds (`ExternalCharger:ReadingMaxAge`) also serves the next read, unless a
+  command was sent since.
 
 **`Publish(reading)` → `PublishResult`.**
 
@@ -1044,59 +1111,72 @@ since.
 }
 ```
 
-- `status` is OCPP 1.6's: `unknown`, `available`, `preparing`, `charging`, `suspendedEv`, `suspendedEvse`,
-  `finishing`, `faulted`, `unavailable`. **`suspendedEv` and `finishing` mean the car is done**, and are
-  read that way. A charger that stopped delivering because of a pause or a stop, Gleanvolt's or its own,
-  is `suspendedEvse`.
+- `status` is OCPP 1.6's: `unknown`, `available`, `preparing`, `charging`, `suspendedEv`, `suspendedEvse`, `finishing`,
+  `faulted`, `unavailable`.
+  - **`suspendedEv` and `finishing` mean the car is done**, and are read that way.
+  - A charger that stopped delivering because of a pause or a stop, by Gleanvolt or by itself, is `suspendedEvse`.
 - `powerWatts` is what it delivers, all phases together, in **watts**.
-- `currentAmps` is the active setpoint as Gleanvolt last set it: **0 while the plugin holds a pause**.
-  `chargingAllowed` is whether the charger is in the state a start puts it in, a pause under a start
-  included. Without either, Gleanvolt makes no decision that needs it.
+- `currentAmps` is the active current as Gleanvolt last set it: **0 while the plugin holds a pause**.
+- `chargingAllowed` is whether the charger is in the state a start puts it in, including a pause under a start.
+- Without `currentAmps` or `chargingAllowed`, Gleanvolt makes no decision that needs it.
 - `maxCurrentAmps` is the highest current the charger takes now, when it says.
 - `mode` is the charger's own name for its mode, for display only.
 
-The rules: `readAt` no more than 5 minutes ahead of Gleanvolt's clock and no older than 1 minute; a known
-`status`; `powerWatts` 0 to 100 000; `currentAmps` 0 to 80; `maxCurrentAmps` 6 to 80; `mode` at most 50
-characters.
+The rules:
 
-**`SetCurrent(command)`**, from Gleanvolt: `{ "id": {…}, "amps": 10, "reason": "…" }`. Below the charger's
-minimum (0, in practice) is a **pause**: the session stays open. A charger that takes nothing below 6 A
-pauses some other way (its start/stop switch) and remembers it, so the next setpoint of 6 A or more
-resumes, the setpoint first.
+- `readAt` is no more than 5 minutes ahead of Gleanvolt's clock and no older than 1 minute.
+- `status` is a known value.
+- `powerWatts` is 0 to 100 000.
+- `currentAmps` is 0 to 80.
+- `maxCurrentAmps` is 6 to 80.
+- `mode` is at most 50 characters.
 
-**`SetChargingAllowed(command)`**, from Gleanvolt: `{ "id": {…}, "allowed": false, "reason": "…" }`. Lets
-the charger charge, or stops it, whatever it was doing. It never touches the setpoint, and a start while
-paused stays paused.
+**`SetCurrent(command)`**, from Gleanvolt: `{ "id": {…}, "amps": 10, "reason": "…" }`.
 
-**`CommandDone(result)`**, to Gleanvolt, after every command: `{ "inReplyTo": {…}, "succeeded": true }`,
-or `"succeeded": false` with an English `error`. Gleanvolt waits 10 seconds for it
-(`ExternalCharger:CommandTimeout`); a command not answered by then failed. Carry out commands one at a
-time and in order: a stop must not overtake the setpoint before it.
+- A value below the charger's minimum (0, in practice) is a **pause**: the session stays open.
+- A charger that takes nothing below 6 A pauses some other way (its start/stop switch) and remembers it. The next
+  current of 6 A or more resumes, with the current set first.
 
-**Status.** Report anything that keeps the plugin from controlling the charger with `ReportStatus`, with
-`needsOwner` when only the owner can fix it: no address, a password the plugin can't send, a setting on
-the charger that fights the control loop.
+**`SetChargingAllowed(command)`**, from Gleanvolt: `{ "id": {…}, "allowed": false, "reason": "…" }`. It lets the
+charger charge, or stops it, whatever it was doing. It never changes the current. A start while paused stays paused.
 
-**When the charger is unavailable** (#441). No plugin connected, a refused hello, `healthy: false`, or reads
-that fail make the charger unavailable once it has lasted 2 minutes (`ChargeControl:ChargerUnavailableAfter`).
-Gleanvolt then suspends a running mode, releases the battery hold, and starts no mode until the charger is
-back, when the mode resumes by itself. So report `healthy: false` only for something that stops the charger
-being controlled, and `healthy: true` again as soon as it is fixed. See
-[When the charger is unavailable](CHARGE_CONTROL.md#when-the-charger-is-unavailable).
+**`CommandDone(result)`**, to Gleanvolt, after every command: `{ "inReplyTo": {…}, "succeeded": true }`, or
+`"succeeded": false` with an `error` in English.
 
-**What Gleanvolt does with it.** Everything: the Overview, the charging modes, sessions, Home Assistant. **Settings → Plugins** shows the session, the remembered
-plugin with **Forget**, the last refusal, and links to the plugin's page. There is no register snapshot.
+- Gleanvolt waits 10 seconds for it (`ExternalCharger:CommandTimeout`). A command not answered by then failed.
+- Carry out commands one at a time and in order. A stop must not overtake the current change sent before it.
+
+**Status.** Report anything that keeps the plugin from controlling the charger with `ReportStatus`. Add `needsOwner`
+when only the owner can fix it: no address, a password the plugin can't send, a setting on the charger that fights the
+control loop.
+
+**When the charger is unavailable.** The charger becomes unavailable when one of these lasts 2 minutes
+(`ChargeControl:ChargerUnavailableAfter`): no plugin connected, a refused hello, `healthy: false`, or reads that fail.
+
+- Gleanvolt then suspends a running mode, releases the battery hold, and starts no mode.
+- When the charger is back, the mode resumes by itself.
+- So report `healthy: false` only for something that stops the charger being controlled. Report `healthy: true` again
+  as soon as it is fixed.
+
+See [When the charger is unavailable](CHARGE_CONTROL.md#when-the-charger-is-unavailable).
+
+**What Gleanvolt does with it.** Everything: the Overview, the charging modes, sessions, Home Assistant. **Settings →
+Plugins** shows the session, the remembered plugin with **Forget**, the last refusal, and links to the plugin's page.
+There is no register snapshot.
 
 ## The inverter kind
 
-Hub: `/providers/inverter`. A program outside Gleanvolt **is** the inverter's driver: it reads the inverter
-every poll and carries out the battery hold and grid export commands. One plugin per device: an inverter
-plugin and a charger plugin run side by side, even from one vendor. The kind is always on: since 1.5 Gleanvolt
-has no built-in inverter driver, and without a plugin it reads nothing and its plans don't act. Gleanvolt never sends the plugin an address, a unit id, a topology or a tuning
-value: those are on the plugin's own page.
+Hub: `/providers/inverter`. A plugin of this kind **is** the inverter's driver. It reads the inverter on every poll,
+and carries out the battery hold and grid export commands.
 
-**`Hello(hello)` → `InverterWelcome`.** The hello must carry `inverter`, what it can do and what it is; a hello
-without it is refused as `invalid`:
+- One plugin per device: an inverter plugin and a charger plugin run side by side, even from one maker.
+- The kind is always on. Gleanvolt has no inverter driver of its own. Without a plugin it reads nothing, and its plans
+  don't act.
+- Gleanvolt never sends the plugin an address, a unit id, a topology or a tuning value. Those are set on the plugin's
+  own page.
+
+**`Hello(hello)` → `InverterWelcome`.** The hello must carry `inverter`: what the inverter can do and what it is. A
+hello without it is refused as `invalid`.
 
 ```json
 {
@@ -1112,13 +1192,16 @@ without it is refused as `invalid`:
 }
 ```
 
-`device` is reported, never acted on: Gleanvolt shows it and the REST API's `/site` forwards it as
-`inverter` and `inverterDriver`. When the owner changes it on the plugin's page, send it again with
-**`Describe(device)`**. The first inverter plugin is remembered (`ExternalProviders:inverter:RememberedId`) and any other is
-refused with `another-provider` until **Forget**, as for chargers. The welcome adds `dryRun` and `timeZone`.
+- `device` is only reported, never acted on. Gleanvolt shows it, and the REST API's `/site` passes it on as `inverter`
+  and `inverterDriver`.
+- When the owner changes the device on the plugin's page, send it again with **`Describe(device)`**.
+- The first inverter plugin is remembered (`ExternalProviders:inverter:RememberedId`). Any other is refused with
+  `another-provider` until **Forget**, as for chargers.
+- The welcome adds `dryRun` and `timeZone`.
 
-**`RefreshRequested(request)`**, every poll (5 s): read the inverter and answer with `Publish`, `inReplyTo`
-set, within 5 seconds (`ExternalInverter:ReadTimeout`). It is also Gleanvolt's heartbeat (see the failsafe).
+**`RefreshRequested(request)`** comes on every poll (5 s). Read the inverter and answer with `Publish`, with
+`inReplyTo` set, within 5 seconds (`ExternalInverter:ReadTimeout`). It is also Gleanvolt's heartbeat (see the
+failsafe below).
 
 **`Publish(reading)` → `PublishResult`.**
 
@@ -1135,59 +1218,93 @@ set, within 5 seconds (`ExternalInverter:ReadTimeout`). It is also Gleanvolt's h
 }
 ```
 
-`gridWatts` is positive importing and negative exporting; `batteryWatts` positive charging and negative
-discharging. The rules: `readAt` no more than 5 minutes ahead of Gleanvolt's clock and no older than
-1 minute; `pvWatts` 0 to 1 000 000; `gridWatts`, `batteryWatts` and each phase −1 000 000 to 1 000 000;
-`batterySocPercent` 0 to 100. `InverterReadingRules` in the contracts words them.
+- `gridWatts` is positive when importing and negative when exporting.
+- `batteryWatts` is positive when charging and negative when discharging.
 
-**`SetBatteryHold(command)`**: `{ "id": {…}, "hold": true, "activePowerTargetWatts": 0, "dryRun": false,
-"reason": "…" }`. Answer with **`HoldDone`**: `held`, `activePowerTargetWatts`, `armedAt`, `wrote`, or an
-English `error`.
+The rules:
 
-**`SetExport(command)`**: `target` is `unchanged`, `on`, `off`, `release` or `maximum`, with `maximumWatts`
-where it needs one, and `dryRun`. Answer with **`ExportDone`**: `exportOn`, `wrote`, `inverterAtZero`,
-`limitWatts`, `readWatts`, `registerWatts`, `holdsExportOff`, or an English `error`. In dry run write nothing
-and answer what would have been. Gleanvolt waits 10 seconds for either answer
-(`ExternalInverter:CommandTimeout`).
+- `readAt` is no more than 5 minutes ahead of Gleanvolt's clock and no older than 1 minute.
+- `pvWatts` is 0 to 1 000 000.
+- `gridWatts`, `batteryWatts` and each phase are −1 000 000 to 1 000 000.
+- `batterySocPercent` is 0 to 100.
 
-**The failsafe.** What the plugin holds on the inverter must end on its own when Gleanvolt goes away: when no
-refresh has come for 2 minutes, and when the plugin stops. A hold the inverter ends by itself (SolaX's timed
-command) needs only not to be renewed; a lasting setting (Huawei's maximum discharge power at 0) is written
-back. The .NET SDK calls `IInverterSource.GleanvoltWentQuietAsync` for this.
+`InverterReadingRules` in the contracts states them.
 
-**When the inverter is unavailable.** No plugin, a refused hello, `healthy: false`, or reads that fail, for
-2 minutes (`ExternalInverter:UnavailableAfter`): Gleanvolt suspends a running mode, releases the battery
-hold, starts no mode, and the Overview says why. The mode resumes by itself when readings return.
+**`SetBatteryHold(command)`**: `{ "id": {…}, "hold": true, "activePowerTargetWatts": 0, "dryRun": false, "reason": "…" }`.
+Answer with **`HoldDone`**: `held`, `activePowerTargetWatts`, `armedAt`, `wrote`, or an `error` in English.
+
+**`SetExport(command)`**: `target` is `unchanged`, `on`, `off`, `release` or `maximum`, with `maximumWatts` where it
+needs one, and `dryRun`. Answer with **`ExportDone`**: `exportOn`, `wrote`, `inverterAtZero`, `limitWatts`,
+`readWatts`, `registerWatts`, `holdsExportOff`, or an `error` in English.
+
+- In dry run, write nothing and answer what would have happened.
+- Gleanvolt waits 10 seconds for either answer (`ExternalInverter:CommandTimeout`).
+
+**The failsafe.** Whatever the plugin holds on the inverter must end by itself when Gleanvolt goes away. That is, when
+no refresh has come for 2 minutes, and when the plugin stops.
+
+- A hold that the inverter ends by itself (SolaX's timed command) only needs to not be renewed.
+- A lasting setting (Huawei's maximum discharge power at 0) is written back.
+- The .NET SDK calls `IInverterSource.GleanvoltWentQuietAsync` for this.
+
+**When the inverter is unavailable.** When one of these lasts 2 minutes (`ExternalInverter:UnavailableAfter`): no
+plugin, a refused hello, `healthy: false`, or reads that fail. Gleanvolt then suspends a running mode, releases the
+battery hold, starts no mode, and the Overview says why. The mode resumes by itself when readings return.
 
 ## The protocol, for a client in another language
 
-The hubs are [ASP.NET Core SignalR](https://learn.microsoft.com/aspnet/core/signalr/introduction)
-hubs on Gleanvolt's web port, using the JSON hub protocol. Any SignalR client library works: there
-are official ones for JavaScript and Java, and community ones for Python, Go and others. Without one:
+The hubs are [ASP.NET Core SignalR](https://learn.microsoft.com/aspnet/core/signalr/introduction) hubs on Gleanvolt's
+web port. They use the JSON hub protocol. Any SignalR client library works: there are official ones for JavaScript
+and Java, and community ones for Python, Go and others. Without a library:
 
 1. **Negotiate.** `POST http://<host>:8090/providers/tariff/negotiate?negotiateVersion=1` with the
    `Authorization: Bearer <token>` header. The answer contains a `connectionToken`.
 2. **Connect.** Open a WebSocket to
    `ws://<host>:8090/providers/tariff?id=<connectionToken>&access_token=<token>`.
-3. **Handshake.** Send `{"protocol":"json","version":1}` followed by the record separator `0x1E`.
-   The host answers `{}` + `0x1E`.
+3. **Handshake.** Send `{"protocol":"json","version":1}` followed by the record separator `0x1E`. Gleanvolt answers
+   `{}` + `0x1E`.
 4. **Messages.** Every message is a JSON object followed by `0x1E`.
    - Call a hub method:
      `{"type":1,"invocationId":"1","target":"Hello","arguments":[{"providerId":"my-tariff","name":"My tariff","version":"1.0","contractMajor":1,"contractMinor":0}]}`
-   - Its result comes back as `{"type":3,"invocationId":"1","result":{…}}`, or with `"error"` instead
-     of `"result"`.
-   - Gleanvolt calls the provider with `{"type":1,"target":"RefreshRequested","arguments":[{"id":{"value":"…"},"requestedAt":"…"}]}`,
+   - Its result comes back as `{"type":3,"invocationId":"1","result":{…}}`, or with `"error"` instead of `"result"`.
+   - Gleanvolt calls the plugin with `{"type":1,"target":"RefreshRequested","arguments":[{"id":{"value":"…"},"requestedAt":"…"}]}`,
      and `Goodbye` the same way, with no `invocationId`: no answer is expected.
-   - Pings are `{"type":6}`. Send one at least every 15 seconds while idle, and expect one from the
-     host. A connection that hears nothing for 30 seconds is closed.
+   - Pings are `{"type":6}`. Send one at least every 15 seconds while idle, and expect one from Gleanvolt. A
+     connection that hears nothing for 30 seconds is closed.
 
-Property names are camelCase. Enums are strings (`"low"`), though numbers are read too. Times are
-ISO 8601. One message may be up to 1 MiB; a larger one closes the connection.
+- Property names are camelCase.
+- Enums are strings (`"low"`), though numbers are read too.
+- Times are ISO 8601.
+- One message may be up to 1 MiB. A larger one closes the connection.
 
-The hello may carry `"pageUrl":"http://…"`; see [the provider's own page](#the-providers-own-page).
-A provider in another language checks the ticket itself, as described there.
+The hello may carry `"pageUrl":"http://…"` (see [The plugin's own page](#the-plugins-own-page)). A plugin in another
+language checks the ticket itself, as described there.
 
-The method names: `Hello`, `ReportStatus`, `Publish` and `CommandDone` (charger only) on the hub;
-`RefreshRequested`, `SiteChanged` (solar forecast and weather), `VehicleChanged` and
-`ChargingSessionChanged` (vehicle only), `SetCurrent` and `SetChargingAllowed` (charger only) and `Goodbye`
-on the provider.
+The method names:
+
+- on the hub: `Hello`, `ReportStatus`, `Publish`, `CommandDone` (charger), `Describe` (inverter), `HoldDone` and
+  `ExportDone` (inverter);
+- on the plugin: `RefreshRequested`, `SiteChanged` (solar forecast and weather), `VehicleChanged` and
+  `ChargingSessionChanged` (vehicle), `SetCurrent` and `SetChargingAllowed` (charger), `SetBatteryHold` and
+  `SetExport` (inverter), and `Goodbye`.
+
+## How Gleanvolt handles it inside
+
+These details are about Gleanvolt's side. A plugin writer can usually skip them.
+
+**The waiting list for pairing.** Gleanvolt keeps each pairing request in memory only. It keeps the kind, the id, the
+name, the version, the source address, the code and the time.
+
+- It holds at most 16 requests. One more drops the oldest.
+- A request expires after 15 minutes in which the plugin neither sent a request nor collected.
+- One source address may send 10 requests a minute.
+- A request from the same plugin id and the same address replaces the earlier one. This is because a container started
+  without its data volume has a new secret each time.
+
+**Framing after pairing.** The page's `frame-ancestors` follows the address in use.
+
+- For a paired address it is any host on that address's port (`http://*:8090 https://*:8090`), as for a Gleanvolt on
+  the same machine. The search found Gleanvolt at an IP address, while the owner's browser may open it at
+  `gleanvolt.local`. The ticket still decides who sees the page.
+- `Gleanvolt:FrameAncestors` wins when it is set.
+- A configured endpoint keeps its own origin (`ProviderPageFraming.Sources(credentials, configured)`).
