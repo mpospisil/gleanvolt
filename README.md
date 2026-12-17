@@ -139,6 +139,7 @@ Each list below has the plugins, the models, and a setup page for each device.
   [gleanvolt-inverters](https://github.com/mpospisil/gleanvolt-inverters#the-plugins).
 - **EV chargers** — go-e, Huawei SCharger, Shelly TopAC and SolaX HAC/EVC:
   [gleanvolt-chargers](https://github.com/mpospisil/gleanvolt-chargers#the-plugins).
+- **Tesla** (Wall Connector and the car, over Bluetooth; expected): [gleanvolt-tesla](https://github.com/mpospisil/gleanvolt-tesla#the-plugins).
 - **The car's battery level** (optional) — Volkswagen, Škoda and the other VW Group brands:
   [gleanvolt-cars](https://github.com/mpospisil/gleanvolt-cars#the-plugins).
 - **Grid prices and the weather** (optional) — Spotovky and OpenWeather:

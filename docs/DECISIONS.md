@@ -4,6 +4,34 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-16 — Tesla is steered through the car over Bluetooth; the Wall Connector's local API only reads
+
+**Found.** The Wall Connector Gen 3 / Universal local API reports vitals and cannot start, stop or set a current.
+Those go to the car, which takes commands over Bluetooth LE.
+
+**Decided.** A separate repository, `gleanvolt-tesla`, with two plugins: `tesla-wallconnector` (charger, port 8112)
+reads the Wall Connector over the LAN and carries Gleanvolt's commands to the Tesla over Bluetooth; `tesla` (car, port
+8113) reports battery level and charging state over the same link. The link is either TeslaBleHttpProxy (pinned
+2.5.0) or an ESP32 with ESPHome and yoziru/esphome-tesla-ble (pinned commit). Both pair with the **Charging Manager**
+role, the weakest key that can charge. The plugin **reports and does not enforce**: it never wakes the car on a timer,
+and a visitor's plug-in may wake the owner's Tesla once. Both plugins are **Expected**.
+
+**Rules settled while building.**
+- The charger reading never has a null `CurrentAmps` or `ChargingAllowed` while the Wall Connector reads:
+  `ExternalChargerDriver.ReadSettingsAsync` throws on null and Gleanvolt would stop deciding. The plugin reports the
+  measured current when it set none, and "allowed" unless it holds a stop.
+- A stop or pause reaches the Tesla only when that Tesla is the car charging.
+- After the plugin's own stop, a self-start is adopted only after a 30 s grace.
+- A start or setpoint with no vehicle on the Wall Connector fails without contacting the car.
+
+**Consequences accepted.** If Gleanvolt goes away mid-charge the car keeps the last current. A command can fail while
+the car wakes; the next poll retries, so the first setpoint may land a poll late. A sleeping car's battery level is
+stale and shown with its age. On plug-in the car charges at its own saved amps until Gleanvolt's first decision. The
+ESP32 backend depends on a community component we do not control. Lowest accepted amps, wake time and ESP32 memory are
+unverified on hardware.
+
+---
+
 ## 2026-12-16 — Charger plugins by strangers: a skill with a documentation-only route, and a stop held while Gleanvolt asks
 
 **Found.** Two chargers considered first can't be driven: the **A-Z Charger Crystal** speaks only 433 MHz radio to
