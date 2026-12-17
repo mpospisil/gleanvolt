@@ -4,6 +4,34 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-17 — The plugin guide: PROVIDERS.md for plugin writers, with a picture
+
+**What.** `docs/PROVIDERS.md` is now **Writing a plugin**, for developers, in plain English for readers whose first
+language isn't English: one fact per sentence, terms explained once ("kind", "hub", "token", "pairing request",
+"ticket"), "plugin" throughout ("provider" only inside code names). It opens with what a plugin is, a picture of how
+one works (`docs/images/how-a-plugin-works*.svg`, light and dark), and **Start here**: per kind the package, the plugin
+or sample to copy and the AI skill, then five steps. The reference follows in the same order as before; maintainer
+details (the pairing waiting list, framing after pairing) moved to a last section.
+
+**Cut and moved.** Issue numbers and history ("before #NNN", "removed in") are gone; the rules they explained stay.
+How a shipped plugin runs (images, `linux/amd64`/`arm64`, the localhost endpoint, the release zips) is in
+`deploy/README.md`'s Shipped plugins; the guide links there.
+
+**Corrected.** Seven kinds, not five (grid price and inverter were missing from the opening table); the contract
+table from the code (tariff 1.4); the shipped list from the plugin repos' main branches, unreleased ones marked
+(Alfen, Tesla); the remark that the samples need a copied token (they pair); the protocol's method list gains the
+inverter's (`Describe`, `HoldDone`, `ExportDone`, `SetBatteryHold`, `SetExport`).
+
+**Checked.** Every backticked name of the old page is in the new page or in `deploy/README.md`, except two old
+release tags. Every `PROVIDERS.md#…` link in this repo and the plugin repos lands on a heading: the kind headings,
+`Pairing` and `Shipped plugins` kept their names; `The provider's own page` became `The plugin's own page`, and
+`docs/VEHICLE.md` follows. Issue references 41 → 0; sentences over 30 words 55 → 1.
+
+**Files.** `docs/PROVIDERS.md`, `docs/images/how-a-plugin-works.svg`, `…-dark.svg`, `deploy/README.md`,
+`docs/VEHICLE.md`, `README.md`.
+
+---
+
 ## 2026-12-17 — A picture of Gleanvolt, its plugins and your devices
 
 **What.** One drawing for owners: the internet (optional grid prices, weather, solar forecast; the car maker's
