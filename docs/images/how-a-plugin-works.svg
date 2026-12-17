@@ -15,9 +15,9 @@
       .name { font-size: 15px; font-weight: 600; fill: #1f2328; text-anchor: middle; }
       .name-l { font-size: 15px; font-weight: 600; fill: #1f2328; }
       .name-w { font-size: 17px; font-weight: 700; fill: #ffffff; text-anchor: middle; }
-      .small { font-size: 13px; fill: #59636e; text-anchor: middle; }
-      .small-l { font-size: 13px; fill: #59636e; }
-      .code { font-size: 13px; font-family: ui-monospace, Menlo, Consolas, monospace; fill: #59636e; text-anchor: middle; }
+      .small { font-size: 14px; fill: #59636e; text-anchor: middle; }
+      .small-l { font-size: 14px; fill: #59636e; }
+      .code { font-size: 14px; font-family: ui-monospace, Menlo, Consolas, monospace; fill: #59636e; text-anchor: middle; }
       .step { font-size: 14px; font-weight: 600; fill: #0550ae; text-anchor: middle; }
       .step-s { font-size: 13px; font-weight: 600; fill: #0550ae; text-anchor: middle; }
       .step-grey { font-size: 14px; font-weight: 600; fill: #59636e; text-anchor: middle; }
@@ -25,6 +25,7 @@
       .talk2 { stroke: #0969da; stroke-width: 2.5; fill: none; marker-start: url(#a-blue); marker-end: url(#a-blue); }
       .frame { stroke: #59636e; stroke-width: 2; stroke-dasharray: 6 4; fill: none; marker-end: url(#a-grey); }
       .inner { stroke: #59636e; stroke-width: 2; fill: none; marker-start: url(#a-grey); marker-end: url(#a-grey); }
+      .join { stroke: #59636e; stroke-width: 2; fill: none; }
       .num { fill: #0969da; }
       .num-t { font-size: 13px; font-weight: 700; fill: #ffffff; text-anchor: middle; }
     </style>
@@ -40,7 +41,7 @@
   <!-- the SDK -->
   <rect class="band" x="44" y="80" width="452" height="232" rx="10"/>
   <text class="name-l" x="64" y="106">The SDK</text>
-  <text class="code" x="330" y="106" style="text-anchor: middle">Gleanvolt.&lt;Kind&gt;.Hosting</text>
+  <text class="code" x="330" y="106" style="text-anchor: middle">Gleanvolt.*.Hosting</text>
   <rect class="node" x="64" y="122" width="412" height="48" rx="8"/>
   <text class="name" x="270" y="143">Pairing</text>
   <text class="small" x="270" y="161">asks to be paired, shows the code, keeps the token</text>
@@ -56,7 +57,7 @@
   <text class="name" x="270" y="374">Your code</text>
   <text class="small" x="270" y="396">reads the device · carries out commands</text>
   <text class="small" x="270" y="416">says what is wrong, in the owner's words</text>
-  <path class="inner" d="M270,318 L270,334"/>
+  <path class="join" d="M270,312 L270,340"/>
 
   <!-- the device -->
   <rect class="node" x="44" y="510" width="452" height="76" rx="10"/>
@@ -104,6 +105,6 @@
   <text class="step" x="670" y="245">with the token</text>
   <text class="step-s" x="650" y="265">hello · publish · requests · commands</text>
   <!-- the page -->
-  <path class="frame" d="M482,290 L818,316"/>
-  <text class="step-grey" x="650" y="330">its page</text>
+  <path class="frame" d="M818,316 L482,290"/>
+  <text class="step-grey" x="650" y="330">opens its page, with a ticket</text>
 </svg>

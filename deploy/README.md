@@ -544,6 +544,8 @@ own (`OPENWEATHER_PLUGIN_TAG`, `SOLAX_PLUGIN_TAG`, `VOLKSWAGEN_PLUGIN_TAG` and s
 | `volkswagen` | the car: a Volkswagen ID., live from volkswagen.de | 8095 |
 | `skoda` | the car: a Škoda, through the MyŠkoda Public API | 8101 |
 | `vwgroup` | the car: any VW Group brand, from the EU Data Act portal | 8102 |
+| `solax-inverter` | the inverter: SolaX X1/X3 hybrid inverters | 8107 |
+| `huawei-inverter` | the inverter: Huawei SUN2000 with a battery | 8108 |
 
 To run one:
 

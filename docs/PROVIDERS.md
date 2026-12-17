@@ -151,7 +151,7 @@ released with the SDK.
 - **`Gleanvolt.Cars.Hosting`**, for a car. See [A car plugin on `Gleanvolt.Cars.Hosting`](#a-car-plugin-on-gleanvoltcarshosting).
 - **`Gleanvolt.Feeds.Hosting`**, for a data feed: weather, solar forecast, tariff or grid price. Start it with
   `FeedPluginHost.CreateWeatherBuilder<TFeed>`, `CreateSolarForecastBuilder<TFeed>`, `CreateTariffBuilder<TFeed>` or
-  `CreateGridPriceBuilder`. The plugin implements a `PluginFeed` (its source, status and last publish). Its page is a
+  `CreateGridPriceBuilder<TFeed>`. The plugin implements a `PluginFeed` (its source, status and last publish). Its page is a
   `FeedFrame` in the shared host. The namespace is `Gleanvolt.Feeds`.
 
 **Talking Modbus.** `Gleanvolt.Modbus` (MIT) is a Modbus TCP client. It sends one request at a time, spaced out. It
@@ -320,8 +320,9 @@ people, set one.
 - has the same plugin id as a request from another address. Two plugins can't both be that one: reject the one you
   don't know;
 - is for a kind that is turned off;
-- is for a charger while Gleanvolt remembers another charger plugin. The token would be handed over for a connection
-  that is then refused. Forget the remembered one first.
+- is for a kind that remembers its plugin (charger, inverter, car, grid price) while Gleanvolt remembers another
+  plugin of that kind. The token would be handed over for a connection that is then refused. Forget the remembered
+  one first.
 
 **After pairing.**
 
@@ -367,7 +368,7 @@ setting. The SDK waits 5 minutes.
 | `contract-major` | The plugin speaks another major version of the contract. |
 | `another-provider` | A different plugin is connected for this kind. For a kind that remembers its plugin, also any plugin other than the remembered one, connected or not. |
 | `limits` | Charger only: the charger can't do what `ChargeControl` is set to. The reason names the setting. |
-| `invalid` | The id or the name is missing or malformed, or the charger's or inverter's description makes no sense. |
+| `invalid` | The id or the name is missing or malformed. Or, for a charger, its capabilities make no sense. Or, for an inverter, the hello has no `inverter` part. |
 
 **Goodbye.** Before Gleanvolt closes a session itself, it sends `Goodbye(reasonCode, reason)`:
 
@@ -409,9 +410,10 @@ text per language:
 
 | `code` | What Gleanvolt says (English) |
 | --- | --- |
-| `not-set-up` | the account isn't entered yet; enter it on the provider's page |
-| `needs-sign-in` | sign in on the provider's page |
-| `needs-code` | enter the code you were sent, on the provider's page |
+| `not-set-up` | the account isn't entered yet; enter it on the plugin's page |
+| `not-set-up`, from a charger plugin | the charger isn't set up yet; set it up on the plugin's page |
+| `needs-sign-in` | sign in on the plugin's page |
+| `needs-code` | enter the code you were sent, on the plugin's page |
 | `unreachable` | its service can't be reached |
 | `rate-limited` | its service is limiting requests; it tries again later |
 | `refused` | its service refused the account or the request |
@@ -426,7 +428,8 @@ text per language:
 - Gleanvolt keeps at most 16 languages of 1 000 characters each. It drops a key that isn't a language tag, or an empty
   text, without refusing the status.
 - `GET /api/v1/providers` returns `statusCode` and `statusText` (the English, as Gleanvolt words it) beside
-  `statusMessage`.
+  `statusMessage`. In `statusText`, "the plugin's page" reads "the provider's page", except in the charger's
+  `not-set-up`.
 
 ## The plugin's own page
 
