@@ -62,13 +62,15 @@ Every mode stops by itself when the car is full or unplugged. The service always
 
 Your inverter, charger or car isn't listed? You can add it:
 
-- **With an AI agent** such as Claude Code: the [gleanvolt-inverter-plugin](skills/gleanvolt-inverter-plugin/SKILL.md)
-  skill writes an inverter plugin with you and tests it on your device. Skills for chargers and cars are coming.
+- **With an AI agent** such as Claude Code: a skill writes the plugin with you and tests it on your device. There
+  are skills for [inverters](skills/gleanvolt-inverter-plugin/SKILL.md), [chargers](skills/gleanvolt-charger-plugin/SKILL.md)
+  and [grid prices](skills/gleanvolt-grid-price-plugin/SKILL.md).
 - **In .NET:** copy the nearest plugin and build on the SDK, which is on nuget.org under the MIT licence.
 
 Then hand it in as a pull request to the plugin repository for its kind, or keep it in your own repository and ask
 to have it listed. The manual's [Add your own device](https://mpospisil.github.io/gleanvolt/latest/en/devices/add-your-own/)
-has the steps.
+has the steps for an owner. For a developer, **[Writing a plugin](docs/PROVIDERS.md)** explains how a plugin works,
+where to start for each kind, and every rule Gleanvolt checks.
 
 ## Get started
 
