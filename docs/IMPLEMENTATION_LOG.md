@@ -23,7 +23,11 @@ Solar + grid); the house at 0.4 kW with breakfast and evening rises; a 9 kWh bat
 to 3 kW; a car between 4.1 and 11 kW. Tuned so the charts differ where the modes do: at the planned 40 % the battery was
 full by 09:45 and Solar and Forecasted looked the same. Fast is drawn on a morning (07:00–09:00), because by the
 afternoon the battery is full and "the battery stays out of it" was invisible. Targeted is plugged in at 14:00, books
-the battery from its level then, and tops up a 2–4.1 kW sun from the grid, as the real grid bridge does.
+the battery from its level then, and paces as the planner's Cheapest does (`TargetedChargePlanner.PaceOverWindow`):
+what the sun ahead can't reach is added on top of the sun from now on, and any sun runs at the floor once the sun
+can't finish alone, so the chart finishes in the evening and buys nothing at night. (The design asked for a grid block
+just before departure; the final review caught that Cheapest doesn't do that, and the manual's "as late as possible"
+was corrected with it.)
 
 **Wording (manual, en and cs).** Each mode page opens with the caption sentence and the chart, then **When to choose
 it**. Shorter sentences; *surplus* and *battery loan* link to the glossary; "SOC" only in on-screen field names; the

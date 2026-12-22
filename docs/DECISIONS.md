@@ -18,7 +18,7 @@ pin what each chart must show (Solar's car waits for 95 %, Forecasted's battery 
 `Solar` gets its own reference page, `docs/MODE_SOLAR.md`, so every mode has one page and one picture.
 
 **Consequences.** The numbers are a model, tuned to read clearly (the battery at 25 % at 05:00, a 3 kW battery charge
-rate, Fast on a morning, Targeted plugged in at 14:00); captions say "a typical sunny day", never an amount you will
+rate, Fast on a morning, Targeted plugged in at 14:00 and paced as the planner's Cheapest); captions say "a typical sunny day", never an amount you will
 get. Changing a chart means changing the model or the strings and running `npm run charts`.
 
 ---
