@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="610" viewBox="0 0 1280 610" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>How a plugin works</title>
+  <desc>How a plugin works. The plugin is its own program: your code reads the device and carries out commands, and the SDK handles the connection, pairing and the plugin's own page. 1: the plugin sends a pairing request to Gleanvolt. 2: the owner presses Accept, and the plugin gets the token. 3: the plugin connects to its kind's hub with the token: hello, publish, requests and commands. Gleanvolt shows the plugin's own page on Settings. Below the plugin is the device or data source, reached over Modbus, HTTP or a cloud API.</desc>
+  <defs>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4493f8"/></marker>
+    <marker id="a-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9198a1"/></marker>
+    <style>
+      .bg { fill: #0d1117; }
+      .band { fill: #151b23; stroke: #3d444d; stroke-width: 1.5; }
+      .computer { fill: #0d1117; stroke: #9198a1; stroke-width: 2; }
+      .band-title { font-size: 16px; font-weight: 700; fill: #e6edf3; }
+      .node { fill: #161b22; stroke: #656c76; stroke-width: 1.5; }
+      .plugin { fill: #102a4c; stroke: #4493f8; stroke-width: 1.5; }
+      .gv { fill: #e6edf3; }
+      .name { font-size: 15px; font-weight: 600; fill: #e6edf3; text-anchor: middle; }
+      .name-l { font-size: 15px; font-weight: 600; fill: #e6edf3; }
+      .name-w { font-size: 17px; font-weight: 700; fill: #0d1117; text-anchor: middle; }
+      .small { font-size: 14px; fill: #9198a1; text-anchor: middle; }
+      .small-l { font-size: 14px; fill: #9198a1; }
+      .code { font-size: 14px; font-family: ui-monospace, Menlo, Consolas, monospace; fill: #9198a1; text-anchor: middle; }
+      .step { font-size: 14px; font-weight: 600; fill: #79c0ff; text-anchor: middle; }
+      .step-s { font-size: 13px; font-weight: 600; fill: #79c0ff; text-anchor: middle; }
+      .step-grey { font-size: 14px; font-weight: 600; fill: #9198a1; text-anchor: middle; }
+      .talk { stroke: #4493f8; stroke-width: 2; fill: none; marker-end: url(#a-blue); }
+      .talk2 { stroke: #4493f8; stroke-width: 2.5; fill: none; marker-start: url(#a-blue); marker-end: url(#a-blue); }
+      .frame { stroke: #9198a1; stroke-width: 2; stroke-dasharray: 6 4; fill: none; marker-end: url(#a-grey); }
+      .inner { stroke: #9198a1; stroke-width: 2; fill: none; marker-start: url(#a-grey); marker-end: url(#a-grey); }
+      .join { stroke: #9198a1; stroke-width: 2; fill: none; }
+      .num { fill: #4493f8; }
+      .num-t { font-size: 13px; font-weight: 700; fill: #0d1117; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1280" height="610"/>
+
+  <!-- ===== Your plugin ===== -->
+  <rect class="computer" x="20" y="16" width="500" height="444" rx="12"/>
+  <text class="band-title" x="40" y="44">Your plugin</text>
+  <text class="small-l" x="40" y="64">its own program, on any computer in your network</text>
+
+  <!-- the SDK -->
+  <rect class="band" x="44" y="80" width="452" height="232" rx="10"/>
+  <text class="name-l" x="64" y="106">The SDK</text>
+  <text class="code" x="330" y="106" style="text-anchor: middle">Gleanvolt.*.Hosting</text>
+  <rect class="node" x="64" y="122" width="412" height="48" rx="8"/>
+  <text class="name" x="270" y="143">Pairing</text>
+  <text class="small" x="270" y="161">asks to be paired, shows the code, keeps the token</text>
+  <rect class="node" x="64" y="186" width="412" height="48" rx="8"/>
+  <text class="name" x="270" y="207">Connection</text>
+  <text class="small" x="270" y="225">says hello, publishes, answers, reconnects by itself</text>
+  <rect class="node" x="64" y="250" width="412" height="48" rx="8"/>
+  <text class="name" x="270" y="271">Its own page</text>
+  <text class="small" x="270" y="289">settings, sign-in; checks Gleanvolt's ticket</text>
+
+  <!-- your code -->
+  <rect class="plugin" x="44" y="340" width="452" height="96" rx="10"/>
+  <text class="name" x="270" y="374">Your code</text>
+  <text class="small" x="270" y="396">reads the device · carries out commands</text>
+  <text class="small" x="270" y="416">says what is wrong, in the owner's words</text>
+  <path class="join" d="M270,312 L270,340"/>
+
+  <!-- the device -->
+  <rect class="node" x="44" y="510" width="452" height="76" rx="10"/>
+  <text class="name" x="270" y="540">The device or data source</text>
+  <text class="small" x="270" y="562">an inverter, a charger, a car's cloud, a price or weather service</text>
+  <path class="inner" d="M270,442 L270,504"/>
+  <text class="small-l" x="284" y="478">Modbus · HTTP · a cloud API</text>
+
+  <g transform="translate(60,0)">
+  <!-- ===== Gleanvolt ===== -->
+  <rect class="computer" x="740" y="16" width="460" height="444" rx="12"/>
+  <rect class="gv" x="764" y="32" width="412" height="44" rx="8"/>
+  <text class="name-w" x="970" y="60">Gleanvolt</text>
+
+  <rect class="node" x="764" y="94" width="412" height="76" rx="8"/>
+  <text class="name" x="970" y="122">Settings → Plugins</text>
+  <text class="small" x="970" y="142">the owner checks the code</text>
+  <text class="small" x="970" y="160">and presses Accept</text>
+
+  <rect class="node" x="764" y="188" width="412" height="62" rx="8"/>
+  <text class="name" x="970" y="214">The hub for its kind</text>
+  <text class="code" x="970" y="236">/providers/&lt;kind&gt;</text>
+
+  <rect class="node" x="764" y="268" width="412" height="62" rx="8"/>
+  <text class="name" x="970" y="294">The plugin's page, shown on Settings</text>
+  <text class="small" x="970" y="316">in a frame, opened with a ticket</text>
+
+  <text class="small" x="970" y="372">decides how the car charges,</text>
+  <text class="small" x="970" y="392">with what every plugin sends</text>
+
+  </g>
+
+  <!-- ===== between them ===== -->
+  <!-- 1: pairing request -->
+  <path class="talk" d="M482,138 L818,116"/>
+  <circle class="num" cx="590" cy="104" r="11"/><text class="num-t" x="590" y="109">1</text>
+  <text class="step" x="690" y="104">pairing request</text>
+  <!-- 2: the token -->
+  <path class="talk" d="M818,150 L482,156"/>
+  <circle class="num" cx="590" cy="180" r="11"/><text class="num-t" x="590" y="185">2</text>
+  <text class="step" x="696" y="185">Accept → the token</text>
+  <!-- 3: the session -->
+  <path class="talk2" d="M482,212 L818,218"/>
+  <circle class="num" cx="590" cy="240" r="11"/><text class="num-t" x="590" y="245">3</text>
+  <text class="step" x="670" y="245">with the token</text>
+  <text class="step-s" x="650" y="265">hello · publish · requests · commands</text>
+  <!-- the page -->
+  <path class="frame" d="M818,316 L482,290"/>
+  <text class="step-grey" x="650" y="330">opens its page, with a ticket</text>
+</svg>

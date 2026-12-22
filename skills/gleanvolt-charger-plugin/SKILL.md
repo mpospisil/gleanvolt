@@ -31,7 +31,7 @@ user is probably not a developer: you do the technical work, and they give you w
 
 Sources of truth, which this skill links to and doesn't replace: the
 [Gleanvolt.Chargers.Hosting README](https://github.com/mpospisil/gleanvolt/blob/main/src/Gleanvolt.Chargers.Hosting/README.md)
-(the package a plugin is built on), [the charger kind](https://github.com/mpospisil/gleanvolt/blob/main/docs/PROVIDERS.md#the-charger-kind)
+(the package a plugin is built on), [the charger kind](https://github.com/mpospisil/gleanvolt/blob/main/docs/WRITING_A_PLUGIN.md#the-charger-kind)
 (the contract: statuses, pause, stop and start, limits), and the four plugins already there. If they disagree with
 this skill, follow them and tell the user the skill is out of date.
 

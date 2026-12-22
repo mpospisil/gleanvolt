@@ -4,6 +4,64 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-17 — The plugin guide: PROVIDERS.md for plugin writers, with a picture
+
+**Renamed.** The page is now `docs/WRITING_A_PLUGIN.md`, after its title. Every link in this repository moved with it
+(the docs, the manual, the skills, the package READMEs). `docs/PROVIDERS.md` stays as a short "this page moved" page
+with the old section headings, so the plugin repositories' links and the READMEs already published on nuget.org still
+land. The README's "Add your own device" has the guide as its own bullet.
+
+**What.** `docs/PROVIDERS.md` is now **Writing a plugin**, for developers, in plain English for readers whose first
+language isn't English: one fact per sentence, terms explained once ("kind", "hub", "token", "pairing request",
+"ticket"), "plugin" throughout ("provider" only inside code names). It opens with what a plugin is, a picture of how
+one works (`docs/images/how-a-plugin-works*.svg`, light and dark), and **Start here**: per kind the package, the plugin
+or sample to copy and the AI skill, then five steps. The reference follows in the same order as before; maintainer
+details (the pairing waiting list, framing after pairing) moved to a last section.
+
+**Cut and moved.** Issue numbers and history ("before #NNN", "removed in") are gone; the rules they explained stay.
+How a shipped plugin runs (images, `linux/amd64`/`arm64`, the localhost endpoint, the release zips) is in
+`deploy/README.md`'s Shipped plugins; the guide links there.
+
+**Corrected.** Seven kinds, not five (grid price and inverter were missing from the opening table); the contract
+table from the code (tariff 1.4); the shipped list from the plugin repos' main branches, unreleased ones marked
+(Alfen, Tesla); the remark that the samples need a copied token (they pair); the protocol's method list gains the
+inverter's (`Describe`, `HoldDone`, `ExportDone`, `SetBatteryHold`, `SetExport`).
+
+**Checked.** Every backticked name of the old page is in the new page or in `deploy/README.md`, except two old
+release tags. Every `PROVIDERS.md#…` link in this repo and the plugin repos lands on a heading: the kind headings,
+`Pairing` and `Shipped plugins` kept their names; `The provider's own page` became `The plugin's own page`, and
+`docs/VEHICLE.md` follows. Issue references 41 → 0; sentences over 30 words 55 → 1.
+
+**Files.** `docs/PROVIDERS.md`, `docs/images/how-a-plugin-works.svg`, `…-dark.svg`, `deploy/README.md`,
+`docs/VEHICLE.md`, `README.md`.
+
+---
+
+## 2026-12-17 — A picture of Gleanvolt, its plugins and your devices
+
+**What.** One drawing for owners: the internet (optional grid prices, weather, solar forecast; the car maker's
+cloud), the home computer with Gleanvolt and a plugin per role (inverter, charger, optional car, optional data
+plugins), the web UI, and the devices (panels, inverter, home battery, grid, charger, car). No brand names: brands
+grow, and the caption links to Find your device instead. The solar forecast is drawn straight
+to Gleanvolt, which reads Solcast itself; only prices and weather arrive through plugins. Shown in the README under the plugins paragraph and above
+the table on the manual's "How Gleanvolt connects to your devices", en and cs.
+
+**How.** Hand-written SVG, the same conventions as the gleanvolt-tesla picture: real `<text>`, system fonts, a light
+and a dark palette. The README picks one with `<picture>` and `prefers-color-scheme`. The manual shows both and hides
+one with Starlight's `light:sl-hidden` / `dark:sl-hidden`, so it follows the site's own theme switch, not only the
+system's; checked with the site theme set against the system theme. The Czech copies spread the internet row a
+little for "Předpověď výroby".
+
+**Legibility.** At the manual's ~650 px text column the labels are small, so each picture links to its full-size
+SVG. `scripts/check-links.mjs` treated every link without `.html` as a folder; a path with a file extension now
+resolves to that file, so a link to a picture is checked too.
+
+**Files.** `README.md`, `docs/images/gleanvolt-and-your-devices.svg`, `…-dark.svg`,
+`docs/manual/src/assets/diagrams/gleanvolt-and-your-devices{,-dark}.{en,cs}.svg`,
+`docs/manual/src/content/docs/{en,cs}/devices/how-it-connects.mdx`, `docs/manual/scripts/check-links.mjs`.
+
+---
+
 ## 2026-12-16 — gleanvolt-tesla: a Tesla Wall Connector and car, over Bluetooth
 
 **Why.** Spec: `docs/superpowers/specs/2026-12-16-gleanvolt-tesla-design.md`; plan:

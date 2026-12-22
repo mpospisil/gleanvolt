@@ -19,7 +19,7 @@ public sealed class ProviderPageOptions
     /// <summary>
     /// Paths answered without a ticket. By default the static files and Blazor's framework and circuit,
     /// which carry nothing of the owner's: an interactive component can only be started from markers
-    /// the server rendered into a page, and that page needed the ticket. See docs/PROVIDERS.md.
+    /// the server rendered into a page, and that page needed the ticket. See docs/WRITING_A_PLUGIN.md.
     /// </summary>
     public Func<HttpContext, bool> IsPublic { get; set; } = DefaultIsPublic;
 
