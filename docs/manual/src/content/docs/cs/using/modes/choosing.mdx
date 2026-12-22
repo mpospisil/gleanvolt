@@ -3,6 +3,17 @@ title: Jaký režim zvolit?
 description: Vyberte režim nabíjení, který sedí na váš den, podle několika běžných situací.
 ---
 
+import SolarLight from '../../../../../assets/diagrams/mode-solar-small.cs.svg';
+import SolarDark from '../../../../../assets/diagrams/mode-solar-small-dark.cs.svg';
+import ForecastedLight from '../../../../../assets/diagrams/mode-forecasted-small.cs.svg';
+import ForecastedDark from '../../../../../assets/diagrams/mode-forecasted-small-dark.cs.svg';
+import SolarGridLight from '../../../../../assets/diagrams/mode-solar-grid-small.cs.svg';
+import SolarGridDark from '../../../../../assets/diagrams/mode-solar-grid-small-dark.cs.svg';
+import FastLight from '../../../../../assets/diagrams/mode-fast-small.cs.svg';
+import FastDark from '../../../../../assets/diagrams/mode-fast-small-dark.cs.svg';
+import TargetedLight from '../../../../../assets/diagrams/mode-targeted-small.cs.svg';
+import TargetedDark from '../../../../../assets/diagrams/mode-targeted-small-dark.cs.svg';
+
 Gleanvolt má pět režimů nabíjení. Liší se dvěma věcmi: **kolik elektřiny ze sítě** smějí koupit a **jak
 zacházejí s domácí baterií**. Názvy režimů jsou v aplikaci anglicky.
 
@@ -29,6 +40,36 @@ zacházejí s domácí baterií**. Názvy režimů jsou v aplikaci anglicky.
 | **Solar + grid** | Trochu, aby šlo využít slabé slunce | Dělí se o slunce s autem | Auto plné, odpojené, nebo dnes už není slunce |
 | **Fast (no battery)** | Ano, vše, co nepokryje slunce | Zůstává stranou | Auto plné, odpojené, dodané množství, nebo čas odjezdu |
 | **Targeted** | Jen to, co slunce do termínu nestihne | Má přednost | Cíl splněn, auto plné, odpojené, nebo čas odjezdu |
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; align-items: start;">
+  <div>
+    <p><a href="../solar/"><strong>Solar</strong></a>: Nejdřív domácí baterie, auto dostane, co zbude.</p>
+    <a href="../solar/" class="dark:sl-hidden"><img src={SolarLight.src} alt="Solar: Nejdřív domácí baterie, auto dostane, co zbude." /></a>
+    <a href="../solar/" class="light:sl-hidden"><img src={SolarDark.src} alt="Solar: Nejdřív domácí baterie, auto dostane, co zbude." /></a>
+  </div>
+  <div>
+    <p><a href="../forecasted/"><strong>Forecasted</strong></a>: Auto dostane silné polední slunce a baterie je večer přesto plná.</p>
+    <a href="../forecasted/" class="dark:sl-hidden"><img src={ForecastedLight.src} alt="Forecasted: Auto dostane silné polední slunce a baterie je večer přesto plná." /></a>
+    <a href="../forecasted/" class="light:sl-hidden"><img src={ForecastedDark.src} alt="Forecasted: Auto dostane silné polední slunce a baterie je večer přesto plná." /></a>
+  </div>
+  <div>
+    <p><a href="../solar-grid/"><strong>Solar + grid</strong></a>: I slabé slunce nabíjí auto, trochu přidá síť.</p>
+    <a href="../solar-grid/" class="dark:sl-hidden"><img src={SolarGridLight.src} alt="Solar + grid: I slabé slunce nabíjí auto, trochu přidá síť." /></a>
+    <a href="../solar-grid/" class="light:sl-hidden"><img src={SolarGridDark.src} alt="Solar + grid: I slabé slunce nabíjí auto, trochu přidá síť." /></a>
+  </div>
+  <div>
+    <p><a href="../fast/"><strong>Fast (no battery)</strong></a>: Plný výkon hned, ze slunce a ze sítě; domácí baterie zůstane stranou.</p>
+    <a href="../fast/" class="dark:sl-hidden"><img src={FastLight.src} alt="Fast (no battery): Plný výkon hned, ze slunce a ze sítě; domácí baterie zůstane stranou." /></a>
+    <a href="../fast/" class="light:sl-hidden"><img src={FastDark.src} alt="Fast (no battery): Plný výkon hned, ze slunce a ze sítě; domácí baterie zůstane stranou." /></a>
+  </div>
+  <div>
+    <p><a href="../targeted/"><strong>Targeted</strong></a>: Množství do určitého času, nejdřív ze slunce, ze sítě jen zbytek.</p>
+    <a href="../targeted/" class="dark:sl-hidden"><img src={TargetedLight.src} alt="Targeted: Množství do určitého času, nejdřív ze slunce, ze sítě jen zbytek." /></a>
+    <a href="../targeted/" class="light:sl-hidden"><img src={TargetedDark.src} alt="Targeted: Množství do určitého času, nejdřív ze slunce, ze sítě jen zbytek." /></a>
+  </div>
+</div>
+
+Každý obrázek ukazuje jeden modelový den: kdy přijde slunce a kdo ho dostane. Otevřete režim a uvidíte ho větší.
 
 Dva režimy potřebují ke své práci [předpověď slunce](../../../setting-up/solar-forecast/):
 **Forecasted** a **Targeted**. Bez ní se Forecasted chová jako Solar a Targeted počítá s nákupem celého

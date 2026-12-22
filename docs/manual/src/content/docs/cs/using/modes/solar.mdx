@@ -3,8 +3,13 @@ title: Solar
 description: Nabíjejte auto jen ze slunce, které dům nespotřebuje, až když je domácí baterie plná.
 ---
 
-**Auto dostane jen slunce, které dům nepotřebuje, a až když je domácí baterie plná.** Pro auto se nic
-nekupuje ze sítě.
+import light from '../../../../../assets/diagrams/mode-solar.cs.svg';
+import dark from '../../../../../assets/diagrams/mode-solar-dark.cs.svg';
+
+**Nejdřív domácí baterie, auto dostane, co zbude.** Pro auto se nic nekupuje ze sítě.
+
+<a href={light.src} class="dark:sl-hidden"><img src={light.src} alt="Typický slunečný den. Slunce nejdřív nabíjí domácí baterii; dokud není plná, jde slunce, které baterie nepojme, do exportu. Teprve potom se nabíjí auto, od pozdního dopoledne do odpoledne, kdykoli je slunce dost silné." /></a>
+<a href={dark.src} class="light:sl-hidden"><img src={dark.src} alt="Typický slunečný den. Slunce nejdřív nabíjí domácí baterii; dokud není plná, jde slunce, které baterie nepojme, do exportu. Teprve potom se nabíjí auto, od pozdního dopoledne do odpoledne, kdykoli je slunce dost silné." /></a>
 
 ## Kdy ho zvolit
 
@@ -18,13 +23,13 @@ V **Plánu nabíjení** otevřete záložku **Solar** a klikněte na **Nabíjet 
 
 ## Co dělá
 
-- Čeká, až bude domácí baterie **plná** (95 % a víc). Potom auto dostane **přebytek**: co vyrábějí
-  panely, minus co spotřebuje dům.
-- Nabíjecí proud sleduje přebytek nahoru i dolů.
-- Auto neumí nabíjet z méně než asi **4,1 kW** na třech fázích (1,4 kW na jedné). Když je přebytek menší,
-  auto se **pozastaví** a pokračuje, když se slunce vrátí.
-- Přecházející mrak nabíjení nezastaví: Gleanvolt se řídí průměrem za poslední tři minuty.
-- Když domácí baterie klesne pod 90 %, auto přestane a slunce dostává zase baterie.
+- Čeká, až bude domácí baterie **plná** (95 % a víc).
+- Potom auto dostane [**přebytek**](../../../glossary/#přebytek): slunce, které dům nespotřebuje.
+- Nabíjecí výkon auta sleduje přebytek nahoru i dolů.
+- Auto neumí nabíjet z méně než asi **4,1 kW** na třech fázích, na jedné fázi 1,4 kW. Když je přebytek
+  menší, auto se **pozastaví**. Pokračuje, když se slunce vrátí.
+- Přecházející mrak nabíjení nezastaví. Gleanvolt se řídí průměrem za poslední tři minuty.
+- Když domácí baterie klesne pod 90 %, auto přestane a slunce zase dostává baterie.
 
 ## Co uvidíte
 
