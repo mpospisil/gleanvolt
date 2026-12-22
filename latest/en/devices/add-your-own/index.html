@@ -90,9 +90,11 @@ agent writes the code, and you give it what only you can, such as readings from 
 app, to check the plugin reads the same, and for a clear <strong>yes</strong> before the plugin writes to the device for the
 first time.</li>
 </ol>
-<p>Today there is a skill for <strong>inverters</strong>
-(<a href="https://github.com/mpospisil/gleanvolt/blob/main/skills/gleanvolt-inverter-plugin/SKILL.md">gleanvolt-inverter-plugin</a>).
-Skills for chargers and cars are coming. Until then, an agent can follow the .NET steps below with you.</p>
+<p>Today there are skills for <strong>inverters</strong>
+(<a href="https://github.com/mpospisil/gleanvolt/blob/main/skills/gleanvolt-inverter-plugin/SKILL.md">gleanvolt-inverter-plugin</a>),
+<strong>chargers</strong> (<a href="https://github.com/mpospisil/gleanvolt/blob/main/skills/gleanvolt-charger-plugin/SKILL.md">gleanvolt-charger-plugin</a>)
+and <strong>grid prices</strong> (<a href="https://github.com/mpospisil/gleanvolt/blob/main/skills/gleanvolt-grid-price-plugin/SKILL.md">gleanvolt-grid-price-plugin</a>).
+A skill for cars is coming. Until then, an agent can follow the .NET steps below with you.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="in-net">In .NET</h2><a class="sl-anchor-link" href="#in-net"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “In .NET”</span></a></div>
 <ol>
 <li><strong>Copy the nearest plugin.</strong> Each list on <a href="../find-your-device/">Find your device</a> links its plugins’ source. For a
@@ -103,7 +105,7 @@ car or a data source, there are samples made to be copied: the
 <li><strong>Build on Gleanvolt’s SDK.</strong> Its packages are on nuget.org, under the MIT licence, so your plugin can be under any
 licence you choose. Each kind has a README for its package, linked from the list it belongs to.</li>
 <li><strong>The rules</strong> a plugin of each kind must follow are in
-<a href="https://github.com/mpospisil/gleanvolt/blob/main/docs/PROVIDERS.md">the provider guide</a>.</li>
+<a href="https://github.com/mpospisil/gleanvolt/blob/main/docs/WRITING_A_PLUGIN.md">the provider guide</a>.</li>
 </ol>
 <div class="sl-heading-wrapper level-h2"><h2 id="test-it-on-the-real-device">Test it on the real device</h2><a class="sl-anchor-link" href="#test-it-on-the-real-device"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Test it on the real device”</span></a></div>
 <aside aria-label="Caution" class="starlight-aside starlight-aside--caution"><p class="starlight-aside__title" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="starlight-aside__icon"><path d="M12 16a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm10.67 1.47-8.05-14a3 3 0 0 0-5.24 0l-8 14A3 3 0 0 0 3.94 22h16.12a3 3 0 0 0 2.61-4.53Zm-1.73 2a1 1 0 0 1-.88.51H3.94a1 1 0 0 1-.88-.51 1 1 0 0 1 0-1l8-14a1 1 0 0 1 1.78 0l8.05 14a1 1 0 0 1 .05 1.02v-.02ZM12 8a1 1 0 0 0-1 1v4a1 1 0 0 0 2 0V9a1 1 0 0 0-1-1Z"/></svg>Caution</p><div class="starlight-aside__content"><p>A plugin can change how your inverter, battery or charger behaves. Start in <strong>dry run</strong>, where nothing is written.
