@@ -4,6 +4,48 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-22 — A picture for each charging mode, plainer mode pages, consolidated references
+
+**What.** Each of the five charging modes has a chart of one model day: stacked areas for where the energy goes
+(house, home battery, car from the sun, car from the grid, export) and the home battery level in a strip above, with
+a one-line caption saying what the mode does. They open each manual mode page (en, cs; light and dark through
+Starlight's theme switch), sit together in compact form on **Which mode should I choose?**, and head each
+`docs/MODE_*.md` page (`<picture>` with `prefers-color-scheme`).
+
+**The generator.** `docs/manual/scripts/mode-charts/` holds the model (`model.mjs`), the words (`strings.mjs`, en and
+cs) and the drawing (`render.mjs`); `scripts/mode-charts.mjs` writes 50 SVGs: `src/assets/diagrams/mode-<mode>{,-small}{,-dark}.{en,cs}.svg`
+and `docs/images/mode-<mode>{,-dark}.svg`. No new dependency. `npm run charts` writes them; `npm run charts:check`
+(now the first step of `npm run build`) runs the 14 tests and fails on a stale chart. Output is deterministic: one
+decimal at most.
+
+**The model day.** 15-minute steps; a clear day with the surplus peaking at 6.5 kW at 13:00 (a hazy day at 3 kW for
+Solar + grid); the house at 0.4 kW with breakfast and evening rises; a 9 kWh battery at 25 % at 05:00, charging at up
+to 3 kW; a car between 4.1 and 11 kW. Tuned so the charts differ where the modes do: at the planned 40 % the battery was
+full by 09:45 and Solar and Forecasted looked the same. Fast is drawn on a morning (07:00–09:00), because by the
+afternoon the battery is full and "the battery stays out of it" was invisible. Targeted is plugged in at 14:00, books
+the battery from its level then, and tops up a 2–4.1 kW sun from the grid, as the real grid bridge does.
+
+**Wording (manual, en and cs).** Each mode page opens with the caption sentence and the chart, then **When to choose
+it**. Shorter sentences; *surplus* and *battery loan* link to the glossary; "SOC" only in on-screen field names; the
+Solar + grid table in plain rows; Targeted's pacing in two plain bullets; Fast's price-limit paragraph rewritten.
+
+**Consolidation (repo).** `docs/MODE_SOLAR.md` is new: the battery gate and its keys moved from `CHARGE_CONTROL.md`,
+which keeps what every mode shares. The four other mode pages lost history (issue numbers, "once **Low tariff
+only**", "as before") and their design essays, cut to the rule and a sentence of reason; those reasons were already in
+`DECISIONS.md`. Every backticked key, default, path and entity name of the old pages is still in the new ones (checked
+with `comm` against `origin/main`; only mode names in prose differ), and every `MODE_*.md#…` / `CHARGE_CONTROL.md#…`
+link in the repo lands on a heading. Stale names fixed on the way: `WEB_UI.md`'s Targeted row and `CONFIGURATION.md`
+said **Low tariff only**; the Solar + grid and Fast pages named the price-limit control "Charge only at or under" (the
+UI says **Price limit**).
+
+**Files.** `docs/manual/scripts/mode-charts.mjs`, `docs/manual/scripts/mode-charts/*`, `docs/manual/package.json`,
+`docs/manual/src/assets/diagrams/mode-*.svg`, `docs/images/mode-*.svg`,
+`docs/manual/src/content/docs/{en,cs}/using/modes/*.mdx`, `docs/MODE_SOLAR.md`, `docs/MODE_FORECASTED.md`,
+`docs/MODE_SOLAR_GRID.md`, `docs/MODE_FAST_NO_BATTERY.md`, `docs/MODE_TARGETED.md`, `docs/CHARGE_CONTROL.md`,
+`docs/WEB_UI.md`, `docs/CONFIGURATION.md`, `README.md`, `docs/DECISIONS.md`.
+
+---
+
 ## 2026-12-17 — The plugin guide: PROVIDERS.md for plugin writers, with a picture
 
 **Renamed.** The page is now `docs/WRITING_A_PLUGIN.md`, after its title. Every link in this repository moved with it
