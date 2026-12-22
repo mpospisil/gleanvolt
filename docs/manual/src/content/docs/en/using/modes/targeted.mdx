@@ -10,8 +10,8 @@ import dark from '../../../../../assets/diagrams/mode-targeted-dark.en.svg';
 **An amount by a time, from the sun first and the grid only for the rest.** For example, "22 kWh, or
 80 %, by 07:00". You see the plan before anything starts.
 
-<a href={light.src} class="dark:sl-hidden"><img src={light.src} alt="The car is plugged in at 14:00 and needs 22 kWh by 07:00. It charges from the afternoon sun, the grid tops up a weakening sun, and the little that is left is bought just before departure." /></a>
-<a href={dark.src} class="light:sl-hidden"><img src={dark.src} alt="The car is plugged in at 14:00 and needs 22 kWh by 07:00. It charges from the afternoon sun, the grid tops up a weakening sun, and the little that is left is bought just before departure." /></a>
+<a href={light.src} class="dark:sl-hidden"><img src={light.src} alt="The car is plugged in at 14:00 and needs 22 kWh by 07:00. It charges from the afternoon sun with a thin layer from the grid on top, and the grid tops up the weakening evening sun. It finishes in the evening, long before departure, and buys nothing at night." /></a>
+<a href={dark.src} class="light:sl-hidden"><img src={dark.src} alt="The car is plugged in at 14:00 and needs 22 kWh by 07:00. It charges from the afternoon sun with a thin layer from the grid on top, and the grid tops up the weakening evening sun. It finishes in the evening, long before departure, and buys nothing at night." /></a>
 
 ## When to choose it
 
@@ -60,7 +60,8 @@ departure time would be enough.
   Gleanvolt charges more slowly over the time you gave it, at a speed the sun can mostly cover.
 - **Extra sun is used, not wasted.** When the sun gives more than that speed, the car takes it too, and
   needs less later.
-- **The grid covers only what the sun can't**, as late as possible.
+- **The grid covers only what the sun can't.** Gleanvolt adds it on top of the sun, spread over the time
+  that's left, so a charge on a sunny afternoon usually finishes long before you leave.
 - **When the sun is just too weak** for the car alone, Gleanvolt may buy the small difference now, rather
   than buy the whole amount after dark.
 - Gleanvolt redoes the plan every few seconds, from the forecast and from what the car has really

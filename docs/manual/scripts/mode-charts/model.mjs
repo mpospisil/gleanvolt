@@ -138,25 +138,30 @@ function targeted() {
   const plugIndex = steps.findIndex((s) => s.t === plug);
   const socAtPlug = run(steps, () => ({}))[plugIndex].soc;
   const book = bookBattery(steps.slice(plugIndex), socAtPlug, hm(19));
-  // The sun first, at a power the car can take; a sun just too weak (2 kW or more) is topped up from the grid
-  // rather than bought whole after dark.
-  let delivered = 0;
+  // The Cheapest pace, after the planner (TargetedChargePlanner.PaceOverWindow): what the sun ahead can't
+  // reach is spread over the hours left, on top of the sun. Once the sun can't finish alone, any sun at all is
+  // worth running at the charger's floor. A part-filled step is drawn as its average power.
+  const left = steps.map((s, i) => (i < plugIndex ? 0 : Math.max(0, surplus(s) - book[i - plugIndex])));
+  const usable = steps.map((s) => s.t >= plug && s.t + STEP <= ready);
+  const ahead = (i, unaided) =>
+    steps.slice(i).reduce((sum, s, k) => {
+      const kW = left[i + k];
+      return usable[i + k] && (!unaided || kW >= CAR.minKW) ? sum + Math.min(kW, CAR.maxKW) * H : sum;
+    }, 0);
+  let remaining = target;
   const plan = steps.map((s, i) => {
-    if (s.t < plug || s.t >= hm(24)) return 0;
-    const left = surplus(s) - book[i - plugIndex];
-    const kW = left >= CAR.minKW ? Math.min(left, CAR.maxKW) : left >= 2 ? CAR.minKW : 0;
-    const take = Math.min(kW, Math.max(0, (target - delivered) / H));
-    delivered += take * H;
-    return take;
+    if (!usable[i] || remaining <= 1e-9) return 0;
+    const sun = left[i];
+    const unaidedCanFinish = remaining <= ahead(i, true) + 1e-9;
+    if (unaidedCanFinish && sun < CAR.minKW) return 0;
+    const gridPace = Math.max(0, remaining - ahead(i, false)) / ((ready - s.t) / 60);
+    const want = sun + gridPace;
+    const charge = Math.min(Math.max(want, CAR.minKW), CAR.maxKW);
+    const wantKWh = !unaidedCanFinish && sun > 0 ? charge * H : want * H;
+    const take = Math.min(remaining, wantKWh, charge * H);
+    remaining -= take;
+    return take / H;
   });
-  // The rest from the grid, at full power, as late as possible before the ready time.
-  let rest = target - delivered;
-  for (let i = steps.length - 1; i >= 0 && rest > 1e-9; i--) {
-    if (steps[i].t + STEP > ready) continue;
-    const take = Math.min(CAR.maxKW, rest / H);
-    plan[i] = take;
-    rest -= take * H;
-  }
   const rows = run(steps, (s, i) => ({ car: plan[i], hold: plan[i] > surplus(s) }));
   return {
     span: [hm(8), hm(32)],

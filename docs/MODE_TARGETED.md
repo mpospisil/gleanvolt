@@ -5,7 +5,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/mode-targeted-dark.svg">
   <img src="images/mode-targeted.svg" width="100%"
-       alt="Targeted: the car is plugged in at 14:00 and needs 22 kWh by 07:00. It charges from the afternoon sun, the grid tops up a weakening sun, and the little that is left is bought just before departure.">
+       alt="Targeted: the car is plugged in at 14:00 and needs 22 kWh by 07:00. It charges from the afternoon sun with a thin layer from the grid on top, and the grid tops up the weakening evening sun. It finishes in the evening, long before departure, and buys nothing at night.">
 </picture>
 
 **"I need 22 kWh in the car by 07:00; use as little grid as you can."**
@@ -56,7 +56,9 @@ to reach the floor and not one watt past it. Set `ChargeControl:Targeted:GridBri
 imports strictly inside the planned blocks.
 
 The plan keeps two sun figures: what the sun could do **unaided** decides whether anything need be bought,
-and what it can do **assisted** (held at the floor) decides how much.
+and what it can do **assisted** (held at the floor) decides how much. Once the sun can't finish alone, the
+plan itself runs any slice with a surplus at all at the floor, whatever the bridge's live threshold: a
+3.2 kW half-hour then costs 0.9 kW of grid instead of the whole 4.14 kW after dark.
 
 **Sun only** turns the grid off for one request: the checkbox on the *Targeted* tab, the **Target sun
 only** switch in Home Assistant, `maxGridEnergyWh: 0` through the API. Whatever the sun can't deliver by

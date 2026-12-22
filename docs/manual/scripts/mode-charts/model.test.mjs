@@ -69,7 +69,7 @@ test('fast at full power', () => {
   rows.filter((r) => !inside.includes(r)).forEach((r) => assert.equal(car(r), 0));
 });
 
-test('targeted delivers 22 kWh by 06:45', () => {
+test('targeted delivers 22 kWh by 06:45, buying under the sun', () => {
   const { span, markers, rows } = simulate('targeted');
   assert.deepEqual(span, [8 * 60, 32 * 60]);
   assert.deepEqual(markers, [
@@ -78,9 +78,12 @@ test('targeted delivers 22 kWh by 06:45', () => {
   ]);
   const before = rows.filter((r) => r.t < 30 * 60 + 45);
   assert.ok(Math.abs(kWh(before) - 22) <= 0.05, `delivered ${kWh(before)}`);
-  rows.filter((r) => r.carGrid > 0).forEach((r) => assert.ok(r.t >= 24 * 60 || r.pv - r.house >= 2, `grid under a strong sun at ${r.t}`));
-  assert.ok(rows.some((r) => r.carGrid > 0 && r.t < 24 * 60), 'no top-up of a weak sun');
-  const lastGrid = Math.max(...rows.filter((r) => r.carGrid > 0).map((r) => r.t));
-  assert.equal(lastGrid + 15, 30 * 60 + 45);
   assert.ok(rows.some((r) => r.t >= 14 * 60 && r.t < 17 * 60 && r.carSun > 0));
+  // Cheapest adds what the sun can't cover to the sun, from now on, and runs any sun at the charger's floor once
+  // the sun can't finish alone: it buys under the sun, finishes in the evening, and buys nothing at night.
+  rows.filter((r) => r.carGrid > 0).forEach((r) => assert.ok(r.pv > 0, `grid after dark at ${r.t}`));
+  rows.filter((r) => r.t >= 14 * 60 && r.t < 16 * 60).forEach((r) => assert.ok(r.carGrid > 0 && r.carGrid < 1, `pace at ${r.t}`));
+  rows.filter((r) => r.t >= 21 * 60).forEach((r) => assert.equal(car(r), 0));
+  // The car never charges after the ready time.
+  rows.filter((r) => r.t >= 30 * 60 + 45).forEach((r) => assert.equal(car(r), 0));
 });

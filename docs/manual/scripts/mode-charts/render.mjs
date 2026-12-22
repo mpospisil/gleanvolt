@@ -17,7 +17,7 @@ export const THEMES = {
 
 const SERIES = ['house', 'battery', 'carSun', 'carGrid', 'export'];
 const DAY_KIND = { 'solar-grid': 'hazy' };
-const Y_MAX = { fast: 12, targeted: 12 };
+const Y_MAX = { fast: 12 };
 const FONT = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
 
 const PAD_L = 64;

@@ -30,7 +30,7 @@ export const strings = {
       fast:
         'A morning after the night: the car is plugged in at 07:00 and leaves at 09:00. It charges at full power the whole time: the weak morning sun covers a little, the grid the rest, and the home battery level stays where it was.',
       targeted:
-        'The car is plugged in at 14:00 and needs 22 kWh by 07:00. It charges from the afternoon sun, the grid tops up a weakening sun, and the little that is left is bought just before departure.',
+        'The car is plugged in at 14:00 and needs 22 kWh by 07:00. It charges from the afternoon sun with a thin layer from the grid on top, and the grid tops up the weakening evening sun. It finishes in the evening, long before departure, and buys nothing at night.',
     },
   },
   cs: {
@@ -61,7 +61,7 @@ export const strings = {
       fast:
         'Ráno po noci: auto se zapojí v 7:00 a odjíždí v 9:00. Celou dobu se nabíjí plným výkonem: slabé ranní slunce pokryje trochu, zbytek síť a domácí baterie zůstane na své úrovni.',
       targeted:
-        'Auto se zapojí ve 14:00 a do 7:00 potřebuje 22 kWh. Nabíjí se z odpoledního slunce, slábnoucí slunce doplní síť a to málo, co zbude, se koupí těsně před odjezdem.',
+        'Auto se zapojí ve 14:00 a do 7:00 potřebuje 22 kWh. Nabíjí se z odpoledního slunce s tenkou vrstvou ze sítě navrch a slábnoucí večerní slunce doplní síť. Skončí večer, dlouho před odjezdem, a v noci nekupuje nic.',
     },
   },
 };

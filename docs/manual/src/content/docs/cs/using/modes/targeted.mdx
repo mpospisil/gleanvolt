@@ -10,8 +10,8 @@ import dark from '../../../../../assets/diagrams/mode-targeted-dark.cs.svg';
 **Množství do určitého času, nejdřív ze slunce, ze sítě jen zbytek.** Například „22 kWh, nebo 80 %, do
 7:00“. Plán uvidíte dřív, než se cokoli spustí.
 
-<a href={light.src} class="dark:sl-hidden"><img src={light.src} alt="Auto se zapojí ve 14:00 a do 7:00 potřebuje 22 kWh. Nabíjí se z odpoledního slunce, slábnoucí slunce doplní síť a to málo, co zbude, se koupí těsně před odjezdem." /></a>
-<a href={dark.src} class="light:sl-hidden"><img src={dark.src} alt="Auto se zapojí ve 14:00 a do 7:00 potřebuje 22 kWh. Nabíjí se z odpoledního slunce, slábnoucí slunce doplní síť a to málo, co zbude, se koupí těsně před odjezdem." /></a>
+<a href={light.src} class="dark:sl-hidden"><img src={light.src} alt="Auto se zapojí ve 14:00 a do 7:00 potřebuje 22 kWh. Nabíjí se z odpoledního slunce s tenkou vrstvou ze sítě navrch a slábnoucí večerní slunce doplní síť. Skončí večer, dlouho před odjezdem, a v noci nekupuje nic." /></a>
+<a href={dark.src} class="light:sl-hidden"><img src={dark.src} alt="Auto se zapojí ve 14:00 a do 7:00 potřebuje 22 kWh. Nabíjí se z odpoledního slunce s tenkou vrstvou ze sítě navrch a slábnoucí večerní slunce doplní síť. Skončí večer, dlouho před odjezdem, a v noci nekupuje nic." /></a>
 
 ## Kdy ho zvolit
 
@@ -59,7 +59,8 @@ Pokud cíl nejde splnit ani plným výkonem, náhled napíše, kolik dostanete a
   po celou dobu, kterou jste mu dali, výkonem, který slunce většinou pokryje.
 - **Slunce navíc se využije.** Když slunce dává víc než tento výkon, auto si to vezme také a později
   potřebuje méně.
-- **Síť pokrývá jen to, co slunce nestihne**, a co nejpozději.
+- **Síť pokrývá jen to, co slunce nestihne.** Gleanvolt ji přidává ke slunci, rozloženou do zbývajícího
+  času, takže nabíjení za slunečného odpoledne obvykle skončí dlouho před odjezdem.
 - **Když je slunce na auto samotné jen o kousek slabé**, může Gleanvolt malý rozdíl koupit hned, místo
   aby celé množství kupoval po setmění.
 - Gleanvolt přepočítává plán každých pár sekund, z předpovědi a z toho, co auto skutečně dostalo.
