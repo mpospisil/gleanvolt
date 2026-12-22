@@ -32,7 +32,7 @@ with screenshots. It is in English, and a Czech translation is under way.
 
 | Mode | What you get |
 |---|---|
-| **Solar** | The car takes whatever the house doesn't use, once the home battery is full. |
+| [**Solar**](docs/MODE_SOLAR.md) | The car takes whatever the house doesn't use, once the home battery is full. |
 | [**Forecasted**](docs/MODE_FORECASTED.md) | The car starts earlier, on the day's solar forecast, while the home battery is still planned to be full by evening. |
 | [**Solar + grid**](docs/MODE_SOLAR_GRID.md) | The sun, with a little grid to make a weak sun usable; it stops by itself when the day's sun is over. |
 | [**Fast (no battery)**](docs/MODE_FAST_NO_BATTERY.md) | "I leave in an hour": maximum current from sun and grid, the home battery left alone. Optionally an amount, and a departure time to finish just in time. |
@@ -195,7 +195,7 @@ modes, and the integrations the manual leaves out.
 | [Writing a plugin](docs/WRITING_A_PLUGIN.md) | For developers: how a plugin works, where to start for each kind, and the contract kind by kind |
 | [Finding your devices](docs/DISCOVERY.md) | Each plugin's search for its device |
 | [EV charge control](docs/CHARGE_CONTROL.md) | How the charger is driven: surplus, smoothing, the 6 A floor, how modes end |
-| [`Forecasted`](docs/MODE_FORECASTED.md), [`Solar + grid`](docs/MODE_SOLAR_GRID.md), [`Fast`](docs/MODE_FAST_NO_BATTERY.md), [`Targeted`](docs/MODE_TARGETED.md) | One page per charge mode |
+| [`Solar`](docs/MODE_SOLAR.md), [`Forecasted`](docs/MODE_FORECASTED.md), [`Solar + grid`](docs/MODE_SOLAR_GRID.md), [`Fast`](docs/MODE_FAST_NO_BATTERY.md), [`Targeted`](docs/MODE_TARGETED.md) | One page per charge mode |
 | [Battery discharge hold](docs/BATTERY_HOLD.md) | Keeping the home battery out of the car's charge |
 | [The car and its telemetry](docs/VEHICLE.md) | The car's limits, and the feeds that report its battery |
 | [Charging session and energy history](docs/DATA.md) | What is recorded, and how to query it |

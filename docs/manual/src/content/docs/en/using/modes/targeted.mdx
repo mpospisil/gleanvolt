@@ -4,15 +4,19 @@ description: Ask for an amount by a time, and let Gleanvolt use as much sun and 
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import light from '../../../../../assets/diagrams/mode-targeted.en.svg';
+import dark from '../../../../../assets/diagrams/mode-targeted-dark.en.svg';
 
-**"22 kWh, or 80 %, by 07:00, with as little grid as possible."** Gleanvolt plans backwards from your
-departure: the sun first, the grid only for what the sun can't bring in time. You see the plan before
-anything starts.
+**An amount by a time, from the sun first and the grid only for the rest.** For example, "22 kWh, or
+80 %, by 07:00". You see the plan before anything starts.
+
+<a href={light.src} class="dark:sl-hidden"><img src={light.src} alt="The car is plugged in at 14:00 and needs 22 kWh by 07:00. It charges from the afternoon sun with a thin layer from the grid on top, and the grid tops up the weakening evening sun. It finishes in the evening, long before departure, and buys nothing at night." /></a>
+<a href={dark.src} class="light:sl-hidden"><img src={dark.src} alt="The car is plugged in at 14:00 and needs 22 kWh by 07:00. It charges from the afternoon sun with a thin layer from the grid on top, and the grid tops up the weakening evening sun. It finishes in the evening, long before departure, and buys nothing at night." /></a>
 
 ## When to choose it
 
-When you need a certain amount by a certain time, and have hours to spare: overnight, or from the morning
-to the evening. It works best with a [solar forecast](../../../setting-up/solar-forecast/).
+When you need a certain amount by a certain time, and there are hours to spare: overnight, or from the
+morning to the evening. It works best with a [solar forecast](../../../setting-up/solar-forecast/).
 
 ## How to start it
 
@@ -25,8 +29,8 @@ to the evening. It works best with a [solar forecast](../../../setting-up/solar-
 
 3. Choose the **Pacing**: **Cheapest** or **Just in time** (see below).
 
-4. Tick **Sun only** if nothing may be bought from the grid, or **Price limit** if it may be bought only
-   up to the price limit set on **Settings → Forecast & prices**.
+4. Tick **Sun only** if nothing may be bought from the grid. Or tick **Price limit** if it may be bought
+   only up to the price limit set on **Settings → Forecast & prices**.
 
 5. Set **Ready by**: when you're leaving. At most 36 hours ahead.
 
@@ -40,32 +44,35 @@ to the evening. It works best with a [solar forecast](../../../setting-up/solar-
 
 ## Read the plan before it starts
 
-The preview says, in words, how the target will be met: how much from the sun and when, how much from
-the grid and when, and how fast the car will charge.
+The preview says, in words, how the target will be met: how much comes from the sun and when, how much
+from the grid and when, and how fast the car will charge.
 
 ![The preview: 22.0 kWh by Monday 07:00. The sun should cover 14.6 kWh between 11:30 and 15:30, and the grid the remaining 7.4 kWh, charging at about 3.7 kW.](../../../../../assets/screenshots/plan-targeted-preview.png)
 
 Press **Start this plan** to start, or **Back to the form** to change something.
 
-If the target can't be met even at full power, the preview says how much you'll get, and the departure
-time that would be enough.
+If the target can't be met even at full power, the preview says how much you'll get, and which
+departure time would be enough.
 
 ## What it does
 
-- **It paces the charge.** Rather than charging at full power and finishing early on grid, it spreads
-  the charge over the time you gave it, at a rate the panels can mostly match. Sun above that rate goes
-  into the car too, and lowers the rate for later.
-- **The grid covers only what the sun can't**, as late as possible.
-- **When the sun is just too weak** for the car alone, it may buy the small difference now, instead of
-  buying the whole amount after dark.
-- The plan is recalculated every few seconds, from the forecast and from what has really been delivered.
+- **It spreads the charge out.** Charging at full power would finish early, partly on grid. Instead,
+  Gleanvolt charges more slowly over the time you gave it, at a speed the sun can mostly cover.
+- **Extra sun is used, not wasted.** When the sun gives more than that speed, the car takes it too, and
+  needs less later.
+- **The grid covers only what the sun can't.** Gleanvolt adds it on top of the sun, spread over the time
+  that's left, so a charge on a sunny afternoon usually finishes long before you leave.
+- **When the sun is just too weak** for the car alone, Gleanvolt may buy the small difference now, rather
+  than buy the whole amount after dark.
+- Gleanvolt redoes the plan every few seconds, from the forecast and from what the car has really
+  received.
 
 ## Cheapest or just in time
 
 - **Cheapest** delivers the amount as cheaply as possible, and usually finishes long before you leave.
-- **Just in time** charges up to 80 % the cheap way, then holds the rest back and charges it shortly
-  before you leave, so the car doesn't sit at a high level all night. This can cost a little more, and
-  the preview says how much. It needs the car's battery level.
+- **Just in time** charges up to 80 % the cheap way. It holds the rest back and charges it shortly
+  before you leave, so the car doesn't sit full all night. This can cost a little more, and the preview
+  says how much. It needs the car's battery level.
 
 ## Sun only
 
@@ -74,13 +81,14 @@ preview as a **shortfall**.
 
 ## Price limit
 
-With **Price limit** ticked, the car waits while electricity costs more than the price limit,
-**even when the sun is shining**, just like [Fast (no battery)](../fast/) with the same option. The
-plan counts only on the hours before you leave that are at or under it; hours with no known price
-don't count. Whatever doesn't fit is shown in the preview as a **shortfall**.
+With **Price limit** ticked, the car waits while electricity costs more than the price limit, **even when
+the sun is shining**. This is the same as [Fast (no battery)](../fast/) with the same option. The plan
+counts only on the hours before you leave whose price is at or under the limit. Hours with no known
+price don't count. Whatever doesn't fit is shown in the preview as a **shortfall**.
 
 The value, and which price it is compared with: [Price limit](../../../setting-up/price-limit/). A new
-value applies to a running charge too. It can't be combined with **Sun only**: ticking Sun only turns it off.
+value applies to a running charge too. It can't be combined with **Sun only**: ticking Sun only turns
+it off.
 
 ## When it stops by itself
 
@@ -90,9 +98,9 @@ value applies to a running charge too. It can't be combined with **Sun only**: t
 
 ## The home battery
 
-**It keeps its priority.** The car only gets the sun the battery doesn't need, and when the car draws
-more than the sun gives, the [battery discharge hold](../../battery-hold/) is switched on (if it is
-turned on for your installation), so the battery doesn't feed the car.
+**It keeps its priority.** The car only gets the sun the battery doesn't need. When the car draws more
+than the sun gives, the [battery discharge hold](../../battery-hold/) is switched on (if it is turned
+on for your installation), so the battery doesn't feed the car.
 
 :::note[A restart keeps the target]
 If Gleanvolt restarts overnight, the target carries on by itself, counting what was already charged,

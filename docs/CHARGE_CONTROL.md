@@ -63,11 +63,7 @@ A pause suspends the car without ending the session, and is always short; see
 [How every mode waits and ends](#how-every-mode-waits-and-ends). If your charger refuses 0 A, set
 `PauseCurrentAmps` to a value below 6 A that the car won't charge at.
 
-**The `Solar` mode waits for a full home battery.** It starts only at `BatteryFullSocPercent` (95%) or
-above and continues until the battery falls below `BatteryReleaseSocPercent` (90%), so the car never
-competes with the home battery. An ageing pack may never show 95%: a battery inside the band that has
-taken less than `BatteryStallWatts` for `BatteryStallDwell` counts as full, and the log says so
-(*"Battery 93% has stopped taking charge; counted as full."*).
+**The `Solar` mode also waits for a full home battery**: see [`Solar`](MODE_SOLAR.md).
 
 ## Settings
 
@@ -82,13 +78,11 @@ taken less than `BatteryStallWatts` for `BatteryStallDwell` counts as full, and 
   "PauseCurrentAmps": 0,        // the current written to pause
   "SurplusAverageWindow": "00:03:00",  // the surplus is averaged over this
   "CurrentChangeThresholdAmps": 1,     // the smallest change worth writing
-  "ResumeHysteresisWatts": 200, // extra surplus needed to restart
-  "BatteryFullSocPercent": 95,  // Solar starts at or above this
-  "BatteryReleaseSocPercent": 90, // ...and stops below this
-  "BatteryStallDwell": "00:10:00", // a battery in the band taking < BatteryStallWatts this long counts as full
-  "BatteryStallWatts": 100
+  "ResumeHysteresisWatts": 200  // extra surplus needed to restart
 }
 ```
+
+The `Solar` battery gate has its own keys: see [`Solar`](MODE_SOLAR.md).
 
 **Set `Phases` to match your charger.** Amps are converted to watts as
 `amps × NominalVoltage × Phases`. A three-phase charger left at `Phases: 1` would start on a 1.4 kW
@@ -146,7 +140,7 @@ night instead, and carries on the next morning.
 
 A restart resumes the mode that was running, with what it needs: Targeted's target, a fast charge's
 amount and departure, Forecasted's **Until full**. It is started the way a button starts it, so the
-log and the Overview say *"Resumed after Gleanvolt restarted at 22:49"*, and the restart wait (#192) and
+log and the Overview say *"Resumed after Gleanvolt restarted at 22:49"*, and the restart wait and
 the battery hold apply as they would to a mode you picked.
 
 - **Kept in `data/charge-mode.json`**, beside `tariff.json`, written when the mode or its parameters
@@ -165,15 +159,15 @@ the battery hold apply as they would to a mode you picked.
   mode as a new one.
 - A charger that doesn't answer at startup is retried every poll for ten minutes. Picking a mode in that
   time wins over the resume.
-- **The numbers that tune the modes are kept too** (#421): minimum battery SOC, SOC resume margin, min
-  solar surplus and low tariff only for `FastNoBattery` and `SolarGrid`. Kept in
+- **The numbers that tune the modes are kept too**: minimum battery SOC, SOC resume margin, min
+  solar surplus and the price limit. Kept in
   `data/charge-settings.json` (`ChargeControl:SettingsStatePath`) once one is changed from the web UI,
   MQTT or the API, and written on every change. A value never changed follows its configuration, so a
   config edit still reaches it; a changed one wins over the config until it is changed again. The log
   says at startup which values came from the file. A file that can't be read is logged and ignored.
   To go back to the configured values, stop Gleanvolt and delete the file.
 - **The battery hold isn't kept**: it is a command to the inverter, and it is off at every start.
-- **A charger that is still unavailable after the restart** (#441, below) doesn't use up the ten
+- **A charger that is still unavailable after the restart** ([below](#when-the-charger-is-unavailable)) doesn't use up the ten
   minutes: the mode is taken up once the charger is back, within `ResumeWithin`.
 
 ```jsonc
@@ -187,7 +181,7 @@ the battery hold apply as they would to a mode you picked.
 
 ## When the charger is unavailable
 
-Gleanvolt can control the charger only while it can reach it (#441). The charger is **unavailable**
+Gleanvolt can control the charger only while it can reach it. The charger is **unavailable**
 when:
 
 - **No plugin** (`NoPlugin`): the charger is behind a plugin and none is connected.
@@ -198,7 +192,7 @@ when:
 
 **A short outage changes nothing.** The charger's link drops for a poll or two many times a day, so the
 charger counts as unavailable only after `ChargeControl:ChargerUnavailableAfter` (2 minutes). Until then
-a poll reads `Unknown` and makes no decision, as it always has.
+a poll reads `Unknown` and makes no decision.
 
 **After that:**
 

@@ -3,8 +3,13 @@ title: Solar + grid
 description: Nabíjejte ze slunce, jak přichází, s trochou ze sítě, aby šlo využít i slabé slunce.
 ---
 
-**Auto bere slunce, jak přichází. Když je slunce na auto samo moc slabé, síť ho doplní. Když dnešní
-slunce skončí, režim skončí také.**
+import light from '../../../../../assets/diagrams/mode-solar-grid.cs.svg';
+import dark from '../../../../../assets/diagrams/mode-solar-grid-dark.cs.svg';
+
+**I slabé slunce nabíjí auto, trochu přidá síť.** Když dnešní slunce skončí, režim skončí také.
+
+<a href={light.src} class="dark:sl-hidden"><img src={light.src} alt="Zamžený den. Kdykoli slunce dává aspoň 2 kW, auto se nabíjí nejmenším výkonem a síť přidá, co slunci chybí. Při slabším slunci auto čeká a když slunce skončí, nabíjení skončí také." /></a>
+<a href={dark.src} class="light:sl-hidden"><img src={dark.src} alt="Zamžený den. Kdykoli slunce dává aspoň 2 kW, auto se nabíjí nejmenším výkonem a síť přidá, co slunci chybí. Při slabším slunci auto čeká a když slunce skončí, nabíjení skončí také." /></a>
 
 ## Kdy ho zvolit
 
@@ -20,18 +25,20 @@ klikněte na **Nabíjet ze slunce + sítě**.
 
 ## Co dělá
 
-Řídí ho jedno číslo: **minimální solární přebytek**, 2000 W, pokud ho nezměníte.
+Auto neumí nabíjet z méně než asi **4,1 kW** na třech fázích. Solar + grid ho nechá nabíjet i z menšího
+slunce: rozdíl koupí. Řídí ho jedno číslo: **minimální solární přebytek**, 2000 W, pokud ho nezměníte.
+[Přebytek](../../../glossary/#přebytek) je slunce, které dům nespotřebuje.
 
-| Přebytek ze slunce | Co dělá auto | Ze sítě |
+| Když je přebytek… | auto… | a ze sítě přijde… |
 |---|---|---|
-| Dost na auto samotné (asi 4,1 kW na třech fázích) | Sleduje slunce | Nic |
-| Mezi vaším minimem a touto hodnotou | Nabíjí nejnižším proudem, který auto přijme | Rozdíl |
-| Pod vaším minimem | Pozastaví se | Nic |
+| 4,1 kW a víc | sleduje slunce | nic |
+| mezi vaším minimem a 4,1 kW | nabíjí výkonem 4,1 kW | rozdíl |
+| pod vaším minimem | se pozastaví | nic |
 
-S minimem 2000 W tedy přebytek 3 kW nabíjí auto výkonem asi 4,1 kW a zhruba 1,1 kW se koupí. Čím výš
+Například s minimem 2000 W přebytek 3 kW nabíjí auto výkonem asi 4,1 kW a zhruba 1,1 kW se koupí. Čím výš
 minimum nastavíte, tím méně se kupuje. Při 4200 W a víc se nekupuje nikdy nic.
 
-Přecházející mrak nabíjení nezastaví: Gleanvolt se řídí průměrem za poslední tři minuty a běžící
+Přecházející mrak nabíjení nezastaví. Gleanvolt se řídí průměrem za poslední tři minuty a běžící
 nabíjení pokračuje alespoň deset minut.
 
 ## Cenový limit
@@ -53,6 +60,6 @@ očekává dost slunce.
 
 ## Domácí baterie
 
-Auto a domácí baterie se o slunce **dělí**; baterie se neplní jako první. Pokud je ve vaší instalaci
-zapnutá [blokace vybíjení baterie](../../battery-hold/), Gleanvolt ji zapne, když síť dorovnává, aby rozdíl
-nedorovnávala baterie. Bez ní může baterie část rozdílu pokrýt.
+Auto a domácí baterie se o slunce **dělí**. Baterie se neplní jako první. Když síť přidává svou část,
+Gleanvolt zapne [blokaci vybíjení baterie](../../battery-hold/) (pokud je ve vaší instalaci zapnutá), aby
+rozdíl nedorovnávala baterie. Bez blokace může baterie část rozdílu pokrýt.

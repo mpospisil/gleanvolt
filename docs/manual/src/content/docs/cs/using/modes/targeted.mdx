@@ -4,9 +4,14 @@ description: Zadejte množství a čas a nechte Gleanvolt využít co nejvíc sl
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import light from '../../../../../assets/diagrams/mode-targeted.cs.svg';
+import dark from '../../../../../assets/diagrams/mode-targeted-dark.cs.svg';
 
-**„22 kWh, nebo 80 %, do 7:00, s co nejmenším odběrem ze sítě.“** Gleanvolt plánuje zpětně od vašeho
-odjezdu: nejdřív slunce, síť jen na to, co slunce včas nestihne. Plán uvidíte dřív, než se cokoli spustí.
+**Množství do určitého času, nejdřív ze slunce, ze sítě jen zbytek.** Například „22 kWh, nebo 80 %, do
+7:00“. Plán uvidíte dřív, než se cokoli spustí.
+
+<a href={light.src} class="dark:sl-hidden"><img src={light.src} alt="Auto se zapojí ve 14:00 a do 7:00 potřebuje 22 kWh. Nabíjí se z odpoledního slunce s tenkou vrstvou ze sítě navrch a slábnoucí večerní slunce doplní síť. Skončí večer, dlouho před odjezdem, a v noci nekupuje nic." /></a>
+<a href={dark.src} class="light:sl-hidden"><img src={dark.src} alt="Auto se zapojí ve 14:00 a do 7:00 potřebuje 22 kWh. Nabíjí se z odpoledního slunce s tenkou vrstvou ze sítě navrch a slábnoucí večerní slunce doplní síť. Skončí večer, dlouho před odjezdem, a v noci nekupuje nic." /></a>
 
 ## Kdy ho zvolit
 
@@ -24,8 +29,8 @@ Nejlépe funguje s [předpovědí slunce](../../../setting-up/solar-forecast/).
 
 3. Zvolte **Tempo**: **Nejlevněji**, nebo **Na poslední chvíli** (viz níže).
 
-4. Zaškrtněte **Jen slunce**, pokud se nic nesmí koupit ze sítě, nebo **Cenový limit**, pokud se ze sítě
-   smí kupovat jen do cenového limitu nastaveného v **Nastavení → Předpověď a ceny**.
+4. Zaškrtněte **Jen slunce**, pokud se nic nesmí koupit ze sítě. Nebo zaškrtněte **Cenový limit**, pokud
+   se ze sítě smí kupovat jen do cenového limitu nastaveného v **Nastavení → Předpověď a ceny**.
 
 5. Nastavte **Hotovo do**: kdy odjíždíte. Nejvýš 36 hodin dopředu.
 
@@ -50,19 +55,21 @@ Pokud cíl nejde splnit ani plným výkonem, náhled napíše, kolik dostanete a
 
 ## Co dělá
 
-- **Rozloží nabíjení v čase.** Místo nabíjení plným výkonem a dřívějšího konce ze sítě rozprostře
-  nabíjení přes celou dobu, kterou jste mu dali, výkonem, který panely většinou stačí pokrýt. Slunce nad
-  tento výkon jde do auta také a sníží výkon pro pozdější dobu.
-- **Síť pokrývá jen to, co slunce nestihne**, a co nejpozději.
-- **Když je slunce na auto samotné jen o kousek slabé**, může malý rozdíl koupit hned, místo aby celé
-  množství kupoval po setmění.
-- Plán se přepočítává každých pár sekund, z předpovědi a z toho, co bylo skutečně dodáno.
+- **Rozloží nabíjení v čase.** Plným výkonem by skončil brzy, zčásti ze sítě. Místo toho nabíjí pomaleji
+  po celou dobu, kterou jste mu dali, výkonem, který slunce většinou pokryje.
+- **Slunce navíc se využije.** Když slunce dává víc než tento výkon, auto si to vezme také a později
+  potřebuje méně.
+- **Síť pokrývá jen to, co slunce nestihne.** Gleanvolt ji přidává ke slunci, rozloženou do zbývajícího
+  času, takže nabíjení za slunečného odpoledne obvykle skončí dlouho před odjezdem.
+- **Když je slunce na auto samotné jen o kousek slabé**, může Gleanvolt malý rozdíl koupit hned, místo
+  aby celé množství kupoval po setmění.
+- Gleanvolt přepočítává plán každých pár sekund, z předpovědi a z toho, co auto skutečně dostalo.
 
 ## Nejlevněji, nebo na poslední chvíli
 
 - **Nejlevněji** dodá množství co nejlevněji a obvykle skončí dlouho před odjezdem.
-- **Na poslední chvíli** nabije levně do 80 %, zbytek podrží a nabije ho krátce před odjezdem, aby auto
-  nestálo celou noc na vysokém stavu nabití. Může to stát o něco víc a náhled napíše kolik. Potřebuje stav
+- **Na poslední chvíli** nabije levně do 80 %. Zbytek podrží a nabije ho krátce před odjezdem, aby auto
+  nestálo celou noc plné. Může to stát o něco víc a náhled napíše kolik. Potřebuje stav
   baterie auta.
 
 ## Jen slunce
@@ -72,8 +79,9 @@ bude chybět.
 
 ## Cenový limit
 
-Se zaškrtnutou volbou **Cenový limit** auto čeká, dokud je elektřina dražší než cenový limit, **i když svítí slunce**, stejně jako [Fast (no battery)](../fast/) se stejnou volbou. Plán počítá
-jen s hodinami do odjezdu, kdy cena nepřesahuje tuto hodnotu; hodiny bez známé ceny se nepočítají. Co se
+Se zaškrtnutou volbou **Cenový limit** auto čeká, dokud je elektřina dražší než cenový limit, **i když svítí
+slunce**. Je to stejné jako [Fast (no battery)](../fast/) se stejnou volbou. Plán počítá jen s hodinami
+do odjezdu, kdy cena nepřesahuje limit. Hodiny bez známé ceny se nepočítají. Co se
 do nich nevejde, ukáže náhled jako energii, která bude chybět.
 
 Hodnota a cena, se kterou se porovnává: [Cenový limit](../../../setting-up/price-limit/). Nová hodnota
@@ -87,7 +95,7 @@ platí i pro nabíjení, které právě běží. S volbou **Jen slunce** ji nejd
 
 ## Domácí baterie
 
-**Má přednost.** Auto dostane jen slunce, které baterie nepotřebuje, a když auto bere víc, než dává
+**Má přednost.** Auto dostane jen slunce, které baterie nepotřebuje. Když auto bere víc, než dává
 slunce, zapne se [blokace vybíjení baterie](../../battery-hold/) (pokud je ve vaší instalaci zapnutá), aby
 baterie auto nenapájela.
 

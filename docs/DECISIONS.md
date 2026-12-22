@@ -4,6 +4,25 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-22 — The charging-mode pictures are generated from a model day
+
+**Found.** The mode pages explained each mode only in words, and the reader had to imagine the day: when the sun comes,
+who gets it, when the grid helps. Drawing five charts by hand, in English and Czech, light and dark, and a compact set for
+the choosing page, is 50 files that would drift apart. Charts from the Pi's history would be noisy and need a suitable
+day for every mode.
+
+**Decided.** `docs/manual/scripts/mode-charts.mjs` simulates one idealised day per mode (`mode-charts/model.mjs`, a
+simplified model of the rules the manual describes, not the controller's code) and draws every SVG from it. Its tests
+pin what each chart must show (Solar's car waits for 95 %, Forecasted's battery is full at 19:00, Targeted delivers
+22 kWh by 06:45). `npm run build` runs `charts:check`, which fails on a chart that no longer matches the generator.
+`Solar` gets its own reference page, `docs/MODE_SOLAR.md`, so every mode has one page and one picture.
+
+**Consequences.** The numbers are a model, tuned to read clearly (the battery at 25 % at 05:00, a 3 kW battery charge
+rate, Fast on a morning, Targeted plugged in at 14:00 and paced as the planner's Cheapest); captions say "a typical sunny day", never an amount you will
+get. Changing a chart means changing the model or the strings and running `npm run charts`.
+
+---
+
 ## 2026-12-16 — Tesla is steered through the car over Bluetooth; the Wall Connector's local API only reads
 
 **Found.** The Wall Connector Gen 3 / Universal local API reports vitals and cannot start, stop or set a current.

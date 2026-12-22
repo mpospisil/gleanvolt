@@ -260,8 +260,8 @@ between the low rate (**NT**) and the high rate (**VT**). The tariff is shown on
 Assistant and on the HTTP API. **On its own it changes nothing about charging**: that is the **price
 limit** of [`FastNoBattery`](MODE_FAST_NO_BATTERY.md#fastnobattery-with-a-price-limit),
 [`SolarGrid`](MODE_SOLAR_GRID.md#solargrid-with-a-price-limit) and a Targeted request, which wait until the
-final import price is at or under it before buying from the grid. Set at the low tariff's price, it is
-what was **Low tariff only**. Its prices come from this tariff, or from a grid price plugin plus the
+final import price is at or under it before buying from the grid. Set at the low tariff's price, it
+charges only in the low tariff. Its prices come from this tariff, or from a grid price plugin plus the
 tariff's distribution, so a price limit needs a tariff.
 
 It is set up on **Settings → Forecast & prices**, under *Tariff*. A save applies at once. Like the rest of

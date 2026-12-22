@@ -4,9 +4,13 @@ description: Nabíjejte tak rychle, jak to vaše instalace dovolí, bez vybíjen
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import light from '../../../../../assets/diagrams/mode-fast.cs.svg';
+import dark from '../../../../../assets/diagrams/mode-fast-dark.cs.svg';
 
-**„Za hodinu odjíždím.“** Auto se nabíjí plným výkonem. Slunce pokryje, co může, síť zbytek a domácí
-baterie zůstává stranou.
+**Plný výkon hned, ze slunce a ze sítě; domácí baterie zůstane stranou.** Pro „Za hodinu odjíždím.“
+
+<a href={light.src} class="dark:sl-hidden"><img src={light.src} alt="Ráno po noci: auto se zapojí v 7:00 a odjíždí v 9:00. Celou dobu se nabíjí plným výkonem: slabé ranní slunce pokryje trochu, zbytek síť a domácí baterie zůstane na své úrovni." /></a>
+<a href={dark.src} class="light:sl-hidden"><img src={dark.src} alt="Ráno po noci: auto se zapojí v 7:00 a odjíždí v 9:00. Celou dobu se nabíjí plným výkonem: slabé ranní slunce pokryje trochu, zbytek síť a domácí baterie zůstane na své úrovni." /></a>
 
 ## Kdy ho zvolit
 
@@ -38,14 +42,14 @@ nabíjení skončilo těsně předtím.
 - Nabíječka jede od začátku do konce na **maximální** proud.
 - Zapne se [blokace vybíjení baterie](../../battery-hold/), takže domácí baterie auto nenapájí. Pokud chcete,
   aby baterie přece jen pomohla, vypněte blokaci během nabíjení.
-- Když je množství dodané nebo auto přestane, režim skončí a nabíjení je zase **Off**.
+- Když je množství dodané nebo auto přestane, nabíjení skončí a režim se vrátí na **Off**.
 
 ## S časem odjezdu
 
 Gleanvolt pak začne **co nejpozději**, aby stihl skončit včas, s 15minutovou rezervou. Na 30 kWh při
 11 kW do 7:00 začne asi ve 4:00.
 
-**Proč čekat?** Baterie auta stárne rychleji, když stojí na vysokém stavu nabití. Nabíjení těsně před
+**Proč čekat?** Baterie auta stárne rychleji, když stojí plná. Nabíjení těsně před
 odjezdem ji drží na 100 % minuty, ne celou noc.
 
 - Čas odjezdu potřebuje zadané množství. U **Dokud auto nepřestane nabíjet** není od čeho počítat zpět.
@@ -54,10 +58,11 @@ odjezdem ji drží na 100 % minuty, ne celou noc.
 
 ## Cenový limit
 
-Se zaškrtnutou volbou **Cenový limit** auto čeká, dokud je elektřina dražší než limit, a začne plným
-výkonem, jakmile cena klesne na tuto hodnotu. S pevnou cenou za import, nastavený na cenu nízkého tarifu,
-nabíjí jen v nízkém tarifu.
-Během čekání je blokace baterie vypnutá, aby dům nejel ze sítě za vysokou cenu.
+Se zaškrtnutou volbou **Cenový limit** auto čeká, dokud je elektřina dražší než limit. Jakmile cena
+klesne na limit, auto se nabíjí plným výkonem. Chcete-li nabíjet jen v nízkém tarifu, nastavte limit na
+cenu nízkého tarifu.
+
+Během čekání je blokace baterie vypnutá, takže dům jede z baterie, a ne z drahé sítě.
 
 Hodnota a cena, se kterou se porovnává: [Cenový limit](../../../setting-up/price-limit/).
 

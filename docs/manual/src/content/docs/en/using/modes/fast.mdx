@@ -4,13 +4,18 @@ description: Charge as fast as your installation allows, without emptying the ho
 ---
 
 import { Steps } from '@astrojs/starlight/components';
+import light from '../../../../../assets/diagrams/mode-fast.en.svg';
+import dark from '../../../../../assets/diagrams/mode-fast-dark.en.svg';
 
-**"I'm leaving in an hour."** The car charges at full power. The sun covers what it can, the grid covers
-the rest, and the home battery is kept out of it.
+**Full power now, from the sun and the grid; the home battery stays out of it.** For "I'm leaving in an
+hour".
+
+<a href={light.src} class="dark:sl-hidden"><img src={light.src} alt="A morning after the night: the car is plugged in at 07:00 and leaves at 09:00. It charges at full power the whole time: the weak morning sun covers a little, the grid the rest, and the home battery level stays where it was." /></a>
+<a href={dark.src} class="light:sl-hidden"><img src={dark.src} alt="A morning after the night: the car is plugged in at 07:00 and leaves at 09:00. It charges at full power the whole time: the weak morning sun covers a little, the grid the rest, and the home battery level stays where it was." /></a>
 
 ## When to choose it
 
-When you need the car charged soon. Or with a departure time, when you need it by a certain time and
+When you need the car charged soon. Or, with a departure time, when you need it by a certain time and
 want the charge to finish just before.
 
 ## How to start it
@@ -37,27 +42,29 @@ want the charge to finish just before.
 
 - The charger runs at its **maximum** current from start to finish.
 - The [battery discharge hold](../../battery-hold/) is switched on, so the home battery doesn't feed the
-  car. If you want the battery to help after all, switch the hold off while it charges.
-- When the amount is reached or the car stops, it stops, and charging is **Off** again.
+  car. If you want the battery to help after all, switch the hold off while the car charges.
+- When the amount is reached or the car stops, charging ends, and the mode goes back to **Off**.
 
 ## With a departure time
 
-Gleanvolt then starts **as late as it can** and still finish in time, with 15 minutes to spare. For
+Gleanvolt then starts **as late as it can** and still finishes in time, with 15 minutes to spare. For
 30 kWh at 11 kW by 07:00, it starts at about 04:00.
 
-**Why wait?** A car battery ages faster when it sits at a high level. Charging just before you leave
-keeps it at 100 % for minutes, not all night.
+**Why wait?** A car battery ages faster when it sits full. Charging just before you leave keeps it at
+100 % for minutes, not all night.
 
-- A departure time needs an amount. With **Until the car stops** there is nothing to work back from.
+- A departure time needs an amount. With **Until the car stops**, there is nothing to count back from.
 - If there isn't enough time, it starts at once and tells you how much it will fall short.
 - If you plug in after the planned start, it starts at once.
 
 ## Price limit
 
-With **Price limit** ticked, the car waits while electricity costs more than the limit, and charges at
-full power once the price falls to it. With a fixed import price set to your low tariff's price, it charges only in the
-low tariff.
-The battery hold is off while it waits, so the house isn't run from the grid at the high price.
+With **Price limit** ticked, the car waits while electricity costs more than the limit. Once the price
+falls to the limit, the car charges at full power. To charge only in your low tariff, set the limit to
+the low tariff's price.
+
+While the car waits, the battery hold is off, so the house runs from the battery and not from the
+expensive grid.
 
 The value, and which price it is compared with: [Price limit](../../../setting-up/price-limit/).
 
@@ -73,7 +80,7 @@ The value, and which price it is compared with: [Price limit](../../../setting-u
 It can still charge from any sun the car doesn't take.
 
 :::caution[It draws a lot from the grid]
-On three phases at 16 A this is about 11 kW, for hours. Make sure your supply and main breaker allow
+On three phases at 16 A, this is about 11 kW, for hours. Make sure your supply and main breaker allow
 the charger's maximum current.
 :::
 
