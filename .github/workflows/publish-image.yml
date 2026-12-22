@@ -248,11 +248,19 @@ jobs:
           Write-Host "Windows image os.version is $osVersion"
           "os_version=$osVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
+      # GHCR intermittently answers a Windows layer upload with "unknown blob" (from 2026-12-22, same
+      # base image and runner as the last good run). Each attempt gets further, because layers
+      # already pushed are skipped, so retry rather than fail the whole publish.
       - name: Push
         shell: pwsh
         run: |
-          docker push $env:TAG
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          for ($attempt = 1; $attempt -le 5; $attempt++) {
+            docker push $env:TAG
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Write-Host "docker push failed (attempt $attempt of 5); retrying in $(15 * $attempt) s."
+            Start-Sleep -Seconds (15 * $attempt)
+          }
+          exit 1
 
   # Folds the three single-platform tags into one manifest list per public tag. Until this runs,
   # :latest and :1.0.0 still point at the previous release -- so a half-finished matrix never

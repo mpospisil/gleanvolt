@@ -4,6 +4,26 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-22 — The Windows image push retries
+
+**What.** The Windows job in `publish-image.yml` now runs `docker push` up to five times, waiting 15, 30, 45 and
+60 seconds between attempts, before it fails.
+
+**Why.** From 2026-12-22 every Publish image run on `main` failed in the Windows job, at `docker push`, with GHCR
+answering `unknown blob`. The base image (os.version 10.0.20348.6019) and the runner image (windows-2022
+20261213.394.1) are the same as in the last good run on 2026-12-17, and nothing in the repo changed the Windows
+build. Each failed attempt stopped at a different layer, and a rerun pushed five layers before failing, so the
+error is intermittent on the registry's side. GitHub's status page listed no Packages incident. Because the
+multi-arch manifest job needs the Windows job, these failures also left `main`'s `latest`/`sha-` tags unpublished,
+even though both Linux images pushed.
+
+**Hardware/registry quirk.** A repeated push is cheap: layers already on GHCR are reported as "Layer already
+exists" and skipped, so each retry only uploads what the last one did not finish.
+
+**Files.** `.github/workflows/publish-image.yml`, `docs/IMPLEMENTATION_LOG.md`.
+
+---
+
 ## 2026-12-22 — A picture for each charging mode, plainer mode pages, consolidated references
 
 **What.** Each of the five charging modes has a chart of one model day: stacked areas for where the energy goes
