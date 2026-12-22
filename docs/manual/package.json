@@ -4,10 +4,12 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/check-links.mjs && node scripts/check-skills.mjs",
+    "build": "npm run charts:check && astro build && node scripts/check-links.mjs && node scripts/check-skills.mjs",
     "preview": "astro preview",
     "screenshots": "node scripts/screenshots.mjs",
-    "screenshots:check": "node scripts/screenshots.mjs --check"
+    "screenshots:check": "node scripts/screenshots.mjs --check",
+    "charts": "node scripts/mode-charts.mjs",
+    "charts:check": "node --test 'scripts/mode-charts/*.test.mjs' && node scripts/mode-charts.mjs --check"
   },
   "dependencies": {
     "@astrojs/starlight": "0.42.10",

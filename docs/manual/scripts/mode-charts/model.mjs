@@ -120,13 +120,13 @@ function solarGrid() {
 }
 
 function fast() {
-  const steps = modelDay('sunny', hm(5), hm(20));
-  const [plug, leave] = [hm(16, 30), hm(18, 30)];
+  const steps = modelDay('sunny', hm(5), hm(11));
+  const [plug, leave] = [hm(7), hm(9)];
   const rows = run(steps, (s) => (s.t >= plug && s.t < leave ? { car: CAR.maxKW, hold: true } : {}));
   return {
-    span: [hm(16), hm(20)],
+    span: [hm(6), hm(10)],
     markers: [{ t: plug, key: 'plugged-in' }, { t: leave, key: 'departure' }],
-    rows: crop(rows, [hm(16), hm(20)]),
+    rows: crop(rows, [hm(6), hm(10)]),
   };
 }
 

@@ -56,12 +56,12 @@ test('solar-grid on a hazy day', () => {
 
 test('fast at full power', () => {
   const { span, markers, rows } = simulate('fast');
-  assert.deepEqual(span, [16 * 60, 20 * 60]);
+  assert.deepEqual(span, [6 * 60, 10 * 60]);
   assert.deepEqual(markers, [
-    { t: 16 * 60 + 30, key: 'plugged-in' },
-    { t: 18 * 60 + 30, key: 'departure' },
+    { t: 7 * 60, key: 'plugged-in' },
+    { t: 9 * 60, key: 'departure' },
   ]);
-  const inside = rows.filter((r) => r.t >= 16 * 60 + 30 && r.t < 18 * 60 + 30);
+  const inside = rows.filter((r) => r.t >= 7 * 60 && r.t < 9 * 60);
   inside.forEach((r) => {
     assert.ok(Math.abs(car(r) - 11) < 1e-9);
     assert.equal(r.soc, inside[0].soc);
