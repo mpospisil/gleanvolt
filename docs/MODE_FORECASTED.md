@@ -2,29 +2,23 @@
 
 > **Using Gleanvolt?** The user manual has this step by step: [Forecasted](https://mpospisil.github.io/gleanvolt/latest/en/using/modes/forecasted/). This page is the reference behind it.
 
-`Solar` waits for the home battery to be essentially full before the car gets anything. That costs
-real energy: on a good day the battery only fills around midday, so the car starts as production is
-already falling, and on three phases the charger's **6 A floor is ~4.2 kW** (no phase switching), so
-any surplus below that charges *nothing* and is exported once the battery is full.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/mode-forecasted-dark.svg">
+  <img src="images/mode-forecasted.svg" width="100%"
+       alt="Forecasted on a typical sunny day: the home battery takes the weak morning and evening sun, the car charges through the strong midday sun, and the battery level still reaches 100 % by 19:00.">
+</picture>
 
-`Forecasted` replaces the fixed gate with a day plan built from the Solcast forecast, recomputed every
-poll. It keeps one promise: **the home battery reaches 100 % by the configured evening deadline.**
-Everything else follows from that.
+`Forecasted` replaces `Solar`'s battery-full gate with a day plan built from the solar forecast,
+recomputed every poll. It keeps one promise: **the home battery reaches 100 % by the evening deadline**
+(`FullByTime`, 19:00).
 
-## The shoulders belong to the battery; the plateau belongs to the car
+## The battery gets the weak sun
 
-A kilowatt-hour at 08:00 is not interchangeable with one at 13:00, because the two consumers can't
-take the same power:
-
-| | Surplus below ~4.2 kW ("shoulder") | Surplus at or above it ("plateau") |
-|---|---|---|
-| Home battery | takes it — it accepts any power | takes it |
-| EV charger | **cannot charge at all** | can charge |
-
-So filling the battery from the plateau wastes the one scarce window, while filling it from the
-shoulders costs the car nothing. The plan splits the remaining forecast by power level, books the
-battery's need **backwards from the deadline** (the latest production first, so the afternoon shoulder
-and, only if needed, the plateau tail), and hands the car whatever is left at a usable power.
+A surplus below the charger's 6 A floor (~4.2 kW on three phases, the "shoulders" of the day) cannot
+charge the car, but the battery takes any power. So the plan splits the remaining forecast by power
+level, books the battery's need **backwards from the deadline** (the latest production first: the
+afternoon shoulder and, only if needed, the end of the strong midday sun), and hands the car what is left
+at a usable power.
 
 ```
 EvBudget      = RemainingPv − ExpectedHouse − BatteryToFull
@@ -85,17 +79,14 @@ still applies.
 
 ## When the sun can't cover everything
 
-The priority order is fixed and not configurable:
+The priority order is fixed:
 
 > **1. House load → 2. Battery to 100 % by the deadline → 3. EV.**
 
 The car absorbs the entire shortfall, and **no grid charging is ever initiated**. The plan is published
-so a thin day is visible early:
-the **charge window**, the **EV energy budget** in it, the **projected shortfall** (how far the day
-falls short of the house plus a full battery — the evening 100%, which the car is never part of),
-and the **plan state** sentence, all on HA and in the log as soon as the forecast allows.
-Tomorrow's forecast rides along in the same Solcast response, so a bad day comes with the context of
-whether waiting is worth it.
+so a thin day is visible early: the **charge window**, the **EV energy budget** in it, the **projected
+shortfall** (how far the day falls short of the house plus a full battery; the car is never part of it),
+and the **plan state** sentence, on HA and in the log. Tomorrow's forecast comes in the same response.
 
 **The mode takes no amount.** To stop at a charge level, set the limit in the car. To ask for an amount
 by a time, use [`Targeted`](MODE_TARGETED.md) — with
@@ -103,10 +94,8 @@ by a time, use [`Targeted`](MODE_TARGETED.md) — with
 
 ## Until full
 
-A car left at home over a weekend or a week rarely fills on one sunny afternoon; three usually do it.
-**Until full** — a checkbox on the *Forecasted* tab, the **Forecasted until full** switch in Home
-Assistant, or `PUT /charging/until-full` — keeps one `Forecasted` session going over as many days as that
-takes.
+**Until full** (a checkbox on the *Forecasted* tab, the **Forecasted until full** switch in Home
+Assistant, or `PUT /charging/until-full`) keeps one `Forecasted` session going over as many days as the car needs.
 
 - **By day, nothing changes.** The same plan, floor, loan, dwell timers and final guard: the home battery
   still reaches 100 % by the deadline before the car gets anything extra, and the grid never helps.
@@ -122,12 +111,11 @@ takes.
   taken over (`ChargerTakenOver`), or you press **Off**.
 - **One session.** The session history keeps it as one charge, with each night's stand-down and each
   morning's re-arm as events, and the Overview's session card reads *"Forecasted · until full · day 2"*.
-- **It survives a restart**, however long Gleanvolt was down: a deploy or a reboot would otherwise end a
-  week-long charge. It is resumed like any mode (see [After a restart](CHARGE_CONTROL.md#after-a-restart)),
+- **It survives a restart**, however long Gleanvolt was down. It is resumed like any mode (see [After a restart](CHARGE_CONTROL.md#after-a-restart)),
   and the first poll stands the charger straight back down if it is night. `data/until-full.json` keeps
   the session's start, so the day count carries on.
 
-With it off, `Forecasted` ends with the day's sun, as before. The option itself is a runtime setting:
+With it off, `Forecasted` ends with the day's sun. The option is a runtime setting:
 `ChargeControl:Forecast:UntilFull` is only its value at boot.
 
 ## Forecast versus reality
@@ -146,8 +134,8 @@ A plan is only as good as the forecast under it, so the controller checks contin
   plan is abandoned for the day with a warning and the mode falls back to `Solar` behaviour. The same
   fallback covers a missing or stale forecast: an absent forecast must never read as headroom.
 
-The plan is built on the **p10** band (`pv_estimate10`) by default, not the median: a guarantee planned
-on p50 is missed about half the time. While this mode is running the forecast is refreshed every **3
+The plan is built on the **p10** band (`pv_estimate10`) by default, not the median, which would miss the
+guarantee about half the time. While this mode is running the forecast is refreshed every **3
 hours**, and not overnight — about 5 calls a day against the free tier's 10.
 
 ## What it logs
