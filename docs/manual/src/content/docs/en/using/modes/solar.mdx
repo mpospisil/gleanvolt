@@ -3,8 +3,13 @@ title: Solar
 description: Charge the car only from sun the house isn't using, once the home battery is full.
 ---
 
-**The car gets only the sun the house doesn't need, and only once the home battery is full.** No
-electricity is bought for the car.
+import light from '../../../../../assets/diagrams/mode-solar.en.svg';
+import dark from '../../../../../assets/diagrams/mode-solar-dark.en.svg';
+
+**The home battery first, then the car gets what's left.** No electricity is bought for the car.
+
+<a href={light.src} class="dark:sl-hidden"><img src={light.src} alt="A typical sunny day. The sun first fills the home battery; until it is full, sun the battery cannot take is exported. Only then does the car charge, from late morning to the afternoon, whenever the sun is strong enough." /></a>
+<a href={dark.src} class="light:sl-hidden"><img src={dark.src} alt="A typical sunny day. The sun first fills the home battery; until it is full, sun the battery cannot take is exported. Only then does the car charge, from late morning to the afternoon, whenever the sun is strong enough." /></a>
 
 ## When to choose it
 
@@ -18,13 +23,13 @@ On **Charging plan**, open the **Solar** tab and press **Charge from surplus**.
 
 ## What it does
 
-- It waits until the home battery is **full** (95 % or more). Then the car gets the **surplus**: what the
-  panels make, minus what the house uses.
-- The charging current follows the surplus, up and down.
-- A car can't charge on less than about **4.1 kW** on three phases (1.4 kW on one phase). When the
-  surplus is smaller, the car **pauses** and continues when the sun comes back.
-- A passing cloud doesn't stop it: Gleanvolt looks at the average of the last three minutes.
-- If the home battery drops below 90 %, the car stops and the battery gets the sun again.
+- It waits until the home battery is **full** (95 % or more).
+- Then the car gets the [**surplus**](../../../glossary/#surplus): the sun the house isn't using.
+- The car's charging power follows the surplus, up and down.
+- A car can't charge on less than about **4.1 kW** on three phases, or 1.4 kW on one phase. When the
+  surplus is smaller, the car **pauses**. It carries on when the sun comes back.
+- A passing cloud doesn't stop it. Gleanvolt looks at the average of the last three minutes.
+- If the home battery drops below 90 %, the car stops, and the battery gets the sun again.
 
 ## What you'll see
 
@@ -41,6 +46,6 @@ waits for the battery, the Overview says so.
 It is filled first, every time. The car never competes with it.
 
 :::tip
-On many days the home battery is only full around midday, so the car gets the afternoon only. If you
+On many days the home battery is only full around midday, so the car gets only the afternoon. If you
 want the car to start earlier, try [Forecasted](../forecasted/).
 :::

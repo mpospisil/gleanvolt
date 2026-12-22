@@ -3,6 +3,17 @@ title: Which mode should I choose?
 description: Pick the charging mode that fits your day, from a few common situations.
 ---
 
+import SolarLight from '../../../../../assets/diagrams/mode-solar-small.en.svg';
+import SolarDark from '../../../../../assets/diagrams/mode-solar-small-dark.en.svg';
+import ForecastedLight from '../../../../../assets/diagrams/mode-forecasted-small.en.svg';
+import ForecastedDark from '../../../../../assets/diagrams/mode-forecasted-small-dark.en.svg';
+import SolarGridLight from '../../../../../assets/diagrams/mode-solar-grid-small.en.svg';
+import SolarGridDark from '../../../../../assets/diagrams/mode-solar-grid-small-dark.en.svg';
+import FastLight from '../../../../../assets/diagrams/mode-fast-small.en.svg';
+import FastDark from '../../../../../assets/diagrams/mode-fast-small-dark.en.svg';
+import TargetedLight from '../../../../../assets/diagrams/mode-targeted-small.en.svg';
+import TargetedDark from '../../../../../assets/diagrams/mode-targeted-small-dark.en.svg';
+
 Gleanvolt has five charging modes. They differ in two things: **how much grid electricity** they may
 buy, and **how they treat the home battery**.
 
@@ -29,6 +40,36 @@ buy, and **how they treat the home battery**.
 | **Solar + grid** | A little, to make a weak sun usable | Shares the sun with the car | Car full, unplugged, or no sun left today |
 | **Fast (no battery)** | Yes, whatever the sun doesn't cover | Kept out of it | Car full, unplugged, the amount reached, or the departure time |
 | **Targeted** | Only what the sun can't cover by the deadline | Keeps its priority | Target reached, car full, unplugged, or the departure time |
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; align-items: start;">
+  <div>
+    <p><a href="../solar/"><strong>Solar</strong></a>: The home battery first, then the car gets what's left.</p>
+    <a href="../solar/" class="dark:sl-hidden"><img src={SolarLight.src} alt="Solar: The home battery first, then the car gets what&#39;s left." /></a>
+    <a href="../solar/" class="light:sl-hidden"><img src={SolarDark.src} alt="Solar: The home battery first, then the car gets what&#39;s left." /></a>
+  </div>
+  <div>
+    <p><a href="../forecasted/"><strong>Forecasted</strong></a>: The car gets the strong midday sun, and the battery is still full by evening.</p>
+    <a href="../forecasted/" class="dark:sl-hidden"><img src={ForecastedLight.src} alt="Forecasted: The car gets the strong midday sun, and the battery is still full by evening." /></a>
+    <a href="../forecasted/" class="light:sl-hidden"><img src={ForecastedDark.src} alt="Forecasted: The car gets the strong midday sun, and the battery is still full by evening." /></a>
+  </div>
+  <div>
+    <p><a href="../solar-grid/"><strong>Solar + grid</strong></a>: Even a weak sun charges the car, with a little from the grid.</p>
+    <a href="../solar-grid/" class="dark:sl-hidden"><img src={SolarGridLight.src} alt="Solar + grid: Even a weak sun charges the car, with a little from the grid." /></a>
+    <a href="../solar-grid/" class="light:sl-hidden"><img src={SolarGridDark.src} alt="Solar + grid: Even a weak sun charges the car, with a little from the grid." /></a>
+  </div>
+  <div>
+    <p><a href="../fast/"><strong>Fast (no battery)</strong></a>: Full power now, from the sun and the grid; the home battery stays out of it.</p>
+    <a href="../fast/" class="dark:sl-hidden"><img src={FastLight.src} alt="Fast (no battery): Full power now, from the sun and the grid; the home battery stays out of it." /></a>
+    <a href="../fast/" class="light:sl-hidden"><img src={FastDark.src} alt="Fast (no battery): Full power now, from the sun and the grid; the home battery stays out of it." /></a>
+  </div>
+  <div>
+    <p><a href="../targeted/"><strong>Targeted</strong></a>: An amount by a time, from the sun first and the grid only for the rest.</p>
+    <a href="../targeted/" class="dark:sl-hidden"><img src={TargetedLight.src} alt="Targeted: An amount by a time, from the sun first and the grid only for the rest." /></a>
+    <a href="../targeted/" class="light:sl-hidden"><img src={TargetedDark.src} alt="Targeted: An amount by a time, from the sun first and the grid only for the rest." /></a>
+  </div>
+</div>
+
+Each picture shows one model day: when the sun comes, and who gets it. Open a mode to see it larger.
 
 Two of the modes need a [solar forecast](../../../setting-up/solar-forecast/) to work as described:
 **Forecasted** and **Targeted**. Without one, Forecasted behaves like Solar, and Targeted plans to buy

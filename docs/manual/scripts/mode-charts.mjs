@@ -22,6 +22,10 @@ export function outputs(root = REPO) {
           path: join(root, 'docs/manual/src/assets/diagrams', `mode-${mode}${suffix(theme)}.${lang}.svg`),
           svg: render(result, { mode, lang, theme }),
         });
+        files.push({
+          path: join(root, 'docs/manual/src/assets/diagrams', `mode-${mode}-small${suffix(theme)}.${lang}.svg`),
+          svg: render(result, { mode, lang, theme, compact: true }),
+        });
       }
       files.push({
         path: join(root, 'docs/images', `mode-${mode}${suffix(theme)}.svg`),

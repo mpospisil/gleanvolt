@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { MODES, simulate } from './model.mjs';
 import { render, wrap, THEMES } from './render.mjs';
 import { strings } from './strings.mjs';
+import { outputs } from '../mode-charts.mjs';
 
 const LANGS = ['en', 'cs'];
 const cli = fileURLToPath(new URL('../mode-charts.mjs', import.meta.url));
@@ -58,4 +59,19 @@ test('check mode reports stale file', () => {
   const check = spawnSync('node', [cli, '--root', root, '--check'], { encoding: 'utf8' });
   assert.equal(check.status, 1);
   assert.match(check.stdout + check.stderr, /docs\/images\/mode-fast\.svg/);
+});
+
+test('compact chart has no caption and is narrow', () => {
+  each((mode, lang) => {
+    const svg = render(simulate(mode), { mode, lang, theme: 'light', compact: true });
+    assert.match(svg, /^<svg [^>]*width="560"/);
+    assert.ok(!svg.includes('class="caption"'));
+    assert.match(svg, /<title>[^<]+<\/title>/);
+  });
+});
+
+test('outputs include the compact charts for the manual', () => {
+  const paths = outputs('/r').map((f) => f.path);
+  assert.equal(paths.length, 50);
+  assert.ok(paths.includes('/r/docs/manual/src/assets/diagrams/mode-targeted-small-dark.cs.svg'));
 });

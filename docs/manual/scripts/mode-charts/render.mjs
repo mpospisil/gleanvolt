@@ -20,7 +20,6 @@ const DAY_KIND = { 'solar-grid': 'hazy' };
 const Y_MAX = { fast: 12, targeted: 12 };
 const FONT = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
 
-const W = 960;
 const PAD_L = 64;
 const PAD_R = 28;
 
@@ -45,7 +44,9 @@ export function wrap(text, width) {
 // The part of each series a stacked area draws: the house only as far as the sun covers it.
 const drawn = (r) => ({ ...r, house: Math.min(r.house, r.pv) });
 
-export function render({ span, markers, rows }, { mode, lang, theme }) {
+// compact: no caption and a narrower drawing, so the text stays readable when the page shows it small.
+export function render({ span, markers, rows }, { mode, lang, theme, compact = false }) {
+  const W = compact ? 560 : 960;
   const c = THEMES[theme];
   const s = strings[lang];
   const caption = wrap(s.caption[mode], 70);
@@ -54,12 +55,15 @@ export function render({ span, markers, rows }, { mode, lang, theme }) {
   const x = (t) => PAD_L + ((t - from) / (to - from)) * (W - PAD_L - PAD_R);
 
   const out = [];
-  let y = 34;
-  caption.forEach((line) => {
-    out.push(`<text x="${PAD_L}" y="${y}" class="caption">${esc(line)}</text>`);
-    y += 25;
-  });
-  out.push(`<text x="${PAD_L}" y="${y - 4}" class="sub">${esc(s.day[DAY_KIND[mode] ?? 'sunny'])}</text>`);
+  let y = 0;
+  if (!compact) {
+    y = 34;
+    caption.forEach((line) => {
+      out.push(`<text x="${PAD_L}" y="${y}" class="caption">${esc(line)}</text>`);
+      y += 25;
+    });
+    out.push(`<text x="${PAD_L}" y="${y - 4}" class="sub">${esc(s.day[DAY_KIND[mode] ?? 'sunny'])}</text>`);
+  }
 
   // The home battery level, 0–100 %, in a strip above the chart.
   const stripTop = y + 18;
@@ -95,7 +99,8 @@ export function render({ span, markers, rows }, { mode, lang, theme }) {
   }
 
   // Hours along the bottom.
-  const every = to - from <= 4 * 60 ? 60 : to - from <= 16 * 60 ? 120 : 180;
+  const hours = (to - from) / 60;
+  const every = (hours <= 4 ? 60 : hours <= 16 ? 120 : 180) * (compact ? 2 : 1);
   for (let t = Math.ceil(from / every) * every; t <= to; t += every) {
     out.push(`<line x1="${n(x(t))}" x2="${n(x(t))}" y1="${top + h}" y2="${top + h + 5}" class="axis"/>`);
     out.push(`<text x="${n(x(t))}" y="${top + h + 20}" class="tick" text-anchor="middle">${clock(t)}</text>`);

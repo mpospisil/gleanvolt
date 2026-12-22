@@ -3,12 +3,17 @@ title: Solar + grid
 description: Charge from the sun as it comes, with a little grid to make a weak sun usable.
 ---
 
-**The car takes the sun as it comes. When the sun is too weak for the car alone, the grid tops it up.
-When the day's sun is over, it stops.**
+import light from '../../../../../assets/diagrams/mode-solar-grid.en.svg';
+import dark from '../../../../../assets/diagrams/mode-solar-grid-dark.en.svg';
+
+**Even a weak sun charges the car, with a little from the grid.** When the day's sun is over, it stops.
+
+<a href={light.src} class="dark:sl-hidden"><img src={light.src} alt="A hazy day. Whenever the sun gives at least 2 kW, the car charges at its minimum power and the grid adds what the sun is missing. With less sun the car pauses, and it stops when the sun is over." /></a>
+<a href={dark.src} class="light:sl-hidden"><img src={dark.src} alt="A hazy day. Whenever the sun gives at least 2 kW, the car charges at its minimum power and the grid adds what the sun is missing. With less sun the car pauses, and it stops when the sun is over." /></a>
 
 ## When to choose it
 
-When you want to use today's sun, even a weak or cloudy sun, and don't mind buying a little electricity
+When you want to use today's sun, even a weak or cloudy one, and don't mind buying a little electricity
 to do it.
 
 ## How to start it
@@ -20,25 +25,27 @@ On **Charging plan**, open the **Solar + grid** tab, check **Minimum solar surpl
 
 ## What it does
 
-One number steers it: the **minimum solar surplus**, 2000 W unless you change it.
+A car can't charge on less than about **4.1 kW** on three phases. Solar + grid lets it charge on less
+sun than that, by buying the difference. One number steers it: the **minimum solar surplus**, 2000 W
+unless you change it. The [surplus](../../../glossary/#surplus) is the sun the house isn't using.
 
-| The sun's surplus | What the car does | From the grid |
+| When the surplus is… | the car… | and from the grid comes… |
 |---|---|---|
-| Enough for the car alone (about 4.1 kW on three phases) | Follows the sun | Nothing |
-| Between your minimum and that | Charges at the lowest current the car accepts | The difference |
-| Below your minimum | Pauses | Nothing |
+| 4.1 kW or more | follows the sun | nothing |
+| between your minimum and 4.1 kW | charges at 4.1 kW | the difference |
+| below your minimum | pauses | nothing |
 
-So with the minimum at 2000 W, a 3 kW surplus charges the car at about 4.1 kW, and about 1.1 kW is
-bought. The higher you set the minimum, the less is bought. Set it to 4200 W or more and it never buys
-anything.
+For example, with the minimum at 2000 W, a 3 kW surplus charges the car at about 4.1 kW, and about
+1.1 kW is bought. The higher you set the minimum, the less is bought. At 4200 W or more, nothing is
+ever bought.
 
-A passing cloud doesn't stop it: Gleanvolt looks at the average of the last three minutes, and a
-running charge continues for at least ten minutes.
+A passing cloud doesn't stop it. Gleanvolt looks at the average of the last three minutes, and a running
+charge goes on for at least ten minutes.
 
 ## Price limit
 
 With **Price limit** ticked, the car charges only while electricity costs no more than the limit. On a
-sunny afternoon above the price, the car then gets nothing, and the sun goes to the home battery or the
+sunny afternoon above the limit, the car then gets nothing, and the sun goes to the home battery or the
 grid.
 
 The value, and which price it is compared with: [Price limit](../../../setting-up/price-limit/).
@@ -55,7 +62,7 @@ forecast expects enough sun.
 
 ## The home battery
 
-The car and the home battery **share** the sun; the battery isn't filled first. If the
-[battery discharge hold](../../battery-hold/) is turned on for your installation, Gleanvolt switches it
-on while the grid tops up, so the battery doesn't make up the difference. Without it, the battery may
-cover part of the gap.
+The car and the home battery **share** the sun. The battery isn't filled first. While the grid adds its
+part, Gleanvolt switches on the [battery discharge hold](../../battery-hold/) (if it is turned on for
+your installation), so the battery doesn't make up the difference instead. Without the hold, the battery
+may cover part of it.
