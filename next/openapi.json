@@ -3564,9 +3564,10 @@
         "enum": [
           "aboveLimit",
           "noPrice",
+          "noLimit",
           null
         ],
-        "description": "Why a price limit holds charging back.\n\n- `aboveLimit`: The import price is above the limit.\n\n- `noPrice`: No import price is known for now."
+        "description": "Why a price limit holds charging back.\n\n- `aboveLimit`: The import price is above the limit.\n\n- `noPrice`: No import price is known for now.\n\n- `noLimit`: The limit is on with nothing to compare with: no limit is set, and the tariff has no low price."
       },
       "PriceLimitStatusResponse": {
         "required": [
@@ -3597,7 +3598,7 @@
                 "type": "null"
               },
               {
-                "description": "`aboveLimit` or `noPrice` while waiting; null otherwise.",
+                "description": "`aboveLimit`, `noPrice` or `noLimit` while waiting; null otherwise.",
                 "$ref": "#/components/schemas/PriceGateReason"
               }
             ]
@@ -3615,10 +3616,11 @@
           "limitPerKwh": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
+              "null",
               "number",
               "string"
             ],
-            "description": "The limit.",
+            "description": "The limit; null when it is on but none is set and the tariff has no low price to use.",
             "format": "double"
           },
           "knownUntil": {
