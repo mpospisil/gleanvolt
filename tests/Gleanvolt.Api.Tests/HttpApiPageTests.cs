@@ -80,6 +80,17 @@ public sealed class HttpApiPageTests
     }
 
     [Fact]
+    public async Task Every_request_body_matches_the_schema()
+    {
+        var check = await CheckAsync();
+
+        AssertNone(Page.Calls
+            .Where(call => call.Body is not null)
+            .SelectMany(call => check.Request(call.Method, call.Path, JsonDocument.Parse(call.Body!).RootElement)
+                .Select(problem => $"line {call.Line}: {problem}")));
+    }
+
+    [Fact]
     public async Task Every_response_example_matches_the_schema()
     {
         var check = await CheckAsync();

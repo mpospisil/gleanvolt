@@ -188,6 +188,9 @@ A `+` in a query string means a space, so write the offset of a timestamp as `%2
 
 `null` means *not known* or *doesn't apply*. It never means zero.
 
+A **poll** is one round of the controller: it reads the devices, decides, and writes what it has to. There is one
+every 5 seconds by default (`Controller:PollIntervalSeconds`).
+
 **Signs:** `gridPowerWatts` is positive for import and negative for export. `batteryPowerWatts` is positive
 while the home battery charges and negative while it discharges.
 
@@ -211,11 +214,16 @@ An error has an HTTP status of 400 or more and a JSON body (`application/problem
 | `401` | The key is missing or wrong. |
 | `404` | There is nothing with that id, or the API is switched off. |
 | `409` | The request is fine, but it conflicts with the current state. |
-| `503` | The data isn't there: nothing has been read from the devices since the start, or a history database can't be read. Try again shortly. |
+| `415` | A body was sent without `Content-Type: application/json`. |
+| `503` | The data isn't there. Either nothing has been read from the devices since the start, so try again shortly, or a history database can't be read or is switched off, which trying again doesn't change. |
 
 **A device that refuses a command is not an HTTP error.** The endpoints that start and stop charging then
-answer `200` with `"succeeded": false` and the reason in `message`, and everything stays as it was. Check
-`succeeded`, not only the status.
+answer `200` with `"succeeded": false` and the reason in `message`. Check `succeeded`, not only the status:
+
+- **After a failed start** the mode is still the one from before. A Targeted request or Fast amount set earlier
+  may be gone: see [Start charging](#start-charging).
+- **After a failed stop** the mode is `off`, but **the car may still be charging**: see
+  [Stop charging](#stop-charging).
 
 ## Installation and status
 
@@ -423,7 +431,7 @@ A Targeted charge is running on solar power:
     "holdUntil": null,
     "forecastAsOf": "2026-06-15T09:30:00+02:00",
     "isUsable": true,
-    "reason": "Sun covers 15.0 kWh; the grid buys the rest from 12:00.",
+    "reason": "19.1kWh by Tue 07:00: 15.0kWh from sun, 4.1kWh from the grid starting 12:00.",
     "blocks": [
       {
         "start": "2026-06-15T10:00:00+02:00",
@@ -840,7 +848,7 @@ curl -H "Authorization: Bearer $API_KEY" http://gleanvolt.local:8090/api/v1/heal
 `POST /api/v1/charging/start`
 
 Starts a mode. It **writes to the charger**: it puts it into its Fast mode, then selects the charging mode. If
-the charger refuses, nothing changes and `succeeded` is `false`.
+the charger refuses, or the inverter can't be read, `succeeded` is `false` and the mode stays as it was.
 
 **Body**
 
@@ -859,7 +867,7 @@ fields are listed.
 <!-- fields: FastChargeLimitBody -->
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `basis` | [amount basis](#amount-basis) | yes | What the amount is |
+| `basis` | [amount basis](#amount-basis) | no (`full`) | What the amount is. **Always send it with an amount:** without it, `energyWh` and `targetSocPercent` are ignored and the car charges until it stops |
 | `energyWh` | number | with `energy` | The energy to deliver, measured at the charger |
 | `targetSocPercent` | number | with `soc` | The car's level to stop at. It is converted to energy once, at the start |
 | `departBy` | date-time | no | When the car has to be ready. The charge then starts as late as it can. Needs an amount, so not with `full` |
@@ -871,7 +879,7 @@ fields are listed.
 |---|---|
 | `full` | No amount: charge until the car stops |
 | `energy` | An amount of energy |
-| `soc` | The car's battery level. Needs the car's capacity in the settings and a recent reading from the car |
+| `soc` | The car's battery level. Needs the car's capacity in the settings and a recent reading from the car, by default at most 12 hours old (`Vehicle:MaxAge`) |
 
 **Start Solar.** `forecasted` and `solarGrid` start the same way:
 
@@ -910,12 +918,12 @@ The response, with the status shortened:
 <!-- fields: ControlActionResponse -->
 | Field | Type | Meaning |
 |---|---|---|
-| `succeeded` | boolean | Whether it was done. `false` when the device refused; everything is then as it was |
+| `succeeded` | boolean | Whether it was done. `false` when the device refused, or the inverter can't be read. What is left then is described under [Start charging](#start-charging) and [Stop charging](#stop-charging) |
 | `message` | string or `null` | Why it failed; `null` when it succeeded |
 | `target` | [targeted request](#targeted-request) or `null` | The Targeted request now in force; `null` without one |
 | `status` | [status](#read-the-status) or `null` | The whole [status](#read-the-status), from the last poll; `null` before the first poll |
 | `fast` | [fast charge](#fast-charge) or `null` | The Fast charge amount now in force; `null` without one |
-| `forecastMovedSinceQuote` | boolean or `null` | Whether the forecast has changed since the plan you were quoted. Only when you sent its `planId`, otherwise `null` |
+| `forecastMovedSinceQuote` | boolean or `null` | Whether the forecast has changed since the plan you were quoted. Only from [Start a targeted charge](#start-a-targeted-charge), and only when you sent its `planId`; otherwise `null` |
 
 #### Targeted request
 
@@ -964,7 +972,8 @@ curl -X POST http://gleanvolt.local:8090/api/v1/charging/start \
        "departBy": "2026-06-16T07:00:00+02:00"}}'
 ```
 
-**Start Targeted, 22 kWh by seven in the morning:**
+**Start Targeted, 22 kWh by seven in the morning.** [Start a targeted charge](#start-a-targeted-charge) does the same
+and is the better choice, because it also refuses limits that can't be met:
 
 ```bash
 curl -X POST http://gleanvolt.local:8090/api/v1/charging/start \
@@ -974,21 +983,28 @@ curl -X POST http://gleanvolt.local:8090/api/v1/charging/start \
 
 - Follow a Fast charge in `fastCharge` in the status, and its delayed start in `fastCharge.schedule`.
 - Starting Fast without an amount removes an amount left from an earlier charge.
+- **A start that fails can still remove what was set before.** After `"succeeded": false` or a 409, the mode is
+  unchanged, but a failed Fast start has removed the Fast amount and a failed Targeted start has removed the
+  Targeted request. If such a charge was running, send its request again.
 
 **Errors**
 
 <!-- errors -->
 | Status | When |
 |---|---|
-| `400` | `mode` is `off`; `target` or `fast` is sent with the wrong mode; `targeted` has no `target`; or the amount can't be used: no battery capacity set, no recent reading from the car, the car is already at that level, or the departure is in the past or too far ahead |
+| `400` | `mode` is `off`; `target` or `fast` is sent with the wrong mode; `targeted` has no `target`; or the amount can't be used: no battery capacity set, no recent reading from the car, the car is already at that level, or the departure is in the past or too far ahead, by default more than 36 hours (`ChargeControl:Targeted:MaxHorizon`) |
 | `409` | The charger is unavailable (`chargerAvailable` in the status) |
 
 ### Stop charging
 
 `POST /api/v1/charging/stop`
 
-Stops charging, selects the mode `off` and removes the Targeted request with its limits. It **writes to the
-charger** and takes no body.
+Stops charging, selects the mode `off`, and removes the Targeted request with its limits and the Fast amount. It
+**writes to the charger** and takes no body.
+
+**If `succeeded` is `false`, the charger didn't accept the stop and the car may still be charging.** Gleanvolt has let
+go of the charger all the same: the mode is `off`, and the request and the amount are gone. Send the stop again, or
+stop the car at the charger.
 
 **Request**
 
@@ -1160,7 +1176,7 @@ curl -H "Authorization: Bearer $API_KEY" http://gleanvolt.local:8090/api/v1/char
 | `maxPricePerKwh` | number or `null` | The limit; `null` when none is set |
 | `fastNoBattery` | [price limit switch](#price-limit-switch) | Whether `fastNoBattery` uses it |
 | `solarGrid` | [price limit switch](#price-limit-switch) | Whether `solarGrid` uses it |
-| `lowTariffPricePerKwh` | number or `null` | The tariff's low price. Set the limit to this value to charge only in low tariff |
+| `lowTariffPricePerKwh` | number or `null` | The tariff's low price. Set the limit to this value to charge only in low tariff. `null` when import isn't priced by the tariff alone (`spot`), or the tariff doesn't have both prices |
 | `currency` | string | The currency of the prices |
 
 #### Price limit switch
@@ -1168,7 +1184,7 @@ curl -H "Authorization: Bearer $API_KEY" http://gleanvolt.local:8090/api/v1/char
 <!-- fields: ChargePriceLimitBody -->
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `enabled` | boolean | yes | Whether the limit applies |
+| `enabled` | boolean | no (`false`) | Whether the limit applies. A switch sent without it is **off** |
 | `maxPricePerKwh` | number | no | In a response, the shared limit. In a request to change the price limit it is **deprecated**: use the shared `maxPricePerKwh` |
 
 ### Change the price limit
@@ -1219,7 +1235,8 @@ The response is [the price limit](#read-the-price-limit) as it is now:
 
 - The price compared is the **final import price**: the tariff's, or the grid price plugin's plus distribution.
 - The mode waits while the price is above the limit **or unknown**, whether the sun shines or not.
-- Switching the limit on needs a limit and a tariff.
+- Switching the limit on needs a limit and a tariff. Without a tariff the request is refused, but a
+  `maxPricePerKwh` sent with it is already saved.
 
 **Errors**
 
@@ -1318,7 +1335,7 @@ running plan, so you can call it as often as you like.
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `energyWh` | number | this or `targetSocPercent` | The energy to deliver, measured at the charger |
-| `targetSocPercent` | number | this or `energyWh` | The car's level to reach. Needs the car's capacity in the settings and a recent reading from the car (`canTargetSoc` in [the car](#read-the-car)). It is converted to energy once, when the request is made |
+| `targetSocPercent` | number | this or `energyWh` | The car's level to reach. Needs the car's capacity in the settings and a recent reading from the car (`canTargetSoc` is `true` and `stale` is `false` in [the car](#read-the-car)). It is converted to energy once, when the request is made |
 | `departBy` | date-time | yes | When the car has to be ready |
 | `priority` | [priority](#priority) | no (`cheapest`) | What to optimise |
 | `restSocPercent` | number | no | With `justInTime`, the level the car waits at before the last part. Left out, the installation's setting |
@@ -1330,7 +1347,7 @@ running plan, so you can call it as often as you like.
 | Value | Meaning |
 |---|---|
 | `cheapest` | As little from the grid as possible. The car is often ready well before the departure |
-| `justInTime` | Holds the last part back so the car is ready shortly before the departure, and doesn't stand full all night. It may use more from the grid |
+| `justInTime` | Holds the last part back so the car is ready shortly before the departure, and doesn't stand full all night. It may use more from the grid. Without the car's capacity and a recent battery level it does the same as `cheapest` |
 
 **Request**
 
@@ -1378,7 +1395,7 @@ curl -X POST http://gleanvolt.local:8090/api/v1/plans/targeted/preview \
     "holdUntil": null,
     "forecastAsOf": "2026-06-15T09:30:00+02:00",
     "isUsable": true,
-    "reason": "Sun covers 15.0 kWh; the grid buys the rest from 11:00.",
+    "reason": "22.0kWh by Tue 07:00: 15.0kWh from sun, 7.0kWh from the grid starting 11:00.",
     "blocks": [
       {
         "start": "2026-06-15T10:00:00+02:00",
@@ -1398,7 +1415,7 @@ curl -X POST http://gleanvolt.local:8090/api/v1/plans/targeted/preview \
   },
   "cheapestPlan": null,
   "editable": {
-    "planId": "Zj02MzkwNDA3NzAwMDAwMDAwMDA",
+    "planId": "Zj02MzkxNzEwNTQwMDAwMDAwMDA",
     "notBefore": null,
     "notAfter": null,
     "forbiddenWindows": null,
@@ -1447,7 +1464,7 @@ curl -X POST http://gleanvolt.local:8090/api/v1/plans/targeted/preview \
 <!-- errors -->
 | Status | When |
 |---|---|
-| `400` | The amount is missing or given both ways; the car's level is asked for but can't be used (no capacity set, no recent reading, or already reached); the departure is in the past or too far ahead; or the price limit is out of range |
+| `400` | The amount is missing or given both ways; the car's level is asked for but can't be used (no capacity set, no recent reading, or already reached); the departure is in the past or too far ahead, by default more than 36 hours; or the price limit is out of range |
 | `503` | No poll has completed since the start |
 
 ### Limits you can set
@@ -1464,7 +1481,7 @@ These are the fields of `editable`. Leave one out, or send `null`, for no limit.
 | `notAfter` | date-time | no | The charger doesn't run after this |
 | `forbiddenWindows` | list of [time window](#time-window) | no | Times when the charger must not run. They may overlap and be in any order |
 | `maxGridEnergyWh` | number | no | The most to buy from the grid. `0` means solar only |
-| `lowTariffOnly` | boolean | no (`false`) | **Deprecated**: use `priceLimit`. `true` is a price limit at the tariff's low price. Ignored when `priceLimit` is sent |
+| `lowTariffOnly` | boolean | no (`false`) | **Deprecated**: use `priceLimit`. `true` is the same as `priceLimit` with `{"enabled": true}`. Ignored when `priceLimit` is sent. In a response it is `true` whenever a price limit is on |
 | `priceLimit` | [price limit switch](#price-limit-switch) | no | Charges only while the import price is at or under the limit |
 
 #### Time window
@@ -1477,11 +1494,18 @@ These are the fields of `editable`. Leave one out, or send `null`, for no limit.
 
 - **A limit can reduce what is delivered.** The missing part is in `shortfallWh`; it is not quietly bought from
   the grid.
-- **Limits that leave no time to charge at all** are a 400 when you start.
+- **Limits that leave no time to charge at all** are refused with a 400 by
+  [Start a targeted charge](#start-a-targeted-charge). [Start charging](#start-charging) doesn't check them: it
+  starts, and delivers nothing.
 - **`priceLimit`** waits while the price is above the limit or unknown. The limit is the
   [one all modes share](#read-the-price-limit):
   - Send `{"enabled": true}` to use it as it is. If none is set, the tariff's low price is used.
+  - **If there is no low price either, nothing limits the charge and it buys at any price.** That is so with `spot`
+    import, without a tariff, or when the tariff doesn't have both prices. Check `lowTariffPricePerKwh` and
+    `maxPricePerKwh` in [the price limit](#read-the-price-limit) first, or send a `maxPricePerKwh`.
   - Send `maxPricePerKwh` with it, and a start sets the shared limit to that value. A preview only plans with it.
+  - **To switch it off** in an `editable` you got back, send `{"enabled": false}`. `null` isn't enough, because
+    `lowTariffOnly` came back as `true` and switches it on again.
   - With `maxGridEnergyWh` 0, solar only wins and `priceLimit` comes back as `null`.
 - The limits stay with the request: a [stop](#stop-charging) removes them, and a restart keeps them.
 
@@ -1500,7 +1524,7 @@ This one charges only after two in the morning and buys at most 8 kWh:
 curl -X POST http://gleanvolt.local:8090/api/v1/charging/start/targeted \
   -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
   -d '{"energyWh": 22000, "departBy": "2026-06-16T07:00:00+02:00",
-       "editable": {"planId": "Zj02MzkwNDA3NzAwMDAwMDAwMDA",
+       "editable": {"planId": "Zj02MzkxNzEwNTQwMDAwMDAwMDA",
                     "notBefore": "2026-06-16T02:00:00+02:00", "maxGridEnergyWh": 8000}}'
 ```
 
@@ -1533,7 +1557,8 @@ The response is the same object as from [Start charging](#start-charging), here 
 }
 ```
 
-[`POST /charging/start`](#start-charging) with `mode` `targeted` takes the same limits inside `target`.
+[`POST /charging/start`](#start-charging) with `mode` `targeted` takes the same limits inside `target`, but
+doesn't refuse limits that can't be met and never fills in `forecastMovedSinceQuote`.
 
 **Errors**
 
@@ -1541,7 +1566,7 @@ The response is the same object as from [Start charging](#start-charging), here 
 | Status | When |
 |---|---|
 | `400` | As for the preview, or the limits leave no time to charge |
-| `409` | The charger is unavailable |
+| `409` | The charger is unavailable. As with any [failed start](#start-charging), an earlier Targeted request is removed |
 | `503` | No poll has completed since the start |
 
 ## Battery hold
@@ -1592,6 +1617,9 @@ The response is the same object as from [Start charging](#start-charging), here 
   "forecastMovedSinceQuote": null
 }
 ```
+
+`target` and `fast` are always `null` here, even while such a charge is running. Read them in
+[the status](#read-the-status).
 
 `batteryHold.active` is what was last written to the inverter, not what it reports. To see whether a hold works,
 look at `batteryPowerWatts` in the status after the next poll: it should not be clearly negative.
@@ -1664,7 +1692,7 @@ curl -H "Authorization: Bearer $API_KEY" http://gleanvolt.local:8090/api/v1/grid
 | `timestamp` | date-time | When this status was made |
 | `maximumExportPowerKw` | number or `null` | The maximum export power, in **kW**; `null` until it is saved or read from the inverter |
 | `inverterLimitKw` | number or `null` | The inverter's real export limit at the last poll, in **kW**, also in dry run and while export control is off; `null` when it couldn't be read |
-| `priceBasis` | [price basis](#price-basis) | Which export price is compared with the minimum |
+| `priceBasis` | [price basis](#price-basis) | Which export price is compared with the minimum; `final` unless it was changed |
 
 #### Export reason
 
@@ -2100,7 +2128,8 @@ A weather figure the source doesn't report is `null`.
 
 `GET /api/v1/sessions/{id}`
 
-One session with every recorded poll and event. A running session can be read too; it still changes.
+One session with its samples and events. A sample is taken every 30 seconds by default
+(`SessionStore:SampleInterval`), and also when something changes. A running session can be read too; it still changes.
 
 **Parameters**
 
@@ -2116,7 +2145,7 @@ curl -H "Authorization: Bearer $API_KEY" \
   http://gleanvolt.local:8090/api/v1/sessions/3f0c2a9e-6f0b-4c55-9d53-0c8f3a5b7e21
 ```
 
-The response, with the session shortened and only the first poll and event:
+The response, with the session shortened and only the first sample and event:
 
 **Response** `200`
 
@@ -2179,15 +2208,15 @@ The response, with the session shortened and only the first poll and event:
 |---|---|---|
 | `schemaVersion` | integer | The version of the recorded format |
 | `session` | [session](#session) | The session, as in [the list](#list-charging-sessions) |
-| `samples` | list of [recorded poll](#recorded-poll) | Every poll, oldest first |
+| `samples` | list of [session sample](#session-sample) | The samples, oldest first |
 | `events` | list of [session event](#session-event) | What happened during the session |
 
-#### Recorded poll
+#### Session sample
 
 <!-- fields: SessionSampleResponse -->
 | Field | Type | Meaning |
 |---|---|---|
-| `timestamp` | date-time | When the poll completed |
+| `timestamp` | date-time | When the poll it was taken from completed |
 | `mode` | [charging mode](#charging-mode) | The charging mode |
 | `state` | [control state](#control-state) | What charge control was doing |
 | `chargerStatus` | [charger status](#charger-status) | The charger's own status |
@@ -2426,14 +2455,14 @@ curl -H "Authorization: Bearer $API_KEY" http://gleanvolt.local:8090/api/v1/vehi
 | `available` | boolean | Whether the car has reported anything. `false` is normal when nothing reads the car |
 | `capturedAt` | date-time or `null` | When the car reported it |
 | `ageSeconds` | number or `null` | How old the reading is |
-| `stale` | boolean | Whether it is too old to use |
+| `stale` | boolean | Whether it is too old to use: by default more than 12 hours (`Vehicle:MaxAge`) |
 | `socPercent` | number or `null` | The car's battery level |
 | `rangeMetres` | number or `null` | Its range |
 | `chargeTimeRemainingSeconds` | number or `null` | How long the car expects to charge |
 | `chargeState` | [car charge state](#car-charge-state) | What the car says it is doing |
 | `plugState` | [car plug state](#car-plug-state) | Whether the car says it is plugged in. The charger's view is `carConnected` in [the status](#read-the-status) |
 | `sourceId` | string or `null` | Where the reading came from |
-| `canTargetSoc` | boolean | Whether you can ask for a charge by the car's level. If `false`, ask in `energyWh` |
+| `canTargetSoc` | boolean | Whether the car's level and its capacity are known, so a charge can be asked for by level. It doesn't look at the age: if `stale` is `true`, such a request is refused. Then ask in `energyWh` |
 | `vehicle` | [car](#car) or `null` | The car as set up in Gleanvolt; `null` when none is |
 
 #### Car charge state
@@ -2999,7 +3028,7 @@ The response, with one of its kinds:
     "needsOwner": false,
     "statusCode": null,
     "statusText": null,
-    "rememberedProviderId": null,
+    "rememberedProviderId": "spotovky",
     "lastRefusal": null
   }
 ]
@@ -3010,7 +3039,7 @@ The response, with one of its kinds:
 <!-- fields: ExternalProviderResponse -->
 | Field | Type | Meaning |
 |---|---|---|
-| `kind` | string | The kind's id |
+| `kind` | string | The kind's id: `tariff`, `solar-forecast`, `vehicle`, `charger`, `inverter`, `grid-price` or `weather` |
 | `name` | string | Its name |
 | `hubPath` | string | Where a plugin of this kind connects |
 | `hasToken` | boolean | Whether the plugin token exists. There is one for all kinds, and without it nothing can connect |
@@ -3027,7 +3056,7 @@ The response, with one of its kinds:
 | `needsOwner` | boolean | `true` when only the owner can fix it, for example by signing in again |
 | `statusCode` | string or `null` | The code of its report, such as `needs-sign-in` or `unreachable` |
 | `statusText` | string or `null` | The report in English |
-| `rememberedProviderId` | string or `null` | For a charger: the plugin Gleanvolt remembers and is the only one it lets in, until the owner presses **Forget**. `null` for other kinds |
+| `rememberedProviderId` | string or `null` | For a charger, inverter, car or grid price: the plugin Gleanvolt remembers, the only one it lets in until the owner presses **Forget**. `null` when it remembers none, and for other kinds |
 | `lastRefusal` | [refused connection](#refused-connection) or `null` | The last connection that was refused; `null` when there was none, or one has been accepted since |
 
 #### Provider state
@@ -3193,7 +3222,7 @@ curl -X PUT http://gleanvolt.local:8090/api/v1/charging/low-tariff-only \
 <!-- errors -->
 | Status | When |
 |---|---|
-| `400` | No limit is set and the tariff has no low price, or there is no tariff |
+| `400` | No limit is set and there is no low price to use (`spot` import, or the tariff doesn't have both prices), or there is no tariff. `fastNoBattery` is handled first, so when `solarGrid` is refused, the change to `fastNoBattery` is kept |
 
 ## What the API does not do
 

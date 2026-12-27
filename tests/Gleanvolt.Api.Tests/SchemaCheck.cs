@@ -42,6 +42,24 @@ internal sealed class SchemaCheck(JsonElement openApi)
         return problems;
     }
 
+    /// <summary>An example body. Fields may be left out, but one the API doesn't read would be ignored without a word.</summary>
+    internal IReadOnlyList<string> Request(string method, string path, JsonElement body)
+    {
+        if (Find(method, path) is not { } operation)
+        {
+            return [$"the API has no {method} {path}"];
+        }
+
+        if (!operation.TryGetProperty("requestBody", out var request))
+        {
+            return [$"{method} {path} takes no body"];
+        }
+
+        var problems = new List<string>();
+        Compare(request.GetProperty("content").GetProperty("application/json").GetProperty("schema"), body, string.Empty, shortened: true, problems);
+        return problems;
+    }
+
     internal IReadOnlyList<string> Table(ApiPageTable table, string method, string path)
     {
         List<string> expected;
@@ -216,7 +234,7 @@ internal sealed class SchemaCheck(JsonElement openApi)
 
     private static string Join(string at, string name) => at.Length == 0 ? name : $"{at}.{name}";
 
-    private static string Name(string at) => at.Length == 0 ? "the response" : at;
+    private static string Name(string at) => at.Length == 0 ? "the body" : at;
 
     private static string Shown(JsonElement value) =>
         value.ValueKind is JsonValueKind.Object or JsonValueKind.Array ? $"an {value.ValueKind.ToString().ToLowerInvariant()}" : value.GetRawText();

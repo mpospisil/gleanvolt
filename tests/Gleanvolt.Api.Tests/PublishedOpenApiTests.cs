@@ -42,6 +42,15 @@ public sealed class PublishedOpenApiTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task The_schemas_are_in_an_order_no_language_changes()
+    {
+        // The generator sorts them by the computer's language: Czech puts "ch" after "h".
+        var names = JsonNode.Parse(await File.ReadAllTextAsync(PublishedPath))!["components"]!["schemas"]!.AsObject().Select(schema => schema.Key).ToList();
+
+        Assert.Equal(names.Order(StringComparer.Ordinal), names);
+    }
+
+    [Fact]
     public async Task The_published_document_carries_nothing_of_the_test_host()
     {
         var text = await File.ReadAllTextAsync(PublishedPath);
@@ -64,7 +73,8 @@ public sealed class PublishedOpenApiTests : IAsyncDisposable
 
     /// <summary>
     /// The document as an installation serves it. The test host leaves two marks on it: its own
-    /// address, and its process name as the tag of an operation declared outside the API's group.
+    /// address, and its process name as the tag of an operation declared outside the API's group. The
+    /// schemas are put in one order for every computer.
     /// </summary>
     private async Task<string> GenerateAsync()
     {
@@ -81,6 +91,11 @@ public sealed class PublishedOpenApiTests : IAsyncDisposable
                 operation!["tags"] = new JsonArray("Gleanvolt");
             }
         }
+
+        var components = document["components"]!.AsObject();
+        components["schemas"] = new JsonObject(components["schemas"]!.AsObject()
+            .OrderBy(schema => schema.Key, StringComparer.Ordinal)
+            .Select(schema => KeyValuePair.Create(schema.Key, schema.Value?.DeepClone())));
 
         return document.ToJsonString(Indented).ReplaceLineEndings("\n") + "\n";
     }

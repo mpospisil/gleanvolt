@@ -46,7 +46,8 @@ internal sealed record ApiPageSection(
 /// Its tables and responses are marked by an HTML comment on the line above, which GitHub doesn't show:
 /// <c>parameters</c>, <c>fields: Schema</c>, <c>values: Enum</c>, <c>errors</c>, <c>response: 200</c>, and
 /// <c>response: 200 shortened</c> for one that leaves fields out. Inside a section an unmarked table or
-/// JSON block is a problem, because nothing would check it.</para>
+/// JSON block, one that is indented, or a block of another language is a problem, because nothing would
+/// check it.</para>
 /// </summary>
 internal sealed partial record ApiPage(
     IReadOnlyList<ApiPageSection> Sections,
@@ -77,6 +78,12 @@ internal sealed partial record ApiPage(
 
     [GeneratedRegex(@"^\|\s*`([^`]+)`")]
     private static partial Regex FirstCell();
+
+    [GeneratedRegex(@"^\s+(\||```)")]
+    private static partial Regex IndentedBlock();
+
+    [GeneratedRegex(@"(^|\s)curl\s")]
+    private static partial Regex CurlWord();
 
     [GeneratedRegex(@"\]\(#([^)]+)\)")]
     private static partial Regex InPageLink();
@@ -121,6 +128,11 @@ internal sealed partial record ApiPage(
             if (line.StartsWith('|'))
             {
                 return Table(at, marker);
+            }
+
+            if (_open is not null && IndentedBlock().IsMatch(line))
+            {
+                Problem(at, "an indented table or code block isn't read; start it at the beginning of the line");
             }
 
             if (marker is not null)
@@ -239,6 +251,10 @@ internal sealed partial record ApiPage(
             {
                 Commands(at + 1, end);
             }
+            else if (_open is not null)
+            {
+                Problem(at, $"a section has only json and bash blocks, and this one is \"{language}\"");
+            }
 
             return end + 1;
         }
@@ -286,7 +302,11 @@ internal sealed partial record ApiPage(
 
                 if (text.ToString().StartsWith("curl ", StringComparison.Ordinal))
                 {
-                    Curl(first, Words(text.ToString()));
+                    Curl(first, Words(first, text.ToString()));
+                }
+                else if (!text.ToString().StartsWith('#') && CurlWord().IsMatch(text.ToString()))
+                {
+                    Problem(first, "a curl is only read at the start of a line");
                 }
             }
         }
@@ -295,6 +315,7 @@ internal sealed partial record ApiPage(
         {
             string? method = null, body = null, url = null;
             var sendsKey = false;
+            var sendsJson = false;
 
             for (var i = 1; i < words.Count; i++)
             {
@@ -304,7 +325,9 @@ internal sealed partial record ApiPage(
                         method = words[++i];
                         break;
                     case "-H":
-                        sendsKey |= words[++i] == "Authorization: Bearer $API_KEY";
+                        i++;
+                        sendsKey |= words[i] == "Authorization: Bearer $API_KEY";
+                        sendsJson |= words[i] == "Content-Type: application/json";
                         break;
                     case "-d":
                         body = words[++i];
@@ -326,6 +349,11 @@ internal sealed partial record ApiPage(
 
             if (body is not null)
             {
+                if (!sendsJson)
+                {
+                    Problem(at, "a body needs -H \"Content-Type: application/json\"");
+                }
+
                 try
                 {
                     JsonDocument.Parse(body);
@@ -346,7 +374,7 @@ internal sealed partial record ApiPage(
         }
 
         /// <summary>A command split as the shell splits it: on blanks, with either quote keeping a word together.</summary>
-        private static List<string> Words(string command)
+        private List<string> Words(int at, string command)
         {
             var words = new List<string>();
             var word = new StringBuilder();
@@ -362,8 +390,17 @@ internal sealed partial record ApiPage(
                     }
                     else
                     {
+                        if (open == '\'' && c == '$')
+                        {
+                            Problem(at, "the shell doesn't replace a variable in single quotes");
+                        }
+
                         word.Append(c);
                     }
+                }
+                else if (c is '&' or ';' or '|')
+                {
+                    Problem(at, $"the shell ends the command at an unquoted {c}");
                 }
                 else if (c is '\'' or '"')
                 {

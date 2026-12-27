@@ -13,7 +13,9 @@ OpenAPI document is committed as `docs/manual/public/openapi.json`, so the manua
 
 **How it stays right.** `ApiPage` reads the page, and `SchemaCheck` compares it with the generated document.
 `HttpApiPageTests` sends every example request to a seeded test host (`DocsInstallation`) and checks that every
-operation, object and list of values is described exactly once. With `GLEANVOLT_API_SAMPLES=<folder>` it also writes the
+operation, object and list of values is described exactly once. Request bodies are compared with the schema too, because
+the API ignores a field it doesn't know. The reader also reports what nothing would check, such as an indented block, and a
+`curl` the shell would misread. With `GLEANVOLT_API_SAMPLES=<folder>` it also writes the
 real responses to files, to copy from. `GLEANVOLT_UPDATE_OPENAPI_CONTRACT=1` now regenerates `openapi.json` too.
 
 **Corrected on the way.**
@@ -29,6 +31,12 @@ real responses to files, to copy from. `GLEANVOLT_UPDATE_OPENAPI_CONTRACT=1` now
 - `PUT /battery-hold` and `PUT /charging/until-full` with an empty object count the missing value as `false`.
 - `PUT /tariff/settings` removes the low and high price when they are left out, unlike the other settings calls.
 - The status an action returns is from the last poll, so it can still show the mode from before.
+- A failed stop still selects `off` and removes the request, while the car may go on charging.
+- A failed start leaves the mode, but removes the Targeted request or Fast amount set before it.
+- A Targeted `priceLimit` that is on, with no shared limit and no low price in the tariff (always so with `spot` import),
+  limits nothing.
+- An `editable` with a price limit comes back with `lowTariffOnly: true`, so `priceLimit: null` doesn't switch it off.
+- `POST /charging/start` with `targeted` doesn't refuse limits that can't be met; `/charging/start/targeted` does.
 
 **No change to any endpoint.** In `src/`, only the OpenAPI introduction and a comment changed.
 

@@ -14,8 +14,8 @@ running installation.
 **Decided.** The page is for people and `openapi.json` is for tools.
 
 - `docs/HTTP_API.md` is written by hand, with a request, a response and the errors for every endpoint.
-  `HttpApiPageTests` sends every example request to the API's test host and compares every response example and every
-  table with the generated document. HTML comments, which GitHub doesn't show, tell the tests what a table or an example
+  `HttpApiPageTests` sends every example request to the API's test host and compares every request body, response
+  example and table with the generated document. HTML comments, which GitHub doesn't show, tell the tests what a table or an example
   is.
 - `docs/manual/public/openapi.json` is the generated document, published with the manual. `PublishedOpenApiTests` fails
   when it no longer matches the code.

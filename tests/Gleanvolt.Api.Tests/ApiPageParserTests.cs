@@ -112,6 +112,49 @@ public sealed class ApiPageParserTests : IAsyncDisposable
     public void Reports_a_call_to_another_endpoint() =>
         Assert.Contains("/api/v1/status", Assert.Single(Edited("8090/api/v1/plans/targeted/preview", "8090/api/v1/status").Problems), StringComparison.Ordinal);
 
+    [Theory]
+    [InlineData(" -H \"Content-Type: application/json\"", "", "Content-Type")]
+    [InlineData("\"Authorization: Bearer $API_KEY\"", "'Authorization: Bearer $API_KEY'", "single quotes")]
+    [InlineData("targeted/preview \\", "targeted/preview?a=1&b=2 \\", "&")]
+    public void Reports_a_curl_the_shell_or_the_api_would_misread(string from, string to, string named) =>
+        Assert.Contains(Edited(from, to).Problems, problem => problem.Contains(named, StringComparison.Ordinal));
+
+    [Theory]
+    [InlineData("```json", "```jsonc")]
+    [InlineData("```bash", "```sh")]
+    [InlineData("curl -X", "  curl -X")]
+    [InlineData("curl -X", "time curl -X")]
+    [InlineData("```bash", "  ```bash")]
+    [InlineData("| Field | Meaning |", "  | Field | Meaning |")]
+    public void Reports_a_block_nothing_would_check(string from, string to) => Assert.NotEmpty(Edited(from, to).Problems);
+
+    [Fact]
+    public void Reports_a_block_of_another_language_in_a_section() =>
+        Assert.Contains("jsonc", Assert.Single(ApiPage.Parse($"{Section}\n\n```jsonc\n{{}}\n```").Problems), StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData("""{"energyWh": 22000, "departBy": "2026-06-16T07:00:00+02:00"}""", null)]
+    [InlineData("""{"energyWh": 22000, "departAt": "2026-06-16T07:00:00+02:00"}""", "departAt")]
+    [InlineData("""{"departBy": "2026-06-16T07:00:00"}""", "departBy")]
+    [InlineData("""{"editable": {"priceLimit": {"max": 1}}}""", "editable.priceLimit.max")]
+    public async Task A_request_body_has_only_fields_the_api_reads(string body, string? named)
+    {
+        var problems = (await CheckAsync()).Request("POST", "/api/v1/charging/start/targeted", Parse(body));
+
+        if (named is null)
+        {
+            Assert.Empty(problems);
+        }
+        else
+        {
+            Assert.Contains(named, Assert.Single(problems), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task A_body_sent_to_an_endpoint_without_one_is_wrong() =>
+        Assert.Single((await CheckAsync()).Request("POST", "/api/v1/charging/stop", Parse("{}")));
+
     [Fact]
     public void A_path_with_an_id_belongs_to_its_template()
     {
