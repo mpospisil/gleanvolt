@@ -4,6 +4,29 @@ Append-only. A new record goes here whenever we adopt a library or establish a c
 
 ---
 
+## 2026-12-27 — The HTTP API's reference is a handwritten page, checked by tests
+
+**Found.** `docs/HTTP_API.md` was a table of prose: it didn't show how to call most endpoints or what they return, and
+parts were out of date (it described one price limit for each mode, after the limit had become one for all). The OpenAPI
+document has every type and description, but no examples, needs a viewer to be read, and could only be had from a
+running installation.
+
+**Decided.** The page is for people and `openapi.json` is for tools.
+
+- `docs/HTTP_API.md` is written by hand, with a request, a response and the errors for every endpoint.
+  `HttpApiPageTests` sends every example request to the API's test host and compares every response example and every
+  table with the generated document. HTML comments, which GitHub doesn't show, tell the tests what a table or an example
+  is.
+- `docs/manual/public/openapi.json` is the generated document, published with the manual. `PublishedOpenApiTests` fails
+  when it no longer matches the code.
+- No OpenAPI viewer. One can be put on top of the published file later.
+
+**Consequences.** A change to the API also changes the page and the published file, or the build fails. Response values
+aren't compared, only names and types, so the figures in an example are the author's to keep sensible. The meanings in
+the tables are written twice, in plain words here and as C# comments there; the tests don't compare the wording.
+
+---
+
 ## 2026-12-22 — The charging-mode pictures are generated from a model day
 
 **Found.** The mode pages explained each mode only in words, and the reader had to imagine the day: when the sun comes,

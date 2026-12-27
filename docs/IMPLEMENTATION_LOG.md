@@ -4,6 +4,41 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-27 — The HTTP API page is a complete reference, and openapi.json is published
+
+**What.** `docs/HTTP_API.md` is rewritten. It starts with what every call has in common (the key, sending data, units,
+errors), then has a section for each of the 33 operations: what it does and whether it writes to a device, the body or
+parameters, a `curl` that can be copied, the JSON that comes back, a table of its fields, and the errors. The generated
+OpenAPI document is committed as `docs/manual/public/openapi.json`, so the manual's workflow publishes it.
+
+**How it stays right.** `ApiPage` reads the page, and `SchemaCheck` compares it with the generated document.
+`HttpApiPageTests` sends every example request to a seeded test host (`DocsInstallation`) and checks that every
+operation, object and list of values is described exactly once. With `GLEANVOLT_API_SAMPLES=<folder>` it also writes the
+real responses to files, to copy from. `GLEANVOLT_UPDATE_OPENAPI_CONTRACT=1` now regenerates `openapi.json` too.
+
+**Corrected on the way.**
+
+- The page described a price limit for each mode; there has been one for all modes since #558.
+- The OpenAPI introduction said the energy history is in kWh (it is in Wh), named only a SolaX inverter, and said two
+  endpoints write to hardware (start, stop, battery hold and the grid export settings can).
+
+**API behaviour worth knowing**, now on the page:
+
+- A `+` in a query string is a space, so a timestamp's offset has to be written as `%2B02:00`; otherwise the call is a 400
+  without a body, like any value that can't be read.
+- `PUT /battery-hold` and `PUT /charging/until-full` with an empty object count the missing value as `false`.
+- `PUT /tariff/settings` removes the low and high price when they are left out, unlike the other settings calls.
+- The status an action returns is from the last poll, so it can still show the mode from before.
+
+**No change to any endpoint.** In `src/`, only the OpenAPI introduction and a comment changed.
+
+**Files.** `docs/HTTP_API.md`, `docs/manual/public/openapi.json`, `README.md`, `docs/DECISIONS.md`,
+`src/Gleanvolt.Api/GleanvoltApi.cs`, `src/Gleanvolt.Api/ApiOptions.cs`; in `tests/Gleanvolt.Api.Tests/`: `ApiPage.cs`,
+`SchemaCheck.cs`, `ApiPageParserTests.cs`, `DocsInstallation.cs`, `HttpApiPageTests.cs`, `PublishedOpenApiTests.cs`,
+`RepositoryFiles.cs`, `OpenApiContractTests.cs`.
+
+---
+
 ## 2026-12-22 — The Windows image push retries
 
 **What.** The Windows job in `publish-image.yml` now runs `docker push` up to five times, waiting 15, 30, 45 and

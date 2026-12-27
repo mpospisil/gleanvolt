@@ -57,7 +57,7 @@ internal sealed class SchemaCheck(JsonElement openApi)
 
                 expected = table.Kind == ApiPageTableKind.Fields
                     ? [.. members.EnumerateObject().Select(member => member.Name)]
-                    : [.. members.EnumerateArray().Select(member => member.GetString()!)];
+                    : [.. members.EnumerateArray().Where(member => member.ValueKind == JsonValueKind.String).Select(member => member.GetString()!)];
                 break;
 
             default:
