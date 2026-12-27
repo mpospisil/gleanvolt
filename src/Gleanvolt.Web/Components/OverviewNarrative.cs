@@ -194,6 +194,7 @@ public static class OverviewNarrative
         // about the mode the sentence before it named.
         return status.PriceLimit switch
         {
+            { Waiting: true, Reason: PriceGateReason.NoLimit } => DashboardText.NoPriceLimitWaiting,
             { Waiting: true, Reason: PriceGateReason.NoPrice } => DashboardText.NoImportPriceWaiting,
             { Waiting: true, Until: { } until } limit =>
                 Localized.Format(DashboardText.PriceAboveLimitUntil, Units.PricePerKwh(limit.PricePerKwh, currency), TimeZoneInfo.ConvertTime(until, zone)),

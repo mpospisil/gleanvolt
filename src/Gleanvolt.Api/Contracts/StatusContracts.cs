@@ -196,16 +196,16 @@ public sealed record LowTariffStatusResponse(bool Waiting, DateTimeOffset? Until
 /// <summary>What the price limit is doing for the mode driving.</summary>
 /// <param name="Waiting">True while the mode holds the car back: the import price is above the limit, or unknown.</param>
 /// <param name="Until">While waiting, when the price next falls to the limit; null when that is not known.</param>
-/// <param name="Reason"><c>aboveLimit</c> or <c>noPrice</c> while waiting; null otherwise.</param>
+/// <param name="Reason"><c>aboveLimit</c>, <c>noPrice</c> or <c>noLimit</c> while waiting; null otherwise.</param>
 /// <param name="PricePerKwh">The import final price now, in the site currency, when known.</param>
-/// <param name="LimitPerKwh">The limit.</param>
+/// <param name="LimitPerKwh">The limit; null when it is on but none is set and the tariff has no low price to use.</param>
 /// <param name="KnownUntil">Where the known prices end; null with none known.</param>
 public sealed record PriceLimitStatusResponse(
     bool Waiting,
     DateTimeOffset? Until,
     PriceGateReason? Reason,
     decimal? PricePerKwh,
-    decimal LimitPerKwh,
+    decimal? LimitPerKwh,
     DateTimeOffset? KnownUntil)
 {
     internal static PriceLimitStatusResponse From(PriceLimitStatus status) =>

@@ -26,8 +26,14 @@ public static class PriceWait
             return null;
         }
 
+        if (gate.LimitPerKwh is not { } limit)
+        {
+            return ChargerWait.For(
+                input, null, $"No price limit is set, and the tariff has no low price to use instead; waiting ({mode}, price limit).");
+        }
+
         var what = gate.PricePerKwh is { } price
-            ? $"Import price {PriceText.Format(price, CultureInfo.InvariantCulture)} above {PriceText.Format(gate.LimitPerKwh, CultureInfo.InvariantCulture)}"
+            ? $"Import price {PriceText.Format(price, CultureInfo.InvariantCulture)} above {PriceText.Format(limit, CultureInfo.InvariantCulture)}"
             : "No import price known";
         var until = gate.NextChange is { } change
             ? $" until {change.LocalDateTime:HH:mm}"

@@ -173,11 +173,20 @@
     }
 
     // Only while this mode is the one driving: the status's price-limit block belongs to it alone.
-    private string? Note() => Status is { } status && status.Mode == Mode && status.PriceLimit is { Waiting: true } limit
-        ? limit.Reason == PriceGateReason.NoPrice
-            ? PlanText.WaitingNoPrice
-            : limit.Until is { } until
-                ? Localized.Format(PlanText.WaitingAboveLimitUntil, Units.PricePerKwh(limit.PricePerKwh, Tariff.Currency), TimeZoneInfo.ConvertTime(until, Time.LocalTimeZone))
-                : Localized.Format(PlanText.WaitingAboveLimit, Units.PricePerKwh(limit.PricePerKwh, Tariff.Currency))
-        : null;
+    private string? Note()
+    {
+        if (Status is not { PriceLimit: { Waiting: true } limit } status || status.Mode != Mode)
+        {
+            return null;
+        }
+
+        return limit switch
+        {
+            { Reason: PriceGateReason.NoLimit } => PlanText.WaitingNoLimit,
+            { Reason: PriceGateReason.NoPrice } => PlanText.WaitingNoPrice,
+            { Until: { } until } => Localized.Format(
+                PlanText.WaitingAboveLimitUntil, Units.PricePerKwh(limit.PricePerKwh, Tariff.Currency), TimeZoneInfo.ConvertTime(until, Time.LocalTimeZone)),
+            _ => Localized.Format(PlanText.WaitingAboveLimit, Units.PricePerKwh(limit.PricePerKwh, Tariff.Currency)),
+        };
+    }
 }

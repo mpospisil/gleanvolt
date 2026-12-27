@@ -103,13 +103,14 @@ public sealed class TargetedChargeProvider : ITargetedChargePreview
     /// A request's limit as it applies now. A request carries only its on/off: while it is on, the value is the one
     /// every mode shares (Settings), read when used, so a new value reaches a running target and a value saved in a
     /// request by an older build is no longer what it compares with. With no shared value set, on with no limit is
-    /// what <i>low tariff only</i> asks for: the tariff's low price, or no limit at all while the tariff has no prices.
+    /// what <i>low tariff only</i> asks for: the tariff's low price. Without one it stays on with nothing to compare with, and the
+    /// charge waits (#583): a tariff changed under a running request must not turn its limit off.
     /// A quote carrying its own value plans with that value instead (#561).
     /// </summary>
     public ChargePriceLimit? Resolve(ChargePriceLimit? limit) => limit switch
     {
         { Enabled: true } when _priceLimits?.MaxPerKwh is { } shared => new ChargePriceLimit(true, shared),
-        { Enabled: true, MaxPerKwh: null } => LowTariffLimit(),
+        { Enabled: true, MaxPerKwh: null } => LowTariffLimit() ?? limit,
         _ => limit,
     };
 

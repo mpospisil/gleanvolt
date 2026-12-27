@@ -235,6 +235,50 @@ public class TargetedModeTests
 
     // Drives the real poll loop over a scripted telemetry sequence, then stops it. The service parks on
     // the reader once the script runs out, so exactly these polls happen -- no timing assumptions.
+    [Fact]
+    public async Task ARunningChargeThatLosesItsLowPriceWaitsInsteadOfBuying()
+    {
+        // #583: a request on at the tariff's low price, and import changed to spot while it runs. There is nothing left
+        // to compare with, which read as no limit at all, so the car went on charging at any price.
+        _editor = new GridPriceTimelineSourceTests.Editor
+        {
+            Settings = TariffSettings.None with { Provider = TariffProviderIds.Table, LowPricePerKwh = 2.10m, HighPricePerKwh = 4.80m },
+        };
+        var now = Now;
+        _prices = new CheapUntilSpot(_editor, now.AddMinutes(10));
+        _target.Set(
+            new TargetedChargeRequest(60_000, now.AddHours(6), now) { Constraints = TargetedChargeConstraints.Of(false, new ChargePriceLimit(true, null)) },
+            "test");
+
+        await RunAsync(Drawing(now, MaxPowerWatts), Drawing(now.AddMinutes(1), MaxPowerWatts));
+        Assert.Empty(_charger.ModeWrites);
+        Assert.False(_status.Current!.PriceLimit!.Waiting);
+
+        await RunAsync(Drawing(now.AddMinutes(11), MaxPowerWatts), Drawing(now.AddMinutes(12), MaxPowerWatts));
+
+        Assert.Equal(SolaxMode.Stop, _charger.ModeWrites[^1].Mode);
+        Assert.Contains("No price limit is set", _charger.ModeWrites[^1].Reason);
+        Assert.Equal((true, PriceGateReason.NoLimit, null), (_status.Current!.PriceLimit!.Waiting, _status.Current.PriceLimit.Reason, _status.Current.PriceLimit.LimitPerKwh));
+        Assert.Equal(ChargeControlMode.Targeted, _mode.Mode);
+    }
+
+    // Low-price electricity at every hour, and import priced by a plugin from the given instant.
+    private sealed class CheapUntilSpot(GridPriceTimelineSourceTests.Editor editor, DateTimeOffset spotFrom) : IGridPriceTimelineSource
+    {
+        public Task<GridPriceTimeline> GetAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        {
+            if (from >= spotFrom)
+            {
+                editor.Settings = editor.Settings with { ImportPricing = GridPricing.Spot };
+            }
+
+            return Task.FromResult(new GridPriceTimeline([new ResolvedGridPrice(from.AddHours(-1), to, "CZK", 2.10m, null, null, null)]));
+        }
+    }
+
+    private GridPriceTimelineSourceTests.Editor? _editor;
+    private IGridPriceTimelineSource? _prices;
+
     private Task RunAsync(params EnergyState[] states) => RunAsync(new NoForecastService(), states);
 
     private async Task RunAsync(ISolarForecastService forecast, params EnergyState[] states)
@@ -288,7 +332,8 @@ public class TargetedModeTests
             TargetedCharge.Provider(
                 forecast, dayPlan, power, chargeControl, forecastOptions, _target,
                 // No margin, so the arithmetic in these tests is the clock and the ceiling alone.
-                new TargetedChargeOptions { SafetyMargin = TimeSpan.Zero }),
+                new TargetedChargeOptions { SafetyMargin = TimeSpan.Zero },
+                tariffEditor: _editor),
             FastCharge.Provider(),
             _mode,
             // The real actions over the fake charger: a mode that ends itself has to stop the charger
@@ -302,7 +347,8 @@ public class TargetedModeTests
             Options.Create(chargeControl),
             Options.Create(new BatteryHoldOptions { Enabled = true, DryRun = true }),
             forecastOptions,
-            NullLogger<PollingService>.Instance);
+            NullLogger<PollingService>.Instance,
+            prices: _prices);
 
         await service.StartAsync(CancellationToken.None);
         await reader.Exhausted.WaitAsync(TimeSpan.FromSeconds(10));

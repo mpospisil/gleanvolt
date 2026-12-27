@@ -579,4 +579,7 @@
   <data name="NoImportPriceWaiting" xml:space="preserve">
     <value>Cena za import není známa; nabíjení čeká na cenu nejvýše na limitu.</value>
   </data>
+  <data name="NoPriceLimitWaiting" xml:space="preserve">
+    <value>Není nastavený cenový limit; nabíjení čeká, dokud ho nenastavíte v Nastavení → Předpověď a ceny.</value>
+  </data>
 </root>

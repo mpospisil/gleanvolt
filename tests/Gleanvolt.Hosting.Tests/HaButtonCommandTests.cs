@@ -332,6 +332,43 @@ public class HaButtonCommandTests
         Assert.False(_target.Request.Constraints.IsSunOnly);
     }
 
+    [Theory]
+    [InlineData(HaDiscovery.TargetPriceLimitSwitch, "spot")]
+    [InlineData(HaDiscovery.TargetPriceLimitSwitch, "one price")]
+    [InlineData(HaDiscovery.TargetPriceLimitSwitch, "no tariff")]
+    [InlineData(HaDiscovery.TargetLowTariffOnlySwitch, "spot")]
+    public async Task ATargetPriceLimitWithNothingToCompareWithIsRefusedAndStaysOff(string objectId, string tariff)
+    {
+        // #583: it was taken, and the car charged at any price.
+        _editor.Settings = tariff switch
+        {
+            "spot" => _editor.Settings with { ImportPricing = GridPricing.Spot },
+            "one price" => _editor.Settings with { HighPricePerKwh = null },
+            _ => TariffSettings.None,
+        };
+        var worker = Worker();
+        await worker.HandleCommandAsync(Discovery.NumberCommandTopic(HaDiscovery.TargetEnergyNumber), "22");
+        await worker.HandleCommandAsync(Discovery.TextCommandTopic(HaDiscovery.TargetDepartureText), "07:00");
+
+        await worker.HandleCommandAsync(Discovery.SwitchCommandTopic(objectId), HaDiscovery.PayloadOn);
+        await worker.HandleCommandAsync(Discovery.ActivateTargetCommandTopic, HaDiscovery.PayloadPress);
+
+        Assert.Null(_target.Request!.Constraints);
+    }
+
+    [Fact]
+    public async Task ATargetPriceLimitTakesTheTariffsLowPriceWhenNoneIsSet()
+    {
+        var worker = Worker();
+        await worker.HandleCommandAsync(Discovery.NumberCommandTopic(HaDiscovery.TargetEnergyNumber), "22");
+        await worker.HandleCommandAsync(Discovery.TextCommandTopic(HaDiscovery.TargetDepartureText), "07:00");
+
+        await worker.HandleCommandAsync(Discovery.SwitchCommandTopic(HaDiscovery.TargetPriceLimitSwitch), HaDiscovery.PayloadOn);
+        await worker.HandleCommandAsync(Discovery.ActivateTargetCommandTopic, HaDiscovery.PayloadPress);
+
+        Assert.True(_target.Request!.Constraints!.PriceLimit!.Enabled);
+    }
+
     [Fact]
     public async Task SunOnlyWinsOverThePriceLimit()
     {

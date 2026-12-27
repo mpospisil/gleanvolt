@@ -78,4 +78,14 @@ public static class ChargePriceLimitRules
                 ? new ChargePriceLimit(true, prices.LowPerKwh)
                 : null;
     }
+
+    /// <summary>
+    /// Whether a Targeted request's limit that is on has something to compare with: its own value, the one every mode
+    /// shares, or the tariff's low price. A request without one is refused, not started unlimited (#583).
+    /// </summary>
+    /// <param name="limit">The request's limit; null for none.</param>
+    /// <param name="shared">The value every mode shares; null while none is set.</param>
+    /// <param name="lowPrice">The tariff's low price as a limit (<see cref="FromLowTariffOnly"/>); null when it is none.</param>
+    public static bool HasSomethingToCompareWith(ChargePriceLimit? limit, decimal? shared, decimal? lowPrice) =>
+        limit is not { Enabled: true } || (limit.MaxPerKwh ?? shared ?? lowPrice) is not null;
 }

@@ -31,6 +31,7 @@ internal static class ControlEndpoints
             TimeProvider time,
             ApiHostInfo host,
             IChargePriceLimitSettings priceLimits,
+            ITariffEditor tariff,
             CancellationToken cancellationToken) =>
         {
             var source = http.Source();
@@ -111,7 +112,7 @@ internal static class ControlEndpoints
             }
 
             if (!TargetedRequests.TryCompose(
-                    body.Target, vehicle, limits, time, host.VehicleMaxAge, out var request, out var error))
+                    body.Target, vehicle, limits, time, host.VehicleMaxAge, priceLimits, tariff, out var request, out var error))
             {
                 return error!;
             }
@@ -176,12 +177,13 @@ internal static class ControlEndpoints
             TimeProvider time,
             ApiHostInfo host,
             IChargePriceLimitSettings priceLimits,
+            ITariffEditor tariff,
             CancellationToken cancellationToken) =>
         {
             var source = http.Source();
 
             if (!TargetedRequests.TryCompose(
-                    body, vehicle, limits, time, host.VehicleMaxAge, out var request, out var error))
+                    body, vehicle, limits, time, host.VehicleMaxAge, priceLimits, tariff, out var request, out var error))
             {
                 return error!;
             }

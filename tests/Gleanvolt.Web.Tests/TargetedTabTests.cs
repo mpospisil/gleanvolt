@@ -677,6 +677,21 @@ public class TargetedTabTests : PageTest
     }
 
     [Fact]
+    public void Says_a_running_request_waits_because_no_limit_is_set()
+    {
+        WithATariff();
+        _target.Set(
+            new TargetedChargeRequest(18_000, Now.AddHours(9), Now) { Constraints = TargetedChargeConstraints.Of(false, new ChargePriceLimit(true, null)) },
+            "test");
+        _holder.Set(Statuses.Sample(Now, ChargeControlMode.Targeted) with
+        {
+            PriceLimit = new PriceLimitStatus(true, null, PriceGateReason.NoLimit, 4.80m, null),
+        });
+
+        Assert.Contains("no price limit is set", RenderTab().Find("#price-limit-targeted-state").TextContent);
+    }
+
+    [Fact]
     public void Discarding_the_preview_goes_back_to_the_form_and_makes_no_request()
     {
         var page = RenderTab();

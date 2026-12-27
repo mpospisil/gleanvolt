@@ -159,6 +159,19 @@ public class OverviewNarrativeTests
     }
 
     [Fact]
+    public void Says_when_a_limit_has_nothing_to_compare_with()
+    {
+        var text = Describe(Statuses.Sample(Now, ChargeControlMode.SolarGrid) with
+        {
+            CarConnected = true,
+            State = Gleanvolt.Core.Enums.ChargeControlState.Paused,
+            PriceLimit = new Gleanvolt.Core.Models.PriceLimitStatus(true, null, Gleanvolt.Core.Models.PriceGateReason.NoLimit, 4.80m, null),
+        });
+
+        Assert.Contains("No price limit is set; charging waits until you set one in Settings → Forecast & prices.", text);
+    }
+
+    [Fact]
     public void Says_a_restart_resumed_the_mode_in_the_site_zone()
     {
         // 09:49 UTC is 11:49 in Prague in summer: the site's zone, not the server's.

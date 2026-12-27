@@ -23,10 +23,12 @@ internal static class PlanEndpoints
             IVehicleTelemetry vehicle,
             TargetedChargeRequestLimits limits,
             TimeProvider time,
-            ApiHostInfo host) =>
+            ApiHostInfo host,
+            IChargePriceLimitSettings priceLimits,
+            ITariffEditor tariff) =>
         {
             if (!TargetedRequests.TryCompose(
-                    body, vehicle, limits, time, host.VehicleMaxAge, out var request, out var error))
+                    body, vehicle, limits, time, host.VehicleMaxAge, priceLimits, tariff, out var request, out var error))
             {
                 return error!;
             }
@@ -95,13 +97,29 @@ internal static class TargetedRequests
         TargetedChargeRequestLimits limits,
         TimeProvider time,
         TimeSpan vehicleMaxAge,
+        IChargePriceLimitSettings priceLimits,
+        ITariffEditor tariff,
         out TargetedChargeRequest request,
         out IResult? error)
     {
         var now = time.GetUtcNow();
 
-        // Only the range: a limit that is on with none of its own is the tariff's low price, read when the plan is
-        // built, and a tariff with no prices leaves every stretch unpriced, which the plan reports as shortfall.
+        // A limit that is on with none of its own is the one every mode shares, else the tariff's low price, read when
+        // the plan is built. With neither there is nothing to compare with, and the request is refused (#583). Taken from
+        // the constraints, where sun only has already won over it.
+        var constraints = body.Editable?.ToConstraints();
+        if (!Gleanvolt.Core.Configuration.ChargePriceLimitRules.HasSomethingToCompareWith(
+                constraints?.PriceLimit,
+                priceLimits.MaxPerKwh,
+                Gleanvolt.Core.Configuration.ChargePriceLimitRules.FromLowTariffOnly(tariff.Read())?.MaxPerKwh))
+        {
+            request = default!;
+            error = ApiResults.BadRequest(
+                "editable.priceLimit: no price limit is set, and the tariff has no low price to use instead. "
+                + "Set one with PUT /charging/price-limit, or send maxPricePerKwh.");
+            return false;
+        }
+
         if (body.Editable?.PriceLimit?.ToLimit() is { } limit
             && Gleanvolt.Core.Configuration.ChargePriceLimitRules.Check(limit, hasTariff: true)
                 == Gleanvolt.Core.Configuration.PriceLimitSetResult.RefusedLimitOutOfRange)
@@ -123,7 +141,7 @@ internal static class TargetedRequests
             vehicleSoc: VehicleSocBasis.From(vehicle.GetCurrentState(), vehicleMaxAge, now),
             limits: limits,
             now: now,
-            constraints: body.Editable?.ToConstraints());
+            constraints: constraints);
 
         if (composed.Request is not { } composedRequest)
         {

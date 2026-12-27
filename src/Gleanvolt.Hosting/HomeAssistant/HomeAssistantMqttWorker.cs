@@ -780,7 +780,18 @@ public sealed class HomeAssistantMqttWorker : BackgroundService
         if (HaDiscovery.TryParseSwitch(payload, out var on))
         {
             // Only the on/off: the value is the one every mode shares, read when the plan is built.
-            _pendingPriceLimit = on ? new ChargePriceLimit(true, null) : null;
+            var limit = on ? new ChargePriceLimit(true, null) : null;
+            if (ChargePriceLimitRules.HasSomethingToCompareWith(limit, _priceLimits?.MaxPerKwh, LowPrice))
+            {
+                _pendingPriceLimit = limit;
+            }
+            else
+            {
+                _pendingPriceLimit = null;
+                _logger.LogWarning(
+                    "{ObjectId} was not turned on: no price limit is set, and the tariff has no low price to use instead. Set Price limit first.",
+                    objectId);
+            }
         }
         else
         {

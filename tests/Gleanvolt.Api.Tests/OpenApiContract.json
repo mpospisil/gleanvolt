@@ -698,10 +698,10 @@
       "waiting": "boolean (required)"
     },
     "PriceBasis": "enum[final|spot]",
-    "PriceGateReason": "enum[aboveLimit|noPrice|]",
+    "PriceGateReason": "enum[aboveLimit|noPrice|noLimit|]",
     "PriceLimitStatusResponse": {
       "knownUntil": "string(date-time)? (required)",
-      "limitPerKwh": "number|string(double) (required)",
+      "limitPerKwh": "number|string(double)? (required)",
       "pricePerKwh": "number|string(double)? (required)",
       "reason": "any (required)",
       "until": "string(date-time)? (required)",

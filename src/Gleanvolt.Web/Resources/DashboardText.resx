@@ -603,4 +603,7 @@
   <data name="NoImportPriceWaiting" xml:space="preserve">
     <value>No import price is known; charging waits for one at or under the limit.</value>
   </data>
+  <data name="NoPriceLimitWaiting" xml:space="preserve">
+    <value>No price limit is set; charging waits until you set one in Settings → Forecast &amp; prices.</value>
+  </data>
 </root>

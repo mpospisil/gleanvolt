@@ -739,7 +739,7 @@ here.
 | `until` | date-time or `null` | When the price next falls to the limit, if known |
 | `reason` | [waiting reason](#waiting-reason) or `null` | Why it waits; `null` when it doesn't |
 | `pricePerKwh` | number or `null` | The import price now, if known |
-| `limitPerKwh` | number | The limit |
+| `limitPerKwh` | number or `null` | The limit; `null` with the reason `noLimit` |
 | `knownUntil` | date-time or `null` | Where the known prices end |
 
 #### Waiting reason
@@ -749,6 +749,7 @@ here.
 |---|---|
 | `aboveLimit` | The import price is above the limit |
 | `noPrice` | No import price is known for now |
+| `noLimit` | Nothing to compare the price with: no limit is set and the tariff has no low price. After 1.5 |
 
 #### Low tariff status
 
@@ -1464,7 +1465,7 @@ curl -X POST http://gleanvolt.local:8090/api/v1/plans/targeted/preview \
 <!-- errors -->
 | Status | When |
 |---|---|
-| `400` | The amount is missing or given both ways; the car's level is asked for but can't be used (no capacity set, no recent reading, or already reached); the departure is in the past or too far ahead, by default more than 36 hours; or the price limit is out of range |
+| `400` | The amount is missing or given both ways; the car's level is asked for but can't be used (no capacity set, no recent reading, or already reached); the departure is in the past or too far ahead, by default more than 36 hours; the price limit is out of range; or it is on with nothing to compare the price with |
 | `503` | No poll has completed since the start |
 
 ### Limits you can set
@@ -1500,9 +1501,11 @@ These are the fields of `editable`. Leave one out, or send `null`, for no limit.
 - **`priceLimit`** waits while the price is above the limit or unknown. The limit is the
   [one all modes share](#read-the-price-limit):
   - Send `{"enabled": true}` to use it as it is. If none is set, the tariff's low price is used.
-  - **If there is no low price either, nothing limits the charge and it buys at any price.** That is so with `spot`
-    import, without a tariff, or when the tariff doesn't have both prices. Check `lowTariffPricePerKwh` and
-    `maxPricePerKwh` in [the price limit](#read-the-price-limit) first, or send a `maxPricePerKwh`.
+  - If there is no low price either, the request is refused with a 400. That is so with `spot` import, without a
+    tariff, or when the tariff doesn't have both prices. If it happens to a running charge, for example because import
+    is changed to `spot`, the charge waits, with the reason `noLimit` in the status.
+    **Gleanvolt 1.5 doesn't do this: there, nothing limits such a charge and it buys at any price.** With 1.5, check
+    `lowTariffPricePerKwh` and `maxPricePerKwh` in [the price limit](#read-the-price-limit) first.
   - Send `maxPricePerKwh` with it, and a start sets the shared limit to that value. A preview only plans with it.
   - **To switch it off** in an `editable` you got back, send `{"enabled": false}`. `null` isn't enough, because
     `lowTariffOnly` came back as `true` and switches it on again.
@@ -3236,6 +3239,10 @@ curl -X PUT http://gleanvolt.local:8090/api/v1/charging/low-tariff-only \
 
 Most changes only add: a new field, a new endpoint. These changed or removed something a client may
 read, newest first.
+
+- **#583, after 1.5:** a Targeted request with its price limit on, and neither a limit set nor a low price in the
+  tariff, is a 400. It was accepted and charged at any price. In the status, `priceLimit.limitPerKwh` can be `null` and
+  `priceLimit.reason` can be `noLimit`, when a running charge gets into that state.
 
 - **Grid prices, step 4:** low tariff only became a **price limit**. `/charging/low-tariff-only`, the
   Targeted `editable.lowTariffOnly` and the status's `lowTariff` still work and are deprecated, to be removed

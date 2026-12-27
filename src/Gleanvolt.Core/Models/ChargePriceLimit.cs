@@ -13,6 +13,9 @@ public sealed record ChargePriceLimit(bool Enabled, decimal? MaxPerKwh)
     /// <summary>No limit.</summary>
     public static ChargePriceLimit Off { get; } = new(false, null);
 
-    /// <summary>Whether this narrows anything: on, with a limit.</summary>
-    public bool Applies => Enabled && MaxPerKwh is not null;
+    /// <summary>
+    /// Whether this narrows anything: whether it is on. On with nothing to compare with holds every hour back; it must
+    /// never read as no limit, or a car told to wait for a cheap price charges at any price (#583).
+    /// </summary>
+    public bool Applies => Enabled;
 }
