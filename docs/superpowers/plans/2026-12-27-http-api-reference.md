@@ -201,7 +201,7 @@ internal static class DocsInstallation { internal static ApiTestHost Create(); }
 
 - [ ] **Step 2: Run them and see them fail.** Expected: FAIL, no reference sections.
 
-- [ ] **Step 3: Write "Calling the API"**: switching it on and the settings table (kept), the key and its name, a first `curl`, a table of units, timestamps and `null`, the error format with the 401 example, and `succeeded: false` on a 200. Link both OpenAPI documents: `https://mpospisil.github.io/gleanvolt/next/openapi.json` and `/api/v1/openapi.json` on the installation.
+- [ ] **Step 3: Write "Calling the API"**: switching it on and the settings table (kept), the key and its name, a first `curl`, a table of units, timestamps and `null`, the error format with the 401 example, and `succeeded: false` on a 200. Say the page is valid for Gleanvolt 1.5. Link both OpenAPI documents: `https://mpospisil.github.io/gleanvolt/latest/openapi.json` and `/api/v1/openapi.json` on the installation.
 
 - [ ] **Step 4: Write the sections** for `GET /api/v1/`, `/site`, `/status`, `/health`, moving their text out of the old table and deleting those rows. `GET /status` holds the tables of every schema inside the status. The index example is shortened to two operations.
 
@@ -236,7 +236,7 @@ internal static class DocsInstallation { internal static ApiTestHost Create(); }
 ### Task 6: Completeness, notes and pull request
 
 **Files:**
-- Modify: `tests/Gleanvolt.Api.Tests/HttpApiPageTests.cs`, `docs/HTTP_API.md`, `docs/RELEASING.md`, `docs/DECISIONS.md`, `docs/IMPLEMENTATION_LOG.md`
+- Modify: `tests/Gleanvolt.Api.Tests/HttpApiPageTests.cs`, `docs/HTTP_API.md`, `docs/DECISIONS.md`, `docs/IMPLEMENTATION_LOG.md`
 
 - [ ] **Step 1: Write the completeness tests**
 
@@ -253,8 +253,19 @@ internal static class DocsInstallation { internal static ApiTestHost Create(); }
 
 - [ ] **Step 5: Look at the page as GitHub renders it**: push nothing yet; render with `gh api markdown -f mode=gfm -F text=@docs/HTTP_API.md` to an HTML file in the scratchpad and view it in headless Chrome. No marker is visible and no table is broken.
 
-- [ ] **Step 6: Update the notes.** `RELEASING.md`: after the next release, change the page's `/next/openapi.json` link to `/latest/openapi.json`. `DECISIONS.md`: the page is handwritten and checked by tests, `openapi.json` is published for tools, there is no viewer, and an API change must update both. `IMPLEMENTATION_LOG.md`: an entry at the top.
+- [ ] **Step 6: Update the notes.** `DECISIONS.md`: the page is handwritten and checked by tests, `openapi.json` is published for tools, there is no viewer, and an API change must update both. `IMPLEMENTATION_LOG.md`: an entry at the top.
 
 - [ ] **Step 7: Run everything**: `DOTNET_USE_POLLING_FILE_WATCHER=true dotnet test Gleanvolt.slnx --configuration Release` and `npm run build` in `docs/manual`. Expected: PASS.
 
 - [ ] **Step 8: Commit, push the branch and open the pull request** to `main` with `gh pr create`, its body written from the log entry.
+
+### Task 7: Publish for the released 1.5 (after the merge)
+
+The API is unchanged between v1.5.0 and `main`, so `/latest/` gets the file now. `docs.yml` refuses `main` as the source because `src/` and `deploy/` differ from the tag for other reasons; a docs-only branch passes.
+
+**Files:** none on `main`
+
+- [ ] **Step 1: Confirm the API is still that of the release**: `git diff v1.5.0 origin/main -- tests/Gleanvolt.Api.Tests/OpenApiContract.json` prints nothing.
+- [ ] **Step 2: Make the branch** `docs-1.5-openapi` from the commit `/latest/` was last published from (named in the newest `Manual: v1.5 latest from …` commit on `gh-pages`; `198fdea6` today), and add only `docs/manual/public/openapi.json`, taken from `origin/main`. `git diff --name-only v1.5.0 HEAD -- src deploy tests/Gleanvolt.Web.Screenshots tests/Gleanvolt.Web.Tests` prints nothing.
+- [ ] **Step 3: Push it and publish**: `gh workflow run docs.yml --ref main -f tag=v1.5.0 -f ref=docs-1.5-openapi`, then wait for the run to succeed.
+- [ ] **Step 4: Check**: `https://mpospisil.github.io/gleanvolt/latest/openapi.json` equals the file on `main`, and `/latest/en/` still opens. Delete the branch only if the earlier one was deleted too.
