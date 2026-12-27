@@ -27,21 +27,9 @@ public sealed class OpenApiContractTests : IAsyncDisposable
     private static string SnapshotPath =>
         Path.Combine(AppContext.BaseDirectory, "OpenApiContract.json");
 
-    private static string SourcePath
-    {
-        get
-        {
-            // Written back to the project rather than to the build output, which is what makes
-            // regeneration produce a diff instead of a file nobody sees.
-            var directory = new DirectoryInfo(AppContext.BaseDirectory);
-            while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Gleanvolt.Api.Tests.csproj")))
-            {
-                directory = directory.Parent;
-            }
-
-            return Path.Combine(directory?.FullName ?? AppContext.BaseDirectory, "OpenApiContract.json");
-        }
-    }
+    // Written back to the project rather than to the build output, which is what makes regeneration
+    // produce a diff instead of a file nobody sees.
+    private static string SourcePath => RepositoryFiles.PathTo("tests/Gleanvolt.Api.Tests/OpenApiContract.json");
 
     [Fact]
     public async Task The_document_matches_the_checked_in_contract()
