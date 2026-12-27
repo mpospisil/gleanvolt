@@ -506,6 +506,7 @@ public sealed class ControlEndpointTests : IAsyncDisposable
     {
         var client = await _host.StartAsync();
         _host.Status.Set(Fixtures.Status());
+        _host.Tariff.Stored = TariffSettings.None with { Provider = "Table", LowPricePerKwh = 2.10m, HighPricePerKwh = 4.80m };
 
         await client.PostAsJsonAsync(
             "/api/v1/charging/start/targeted",

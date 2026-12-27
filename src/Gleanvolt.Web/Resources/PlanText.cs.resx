@@ -783,6 +783,9 @@
   <data name="WaitingNoPrice" xml:space="preserve">
     <value>Čeká: cena za import není známa.</value>
   </data>
+  <data name="WaitingNoLimit" xml:space="preserve">
+    <value>Čeká: není nastavený cenový limit.</value>
+  </data>
   <data name="PriceLimitNoLimit" xml:space="preserve">
     <value>Nejdřív nastavte cenový limit v Nastavení.</value>
   </data>

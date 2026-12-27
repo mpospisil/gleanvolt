@@ -154,6 +154,80 @@ public sealed class ChargePriceLimitEndpointTests : IAsyncDisposable
         Assert.Null(_host.PriceLimits.MaxPerKwh);
     }
 
+    [Theory]
+    [InlineData("/api/v1/plans/targeted/preview", "spot")]
+    [InlineData("/api/v1/charging/start/targeted", "spot")]
+    [InlineData("/api/v1/charging/start", "spot")]
+    [InlineData("/api/v1/charging/start/targeted", "one price")]
+    [InlineData("/api/v1/charging/start/targeted", "no tariff")]
+    public async Task ATargetedLimitWithNothingToCompareWithIsRefused(string path, string tariff)
+    {
+        // #583: it started, and the car charged at any price.
+        var client = await _host.StartAsync();
+        _host.Status.Set(Fixtures.Status());
+        _host.Tariff.Stored = tariff switch
+        {
+            "spot" => Priced with { ImportPricing = GridPricing.Spot },
+            "one price" => Priced with { HighPricePerKwh = null },
+            _ => TariffSettings.None,
+        };
+
+        foreach (var editable in new object[] { new { priceLimit = new { enabled = true } }, new { lowTariffOnly = true } })
+        {
+            var target = new { energyWh = 22_000, departBy = Fixtures.Now.AddHours(9).ToString("o"), editable };
+            var response = await client.PostAsJsonAsync(path, path.EndsWith("/start", StringComparison.Ordinal) ? new { mode = "targeted", target } : (object)target);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Contains("no price limit is set", (await response.ReadAsync()).Text("detail"));
+        }
+
+        Assert.Null(_host.Target.Request);
+        Assert.Empty(_host.Actions.Starts);
+    }
+
+    [Theory]
+    [InlineData(3.0, true)]
+    [InlineData(null, false)]
+    public async Task ATargetedLimitWithASharedValueOrALowPriceStarts(double? shared, bool spot)
+    {
+        var client = await _host.StartAsync();
+        _host.Status.Set(Fixtures.Status());
+        _host.Tariff.Stored = Priced with { ImportPricing = spot ? GridPricing.Spot : GridPricing.Fixed };
+        _host.PriceLimits.MaxPerKwh = (decimal?)shared;
+
+        var response = await client.PostAsJsonAsync("/api/v1/charging/start/targeted", new
+        {
+            energyWh = 22_000,
+            departBy = Fixtures.Now.AddHours(9).ToString("o"),
+            editable = new { priceLimit = new { enabled = true } },
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(_host.Target.Request!.Constraints!.PriceLimit!.Enabled);
+    }
+
+    [Fact]
+    public async Task SunOnlyNeedsNoPriceLimit()
+    {
+        // Sun only wins over a price limit, so there is nothing to refuse.
+        var client = await _host.StartAsync();
+        _host.Status.Set(Fixtures.Status());
+
+        var response = await client.PostAsJsonAsync("/api/v1/charging/start/targeted", new
+        {
+            energyWh = 22_000,
+            departBy = Fixtures.Now.AddHours(9).ToString("o"),
+            editable = new { maxGridEnergyWh = 0, priceLimit = new { enabled = true } },
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private static TariffSettings Priced => TariffSettings.None with
+    {
+        Provider = TariffProviderIds.Table, LowPricePerKwh = 2.10m, HighPricePerKwh = 4.80m,
+    };
+
     private static object Night() => new
     {
         provider = "Table",

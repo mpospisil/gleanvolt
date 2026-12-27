@@ -8,6 +8,9 @@ public enum PriceGateReason
 
     /// <summary>No import price is known for now.</summary>
     NoPrice,
+
+    /// <summary>The limit is on with nothing to compare with: no limit is set, and the tariff has no low price.</summary>
+    NoLimit,
 }
 
 /// <summary>
@@ -20,14 +23,14 @@ public enum PriceGateReason
 /// </param>
 /// <param name="Reason">Why charging is held back; null when allowed.</param>
 /// <param name="PricePerKwh">The import final price now, when known.</param>
-/// <param name="LimitPerKwh">The limit.</param>
+/// <param name="LimitPerKwh">The limit; null when it is on with nothing to compare with.</param>
 /// <param name="KnownUntil">Where the known prices end, or null with none known.</param>
 public sealed record PriceGate(
     bool Allowed,
     DateTimeOffset? NextChange,
     PriceGateReason? Reason,
     decimal? PricePerKwh,
-    decimal LimitPerKwh,
+    decimal? LimitPerKwh,
     DateTimeOffset? KnownUntil)
 {
     /// <summary>The gate at <paramref name="now"/>, or null when <paramref name="limit"/> does not apply.</summary>
@@ -40,10 +43,14 @@ public sealed record PriceGate(
             return null;
         }
 
-        var max = limit.MaxPerKwh!.Value;
-        var allowed = AllowedStretches(prices, max);
         var knownUntil = prices.Slots.Where(slot => slot.ImportFinal is not null).Select(slot => (DateTimeOffset?)slot.End).Max();
         var current = prices.At(now)?.ImportFinal;
+        if (limit.MaxPerKwh is not { } max)
+        {
+            return new PriceGate(false, null, PriceGateReason.NoLimit, current, null, knownUntil);
+        }
+
+        var allowed = AllowedStretches(prices, max);
         var inside = allowed.FirstOrDefault(window => window.Covers(now));
 
         if (inside is not null)
@@ -59,7 +66,7 @@ public sealed record PriceGate(
 
     /// <summary>
     /// The stretches of [<paramref name="from"/>, <paramref name="to"/>) where charging must stay idle: above the limit,
-    /// or with no known price. Empty when <paramref name="limit"/> does not apply.
+    /// or with no known price; all of it when there is no limit to compare with. Empty when <paramref name="limit"/> does not apply.
     /// </summary>
     public static IReadOnlyList<TimeWindow> Forbidden(ChargePriceLimit limit, GridPriceTimeline prices, DateTimeOffset from, DateTimeOffset to)
     {
@@ -72,7 +79,7 @@ public sealed record PriceGate(
 
         var forbidden = new List<TimeWindow>();
         var cursor = from;
-        foreach (var window in AllowedStretches(prices, limit.MaxPerKwh!.Value))
+        foreach (var window in AllowedStretches(prices, limit.MaxPerKwh))
         {
             if (window.End <= cursor || window.Start >= to)
             {
@@ -95,8 +102,8 @@ public sealed record PriceGate(
         return forbidden;
     }
 
-    // The allowed slots, joined where they touch, in time order.
-    private static List<TimeWindow> AllowedStretches(GridPriceTimeline prices, decimal max)
+    // The allowed slots, joined where they touch, in time order. None without a limit to compare with.
+    private static List<TimeWindow> AllowedStretches(GridPriceTimeline prices, decimal? max)
     {
         var stretches = new List<TimeWindow>();
         foreach (var slot in prices.Slots.Where(slot => slot.ImportFinal <= max).OrderBy(slot => slot.Start))

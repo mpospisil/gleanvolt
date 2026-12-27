@@ -36,7 +36,19 @@ public sealed class PriceGateTests
     public void OffMeansNoGate()
     {
         Assert.Null(PriceGate.For(ChargePriceLimit.Off, Tariff, At(12)));
-        Assert.Null(PriceGate.For(new ChargePriceLimit(true, null), Tariff, At(12)));
+    }
+
+    [Fact]
+    public void OnWithNothingToCompareWithHoldsEveryHour()
+    {
+        // #583: it read as no limit, and the car charged at any price.
+        var gate = PriceGate.For(new ChargePriceLimit(true, null), Tariff, At(3))!;
+
+        Assert.False(gate.Allowed);
+        Assert.Equal(PriceGateReason.NoLimit, gate.Reason);
+        Assert.Null(gate.LimitPerKwh);
+        Assert.Null(gate.NextChange);
+        Assert.Equal([new TimeWindow(At(0), At(24))], PriceGate.Forbidden(new ChargePriceLimit(true, null), Tariff, At(0), At(24)));
     }
 
     [Fact]

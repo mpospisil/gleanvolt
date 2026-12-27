@@ -56,7 +56,8 @@ public class TargetedChargePreviewTests
     [InlineData(GridPricing.Spot, null)]
     public void OnWithNoLimitIsTheLowTariffPriceOnlyWhenTheTariffPricesImport(GridPricing import, double? expected)
     {
-        // Under spot import the tariff's prices are distribution only: no limit to take from them.
+        // Under spot import the tariff's prices are distribution only: no limit to take from them. It stays on, with
+        // nothing to compare with, so the charge waits instead of buying at any price (#583).
         var chargeControl = new ChargeControlOptions { Phases = 3, MaxChargingCurrentAmps = 16 };
         var forecast = new NoForecastService();
         var power = new ChargePowerConverter(chargeControl.NominalVoltage, chargeControl.Phases);
@@ -77,7 +78,7 @@ public class TargetedChargePreviewTests
 
         var resolved = provider.Resolve(new ChargePriceLimit(true, null));
 
-        Assert.Equal(expected is { } low ? new ChargePriceLimit(true, (decimal)low) : null, resolved);
+        Assert.Equal(new ChargePriceLimit(true, (decimal?)expected), resolved);
     }
 
     [Fact]

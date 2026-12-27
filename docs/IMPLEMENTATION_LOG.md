@@ -4,6 +4,37 @@ Reverse-chronological. Newest entry at the top.
 
 ---
 
+## 2026-12-27 — A Targeted price limit with nothing to compare with no longer charges at any price (#583)
+
+**The fault.** A Targeted request carries only that its price limit is on; the value is the shared limit, else the
+tariff's low price. With `spot` import, one missing price or no tariff there is neither, and the limit resolved to
+`null`, which the planner and the price gate both read as *no limit*. The car bought at any price.
+
+**The fix, in two layers.**
+
+- **Refused at the door.** The preview and both start calls answer 400, and Home Assistant's two switches stay off with a
+  warning, through one rule: `ChargePriceLimitRules.HasSomethingToCompareWith`. Sun only still wins over the limit, so it
+  is never refused for one. The web UI couldn't ask for it already.
+- **On never reads as off.** `ChargePriceLimit.Applies` is now just `Enabled`. On without a value forbids every hour in
+  the plan and holds the car back live. This covers a running charge whose tariff changes to `spot`, and a request
+  resumed from an older build.
+
+**Said, not hidden.** The wait has its own reason, `noLimit`, because "no import price is known" would send the owner to
+the wrong setting. `priceLimit.limitPerKwh` in the status can be `null` for it. Both only add to the API, and the
+contract and `openapi.json` are regenerated. `gleanvolt-ha` and `gleanvolt-mcp` read neither field.
+
+**Left as it was.** A request that sends its own `maxPricePerKwh` without any tariff still starts, and waits because no
+price is known. Fast and SolarGrid already refused to switch on without a value.
+
+**Not tested on hardware**: the tests drive the poll loop with a fake charger.
+
+**Files.** `ChargePriceLimit`, `PriceGate`, `PriceWait`, `ChargePriceLimitRules`, `ChargeControlStatus` (Core);
+`TargetedChargeProvider`, `HomeAssistantMqttWorker` (Hosting); `PlanEndpoints`, `ControlEndpoints`, `StatusContracts`
+(Api); `PriceLimitOption`, `OverviewNarrative` and their texts in both languages (Web); `docs/HTTP_API.md`,
+`docs/HOME_ASSISTANT.md`, `docs/manual/public/openapi.json`; tests.
+
+---
+
 ## 2026-12-27 — The HTTP API page is a complete reference, and openapi.json is published
 
 **What.** `docs/HTTP_API.md` is rewritten. It starts with what every call has in common (the key, sending data, units,

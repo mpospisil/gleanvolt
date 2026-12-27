@@ -168,14 +168,14 @@ public sealed record LowTariffStatus(bool Waiting, DateTimeOffset? Until, bool I
 /// <param name="Until">While waiting, when the price next falls to the limit; null when that is not known.</param>
 /// <param name="Reason">Why it waits; null while charging is allowed.</param>
 /// <param name="PricePerKwh">The import final price now, when known.</param>
-/// <param name="LimitPerKwh">The limit.</param>
+/// <param name="LimitPerKwh">The limit; null when it is on with nothing to compare with.</param>
 /// <param name="KnownUntil">Where the known prices end, or null with none known.</param>
 public sealed record PriceLimitStatus(
     bool Waiting,
     DateTimeOffset? Until,
     PriceGateReason? Reason,
     decimal? PricePerKwh,
-    decimal LimitPerKwh,
+    decimal? LimitPerKwh,
     DateTimeOffset? KnownUntil = null)
 {
     /// <summary>The status <paramref name="gate"/> reports.</summary>

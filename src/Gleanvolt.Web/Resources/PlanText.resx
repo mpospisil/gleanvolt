@@ -801,6 +801,9 @@
   <data name="WaitingNoPrice" xml:space="preserve">
     <value>Waiting: no import price is known.</value>
   </data>
+  <data name="WaitingNoLimit" xml:space="preserve">
+    <value>Waiting: no price limit is set.</value>
+  </data>
   <data name="PriceLimitNoLimit" xml:space="preserve">
     <value>Set a price limit in Settings first.</value>
   </data>
