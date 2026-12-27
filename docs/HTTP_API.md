@@ -494,7 +494,7 @@ A Targeted charge is running on solar power:
 | `loanPowerWatts` | number | How much of the charging power the home battery is lending |
 | `loanedTodayWh` | number | Energy the home battery has lent today |
 | `tomorrowForecastWh` | number or `null` | Tomorrow's forecast production |
-| `batteryHold` | [battery hold](#battery-hold) | The battery discharge hold |
+| `batteryHold` | [battery hold status](#battery-hold-status) | The battery discharge hold |
 | `dayPlan` | [day plan](#day-plan) or `null` | The day plan, while a mode uses one |
 | `targetedPlan` | [targeted plan](#targeted-plan) or `null` | The Targeted plan, while that mode is running |
 | `fastCharge` | [fast charge](#fast-charge) or `null` | The amount set for a Fast charge and its progress, while that mode is running; `null` without an amount |
@@ -566,7 +566,7 @@ here.
 | `needsOwner` | Only the owner can fix it: the plugin was refused, or asks for its owner |
 | `error` | The charger can't be read, or its plugin reports an error |
 
-#### Battery hold
+#### Battery hold status
 
 <!-- fields: BatteryHoldResponse -->
 | Field | Type | Meaning |
