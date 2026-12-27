@@ -78,16 +78,15 @@ public static class GleanvoltApi
                     Title = "Gleanvolt",
                     Version = DocumentName,
                     Description =
-                        "The local control API of a Gleanvolt installation: a SolaX hybrid inverter, a "
-                        + "home battery, an EV charger and the roof above them.\n\n"
-                        + "Everything is read from one poll loop on the local network — no cloud is "
-                        + "involved and nothing here leaves the LAN. Powers are instantaneous watts "
-                        + "signed as the hardware reports them (grid positive is import, battery "
-                        + "positive is charging); energies are watt-hours at the charger or the meter, "
-                        + "except in the energy-history endpoints, which are stated in kilowatt-hours "
-                        + "per window. Every timestamp is ISO-8601 with an offset, because a departure "
-                        + "time here is a local-time promise.\n\n"
-                        + "Two of these endpoints write to hardware. Everything else observes.",
+                        "The local control API of a Gleanvolt installation: the solar inverter, the home "
+                        + "battery, the EV charger and the car.\n\n"
+                        + "Everything is served on the local network. Power is in watts: grid power is "
+                        + "positive for import, battery power is positive for charging. Energy is in "
+                        + "watt-hours. The unit is in each field's name. Every timestamp is ISO-8601 with "
+                        + "an offset.\n\n"
+                        + "Starting and stopping a charge, the battery hold and the grid export settings "
+                        + "can write to hardware. The other settings write to none themselves, but a mode "
+                        + "that is already running follows them.",
                 };
 
                 document.Components ??= new OpenApiComponents();

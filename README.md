@@ -51,7 +51,7 @@ Every mode stops by itself when the car is full or unplugged. The service always
   history of every charge and every 15 minutes of your site. On by default, behind a password.
 - **[The car's own battery level](docs/VEHICLE.md)** — from a car plugin (Volkswagen, MyŠkoda, the VW Group
   EU Data Act portal, or your own), or any car Home Assistant can see, so a target can be a percentage.
-- **[HTTP API](docs/HTTP_API.md)** — everything the web UI can do, described by OpenAPI, for scripts
+- **[HTTP API](docs/HTTP_API.md)** — everything the web UI can do, with an example for every call, for scripts
   and for an MCP server that lets an AI assistant read and drive it.
 - **[Home Assistant](docs/HOME_ASSISTANT.md)** (optional) — a device with a button per mode and a
   sensor for every figure, over MQTT discovery.
@@ -199,7 +199,7 @@ modes, and the integrations the manual leaves out.
 | [Battery discharge hold](docs/BATTERY_HOLD.md) | Keeping the home battery out of the car's charge |
 | [The car and its telemetry](docs/VEHICLE.md) | The car's limits, and the feeds that report its battery |
 | [Charging session and energy history](docs/DATA.md) | What is recorded, and how to query it |
-| [HTTP API](docs/HTTP_API.md) | The OpenAPI-described API, for programs and MCP servers |
+| [HTTP API](docs/HTTP_API.md) | The API for programs and MCP servers: every call, with request and response examples |
 | [Gleanvolt with Home Assistant](docs/HOME_ASSISTANT.md) | Connecting it, running Home Assistant beside it, and every entity |
 | [Install on Linux](packaging/linux/README.md) | The one-line install: settings, files, upgrade and uninstall |
 | [Running in Docker](docs/DOCKER.md) | One container on any Docker host |

@@ -3,7 +3,7 @@ namespace Gleanvolt.Api;
 /// <summary>
 /// Configuration for the HTTP API. Bound from the <c>"Api"</c> section.
 ///
-/// <para>Off by default, unlike the web UI. Two of these endpoints write to hardware, and the
+/// <para>Off by default, unlike the web UI. Some of these endpoints write to hardware, and the
 /// project's rule for anything that writes is that an operator switches it on knowingly. The UI can
 /// afford to default to open because it is a browser on a LAN with a person in front of it; a
 /// non-interactive control surface that a program drives cannot.</para>
